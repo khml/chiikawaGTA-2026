@@ -6,7 +6,8 @@ import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 import * as AREAS from "../src/areas/index.js";
-import { TALK_DISTANCE, VILLAGER_RADIUS, villagerKind, Villagers } from "../src/villagers.js";
+import { ARMOR_VOICE } from "../src/voices.js";
+import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, villagerLooks, Villagers } from "../src/villagers.js";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
@@ -94,19 +95,55 @@ test("車道の車線を通る車には、いちいち跳ばない", () => {
   assert.equal(driveBy(-1.3, 8).highest, 0);
 });
 
-// ゲームの住人の姿の数（cast.js の VILLAGERS）
-const KINDS = 5;
+// ゲームの住人の姿の数（cast.js の VILLAGERS）と、甲冑の住人・新しい4体の位置
+const KINDS = 9;
+const HOME_KINDS = [1, 2, 3, 5, 7];
+const areas = createWorld(Object.values(AREAS)).areas;
+const looks = () => villagerLooks(areas, KINDS);
 
-test("どのエリアの人数でも、住人の姿は全種類が登場する", () => {
-  for (const area of Object.values(AREAS)) {
-    const kinds = new Set(Array.from({ length: area.villagers }, (_, i) => villagerKind(i, KINDS)));
-    assert.equal(kinds.size, KINDS, area.id);
-  }
+test("住人の姿は、町のどこかに全種類が登場し、どのエリアにも5種類以上いる", () => {
+  assert.equal(new Set(looks().flat()).size, KINDS);
+  looks().forEach((list, i) => {
+    assert.equal(list.length, areas[i].villagers);
+    assert.ok(new Set(list).size >= 5, areas[i].id);
+  });
+});
+
+test("最初にいる草原には、甲冑の住人と新しい4体がいる", () => {
+  const home = looks()[areas.findIndex((area) => !area.side)];
+  for (const kind of HOME_KINDS) assert.ok(home.includes(kind), `${kind}`);
 });
 
 test("同じ散歩道を回る2人は、違う姿になる", () => {
-  for (const area of Object.values(AREAS)) {
-    for (let i = area.circuits.length; i < area.villagers; i++)
-      assert.notEqual(villagerKind(i, KINDS), villagerKind(i - area.circuits.length, KINDS), area.id);
+  looks().forEach((list, a) => {
+    for (let i = areas[a].circuits.length; i < list.length; i++)
+      assert.notEqual(list[i], list[i - areas[a].circuits.length], areas[a].id);
+  });
+});
+
+const AREA_LINES = ["一", "二", "三"];
+const still = { dodging: false, talking: false, talks: 0, greeting: 0 };
+
+test("専用の声を持つ住人は、話しかけるたびに自分のせりふを順に話し、あいさつも自分のものになる", () => {
+  const said = [1, 2, 3].map((talks) => speechOf({ ...still, talking: true, talks }, 0, AREA_LINES, ARMOR_VOICE));
+  assert.deepEqual(said, [1, 2, 3].map((i) => ARMOR_VOICE.lines[i]));
+  assert.equal(speechOf({ ...still, greeting: 1 }, 0, AREA_LINES, ARMOR_VOICE), ARMOR_VOICE.greeting);
+});
+
+test("専用の声が無い住人は、エリアのせりふと「やあ！」を話す", () => {
+  assert.equal(speechOf({ ...still, talking: true, talks: 1 }, 0, AREA_LINES), "二");
+  assert.equal(speechOf({ ...still, greeting: 1 }, 0, AREA_LINES), "やあ！");
+});
+
+test("車をよける間は声にかかわらず「わっ！」、何もないときは黙る", () => {
+  assert.equal(speechOf({ ...still, dodging: true, talking: true }, 0, AREA_LINES, ARMOR_VOICE), "わっ！");
+  assert.equal(speechOf(still, 0, AREA_LINES, ARMOR_VOICE), null);
+});
+
+test("甲冑の住人のせりふは、吹き出しでつぶれない13文字以内で、エリアのせりふと重ならない", () => {
+  const areaLines = new Set(Object.values(AREAS).flatMap((area) => area.lines));
+  for (const line of [ARMOR_VOICE.greeting, ...ARMOR_VOICE.lines]) {
+    assert.ok([...line].length <= 13, line);
+    assert.ok(!areaLines.has(line), line);
   }
 });

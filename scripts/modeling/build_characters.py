@@ -300,8 +300,14 @@ class MeshBuilder:
                 self.uvs.extend(uv([self.verts[v] for v in face]))
 
 
+# 住人は遠くから見ることが多いので粗くして、共有用ファイルの容量を空ける。(周の分割, 段)の倍率
+VILLAGER_DETAIL = (0.55, 0.6)
+detail = (1.0, 1.0)
+
+
 def lathe(profile, segments, matrix, squash=1.0):
     """(半径, 高さ)の列を下から上へ回転させる。"""
+    segments = max(8, round(segments * detail[0]))
     rings = []
     for radius, height in profile:
         if radius < 1e-6:
@@ -320,6 +326,7 @@ def lathe(profile, segments, matrix, squash=1.0):
 
 def blob(center, size, segments, rows, top=2.0, bottom=2.0, rotation=None):
     """上下で角ばり具合を変えられる楕円体。指数2が通常の楕円。"""
+    rows = max(6, round(rows * detail[1]))
     profile = []
     for i in range(rows + 1):
         phi = -math.pi / 2 + math.pi * i / rows
@@ -498,16 +505,17 @@ def mirror_x(v, side):
     return v * Vector((side, 1, 1))
 
 
-def armor_texture():
-    image = Image.new("RGB", (64 * len(ARMOR_COLORS), 64))
+def stripes(colors):
+    """色の帯を並べたテクスチャ。形の側は paint_of で色を選ぶ。"""
+    image = Image.new("RGB", (64 * len(colors), 64))
     draw = ImageDraw.Draw(image)
-    for i, color in enumerate(ARMOR_COLORS.values()):
+    for i, color in enumerate(colors.values()):
         draw.rectangle((64 * i, 0, 64 * i + 63, 63), fill=color)
     return image
 
 
-def paint_of(color):
-    return flat(((list(ARMOR_COLORS).index(color) + 0.5) / len(ARMOR_COLORS), 0.5))
+def paint_of(color, colors=ARMOR_COLORS):
+    return flat(((list(colors).index(color) + 0.5) / len(colors), 0.5))
 
 
 def disc(center, radius, depth, segments=28):
@@ -574,6 +582,114 @@ ARMOR_BONES = {
     # マント。町の住人の骨の名前にそろえて、しっぽとして揺らす
     "Tail": ("Body", (0, 0.180, 0.930), (0, 0.200, 0.450)),
 }
+
+
+# ---------- 卵形の住人 ----------
+# 原作の「丸い頭と胴」とは違う一体型の体にして、持ち物で見分ける。
+
+EGG_SHOULDER = Vector((0.262, 0, 0.520))
+EGG_HAND = Vector((0.368, -0.020, 0.345))
+EGG_HIP = Vector((0.110, 0, 0.220))
+EGG_FOOT = Vector((0.118, -0.010, 0.050))
+EGG_SQUASH = 0.92
+# (半径, 高さ)
+EGG_PROFILE = [(0, 0.140), (0.170, 0.160), (0.262, 0.245), (0.300, 0.400), (0.287, 0.560),
+               (0.240, 0.735), (0.170, 0.880), (0.090, 0.970), (0, 1.000)]
+
+EGG_BONES = {
+    "Root": (None, (0, 0, 0), (0, 0, 0.10)),
+    "Body": ("Root", (0, 0, 0.18), (0, 0, 0.55)),
+    "Head": ("Body", (0, 0, 0.60), (0, 0, 1.00)),
+    "Arm.L": ("Body", EGG_SHOULDER, EGG_HAND),
+    "Arm.R": ("Body", mirror_x(EGG_SHOULDER, -1), mirror_x(EGG_HAND, -1)),
+    "Leg.L": ("Root", EGG_HIP, EGG_FOOT),
+    "Leg.R": ("Root", mirror_x(EGG_HIP, -1), mirror_x(EGG_FOOT, -1)),
+    "Tail": ("Body", (0, 0.200, 0.300), (0, 0.300, 0.320)),
+}
+
+# 4体で同じ色の並びを使い、体の色だけを差し替える
+GEAR_COLORS = {
+    "dark": (40, 36, 48), "white": (244, 240, 230), "rust": (190, 92, 66),
+    "mustard": (222, 172, 60), "olive": (96, 104, 70), "navy": (58, 82, 128), "leather": (130, 90, 60),
+}
+
+
+def egg_resident(body_color, gear):
+    colors = {"body": body_color, **GEAR_COLORS}
+
+    def shape():
+        b = MeshBuilder()
+        paint = partial(paint_of, colors=colors)
+        b.add("Body", lathe(EGG_PROFILE, 40, Matrix.Identity(4), EGG_SQUASH), paint("body"))
+        for side, tag in ((1, "L"), (-1, "R")):
+            b.add("Body", blob((side * 0.072, -0.236, 0.690), (0.026, 0.020, 0.036), 14, 10), paint("dark"))
+            b.add(f"Arm.{tag}", limb(mirror_x(EGG_SHOULDER, side), mirror_x(EGG_HAND, side), 0.050, 0.046), paint("body"))
+            b.add(f"Leg.{tag}", limb(mirror_x(EGG_HIP, side), mirror_x(EGG_FOOT, side), 0.060, 0.050), paint("body"))
+            b.add(f"Leg.{tag}", blob((side * 0.118, -0.035, 0.040), (0.072, 0.100, 0.042), 18, 10, bottom=3.5),
+                  paint("leather"))
+        b.add("Body", blob((0, -0.256, 0.620), (0.034, 0.022, 0.018), 12, 8), paint("leather"))
+        gear(b, paint)
+        return b
+
+    return partial(stripes, colors), shape, EGG_BONES
+
+
+def ring(center, radius, thickness, axis_to_front=True, squash=1.0, segments=28):
+    """太さのある輪。axis_to_front なら正面向き、そうでなければ水平。"""
+    profile = [(radius - thickness, 0), (radius, -thickness), (radius + thickness, 0),
+               (radius, thickness), (radius - thickness, 0)]
+    turn = Matrix.Rotation(math.radians(90), 4, "X") if axis_to_front else Matrix.Identity(4)
+    return lathe(profile, segments, Matrix.Translation(center) @ turn, squash)
+
+
+def box(center, size, rotation=None):
+    """角の丸い箱。"""
+    return blob(center, size, 24, 14, top=8.0, bottom=8.0, rotation=rotation)
+
+
+def gourmet_gear(b, paint):
+    # 背中の大きな包みと、首もとの前掛け
+    b.add("Body", blob((0, 0.330, 0.540), (0.230, 0.170, 0.205), 28, 16, bottom=3.0), paint("rust"))
+    for side in (1, -1):
+        tilt = Matrix.Rotation(math.radians(side * 38), 4, "Y")
+        b.add("Body", blob((side * 0.070, 0.330, 0.775), (0.050, 0.040, 0.100), 12, 8, rotation=tilt), paint("rust"))
+    b.add("Body", blob((0, -0.268, 0.455), (0.140, 0.032, 0.105), 20, 12, bottom=1.3), paint("white"))
+    b.add("Body", ring((0, 0, 0.545), 0.292, 0.016, axis_to_front=False, squash=EGG_SQUASH), paint("white"))
+
+
+def cook_gear(b, paint):
+    b.add("Body", lathe([(0, 0.940), (0.135, 0.940), (0.135, 1.140), (0, 1.140)], 32, Matrix.Identity(4)), paint("white"))
+    b.add("Body", blob((0, 0, 1.175), (0.205, 0.195, 0.095), 28, 14), paint("white"))
+    for side in (1, -1):
+        b.add("Body", ring((side * 0.072, -0.252, 0.690), 0.055, 0.009), paint("dark"))
+    b.add("Body", limb((-0.018, -0.256, 0.690), (0.018, -0.256, 0.690), 0.008, 0.008, segments=8, cap=2), paint("dark"))
+    b.add("Body", box((0, -0.270, 0.350), (0.160, 0.026, 0.140)), paint("white"))
+    b.add("Body", ring((0, 0, 0.470), 0.298, 0.018, axis_to_front=False, squash=EGG_SQUASH), paint("navy"))
+
+
+def explorer_gear(b, paint):
+    b.add("Body", ring((0, 0, 0.805), 0.213, 0.022, axis_to_front=False, squash=EGG_SQUASH), paint("leather"))
+    for side in (1, -1):
+        b.add("Body", ring((side * 0.066, -0.214, 0.805), 0.047, 0.018), paint("mustard"))
+        b.add("Body", blob((side * 0.066, -0.212, 0.805), (0.040, 0.016, 0.040), 16, 8), paint("navy"))
+    b.add("Body", box((0, 0.345, 0.500), (0.215, 0.135, 0.245)), paint("olive"))
+    b.add("Body", box((0, 0.490, 0.420), (0.140, 0.040, 0.100)), paint("leather"))
+    b.add("Body", limb((-0.250, 0.345, 0.800), (0.250, 0.345, 0.800), 0.080, 0.080), paint("mustard"))
+
+
+def bookseller_gear(b, paint):
+    for side in (1, -1):
+        x, y, z, w, h = side * 0.076, -0.258, 0.690, 0.056, 0.048
+        corners = [(x - w, y, z - h), (x + w, y, z - h), (x + w, y, z + h), (x - w, y, z + h)]
+        for a, c in zip(corners, corners[1:] + corners[:1]):
+            b.add("Body", limb(a, c, 0.010, 0.010, segments=8, cap=2), paint("dark"))
+    b.add("Body", limb((-0.022, -0.262, 0.700), (0.022, -0.262, 0.700), 0.008, 0.008, segments=8, cap=2), paint("dark"))
+    b.add("Body", ring((0, 0, 0.535), 0.292, 0.040, axis_to_front=False, squash=EGG_SQUASH), paint("mustard"))
+    # 頭より高く積んだ本。少しずつずらして束に見えないようにする
+    for i, (color, width, turn) in enumerate((("navy", 0.215, 4), ("rust", 0.190, -9), ("olive", 0.205, 7),
+                                              ("white", 0.170, -5), ("leather", 0.185, 11))):
+        b.add("Body", box((0, 0.385, 0.400 + i * 0.128), (width, 0.125, 0.066),
+                          rotation=Matrix.Rotation(math.radians(turn), 4, "Z")), paint(color))
 
 
 # ---------- アニメーション ----------
@@ -675,6 +791,8 @@ def round_body(base, paint, add_features, face_uv=head_uv):
 
 
 def build_character(name, texture, shape, bones, clips=CLIPS):
+    global detail
+    detail = VILLAGER_DETAIL if name.startswith("villager_") else (1.0, 1.0)
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
     texture_path = OUT_DIR / f"{name}.png"
@@ -798,7 +916,11 @@ CHARACTERS = {
     "villager_horn": round_body(GRAY, paint_villager, villager_horn_features),
     "villager_plain": round_body(GRAY, paint_villager, lambda b: None),
     "villager_pajama": round_body(PAJAMA, paint_pajama, pajama_features),
-    "villager_armor": (armor_texture, armor_mesh, ARMOR_BONES, ARMOR_CLIPS),
+    "villager_armor": (partial(stripes, ARMOR_COLORS), armor_mesh, ARMOR_BONES, ARMOR_CLIPS),
+    "villager_gourmet": egg_resident((128, 158, 96), gourmet_gear),
+    "villager_cook": egg_resident((146, 186, 214), cook_gear),
+    "villager_explorer": egg_resident((176, 108, 88), explorer_gear),
+    "villager_bookseller": egg_resident((152, 136, 182), bookseller_gear),
 }
 
 
