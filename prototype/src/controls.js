@@ -12,7 +12,7 @@ const KEYS = {
   KeyQ: "turnLeft", KeyR: "turnRight",
 };
 
-export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onCancel) {
+export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onCancel, onRepair) {
   const held = {};
   addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -24,6 +24,7 @@ export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onC
     // 押し続けで、乗った直後に降りてしまうのを防ぐ
     else if (event.code === "KeyE") event.repeat || onUse();
     else if (event.code === "KeyF") event.repeat || onGather();
+    else if (event.code === "KeyC") event.repeat || onRepair();
     else if (event.code === "Escape") onCancel();
     else if (/^Digit[1-4]$/.test(event.code)) onSelect(Number(event.code.at(-1)) - 1);
     else return;

@@ -5,7 +5,7 @@ import { door } from "./spots.mjs";
 const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack";
 
 /** 案内と、部品や、操作中のキャラと車が映る範囲との重なり。 */
-const overlaps = (id) => `(()=>{const card=document.getElementById('${id}').getBoundingClientRect();
+const overlaps = (id) => `(()=>{game.camera.updateMatrixWorld();const card=document.getElementById('${id}').getBoundingClientRect();
   const hit=(l,t,r,b)=>card.left<r&&l<card.right&&card.top<b&&t<card.bottom;
   const bad=[...document.querySelectorAll('${PARTS}')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility!=='hidden'&&hit(r.left,r.top,r.right,r.bottom)}).map(e=>e.id||'mission');
   const car=game.cars[game.driving],hero=game.characters[game.active].object,spots=[];
@@ -68,6 +68,23 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
   check("隠していた間は、10秒に数えない", (await lines()) === FOOT, await lines());
 
   const distance = await ev("game.view.distance");
+  const covers = [
+    ["「☰」", () => press("#menu-button"), () => press("#menu-button")],
+    ["キャラの一覧", () => press("#who-button"), () => press("#who-button")],
+    // 指を動かさずに触れて閉じる。なぞると、視点を回したことになる
+    ["「操作の説明」", async () => { await press("#menu-button"); await press("#menu button", 2); },
+      async () => { await touch("touchStart", [[1, w * 0.6, h * 0.45]]); await touch("touchEnd", []); }],
+  ];
+  for (const [name, open, close] of covers) {
+    await open();
+    await adv(0.1);
+    check(`${name}を開いている間は、案内を隠す`, (await lines()) === "", await lines());
+    await adv(12);
+    await close();
+    await adv(0.1);
+    check(`${name}を閉じると、案内の続きが出る`, (await lines()) === FOOT, await lines());
+  }
+
   await push(0, -40);
   check("歩くと、歩き方の案内が消える", !(await lines()).includes("歩く") && (await lines()).includes("なぞる"), await lines());
   await touch("touchStart", [[1, w * 0.6, h * 0.45]]);

@@ -6,13 +6,13 @@ import { door } from "./spots.mjs";
 const BASE_WIDTHS = [390, 750];
 
 /** 同時に出る部品。お金だけは地図に重ねて出す。 */
-const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack,#guide";
+const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#repair,#speed,#snack,#guide";
 
 /**
  * 画面のうち、背景色のある部品と地図が重なる割合。丸い部品は円で数える。
  * 時間がたつと消える操作説明、開いた一覧と依頼の文、数秒の知らせは除く。
  */
-const COVERED = `(()=>{const shapes=[...document.querySelectorAll('body *')].filter(e=>{
+export const COVERED = `(()=>{const shapes=[...document.querySelectorAll('body *')].filter(e=>{
     if(e.closest('#help,#guide,#guide-all,.popup,#mission-detail,#toast,#message')||e.parentElement===document.body&&e.tagName==='CANVAS')return false;
     const s=getComputedStyle(e);return e.getClientRects().length&&s.visibility!=='hidden'&&s.opacity!=='0'&&(e.id==='map'||s.backgroundColor!=='rgba(0, 0, 0, 0)')})
     .map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e).borderTopLeftRadius;
@@ -23,14 +23,14 @@ const COVERED = `(()=>{const shapes=[...document.querySelectorAll('body *')].fil
       :x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom))hit++}
   return 100*hit/all})()`;
 
-const OVERLAPS = `(()=>{const boxes=[...document.querySelectorAll('${PARTS}')].filter(e=>e.getClientRects().length)
+export const OVERLAPS = `(()=>{const boxes=[...document.querySelectorAll('${PARTS}')].filter(e=>e.getClientRects().length)
     .map(e=>[e.id||'mission',e.getBoundingClientRect()]);const bad=[];
   for(const [i,[a,r]] of boxes.entries()){if(r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+' はみ出し');
     for(const [b,q] of boxes.slice(i+1))if(a+b!=='mapmoney'&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)bad.push(a+' と '+b)}
   return bad.join('、')})()`;
 
 /** 運転中の車が映る範囲と重なる部品。 */
-const OVER_CAR = `(()=>{const car=game.cars[0],o=car.object,at=[];
+const OVER_CAR = `(()=>{game.camera.updateMatrixWorld();const car=game.cars[0],o=car.object,at=[];
   for(const x of [-.8,.8])for(const z of [-1.2,1.2])for(const y of [0,1.5]){
     const spot=car.local(x,z),p=o.position.clone().set(spot.x,y,spot.z).project(game.camera);
     at.push([(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight])}

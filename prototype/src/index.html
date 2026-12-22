@@ -47,6 +47,10 @@
   #toast { left: 50%; top: 30%; transform: translateX(-50%); font-size: 20px; font-weight: 700; text-align: center; }
   #toast[data-type="completed"] { background: #fff3b8; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  /* 色に頼らず、残りの長さで具合が分かる棒 */
+  #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }
+  #condition i { display: block; height: 100%; background: #5b4636; }
+  #repair { left: 50%; bottom: 140px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
@@ -122,6 +126,12 @@
   /* 画面の中央はキャラと車がいるので、右下の運転のボタンの上に出す。その上は空けておく */
   body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
   body.touch #speed { right: calc(var(--r) + 96px); bottom: calc(var(--b) + 90px); padding: 2px 8px; font-size: 15px; pointer-events: none; }
+  /* 速度の帯の高さを変えずに、下の余白に重ねる */
+  body.touch #condition { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; }
+  /* 「降りる」「車に乗る」の段の上 */
+  body.touch #repair { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 132px); transform: none; display: flex; align-items: center; justify-content: flex-end; min-width: 64px; min-height: 40px; padding: 0; background: none; font-size: 13px; }
+  /* 色を付けるのは中の帯だけ。指で押せる40pxを保ちながら、覆う広さを約束の内に収める */
+  body.touch #repair span { padding: 2px 10px; line-height: 20px; border-radius: 8px; background: #fff3b8; }
   body.touch #stick-zone { display: block; position: fixed; left: 0; bottom: 0; width: 42%; height: 62%; }
   #stick { position: absolute; left: calc(var(--l) + 66px); top: calc(100% - var(--b) - 66px); width: 104px; height: 104px; margin: -54px; border-radius: 50%; border: 2px solid rgba(91, 70, 54, .55); background: rgba(255, 255, 255, .4); }
   #stick.held { background: rgba(255, 255, 255, .6); }
@@ -194,7 +204,8 @@
     <kbd>A</kbd> <kbd>D</kbd>：ハンドル　<kbd>Space</kbd>：急ブレーキ<br>
     <kbd>E</kbd>：止まって降りる
   </div>
-  <div class="keys"><kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
+  <div class="keys"><kbd>C</kbd>：修理キットで車を直す<br>
+  <kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
   ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>：音<br>
   <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
@@ -220,7 +231,8 @@
   <ul id="shop-items"></ul>
 </section>
 <div id="toast" class="panel" role="status" hidden></div>
-<div id="speed" class="panel" hidden></div>
+<div id="speed" class="panel" hidden><span id="speed-value"></span><span id="condition" role="meter" aria-label="車の具合" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>
+<button id="repair" class="panel" hidden><span></span></button>
 <button id="prompt" class="panel" hidden></button>
 <div id="characters" class="panel"></div>
 <div id="stick-zone" aria-hidden="true"><div id="stick"><div id="knob"></div></div></div>

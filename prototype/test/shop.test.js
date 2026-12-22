@@ -115,3 +115,61 @@ test("お店の前には、障害物に邪魔されず立てる", () => {
   const p = resolvePosition(SHOP, obstacles, HALF_SIZE, BODY_RADIUS);
   assert.deepEqual({ x: p.x, z: p.z }, { x: SHOP.x, z: SHOP.z });
 });
+
+test("修理キットは3つまで持て、4つ目はお金が減らない", () => {
+  const wallet = { money: 1000 };
+  const shop = new Shop(wallet, 3);
+  for (let i = 0; i < 3; i++) assert.equal(shop.choose("kit", 0), "bought");
+  assert.equal(shop.choose("kit", 0), null);
+  assert.equal(shop.kits, 3);
+  assert.equal(wallet.money, 1000 - 3 * priceOf("kit"));
+});
+
+test("お金が足りないと、修理キットは買えない", () => {
+  const wallet = { money: priceOf("kit") - 1 };
+  const shop = new Shop(wallet, 3);
+  assert.equal(shop.choose("kit", 0), null);
+  assert.equal(shop.kits, 0);
+});
+
+test("修理キットは使うと減り、持っていなければ使えない", () => {
+  const shop = new Shop({ money: 100 }, 3);
+  assert.equal(shop.useKit(), false);
+  shop.choose("kit", 0);
+  assert.equal(shop.useKit(), true);
+  assert.equal(shop.kits, 0);
+});
+
+test("持っている修理キットの数は、開き直しても残る", () => {
+  const storage = memoryStorage();
+  const first = new Shop({ money: 500 }, 3, storage);
+  first.choose("kit", 0);
+  first.choose("kit", 0);
+  assert.equal(new Shop({ money: 0 }, 3, storage).kits, 2);
+});
+
+test("修理キットのない古い保存の記録を読んでも、お金と品物が残る", () => {
+  const storage = memoryStorage({
+    "chiikawa-town": JSON.stringify({ money: 640, owned: ["ribbon", "turbo"], enabled: ["turbo"], hats: ["ribbon", null, null] }),
+  });
+  const wallet = { money: 0 };
+  const shop = new Shop(wallet, 3, storage);
+  assert.equal(wallet.money, 640);
+  assert.deepEqual([...shop.owned], ["ribbon", "turbo"]);
+  assert.deepEqual(shop.hats, ["ribbon", null, null]);
+  assert.equal(shop.kits, 0);
+});
+
+test("修理キットの数がおかしい記録は、0から3の整数にして読む", () => {
+  for (const [saved, expected] of [[-1, 0], [99, 3], ["2", 0], [1.5, 0]]) {
+    const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 100, owned: [], enabled: [], hats: [], kits: saved }) });
+    assert.equal(new Shop({ money: 0 }, 3, storage).kits, expected, JSON.stringify(saved));
+  }
+});
+
+test("持ち物に修理キットがある壊れた記録でも、代金を払わずには増えない", () => {
+  const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 0, owned: ["kit"], enabled: [], hats: [] }) });
+  const shop = new Shop({ money: 0 }, 3, storage);
+  assert.equal(shop.choose("kit", 0), null);
+  assert.equal(shop.kits, 0);
+});
