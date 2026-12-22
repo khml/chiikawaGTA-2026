@@ -85,12 +85,16 @@ test("旗の間を道なりに進むと、次の旗が先にあり、後戻り�
   });
 });
 
-test("レースは、道なりに秒速4mで走っても、一番きつい制限時間の7割で足りる", () => {
+test("レースは、道なりに秒速2.5mのゆっくり運転でも、一番きつい制限時間に間に合う", () => {
   const board = new MissionBoard(area.missions);
   board.round = 20;
-  const seconds = raceLength() / 4;
-  assert.ok(seconds < board.seconds * 0.7, `${seconds.toFixed(1)}秒 / ${board.seconds.toFixed(1)}秒`);
+  const seconds = raceLength() / 2.5;
+  assert.ok(seconds < board.seconds, `${seconds.toFixed(1)}秒 / ${board.seconds.toFixed(1)}秒`);
   assert.ok(seconds > 45, `周回が短すぎる ${seconds.toFixed(1)}秒`);
+});
+
+test("レース中に道をふさがれにくいよう、町を走る車は2台まで", () => {
+  assert.ok(area.traffic <= 2);
 });
 
 test("風船あつめは、縮んだ制限時間でも歩いて間に合う", () => {
