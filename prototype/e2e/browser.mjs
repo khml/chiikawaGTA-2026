@@ -19,8 +19,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * 同じマシンで動かすブラウザの数を、別の作業場所で実行中の分も合わせて抑える。
  * 描画をCPUで行うので、増やすと互いに遅くなり、時間切れで誤った失敗になる。
+ * 既定はCPU 4つの開発機に合わせた数。CPUの多いマシンでは E2E_SLOTS で増やす。
  */
-const SLOTS = 2;
+export const SLOTS = Number(process.env.E2E_SLOTS) || 2;
 async function takeSlot() {
   for (;;) {
     for (let i = 0; i < SLOTS; i++) {

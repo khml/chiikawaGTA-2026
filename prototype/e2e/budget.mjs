@@ -1,4 +1,4 @@
-// 容量と、描く量の上限。
+// 容量と、描く量の上限。測るエリアは #to= で受け取る。
 import { statSync } from "node:fs";
 
 const { PAGE = "index" } = process.env;
@@ -12,25 +12,27 @@ export default async function ({ adv, check, ev, shot }) {
   const kib = statSync(new URL(`../dist/${PAGE}.packed.html`, import.meta.url)).size / 1024;
   check(`共有用のファイルが${KIB_LIMIT}KiB以下（${kib.toFixed(0)}KiB）`, kib <= KIB_LIMIT);
 
-  const areas = await ev(`game.areas.map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
+  const areas = await ev(`game.areas.filter(({id})=>location.hash.endsWith('='+id)).map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
     const {points}=roads[Math.floor(i*roads.length/6)];return points[20]})}))`);
   for (const { id, name, side, center, spots } of areas) {
     const views = side
       ? spots.map(({ x, z }, i) => [x, z, Math.atan2(x - center.x, z - center.z) + (i % 3 - 1) * 0.7, 0.3])
       : MEADOW_VIEWS;
-    let total = 0;
-    let calls = 0;
-    for (const [i, [x, z, yaw, pitch]] of views.entries()) {
-      await ev(`game.characters[0].position.set(${x},0,${z});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:7,target:null})`);
-      await adv(0.1);
-      await shot(`${id}-${i}`);
-      const [triangles, count] = await ev("[game.drawn.triangles,game.drawn.calls]");
-      total += triangles;
-      calls = Math.max(calls, count);
+    for (const [time, clock] of [["昼", 0], ["夜", 300]]) {
+      let total = 0;
+      let calls = 0;
+      for (const [i, [x, z, yaw, pitch]] of views.entries()) {
+        await ev(`game.clock.set(${clock});game.characters[0].position.set(${x},0,${z});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:7,target:null})`);
+        await adv(0.1);
+        await shot(`${id}-${clock ? "night" : "day"}-${i}`);
+        const [triangles, count] = await ev("[game.drawn.triangles,game.drawn.calls]");
+        total += triangles;
+        calls = Math.max(calls, count);
+      }
+      const ratio = total / views.length / BASELINE;
+      check(`${time}の${name}で描く三角形が、元の草原の${GROWTH}倍以下（${ratio.toFixed(2)}倍、描画${calls}回）`, ratio <= GROWTH);
+      console.log(`  ${time}の${name}: ${ratio.toFixed(2)}倍、描画は最大${calls}回`);
     }
-    const ratio = total / views.length / BASELINE;
-    check(`${name}で描く三角形が、元の草原の${GROWTH}倍以下（${ratio.toFixed(2)}倍、描画${calls}回）`, ratio <= GROWTH);
-    console.log(`  ${name}: ${ratio.toFixed(2)}倍、描画は最大${calls}回`);
   }
   console.log(`  ${PAGE}.packed.html: ${kib.toFixed(0)}KiB`);
 }

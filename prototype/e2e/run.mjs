@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as AREAS from "../src/areas/index.js";
-import { runSuite } from "./browser.mjs";
+import { runSuite, SLOTS } from "./browser.mjs";
 
 const { PAGE = "index" } = process.env;
 const PHONES = [
@@ -28,7 +28,9 @@ const SUITES = [
   ...PHONES.map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
-  { name: "budget" },
+  ...[...Object.values(AREAS), ...extra].map(({ id }) => ({ name: `budget-${id}`, file: "budget", hash: `#to=${id}` })),
+  ...Object.values(AREAS).filter(({ errand }) => errand)
+    .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
   // エリア固有の遊びの確認は、そのエリアのフォルダーにある
   ...[...Object.values(AREAS), ...extra]
     .map(({ id }) => ({ id, file: `../src/areas/${id}/e2e` }))
@@ -37,8 +39,6 @@ const SUITES = [
       name: ["area", id, phone?.join("x")].filter(Boolean).join("-"), file, phone, hash: `#area=${id}`,
     }))),
 ];
-// 実際に同時に開く数は、browser.mjs がほかの作業場所の分も含めて抑える
-const PARALLEL = 2;
 
 const game = new URL(`../dist/${PAGE}.html`, import.meta.url);
 if (!existsSync(game)) throw new Error("先に npm run build を実行してください");
@@ -62,6 +62,6 @@ async function work() {
     bad.forEach((result) => console.log(`  ✖ ${result.name}\n    ${result.detail}`));
   }
 }
-await Promise.all(Array.from({ length: PARALLEL }, work));
+await Promise.all(Array.from({ length: SLOTS }, work));
 console.log(`成功 ${passed} / 失敗 ${failed}　画面: prototype/test-results/`);
 process.exitCode = failed ? 1 : 0;

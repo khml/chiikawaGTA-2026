@@ -1,0 +1,29 @@
+// エリアをまたぐ配達を、車のキー操作だけで、開始から報酬まで行う。
+import { createPilot } from "./pilot.mjs";
+
+export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
+  const pilot = createPilot({ adv, down, ev, up });
+  // 配達の順番が来たところから始める。町の車は、待たされる時間が毎回変わるので走らせない
+  await ev("game.views.forEach(v=>v.traffic.cars.length=0);game.board.index=game.board.missions.length-1;game.board.wait()");
+  const { title, start, target } = await ev("(({title,start,stages})=>({title,start,target:stages[0].targets[0]}))(game.board.mission)");
+  const from = await ev("game.area.id");
+  const money = await ev("game.board.money");
+
+  // 停めてある車は、このエリアのものを使う
+  const car = await ev(`(()=>{const c=game.area.center;return game.cars.map((v,i)=>({i,x:v.state.x,z:v.state.z,h:v.state.heading}))
+    .sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0]})()`);
+  await pilot.go({ x: car.x + Math.cos(car.h) * 1.5, z: car.z - Math.sin(car.h) * 1.5 }, { until: "!document.getElementById('prompt').hidden" });
+  await tap("KeyE", "e");
+  await adv(0.8);
+  await ok("歩いて車まで行き、乗れる", "game.driving>=0");
+  await pilot.go(start, { until: "game.board.active" });
+  await ok(`「${title}」が始まる`, `game.board.active&&document.getElementById('mission-title').textContent.includes(${JSON.stringify(title)})`);
+  await adv(0.3);
+  await shot("1start");
+  await pilot.go(target, { until: "!game.board.active" });
+  const left = await ev("[game.area.id,game.board.money]");
+  check("時間内によそのエリアへ届けると、報酬がもらえる", left[0] !== from && left[1] > money, JSON.stringify(left));
+  await pilot.stop();
+  await shot("2goal");
+  await ok("届けたあとは、着いたエリアの依頼を案内する", "game.area.missions.some(({title})=>document.getElementById('mission-title').textContent.includes(title))");
+}
