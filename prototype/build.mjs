@@ -1,7 +1,7 @@
 // サーバーなしで開けるよう、Three.jsとモデルをすべて1つのHTMLに埋め込む。
 // file:// で開いたページからは、別ファイルのモデルを読み込めないため。
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { dirname, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -9,6 +9,7 @@ import { dedup, meshopt, prune, resample, textureCompress, weld } from "@gltf-tr
 import { build } from "esbuild";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import sharp from "sharp";
+import { breakdown, pack, unpack } from "./pack.mjs";
 
 // npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
 const [extra] = process.argv.slice(2);
@@ -22,6 +23,7 @@ const io = new NodeIO()
   .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
 
 /** 共有先の1MiBに収めるため、埋め込む直前にモデルを軽くする。assets/ の元モデルは変えない。 */
+const compacted = new Map();
 const compactModels = {
   name: "compact-models",
   setup({ onLoad }) {
@@ -31,7 +33,10 @@ const compactModels = {
         dedup(), weld(), resample(), prune(),
         textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88 }),
         meshopt({ encoder: MeshoptEncoder, level: "high" }));
-      return { contents: await io.writeBinary(model), loader: "binary" };
+      const name = relative(at("..").pathname, path);
+      compacted.set(name, await io.writeBinary(model));
+      // プログラムには埋め込まず、起動の前に MODELS へ置く。圧縮の仕方を、プログラムと分けるため
+      return { contents: `export default globalThis.MODELS[${JSON.stringify(name)}];` };
     });
   },
 };
@@ -67,18 +72,34 @@ async function emit(name, tag) {
   console.log(`dist/${name} ${Math.ceil(Buffer.byteLength(html) / 1024)} KiB`);
 }
 
-await emit(`${extra ?? "index"}.html`, `<script>${script}</script>`);
+// 読み込みの終わる順はビルドのたびに変わるので、並びを決めておく
+const models = new Map([...compacted].sort(([a], [b]) => (a < b ? -1 : 1)));
+
+const base64 = (bytes) => Buffer.from(bytes).toString("base64");
+const decode = `const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));`;
+
+await emit(`${extra ?? "index"}.html`, `<script>
+{
+  ${decode}
+  globalThis.MODELS = {${[...models].map(([name, glb]) => `${JSON.stringify(name)}: decode("${base64(glb)}")`).join(",\n")}};
+}
+</script>
+<script>${script}</script>`);
 
 // 1ファイル1MiBまでの共有先に置くための版。中身は同じで、開いたときに展開する。
-const packed = gzipSync(script, { level: 9 }).toString("base64");
 await emit(`${extra ?? "index"}.packed.html`, `<script>
 (async () => {
-  const bytes = Uint8Array.from(atob("${packed}"), (c) => c.charCodeAt(0));
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  ${decode}
+  const stream = new Blob([decode("${base64(gzipSync(pack(script, models), { level: 9 }))}")]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const { code, models } = (${unpack})(new Uint8Array(await new Response(stream).arrayBuffer()));
+  globalThis.MODELS = models;
   const script = document.createElement("script");
-  script.textContent = await new Response(stream).text();
+  script.textContent = code;
   document.body.append(script);
 })().catch((error) => {
   document.getElementById("message").textContent = "起動できませんでした: " + error.message;
 });
 </script>`);
+
+console.log("\n共有用のファイルの内訳");
+for (const [kind, kib] of Object.entries(breakdown(script, models))) console.log(`  ${kind}: ${kib.toFixed(0)} KiB`);

@@ -6,6 +6,8 @@ import { SKY, unlitShade } from "./style.js";
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
 const MIN_HORIZONTAL_VIEW = 40;
+// 指で操作する機器は画面が小さく、PCと同じ距離では先の道が見えにくいので、引いて始める
+export const TOUCH_START_DISTANCE = 5.8;
 
 export function createScene() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -98,6 +100,8 @@ export function fadeOccluders(occluders, camera, view, dt) {
   raycaster.set(view.target, direction);
   raycaster.far = camera.position.distanceTo(view.target);
   for (const group of occluders) {
+    // raycaster は見えない物にも当たる。壊れて消えた物を透かす対象にしない
+    if (!group.visible) continue;
     // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
     const { center, radius } = group.geometry.boundingSphere;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;

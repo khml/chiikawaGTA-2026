@@ -4,28 +4,35 @@ import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_re
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
 import { AreaView } from "./area-view.js";
-import { createScene, fadeOccluders, placeCamera } from "./camera.js";
+import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
+import { Destruction } from "./destruction.js";
+import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
+import { createIndoors } from "./indoors.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createHills, createSky } from "./props/backdrop.js";
+import { Debris } from "./props/debris.js";
+import { PlantBreak } from "./props/plant-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
+import { poseOf, shove, slide } from "./shove.js";
 import { toon } from "./style.js";
-import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
+import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
+import { createTouchMenu } from "./touch-menu.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
-import { isInPath, villagerLooks } from "./villagers.js";
+import { passable, threatsTo, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
 
 const CAR_COLORS = ["#f7a8b8", "#8cc6ee", "#f9d977"];
@@ -91,8 +98,13 @@ async function start() {
   let here = 0;
   let board = boards[here];
   let near = views;
-  const obstacles = () => near.flatMap(({ area }) => area.obstacles);
-  const movers = () => near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]);
+  const destruction = new Destruction();
+  const debris = new Debris(scene);
+  const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
+  const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
+  let crowd;
+  // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
+  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]));
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   function visit(position) {
@@ -126,15 +138,20 @@ async function start() {
       car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
+  // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
+  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
   let together = false;
   let riders = [];
   let active = 0;
+  let indoors = null;
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
+  const touchMenu = createTouchMenu(CAST, faces,
+    { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
@@ -143,8 +160,10 @@ async function start() {
     }
     if (characters[active].position.distanceTo(characters[index].position) > CAMERA_CUT_DISTANCE) view.target = null;
     strolls[active].stop();
+    if (indoors?.active) indoors.invite([characters[index]]);
     active = index;
     showActive(index);
+    touchMenu.showActive(index);
     if (shopPanel.open) shopPanel.show(index, CAST[index].name);
   }
   select(0);
@@ -178,6 +197,7 @@ async function start() {
     key.className = "key";
     key.textContent = "（F）";
     gather.replaceChildren(together ? "解散する" : "みんなを呼ぶ", key);
+    touchMenu.showTogether(together);
   }
   function toggleTogether() {
     if (shopPanel.open) return;
@@ -192,6 +212,7 @@ async function start() {
       waiting.forEach((c) => c.startRiding());
       riders = characters;
     }
+    if (together && indoors.active) indoors.invite(characters);
     showGather();
     hud.announce({ type: together ? "together" : "free" });
   }
@@ -224,6 +245,16 @@ async function start() {
 
   function use() {
     if (shopPanel.open) return shopPanel.hide();
+    const { position } = characters[active];
+    if (indoors.active) {
+      if (indoors.atExit(position)) indoors.leave(characters[active]);
+      return;
+    }
+    if (!driving && indoors.nearDoor(position)) {
+      const reason = indoors.enter(characters[active], together, board);
+      if (reason) hud.say(reason);
+      return;
+    }
     if (atShop()) return shopPanel.show(active, CAST[active].name);
     // 走行中に押されたら、先に止まってから降りる
     if (driving) {
@@ -238,11 +269,13 @@ async function start() {
   const jump = () => driving || shopPanel.open || characters[active].jump();
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
   createTouchControls(held, jump);
+  if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     sun.castShadow = shadows;
   });
   let order;
+  indoors = createIndoors({ areas, characters, camera, view, town: scene });
 
   function stepOnFoot(dt, input = held) {
     const boost = shop.snackLeft > 0 ? SNACK_SPEED : 1;
@@ -274,9 +307,11 @@ async function start() {
       if (i === active || character.riding || !character.object.visible) return;
       const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
-      if (driving && isInPath(character.position, driving.state)) character.jump(DODGE_JUMP);
+      const threats = threatsTo(character.position, [driving?.state, ...pushedCars()]);
+      if (threats.length) character.jump(DODGE_JUMP);
       else if (hop) character.jump();
-      const solid = [...obstacles(), ...parked, ...movers(),
+      // よけている車は、下を通す
+      const solid = [...obstacles(), ...passable([...parked, ...movers()], threats),
         ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
       character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
@@ -285,7 +320,12 @@ async function start() {
   function stepDriving(dt) {
     const solid = [...obstacles(), ...cars.filter((c) => c !== driving).flatMap((c) => c.circles),
       ...near.flatMap(({ traffic }) => traffic.circles)];
-    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds);
+    const walls = obstacles();
+    const roadGap = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
+    const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
+      { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
+    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
+    destruction.apply(driving.state.hits, solid);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -298,9 +338,18 @@ async function start() {
   }
 
   function showStatus() {
+    document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
+    document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
+    document.body.classList.toggle("indoors", indoors.active);
+    if (indoors.active) {
+      prompt.hidden = !indoors.atExit(characters[active].position);
+      prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
+      return;
+    }
     const canBoard = !driving && nearestCar(characters[active]);
-    prompt.hidden = shopPanel.open || !(driving || atShop() || canBoard);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : "車に乗る";
+    const atHome = !driving && indoors.nearDoor(characters[active].position);
+    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || canBoard);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -314,7 +363,25 @@ async function start() {
   function stepTraffic(dt) {
     const people = walkers();
     const { position } = characters[active];
-    for (const view of near) view.update(dt, people, cars, position, driving ? null : position);
+    const town = { walls: obstacles(), bounds };
+    for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
+  }
+
+  const parkedCars = () => cars.filter((car) => car !== driving);
+  const pushedCars = () => [...parkedCars().map((car) => car.state),
+    ...near.flatMap(({ traffic }) => traffic.cars)].filter((pose) => pose.push);
+
+  function stepShoved(dt) {
+    const owners = [...parkedCars(), ...near.flatMap(({ traffic }) => traffic.cars)];
+    if (!owners.some((owner) => poseOf(owner).push)) return;
+    slide(owners, dt, [...obstacles(), ...(driving?.circles ?? [])], bounds);
+    parkedCars().forEach((car) => car.place());
+  }
+
+  function stepDestruction(dt) {
+    if (!destruction.hasBroken) return;
+    destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
   }
 
   function stepMission(dt) {
@@ -374,27 +441,51 @@ async function start() {
     setLamps(amount);
     views.forEach((v) => v.setNight(amount));
     characters.forEach((c) => c.setNight(amount));
+    showDayButton(amount);
+  }
+
+  function showDayButton(amount) {
     // 押すとどうなるかを書く
     const to = amount < 0.5 ? "よる" : "ひる";
     if (dayButton.textContent !== to) {
       dayButton.textContent = to;
+      touchMenu.showNightToggle(to);
       dayButton.setAttribute("aria-label", `${to}にする（N）`);
       dayButton.title = `${to}にする（N）`;
     }
   }
 
+  /** 部屋の中では、町の車、住人、仲間の散歩、依頼の時間を止める。 */
+  function stepIndoors(dt) {
+    const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
+    view.yaw += turn * TURN_SPEED * dt;
+    indoors.step(dt, characters[active], together, held);
+    const event = clock.update(dt);
+    if (event) hud.notice(event);
+    indoors.setNight(clock.night);
+    showDayButton(clock.night);
+    hud.tick(dt);
+    showStatus();
+  }
+
   const step = (dt) => {
+    if (indoors.active) return stepIndoors(dt);
     const shopping = shopPanel.open;
     visit(characters[active].position);
     if (!shopping) {
+      stepShoved(dt);
       stepTraffic(dt);
       shop.update(dt);
+      stepDestruction(dt);
+      plantBreak.update(dt);
+      debris.update(dt);
       const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
       if (turn) {
         view.yaw += turn * TURN_SPEED * dt;
         view.sinceDrag = 0;
       }
     }
+    crowd = null;
     const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt);
     stepStrolling(dt);
     placeCamera(camera, view, focus, distance, dt);
@@ -423,15 +514,16 @@ async function start() {
       camera.setViewOffset(innerWidth, innerHeight,
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);
     } else if (camera.view?.enabled) camera.clearViewOffset();
-    renderer.render(scene, camera);
+    renderer.render(indoors.active ? indoors.scene : scene, camera);
   });
 
   visit(characters[active].position);
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
     get night() { return clock.night; },
+    get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
     get area() { return areas[here]; },

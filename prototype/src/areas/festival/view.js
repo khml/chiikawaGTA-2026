@@ -22,6 +22,8 @@ const WHEEL_SPEED = 0.16;
 
 const BULBS = ["#ffe9a0", "#ffb0c8", "#a8e6ff", "#c8f5a8"];
 const bulbShape = new THREE.IcosahedronGeometry(1, 0);
+// 小さくて数の多い玉は粗くする。ball にすると、引いたスマホの夜の画面で描く量の上限を超える
+const coarseBall = new THREE.SphereGeometry(1, 8, 5);
 
 // 灯りが出っ張った分まで視線をさえぎる物に数えると、昼の半透明化の起き方が変わる
 function noRaycast(mesh) {
@@ -92,7 +94,7 @@ function circus() {
   striped(s, [[0, 2.45], [4.75, 2.45], [4.7, 2.65], [3.1, 3.4], [1.6, 4.5], [0.8, 5.6], [0.12, 6.3], [0, 6.35]], 16, [RED, CREAM]);
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * Math.PI * 2;
-    s.add(ball, i % 2 ? YELLOW : CREAM, [Math.sin(a) * 4.7, 2.42, Math.cos(a) * 4.7], { scale: [0.3, 0.26, 0.3] });
+    s.add(coarseBall, i % 2 ? YELLOW : CREAM, [Math.sin(a) * 4.7, 2.42, Math.cos(a) * 4.7], { scale: [0.3, 0.26, 0.3] });
   }
   s.add(rod(0.07, 0.07, 1.5, 8), WOOD, [0, 6.9, 0]);
   s.add(new THREE.ConeGeometry(0.32, 1, 4), YELLOW, [0.52, 7.35, 0], { rotate: [0, 0, -Math.PI / 2], scale: [1, 1, 0.25] });
@@ -172,8 +174,6 @@ function balloonsGeometry(seed) {
   return s.geometry();
 }
 
-// 鉢は数が多いので、葉の球は粗くする
-const leafBall = new THREE.SphereGeometry(1, 8, 5);
 
 function tubGeometry(seed) {
   const s = new Sculpture();
@@ -181,7 +181,7 @@ function tubGeometry(seed) {
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2;
     const r = i ? 0.45 : 0;
-    s.add(leafBall, "#a3d48a", [Math.cos(a) * r, 0.48, Math.sin(a) * r], { scale: [0.3, 0.2, 0.3] });
+    s.add(coarseBall, "#a3d48a", [Math.cos(a) * r, 0.48, Math.sin(a) * r], { scale: [0.3, 0.2, 0.3] });
     s.add(bead, PASTELS[(seed + i) % PASTELS.length], [Math.cos(a) * r, 0.72, Math.sin(a) * r], { scale: [0.17, 0.13, 0.17] });
   }
   return s.geometry();
@@ -263,7 +263,7 @@ export function ferrisWheel(scene) {
     }
     for (let i = 0; i < 32; i++) {
       const a = (i / 32) * Math.PI * 2;
-      rim.add(ball, PASTELS[i % PASTELS.length], [sx * 1.12, Math.cos(a) * radius, Math.sin(a) * radius], { scale: [0.17, 0.17, 0.17] });
+      rim.add(coarseBall, PASTELS[i % PASTELS.length], [sx * 1.12, Math.cos(a) * radius, Math.sin(a) * radius], { scale: [0.17, 0.17, 0.17] });
     }
   }
 

@@ -18,7 +18,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
     ev(
       `(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");for(const [b,q] of boxes)if(a<b&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`,
     );
-  const over = await collisions(["mission", "side", "characters", "stick", "jump", "help", "turn"]);
+  const over = await collisions(["mission", "side", "who-button", "menu-button", "stick", "jump", "help"]);
   await ok(
     "スマホの画面と分かり、キーの案内が消える",
     "document.body.classList.contains('touch')&&getComputedStyle(document.querySelector('#characters .key')).display==='none'",
@@ -64,16 +64,6 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await adv(0.05);
   await ok("走りながら見回せる", "Math.abs(game.view.yaw-y0-.36)<.02&&!!game.held.stick");
   await T("touchEnd", [[1, sx, sy - 90]]);
-  {
-    const [x, y] = await mid("turn-right");
-    await ev("window.y0=game.view.yaw");
-    await T("touchStart", [
-      [1, sx, sy - 90],
-      [8, x, y],
-    ]);
-    await adv(2.7);
-    await ok("歩きながら視点ボタンで1周以上回せる", "y0-game.view.yaw>6.28&&!!game.held.stick");
-  }
   await T("touchEnd", []);
   await adv(0.6);
   await ok("指を離すと止まる", "game.held.stick===null&&game.characters[0].clip==='Idle'");
@@ -95,8 +85,8 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
     await T("touchEnd", []);
   };
   {
-    const [x, y] = await middleOf("#characters button", 1);
-    await press(x, y);
+    await press(...(await mid("who-button")));
+    await press(...(await middleOf("#who-list button", 1)));
     await adv(0.1);
     await ok("キャラを交代できる", "game.active===1");
   }
@@ -106,7 +96,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await press(...(await mid("prompt")));
   await adv(1);
   await ok("案内を押すと1回だけ反応して車に乗る", "game.driving===0");
-  const o2 = await collisions(["mission", "side", "characters", "stick", "gas", "pedal", "prompt", "speed", "turn"]);
+  const o2 = await collisions(["mission", "side", "who-button", "menu-button", "stick", "gas", "pedal", "prompt", "speed"]);
   check("運転中も部品が重ならない", !o2, o2);
   const rr = roadside("E", "F", 0.12);
   await ev(
