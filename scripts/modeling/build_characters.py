@@ -1,4 +1,4 @@
-"""ちいかわたちと町の住人（ちいかわ族）のゲーム用3Dモデル（GLBと.blend）を生成する。
+"""ちいかわたちと町の住人（ちいかわ族と、オリジナルの甲冑の住人）のゲーム用3Dモデル（GLBと.blend）を生成する。
 
 uv run --no-project --python 3.11 --with bpy==5.0.1 --with pillow \
     scripts/modeling/build_characters.py [--preview DIR]
@@ -476,25 +476,123 @@ BONES = {
 }
 
 
+# ---------- 甲冑の住人 ----------
+# 丸い住人とは頭身が違うので、形と骨を別に持つ。顔は描かず、色の帯を引いた小さなテクスチャと形で作る。
+
+ARMOR_COLORS = {
+    "steel": (48, 112, 116),
+    "trim": (196, 128, 82),
+    "cape": (222, 172, 60),
+    "leaf": (126, 184, 86),
+    "lens": (26, 34, 44),
+    "glow": (255, 236, 150),
+}
+ARMOR_SHOULDER = Vector((0.235, 0, 0.885))
+ARMOR_HAND = Vector((0.345, -0.015, 0.580))
+ARMOR_HIP = Vector((0.110, 0, 0.500))
+ARMOR_FOOT = Vector((0.118, -0.012, 0.085))
+
+
+def mirror_x(v, side):
+    return v * Vector((side, 1, 1))
+
+
+def armor_texture():
+    image = Image.new("RGB", (64 * len(ARMOR_COLORS), 64))
+    draw = ImageDraw.Draw(image)
+    for i, color in enumerate(ARMOR_COLORS.values()):
+        draw.rectangle((64 * i, 0, 64 * i + 63, 63), fill=color)
+    return image
+
+
+def paint_of(color):
+    return flat(((list(ARMOR_COLORS).index(color) + 0.5) / len(ARMOR_COLORS), 0.5))
+
+
+def disc(center, radius, depth, segments=28):
+    """正面を向いた、縁を面取りした円盤。"""
+    profile = [(0, 0), (radius, 0), (radius, depth * 0.6), (radius * 0.88, depth), (0, depth)]
+    return lathe(profile, segments, Matrix.Translation(center) @ Matrix.Rotation(math.radians(90), 4, "X"))
+
+
+def band(z, radius, height, squash=1.0, segments=36):
+    profile = [(0, z), (radius * 0.96, z), (radius, z + height * 0.3), (radius, z + height * 0.7),
+               (radius * 0.96, z + height), (0, z + height)]
+    return lathe(profile, segments, Matrix.Identity(4), squash)
+
+
+def armor_mesh():
+    b = MeshBuilder()
+    steel, trim = paint_of("steel"), paint_of("trim")
+
+    # 上が平らな桶形の兜
+    helmet = [(0, 0.975), (0.180, 0.975), (0.195, 1.000), (0.216, 1.290), (0.205, 1.325),
+              (0.170, 1.350), (0, 1.362)]
+    b.add("Head", lathe(helmet, 40, Matrix.Identity(4)), steel)
+    b.add("Head", band(0.985, 0.212, 0.040), trim)
+    b.add("Head", band(1.275, 0.226, 0.034), trim)
+    b.add("Head", disc((0, -0.192, 1.150), 0.108, 0.040), trim)
+    b.add("Head", disc((0, -0.226, 1.150), 0.082, 0.014), paint_of("lens"))
+    for side in (1, -1):
+        b.add("Head", blob((side * 0.031, -0.241, 1.155), (0.017, 0.010, 0.021), 12, 8), paint_of("glow"))
+    b.add("Head", limb((0, 0, 1.350), (0, 0, 1.425), 0.012, 0.010, segments=8, cap=2), paint_of("leaf"))
+    for side in (1, -1):
+        tilt = Matrix.Rotation(math.radians(-side * 28), 4, "Y")
+        b.add("Head", blob((side * 0.055, 0, 1.445), (0.062, 0.030, 0.020), 16, 8, rotation=tilt),
+              paint_of("leaf"))
+
+    b.add("Body", blob((0, 0, 0.740), (0.215, 0.165, 0.250), 36, 20, top=3.0, bottom=2.4), steel)
+    b.add("Body", band(0.555, 0.200, 0.055, squash=0.80), trim)
+    b.add("Body", blob((0, -0.163, 0.780), (0.050, 0.022, 0.062), 16, 10, top=1.2, bottom=1.2), trim)
+
+    for side, tag in ((1, "L"), (-1, "R")):
+        shoulder, hand = mirror_x(ARMOR_SHOULDER, side), mirror_x(ARMOR_HAND, side)
+        hip, foot = mirror_x(ARMOR_HIP, side), mirror_x(ARMOR_FOOT, side)
+        b.add("Body", blob((side * 0.238, 0, 0.920), (0.100, 0.105, 0.078), 24, 14), trim)
+        b.add(f"Arm.{tag}", limb(shoulder, hand, 0.050, 0.055), steel)
+        b.add(f"Arm.{tag}", blob(hand, (0.068, 0.068, 0.072), 18, 12), trim)
+        b.add(f"Leg.{tag}", limb(hip, foot, 0.072, 0.064), steel)
+        b.add(f"Leg.{tag}", blob((side * 0.114, -0.070, 0.300), (0.048, 0.022, 0.052), 14, 10), trim)
+        b.add(f"Leg.{tag}", blob((side * 0.118, -0.030, 0.058), (0.092, 0.122, 0.058), 24, 14,
+                                 bottom=3.5), trim)
+
+    # 裾へ広がる薄い形。楕円体だと背中に板を背負ったように見える
+    cape = [(0, 0.405), (0.215, 0.415), (0.262, 0.450), (0.232, 0.620), (0.165, 0.860), (0.125, 0.935), (0, 0.940)]
+    b.add("Tail", lathe(cape, 36, Matrix.Translation((0, 0.192, 0)), squash=0.13), paint_of("cape"))
+    return b
+
+
+ARMOR_BONES = {
+    "Root": (None, (0, 0, 0), (0, 0, 0.10)),
+    "Body": ("Root", (0, 0, 0.52), (0, 0, 0.95)),
+    "Head": ("Body", (0, 0, 0.97), (0, 0, 1.36)),
+    "Arm.L": ("Body", ARMOR_SHOULDER, ARMOR_HAND),
+    "Arm.R": ("Body", mirror_x(ARMOR_SHOULDER, -1), mirror_x(ARMOR_HAND, -1)),
+    "Leg.L": ("Root", ARMOR_HIP, ARMOR_FOOT),
+    "Leg.R": ("Root", mirror_x(ARMOR_HIP, -1), mirror_x(ARMOR_FOOT, -1)),
+    # マント。町の住人の骨の名前にそろえて、しっぽとして揺らす
+    "Tail": ("Body", (0, 0.180, 0.930), (0, 0.200, 0.450)),
+}
+
+
 # ---------- アニメーション ----------
 # すべてその場で動くループ。前進はゲーム側で行う。
 # 各関数は周期内の位置(0〜1)を受け取り、{ボーン: (X, Y, Z回転[度], 移動)}を返す。
 # 回転軸はワールド基準で、X回転の正は「上端が前、下端が後ろ」に動く向き。
 
 FPS = 30
-LEG_LENGTH = HIP.z - FOOT.z
 
 
 def wave(phase, offset=0.0):
     return math.sin(math.tau * (phase + offset))
 
 
-def grounded_height(leg_degrees):
+def grounded_height(leg_degrees, leg_length):
     """脚を振ると足裏が弧を描いて浮くので、その分だけ全身を下げて接地させる。"""
-    return -LEG_LENGTH * (1 - math.cos(math.radians(leg_degrees)))
+    return -leg_length * (1 - math.cos(math.radians(leg_degrees)))
 
 
-def idle(phase):
+def idle(phase, leg_length):
     breath = wave(phase)
     return {
         "Body": (0, 0, 0, (0, 0, 0.006 * breath)),
@@ -505,11 +603,11 @@ def idle(phase):
     }
 
 
-def gait(phase, stride, lift, arm, lean, sway, hop):
+def gait(phase, leg_length, stride, lift, arm, lean, sway, hop):
     swing = stride * wave(phase, 0.25)
     # 前へ振っている間の脚だけを持ち上げ、もう一方を接地させる
     lift_l, lift_r = max(0, wave(phase)) * lift, max(0, -wave(phase)) * lift
-    height = grounded_height(swing) + hop * abs(wave(phase, 0.25))
+    height = grounded_height(swing, leg_length) + hop * abs(wave(phase, 0.25))
     side = wave(phase)
     return {
         "Root": (0, 0, 0, (0, 0, height)),
@@ -523,12 +621,12 @@ def gait(phase, stride, lift, arm, lean, sway, hop):
     }
 
 
-def walk(phase):
-    return gait(phase, stride=32, lift=0.028, arm=32, lean=2, sway=5, hop=0)
+def walk(phase, leg_length):
+    return gait(phase, leg_length, stride=32, lift=0.028, arm=32, lean=2, sway=5, hop=0)
 
 
-def run(phase):
-    return gait(phase, stride=52, lift=0.040, arm=65, lean=12, sway=6, hop=0.055)
+def run(phase, leg_length):
+    return gait(phase, leg_length, stride=52, lift=0.040, arm=65, lean=12, sway=6, hop=0.055)
 
 
 # コマ数は4の倍数にする。着地の瞬間（周期の1/4）がコマに乗らないと、足が浮いて見える
@@ -545,7 +643,7 @@ def apply_pose(rig, pose):
         bone.location = rest.inverted() @ Vector(move)
 
 
-def add_clips(rig):
+def add_clips(rig, leg_length):
     bpy.context.scene.render.fps = FPS
     data = rig.animation_data_create()
     for name, (motion, frames) in CLIPS.items():
@@ -553,7 +651,7 @@ def add_clips(rig):
         data.action = action
         for frame in range(frames + 1):
             # 最終フレームを先頭と同じ姿勢にして、ループの継ぎ目をなくす
-            apply_pose(rig, motion(frame % frames / frames))
+            apply_pose(rig, motion(frame % frames / frames, leg_length))
             for bone in rig.pose.bones:
                 bone.keyframe_insert("rotation_quaternion", frame=frame)
                 bone.keyframe_insert("location", frame=frame)
@@ -566,15 +664,22 @@ def add_clips(rig):
     apply_pose(rig, {})
 
 
-def build_character(name, base, paint, add_features, face_uv=head_uv):
+def round_body(base, paint, add_features, face_uv=head_uv):
+    """丸い体のキャラクターの(テクスチャ, 形, 骨)。"""
+    def texture():
+        painter = Painter(base)
+        paint(painter)
+        return painter.finish()
+    return texture, lambda: build_mesh(add_features, face_uv), BONES
+
+
+def build_character(name, texture, shape, bones):
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-    painter = Painter(base)
-    paint(painter)
     texture_path = OUT_DIR / f"{name}.png"
-    painter.finish().save(texture_path, optimize=True)
+    texture().save(texture_path, optimize=True)
 
-    builder = build_mesh(add_features, face_uv)
+    builder = shape()
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(builder.verts, [], builder.faces)
     layer = mesh.uv_layers.new(name="UVMap")
@@ -605,7 +710,7 @@ def build_character(name, base, paint, add_features, face_uv=head_uv):
     bpy.context.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="EDIT")
-    for bone, (parent, head, tail) in BONES.items():
+    for bone, (parent, head, tail) in bones.items():
         edit = armature.edit_bones.new(bone)
         edit.head, edit.tail = head, tail
         if parent:
@@ -613,7 +718,7 @@ def build_character(name, base, paint, add_features, face_uv=head_uv):
     bpy.ops.object.mode_set(mode="OBJECT")
     body.parent = rig
     body.modifiers.new("Armature", "ARMATURE").object = rig
-    add_clips(rig)
+    add_clips(rig, bones["Leg.L"][1].z - bones["Leg.L"][2].z)
 
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / f"{name}.blend"))
@@ -679,14 +784,15 @@ def render_preview(name, out_dir):
 
 
 CHARACTERS = {
-    "chiikawa": (WHITE, paint_chiikawa, chiikawa_features),
-    "hachiware": (WHITE, paint_hachiware, hachiware_features),
-    "usagi": (CREAM, paint_usagi, usagi_features, head_front_only_uv),
-    "momonga": (WHITE, paint_momonga, momonga_features),
-    "villager_ears": (GRAY, paint_villager, chiikawa_features),
-    "villager_horn": (GRAY, paint_villager, villager_horn_features),
-    "villager_plain": (GRAY, paint_villager, lambda b: None),
-    "villager_pajama": (PAJAMA, paint_pajama, pajama_features),
+    "chiikawa": round_body(WHITE, paint_chiikawa, chiikawa_features),
+    "hachiware": round_body(WHITE, paint_hachiware, hachiware_features),
+    "usagi": round_body(CREAM, paint_usagi, usagi_features, head_front_only_uv),
+    "momonga": round_body(WHITE, paint_momonga, momonga_features),
+    "villager_ears": round_body(GRAY, paint_villager, chiikawa_features),
+    "villager_horn": round_body(GRAY, paint_villager, villager_horn_features),
+    "villager_plain": round_body(GRAY, paint_villager, lambda b: None),
+    "villager_pajama": round_body(PAJAMA, paint_pajama, pajama_features),
+    "villager_armor": (armor_texture, armor_mesh, ARMOR_BONES),
 }
 
 
