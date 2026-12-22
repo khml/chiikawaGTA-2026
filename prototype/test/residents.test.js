@@ -183,3 +183,11 @@ test("持ち場の住人と置いた物に、植物が重ならない", () => {
     }
   }
 });
+
+test("持ち場の住人は、壊れた小物の復帰を止めない", () => {
+  for (const area of areas) {
+    const villagers = populate(area);
+    const walking = villagers.list.filter((v) => !v.post);
+    assert.deepEqual(villagers.passingCircles.map(({ x, z }) => `${x},${z}`), walking.map(({ x, z }) => `${x},${z}`), area.id);
+  }
+});
