@@ -372,7 +372,7 @@ async function start() {
       { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
-    shake.hit(driving.state.hits, driving.topSpeed ?? MAX_SPEED);
+    shake.hit(driving.state.hits);
     for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
     // 屋根つきの車は頭が屋根を突き抜けるので、町の車と同じく乗っている姿を見せない

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Shake, SHAKE_REACH, SHAKE_SECONDS } from "../src/shake.js";
-import { collideCar, driveCar, MAX_SPEED } from "../src/vehicle.js";
+import { hitSounds } from "../src/impact-sounds.js";
+import { collideCar, driveCar } from "../src/vehicle.js";
 
 const DT = 1 / 60;
-const crash = (impact) => [{ target: {}, impact, broke: false }];
+const crash = (impact) => [{ target: { kind: "rock" }, impact, broke: false }];
 
 /** 揺れが続く間の、いちばん大きいずれ。 */
 function peak(shake, blocked = false) {
@@ -16,17 +17,23 @@ function peak(shake, blocked = false) {
   return most;
 }
 
-const shaken = (hits, limit) => {
+const shaken = (hits) => {
   const shake = new Shake();
-  shake.hit(hits, limit);
+  shake.hit(hits);
   return peak(shake);
 };
 
 test("強くぶつかるほど大きく揺れ、最高速より上の衝突でも大きくならない", () => {
   assert.ok(shaken(crash(5)) > 0);
   assert.ok(shaken(crash(8)) > shaken(crash(5)));
-  assert.ok(shaken(crash(16), MAX_SPEED) === shaken(crash(8)));
+  assert.equal(shaken(crash(16)), shaken(crash(8)));
   assert.ok(shaken(crash(30)) <= SHAKE_REACH);
+});
+
+test("同じ衝突で鳴る音が大きいほど、揺れも大きい", () => {
+  const hits = [crash(3.5), crash(5), crash(8), [{ target: { kind: "tree" }, impact: 5, broke: true }]];
+  const felt = hits.map((h) => [hitSounds(h)[0].strength, shaken(h)]).sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < felt.length; i++) assert.ok(felt[i][1] > felt[i - 1][1], JSON.stringify(felt));
 });
 
 test("傷まない遅い衝突と、草や小物を壊しただけでは揺れない", () => {

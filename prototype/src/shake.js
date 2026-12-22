@@ -1,10 +1,9 @@
 // 強くぶつかった手応えの、画面の揺れ。描画は扱わず、毎コマのカメラのずれを返す。
 import { damageFor } from "./damage.js";
+import { hitStrength } from "./impact-sounds.js";
 
 export const SHAKE_SECONDS = 0.25;
 export const SHAKE_REACH = 0.12;
-// 最高速の正面衝突で受ける傷み。これを一番強い揺れにする
-const FULL_DAMAGE = 25;
 const STILL = { x: 0, y: 0 };
 
 export class Shake {
@@ -15,10 +14,9 @@ export class Shake {
     this.left = 0;
   }
 
-  /** hits は collideCar のこのコマの衝突、limit はぶつけた側の最高速。 */
-  hit(hits, limit = Infinity) {
-    const damage = Math.max(0, ...hits.map((h) => damageFor({ ...h, impact: Math.min(h.impact, limit) })));
-    const strength = Math.min(1, damage / FULL_DAMAGE);
+  /** hits は collideCar のこのコマの衝突。車が傷む衝突だけを、音と同じ強さで揺らす。 */
+  hit(hits) {
+    const strength = Math.max(0, ...hits.filter((h) => damageFor(h) > 0).map(hitStrength));
     if (strength <= (this.strength * this.left) / SHAKE_SECONDS) return;
     this.strength = strength;
     this.left = SHAKE_SECONDS;
