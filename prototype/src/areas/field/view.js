@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
+import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { starGeometry } from "../../props/things.js";
@@ -64,7 +65,9 @@ function clumpGeometry() {
 function meadowGrass(area, scene) {
   const wind = { value: 0 };
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = function (shader) {
+    // onBeforeCompile を差し替えると、style.js が素材全体に効かせる夜の暗さが外れる
+    THREE.MeshBasicMaterial.prototype.onBeforeCompile.call(this, shader);
     shader.uniforms.wind = wind;
     shader.vertexShader = `uniform float wind;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `
       #include <begin_vertex>
@@ -194,9 +197,10 @@ function desk() {
 
 function signboard(mark, scene) {
   const s = new Sculpture();
-  for (const x of [-0.65, 0.65]) s.add(rod(0.07, 0.09, 1.7, 10), DARK_WOOD, [x, 0.85, 0]);
+  // 柱を板の上まで伸ばすと、文字より手前に出て重なる
+  for (const x of [-0.65, 0.65]) s.add(rod(0.07, 0.09, 1.1, 10), DARK_WOOD, [x, 0.55, 0]);
   s.add(box(1.75, 0.72, 0.1), WOOD, [0, 1.42, 0]);
-  s.add(box(2, 0.12, 0.26), "#c9785a", [0, 1.86, 0]);
+  s.add(box(2, 0.12, 0.26), "#c9785a", [0, 1.83, 0]);
   const mesh = place(s.geometry(), scene, { x: mark.x, z: mark.z, turn: mark.face });
   const map = signTexture("草むしり検定", { width: 420 });
   // 裏から見ても文字が反転しないよう、両面に貼る
@@ -207,6 +211,75 @@ function signboard(mark, scene) {
     mesh.add(face);
   }
   return mesh;
+}
+
+/** 漂うほたる。数がいくつでも1回で描けるよう、点の集まりにする。昼は描かない。 */
+function fireflies(spots) {
+  const size = 16;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.hypot((i % size) - 7.5, Math.floor(i / size) - 7.5) / 7.5;
+    pixels.set([255, 255, 255, 255 * Math.max(0, 1 - d) ** 1.5], i * 4);
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(spots.length * 3), 3));
+  const material = new THREE.PointsMaterial({
+    color: "#e4ff8a", map, size: 0.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.visible = false;
+  // 点が動くので、最初の外接球で描くかどうかを決めさせない
+  points.frustumCulled = false;
+  const drift = (time) => {
+    const { position } = geometry.attributes;
+    spots.forEach(([x, y, z], i) => position.setXYZ(i,
+      x + Math.sin(time * 0.5 + i * 1.7) * 0.7, y + Math.sin(time * 0.9 + i * 2.9) * 0.3, z + Math.cos(time * 0.4 + i * 2.3) * 0.7));
+    position.needsUpdate = true;
+  };
+  const night = (amount) => {
+    material.opacity = Math.max(0, amount * 2 - 1);
+    points.visible = material.opacity > 0;
+  };
+  drift(0);
+  return { points, drift, night };
+}
+
+function lamp(mesh, geometry, night, day) {
+  const pane = litPane(geometry, night, day);
+  // 昼に無い物なので、視線をさえぎる物に数えない
+  pane.raycast = () => {};
+  mesh.add(pane);
+}
+
+function pool(scene, x, z, r, tone) {
+  const disc = glowDisc(r, r, tone);
+  disc.position.set(x, 0.05, z);
+  scene.add(disc);
+}
+
+const LIGHTS = {
+  windmill(mesh) {
+    for (const [y, z] of [[2.1, 1.39], [3.2, 1.24]]) lamp(mesh, new THREE.CircleGeometry(0.17, 16).translate(0, y, z), "#ffd57a", "#a9dcec");
+  },
+  shed(mesh) {
+    lamp(mesh, new THREE.CircleGeometry(0.22, 16).translate(0, 1.93, 0.975), "#ffd57a", "#e7bd82");
+    lamp(mesh, new THREE.PlaneGeometry(0.5, 0.3).translate(0, 1.0, 1.025), "#ffc466", "#a06f47");
+  },
+  desk(mesh) {
+    lamp(mesh, rod(0.02, 0.025, 0.34, 6).translate(-0.5, 0.84, -0.22), "#6b4a2f", "#6b4a2f");
+    lamp(mesh, rod(0.08, 0.14, 0.17, 12).translate(-0.5, 1.07, -0.22), "#ffe0a0", "#c9785a");
+  },
+};
+const POOLS = { windmill: [2.6, 2.2], shed: [2.2, 2], desk: [0, 1.7] };
+
+/** 窓とランプの明かり。静かな夜にするので、建物の足元にだけこぼす。 */
+function lightUp(mark, mesh, scene) {
+  if (!LIGHTS[mark.kind]) return;
+  LIGHTS[mark.kind](mesh);
+  const [forward, r] = POOLS[mark.kind];
+  pool(scene, mark.x + Math.sin(mark.face) * forward, mark.z + Math.cos(mark.face) * forward, r, "#5c4420");
 }
 
 const HUB = 4.3;
@@ -308,6 +381,7 @@ export function build(area, scene) {
     if (mark.kind === "signboard") return signboard(mark, scene);
     const shape = mark.kind === "windmill" ? tower() : builders[mark.kind](mark);
     const mesh = place(shape, scene, { x: mark.x, z: mark.z, turn: mark.face, ink: mark.kind === "pile" ? "#6f8a3c" : undefined });
+    lightUp(mark, mesh, scene);
     if (mark.kind === "windmill") {
       const sail = place(blades(), scene, {
         x: mark.x + Math.sin(mark.face) * 1.7, y: HUB, z: mark.z + Math.cos(mark.face) * 1.7, ink: "#8a6a4c",
@@ -318,7 +392,15 @@ export function build(area, scene) {
     return mesh;
   });
 
+  const fly = fireflies(Array.from({ length: 16 }, (_, i) => {
+    const a = i * 2.39996;
+    const r = 8 + 14 * Math.sqrt((i + 0.5) / 16);
+    return [Math.cos(a) * r, 0.8 + (i % 4) * 0.3, Math.sin(a) * r];
+  }));
+  scene.add(fly.points);
+  scene.userData.night = fly.night;
   scene.userData.tick = (time) => {
+    fly.drift(time);
     wind.value = time;
     for (const sail of sails) sail.rotation.z = time * 0.55;
   };
