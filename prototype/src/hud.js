@@ -14,6 +14,7 @@ const ANNOUNCEMENTS = {
   daybreak: () => "朝になったよ",
   free: () => "自由行動！ みんな好きに歩くよ",
   cancelled: (e) => `「${e.title}」をやめたよ`,
+  wrecked: () => "車がこわれた！",
   failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
 };
 

@@ -22,6 +22,7 @@ import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createHills, createSky } from "./props/backdrop.js";
+import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
@@ -103,6 +104,7 @@ async function start() {
   const debris = new Debris(scene);
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
   const propBreak = new PropBreak(destruction, views, debris);
+  const damageLooks = cars.map((car) => new DamageLook(car.model));
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
@@ -182,8 +184,8 @@ async function start() {
   /** 乗っている順。運転手が先頭。 */
   const seated = () => [characters[active], ...riders.filter((c) => c !== characters[active])];
   const nearestCar = (leader) => {
-    const [car] = [...cars].sort((a, b) => a.distanceTo(leader.position) - b.distanceTo(leader.position));
-    return car.distanceTo(leader.position) < BOARD_DISTANCE ? car : null;
+    const [car] = cars.filter((c) => !c.damage.wrecked).sort((a, b) => a.distanceTo(leader.position) - b.distanceTo(leader.position));
+    return car && car.distanceTo(leader.position) < BOARD_DISTANCE ? car : null;
   };
 
   function getIn(car) {
@@ -358,7 +360,9 @@ async function start() {
     if (view.sinceDrag > CAMERA_REST_SECONDS && speed > 0.5) {
       view.yaw = turnToward(view.yaw, heading + Math.PI, dt * 2.5);
     }
-    if (leaving && speed === 0) getOff();
+    const wrecked = driving.damage.wrecked;
+    if (wrecked && speed === 0) hud.announce({ type: "wrecked" });
+    if ((leaving || wrecked) && speed === 0) getOff();
     return { focus: { x, y: 0.9, z }, distance: view.distance * 1.5 };
   }
 
@@ -402,6 +406,13 @@ async function start() {
     if (!owners.some((owner) => poseOf(owner).push)) return;
     slide(owners, dt, [...obstacles(), ...(driving?.circles ?? [])], bounds);
     parkedCars().forEach((car) => car.place());
+  }
+
+  function stepDamage(dt) {
+    cars.forEach((car, i) => {
+      car.damage.update(dt);
+      damageLooks[i].update(dt, car.damage, car, debris);
+    });
   }
 
   function stepDestruction(dt) {
@@ -504,6 +515,7 @@ async function start() {
       stepTraffic(dt);
       shop.update(dt);
       stepDestruction(dt);
+      stepDamage(dt);
       plantBreak.update(dt);
       propBreak.update(dt);
       debris.update(dt);
