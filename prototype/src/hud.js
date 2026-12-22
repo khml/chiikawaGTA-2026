@@ -66,9 +66,10 @@ export class MissionHud {
     byId("mission-next").textContent = board.active ? board.short : "黄色い光へ";
     byId("mission-far").textContent = far === null ? "" : `${far}m`;
     const seconds = Math.ceil(board.timeLeft);
-    // 読み上げが毎秒繰り返されないよう、残り時間は10秒きざみにし、変わったときだけ書き換える
-    const rough = board.active ? `残りおよそ${Math.ceil(seconds / 10) * 10}秒。` : "";
-    const spoken = `${title}。${rough}${text}`;
+    // 読み上げが繰り返されないよう、残り時間と距離は10きざみにし、変わったときだけ書き換える
+    const tens = (n) => Math.ceil(n / 10) * 10;
+    const rough = board.active ? `残りおよそ${tens(seconds)}秒。` : "";
+    const spoken = `${title}。${rough}${board.active ? board.text : "黄色い光に入ると始まるよ"}${far === null ? "" : `（およそ${tens(far)}m）`}`;
     if (byId("mission-line").getAttribute("aria-label") !== spoken) byId("mission-line").setAttribute("aria-label", spoken);
     for (const [id, label] of [["timer", `残り ${seconds}秒`], ["timer-short", `${seconds}秒`]]) {
       byId(id).hidden = !board.active;
