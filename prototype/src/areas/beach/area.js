@@ -1,0 +1,114 @@
+// 海辺。南にあり、砂浜と桟橋、沖に島が見える。
+import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+
+const side = "south";
+const entry = outward(side, -21);
+
+const network = createNetwork({
+  entry: [entry.x, entry.z], northeast: [20, -13], southeast: [19, 4], middle: [0, 3], southwest: [-19, 4], northwest: [-20, -13],
+}, [
+  ["entry", "northeast", -1.6], ["northeast", "southeast", 1.4], ["southeast", "middle", -1.2],
+  ["middle", "southwest", 1.2], ["southwest", "northwest", 1.4], ["northwest", "entry", 1.6], ["entry", "middle", 1.3],
+]);
+const { roadside } = network;
+
+/** 波打ち際の位置。ここから南は海で、入れない。 */
+export const shoreAt = (x) => 17 + 1.1 * Math.sin(x * 0.22) + 0.4 * Math.sin(x * 0.61);
+
+const pier = { x: 10, half: 1.5, from: 15, to: 25 };
+/** 通路の途中の小川と、そこに渡した橋。 */
+const bridge = { x: entry.x, z: -40, half: 3.1, length: 9 };
+
+const circuits = createCircuits([
+  { x: 9.6, z: -7.4, rx: 4.4, rz: 3.6 }, { x: -11, z: -7.2, rx: 4.4, rz: 3.6 }, { x: -11.5, z: 10.6, rx: 5, rz: 1.8 },
+]);
+const parking = [roadside("middle", "southeast", 0.5, 3.1), roadside("northwest", "entry", 0.5, -3.1)];
+
+const landmarks = [
+  { kind: "seahouse", x: 18, z: 11.2, r: 2, face: Math.PI - 0.3 },
+  { kind: "boat", x: -21.4, z: 11.6, r: 1.5, face: 0.7 },
+  { kind: "campfire", x: 1, z: 9.8, r: 0.6 },
+  { kind: "castle", x: 5.6, z: 12.8, r: 0.75 },
+  { kind: "parasol", x: -3.4, z: 13, r: 0.4, color: "#f28b82" },
+  { kind: "parasol", x: 13.6, z: 13.4, r: 0.4, color: "#62b8d8" },
+  { kind: "parasol", x: -17.4, z: 13.6, r: 0.4, color: "#f5c95c" },
+  { kind: "house", x: 10, z: -7.2, r: 1.6, color: "#7fc7d9", face: 0.4 },
+  { kind: "house", x: -11, z: -7.2, r: 1.6, color: "#f3a78c", face: -0.3 },
+];
+
+const shells = [
+  [-6.5, 14.6], [-9.4, 13.9], [-14.6, 14.4], [-19.2, 8.4], [-5.2, 9.2],
+  [-1.4, 14.9], [3.2, 14.3], [7.6, 10.4], [12.4, 10.2], [15.6, 14.6],
+].map(([x, z]) => ({ x, z }));
+
+const missions = [
+  {
+    title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
+    stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
+  },
+  {
+    title: "うきわのお届け", start: roadside("middle", "southeast", 0.2, 0.8), seconds: 70, reward: 180,
+    stages: [
+      { text: "海の家でうきわを受け取ろう", targets: [roadside("middle", "southeast", 0.86, -0.8)] },
+      { text: "およぎたい3人に届けよう", carry: true,
+        targets: [roadside("southwest", "northwest", 0.5, 0.8), roadside("entry", "northeast", 0.55, 0.8), roadside("middle", "southwest", 0.6, 0.8)] },
+    ],
+  },
+];
+
+const clear = [
+  ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.1 })),
+  ...landmarks.filter(({ kind }) => kind === "parasol").map(({ x, z }) => ({ x, z, r: 1.4 })),
+  ...across(5, 6).map((d) => ({ x: pier.x, z: 18 + d, r: 2.2 })),
+];
+const land = { ...network, circuits, landmarks };
+const inland = scatter(land, [
+  { kind: "bush", count: 34, r: 0.95 }, { kind: "tree", count: 14, r: 0.9, solid: 0.32 },
+], clear).filter(({ z }) => z < -1);
+const palms = scatter(land, [
+  { kind: "palm", count: 24, r: 0.85, solid: 0.26 }, { kind: "hibiscus", count: 26, r: 0.55 }, { kind: "rock", count: 8, r: 0.45 },
+], [...clear, ...inland]).filter(({ x, z }) => z < shoreAt(x) - 1.6);
+
+const plants = [
+  // 海の側は、茂みの代わりに波打ち際で止める
+  ...hedge().filter(({ x, z }) => z < shoreAt(x) + 1),
+  ...passageHedge(side).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
+  ...inland, ...palms,
+];
+
+const solids = [
+  ...landmarks.map(({ x, z, r }) => ({ x, z, r })),
+  // 海の中に円を並べた壁。桟橋のところだけ空ける
+  ...across(61, 30).filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + 0.9, r: 0.9 })),
+  ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({
+    x: pier.x + edge * (pier.half + 0.2), z: (pier.from + pier.to) / 2 + d, r: 0.3,
+  })).filter(({ x, z }) => z > shoreAt(x) - 0.6)),
+  ...across(5, pier.half).map((d) => ({ x: pier.x + d, z: pier.to, r: 0.45 })),
+  ...[-1, 1].flatMap((edge) => across(19, bridge.length / 2 + 0.4).map((d) => ({ x: bridge.x + edge * bridge.half, z: bridge.z + d, r: 0.3 }))),
+];
+
+export const beach = {
+  id: "beach", name: "海辺", side, entry: "entry", ...network,
+  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, villagers: 6, traffic: 3,
+  lines: [
+    "海だ〜！", "貝がら、きれいだね", "桟橋の先まで行ってみた？",
+    "島が見えるね", "すなのお城、つくったよ", "うきわ、ほしいなあ",
+  ],
+  mapColor: "#c4dd9b",
+  paintMap(c) {
+    const strip = (from, to, color) => {
+      c.beginPath();
+      across(41, 30).forEach((x) => c.lineTo(x, from(x)));
+      across(41, 30).reverse().forEach((x) => c.lineTo(x, to(x)));
+      c.fillStyle = color;
+      c.fill();
+    };
+    strip(() => 0, shoreAt, "#f6e6bd");
+    strip(shoreAt, () => 60, "#6fcbd9");
+    c.fillStyle = "#b98a5c";
+    c.fillRect(pier.x - pier.half, pier.from, pier.half * 2, pier.to - pier.from);
+    c.fillStyle = "#8fd0e2";
+    c.fillRect(bridge.x - 9, bridge.z - 3.2, 18, 6.4);
+  },
+};

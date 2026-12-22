@@ -1,0 +1,244 @@
+// 海辺の見た目。
+import * as THREE from "three";
+import { forest } from "../../props/backdrop.js";
+import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
+import { plantAll } from "../../props/plants.js";
+import { ball, bead, box, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
+import { house } from "../../props/things.js";
+import { across } from "../../scenery.js";
+import { place, Sculpture } from "../../style.js";
+import { shoreAt } from "./area.js";
+
+const WIDE = 150;
+
+/** 東西に長い帯。from と to は、x での北の端と南の端。 */
+function band(from, to) {
+  const xs = [-WIDE, -90, -55, ...across(101, 40), 55, 90, WIDE];
+  const shape = new THREE.Shape([...xs.map((x) => [x, from(x)]), ...xs.toReversed().map((x) => [x, to(x)])]
+    .map(([x, z]) => new THREE.Vector2(x, -z)));
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+}
+
+function layGround(area, scene) {
+  const sandEdge = (x) => -1.2 + 0.9 * Math.sin(x * 0.31) + 0.5 * Math.sin(x * 0.83);
+  flat(band(sandEdge, (x) => shoreAt(x) + 0.6), "#f8e8c0", 0.008, scene);
+  flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene);
+  const depth = (d) => (x) => shoreAt(x) + d;
+  flat(band(depth(0), depth(4)), "#a9e6e2", 0.013, scene);
+  flat(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
+  flat(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
+  for (let i = 0; i < 26; i++) {
+    const x = -52 + ((i * 41) % 104);
+    flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene);
+  }
+  const { bridge } = area;
+  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene);
+  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.1, rz: 3.2 }, 0.05), "#8fd9e2", 0.023, scene);
+}
+
+/** 寄せては返す波。 */
+function surf(scene) {
+  const foam = new THREE.Mesh(
+    band((x) => shoreAt(x) - 0.16 + 0.1 * Math.sin(x * 1.7), (x) => shoreAt(x) + 0.2 + 0.12 * Math.sin(x * 2.3)),
+    new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+  const second = foam.clone();
+  scene.add(foam, second);
+  scene.userData.tick = (time) => {
+    foam.position.set(0, 0.02, 0.35 * Math.sin(time * 0.9));
+    second.position.set(1.4, 0.019, 2.1 + 0.6 * Math.sin(time * 0.9 - 1));
+  };
+}
+
+function palmGeometry(seed) {
+  const s = new Sculpture();
+  const lean = 0.5 + seed * 0.25;
+  const at = (t) => [lean * t * t, 3.1 * t, 0];
+  for (let i = 0; i < 6; i++) {
+    const [x, y] = at((i + 0.5) / 6);
+    s.add(rod(0.13 - i * 0.01, 0.17 - i * 0.012, 0.58, 9), i % 2 ? "#c79a68" : "#b98a5a", [x, y, 0], { rotate: [0, 0, -lean * 0.32 * ((i + 0.5) / 3)] });
+  }
+  const [x, y] = at(1);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + seed;
+    const color = i % 2 ? "#7fbf6a" : "#94cc72";
+    // 先へ行くほど細く、下へ垂れる葉
+    for (const [reach, height, tilt, long, wide] of [[0.42, 0.12, -0.1, 0.48, 0.17], [1.05, 0, 0.5, 0.46, 0.2], [1.55, -0.42, 1, 0.4, 0.12]]) {
+      s.add(ball, color, [x + Math.cos(a) * reach, y + height, Math.sin(a) * reach],
+        { scale: [long, 0.06, wide], rotate: [0, -a, -tilt] });
+    }
+  }
+  for (const a of [0.5, 2.6, 4.6]) s.add(ball, "#a8713f", [x + Math.cos(a) * 0.17, y - 0.12, Math.sin(a) * 0.17], { scale: [0.13, 0.14, 0.13] });
+  return s.geometry();
+}
+
+function hibiscusGeometry(seed) {
+  const s = new Sculpture();
+  for (const [bx, bz, r] of [[-0.3, 0.1, 0.5], [0.32, 0.2, 0.46], [0, -0.3, 0.5]]) s.add(ball, "#a3d48a", [bx, r * 0.6, bz], { scale: [r, r * 0.8, r] });
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4 + seed;
+    const [cx, cy, cz] = [Math.cos(a) * 0.5, 0.56 + 0.12 * (i % 2), Math.sin(a) * 0.5];
+    const color = (i + seed) % 3 ? "#f0604d" : "#ff9a5c";
+    for (let k = 0; k < 5; k++) {
+      const b = (k / 5) * Math.PI * 2;
+      s.add(bead, color, [cx + Math.cos(b) * 0.13, cy, cz + Math.sin(b) * 0.13], { scale: [0.12, 0.05, 0.12] });
+    }
+    s.add(bead, "#ffd95c", [cx, cy + 0.07, cz], { scale: [0.05, 0.08, 0.05] });
+  }
+  return s.geometry();
+}
+
+/** 海の家。わらの屋根。店は+Z側を向く。 */
+function seahouse() {
+  const s = new Sculpture();
+  s.add(box(3, 0.16, 2.6), WOOD, [0, 0.08, 0]);
+  for (const [x, z] of [[-1.35, 1.1], [1.35, 1.1], [-1.35, -1.1], [1.35, -1.1]]) s.add(rod(0.09, 0.1, 2.1, 10), DARK_WOOD, [x, 1.1, z]);
+  s.add(box(2.8, 1.5, 0.12), "#fff3d6", [0, 0.95, -1.05]);
+  s.add(box(2.5, 0.75, 0.4), "#e9b878", [0, 0.5, 0.95]);
+  s.add(lathe([[2.35, 2], [2.3, 2.14], [1.4, 2.75], [0.3, 3.25], [0, 3.28]], 10), "#e8cd86");
+  s.add(lathe([[2.5, 1.86], [2.42, 2.08], [2.2, 2.1]], 10), "#d4b46a");
+  [["#ff8fa3", -0.8], ["#ffffff", 0], ["#8fd3f0", 0.8]].forEach(([color, x]) => {
+    s.add(new THREE.TorusGeometry(0.25, 0.1, 8, 18), color, [x, 1.18, -0.9]);
+    s.add(new THREE.ConeGeometry(0.11, 0.2, 10), "#f2c98a", [x, 0.98, 1], { rotate: [Math.PI, 0, 0] });
+    s.add(ball, color, [x, 1.13, 1], { scale: [0.13, 0.12, 0.13] });
+  });
+  return s.geometry();
+}
+
+function boat() {
+  const s = new Sculpture();
+  s.add(ball, "#fff6e4", [0, 0.42, 0], { scale: [0.82, 0.46, 1.75] });
+  s.add(ball, "#5fb6cf", [0, 0.3, 0], { scale: [0.86, 0.36, 1.8] });
+  s.add(ball, "#b98a5c", [0, 0.74, 0], { scale: [0.62, 0.18, 1.45] });
+  for (const z of [-0.55, 0.5]) s.add(box(1.25, 0.07, 0.26), WOOD, [0, 0.93, z]);
+  s.add(rod(0.035, 0.035, 2, 8), WOOD, [0.5, 0.98, 0], { rotate: [Math.PI / 2, 0, 0.12] });
+  return s.geometry();
+}
+
+function castle() {
+  const s = new Sculpture();
+  s.add(lathe([[0.75, 0], [0.62, 0.22], [0, 0.24]], 20), "#ecd099");
+  for (const [x, z, h] of [[0, 0, 0.75], [-0.34, 0.2, 0.5], [0.34, 0.2, 0.5], [0, -0.36, 0.5]]) {
+    s.add(rod(0.15, 0.2, h, 12), "#f4dca8", [x, h / 2, z]);
+    s.add(new THREE.ConeGeometry(0.19, 0.22, 12), "#ecd099", [x, h + 0.1, z]);
+  }
+  s.add(rod(0.012, 0.012, 0.36, 5), DARK_WOOD, [0, 1.1, 0]);
+  s.add(box(0.2, 0.12, 0.02, 0.005), "#f0604d", [0.1, 1.2, 0]);
+  return s.geometry();
+}
+
+function parasol({ color }) {
+  const s = new Sculpture();
+  s.add(rod(0.04, 0.04, 2.1, 8), "#ffffff", [0, 1.05, 0]);
+  // 厚みのない布にすると、裏側の輪郭線が表へ透けて黒ずむ
+  const cloth = [[0, 2.04], [0.8, 1.86], [1.24, 1.54], [1.3, 1.55], [0.84, 1.95], [0, 2.16]].map(([x, y]) => new THREE.Vector2(x, y));
+  for (let i = 0; i < 10; i++) {
+    s.add(new THREE.LatheGeometry(cloth, 1, (i / 10) * Math.PI * 2, Math.PI / 5), i % 2 ? "#fffaf0" : color);
+  }
+  s.add(box(0.8, 0.04, 1.6, 0.02), color, [0.95, 0.04, 0.1]);
+  return s.geometry();
+}
+
+/** たき火。昼は薪だけで、炎は夜に灯せるよう分けておく。 */
+function campfire() {
+  const s = new Sculpture();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    s.add(ball, i % 2 ? "#c9c4ba" : "#b7b2a8", [Math.cos(a) * 0.52, 0.08, Math.sin(a) * 0.52], { scale: [0.15, 0.12, 0.13] });
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    s.add(rod(0.05, 0.06, 0.75, 8), i % 2 ? WOOD : DARK_WOOD, [Math.cos(a) * 0.14, 0.28, Math.sin(a) * 0.14], { rotate: [Math.sin(a) * 0.55, 0, -Math.cos(a) * -0.55] });
+  }
+  return s.geometry();
+}
+
+function pierGeometry({ half, from, to }) {
+  const s = new Sculpture();
+  const length = to - from;
+  const planks = Math.round(length / 0.42);
+  for (let i = 0; i < planks; i++) {
+    s.add(box(half * 2 + 0.5, 0.06, 0.37, 0.015), i % 3 ? "#d9b184" : "#cba071", [0, 0.045, from + (i + 0.5) * (length / planks)]);
+  }
+  for (const edge of [-1, 1]) {
+    for (let z = from + 2.4; z <= to; z += 1.86) {
+      s.add(rod(0.09, 0.09, 0.95, 8), DARK_WOOD, [edge * (half + 0.2), 0.42, z]);
+      s.add(ball, "#fff3d6", [edge * (half + 0.2), 0.92, z], { scale: [0.11, 0.09, 0.11] });
+    }
+    s.add(rod(0.035, 0.035, length - 2.6, 6), "#f3e2c0", [edge * (half + 0.2), 0.68, (from + to) / 2 + 1.2], { rotate: [Math.PI / 2, 0, 0] });
+  }
+  s.add(rod(0.035, 0.035, half * 2 + 0.4, 6), "#f3e2c0", [0, 0.68, to], { rotate: [0, 0, Math.PI / 2] });
+  return s.geometry();
+}
+
+function bridgeGeometry({ half, length }) {
+  const s = new Sculpture();
+  for (let i = 0; i < 20; i++) s.add(box(half * 2 - 0.2, 0.05, 0.42, 0.015), i % 2 ? "#d9b184" : "#cfa678", [0, 0.035, (i - 9.5) * (length / 20)]);
+  for (const edge of [-1, 1]) {
+    for (let i = 0; i <= 5; i++) {
+      const z = (i / 5 - 0.5) * length;
+      s.add(rod(0.11, 0.13, 1.05, 10), "#e9765f", [edge * half, 0.5, z]);
+      s.add(ball, "#ffe49a", [edge * half, 1.08, z], { scale: [0.14, 0.14, 0.14] });
+    }
+    for (const y of [0.45, 0.85]) s.add(rod(0.06, 0.06, length, 8), "#f08c76", [edge * half, y, 0], { rotate: [Math.PI / 2, 0, 0] });
+  }
+  return s.geometry();
+}
+
+/** 沖に浮かぶ、岩山のある島。 */
+function island() {
+  const s = new Sculpture();
+  s.add(new THREE.SphereGeometry(1, 24, 6), "#f5e2b4", [0, -0.6, 0], { scale: [19, 1.7, 9] });
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.4;
+    const r = Math.sqrt(i / 22);
+    s.add(ball, ["#5fae6c", "#73bb74", "#4f9f66"][i % 3], [Math.cos(a) * r * 14, 1.4 + (1 - r) * 2.6, Math.sin(a) * r * 5.6], { scale: [3.4, 2.6, 2.8] });
+  }
+  for (const [x, z, h, r] of [[-7, 0, 11, 1.7], [-2.2, -1.5, 14, 2], [3.4, 0, 12.4, 1.8], [8, -0.6, 9.4, 1.5]]) {
+    s.add(new THREE.CylinderGeometry(r * 0.82, r * 1.15, h, 9), "#d5dbe0", [x, h / 2, z]);
+    for (const [dx, dy, k] of [[0, 0.3, 1.2], [r * 0.6, -0.3, 0.8], [-r * 0.6, -0.2, 0.8]]) {
+      s.add(ball, "#62b06e", [x + dx, h + dy, z], { scale: [r * k, r * 0.7 * k, r * k] });
+    }
+  }
+  return s.geometry();
+}
+
+/** 拾う貝がら。見つけやすいよう、輪を付ける。 */
+export function shellMarker() {
+  const group = new THREE.Group();
+  const s = new Sculpture();
+  for (let i = -3; i <= 3; i++) {
+    s.add(ball, i % 2 ? "#ffd3dc" : "#ff9fb5", [Math.sin(i * 0.36) * 0.17, 0.09 + Math.cos(i * 0.36) * 0.13, 0], { scale: [0.055, 0.17, 0.06], rotate: [0, 0, -i * 0.36] });
+  }
+  place(s.geometry(), group, { size: 1.35 }).rotation.x = -0.5;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 28), new THREE.MeshBasicMaterial({ color: "#ff6f91" }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  group.add(ring);
+  return group;
+}
+
+export function build(area, scene) {
+  layGround(area, scene);
+  // 砂浜には草むらの色を敷かない
+  const meadow = new THREE.Group();
+  patches(["#bfd894", "#d8e8b4"], meadow);
+  scene.add(...meadow.children.filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
+  paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
+  growGrass(area, scene, ({ z }) => z < -2);
+  surf(scene);
+  forest(area, scene, ({ z }) => z < 2);
+
+  const { pier, bridge } = area;
+  place(pierGeometry(pier), scene, { x: pier.x });
+  place(bridgeGeometry(bridge), scene, { x: bridge.x, z: bridge.z, ink: "#a9805a" });
+  place(island(), scene, { x: -24, z: 78, ink: "#4d7a6a" }).castShadow = false;
+
+  const builders = { seahouse, boat, castle, parasol, campfire, house };
+  return [
+    ...plantAll(area.plants, scene, {
+      palm: { shapes: [0, 1, 2].map(palmGeometry), leaf: "#8cc870" },
+      hibiscus: { shapes: [0, 1].map(hibiscusGeometry) },
+    }),
+    ...area.landmarks.map((mark) => place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 })),
+  ];
+}
