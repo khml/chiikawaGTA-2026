@@ -3,6 +3,8 @@ const STICK_RADIUS = 52;
 const DEAD_ZONE = 0.18;
 const CLICK_AFTER_TOUCH_MS = 700;
 export const RUN_TILT = 0.8;
+// 真横から30度より下なら後退。境目を真横に置くと、ハンドルを切っただけの指のずれでブレーキがかかる
+const BACK_SLOPE = 0.5;
 
 /** 指のずれを、長さ1以下の傾きに変える。y は下が正。 */
 export function stickVector(dx, dy, radius = STICK_RADIUS) {
@@ -106,10 +108,18 @@ export function createTouchControls(held, onJump) {
   document.addEventListener("gesturestart", (event) => event.preventDefault());
 }
 
-/** 運転中の入力。スティックは左右だけをハンドルに使う。 */
-export const drivingInput = (held) => ({
-  ...held,
-  forward: held.forward || held.gas,
-  back: held.back || held.pedal,
-  steer: held.stick ? -held.stick.x : undefined,
-});
+/**
+ * 運転中の入力。片手でも運転できるよう、スティックだけで前進、減速、後退、ハンドルを兼ねる。
+ * ボタンを押している間は、両手の操作を邪魔しないよう、スティックをハンドルだけに使う。
+ */
+export function drivingInput(held) {
+  const { x, y } = held.stick ?? { x: 0, y: 0 };
+  const tilt = held.gas || held.pedal ? 0 : Math.hypot(x, y);
+  const back = tilt > 0 && y / tilt > BACK_SLOPE;
+  return {
+    ...held,
+    forward: held.forward || held.gas || (tilt > 0 && !back),
+    back: held.back || held.pedal || back,
+    steer: held.stick ? -x : undefined,
+  };
+}
