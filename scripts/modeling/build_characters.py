@@ -1,0 +1,709 @@
+"""ちいかわたちと町の住人（ちいかわ族）のゲーム用3Dモデル（GLBと.blend）を生成する。
+
+uv run --no-project --python 3.11 --with bpy==5.0.1 --with pillow \
+    scripts/modeling/build_characters.py [--preview DIR]
+
+寸法は正面写真から測った比率で、足元から頭頂までを1.0としている。
+座標はBlenderの慣例どおり -Y が正面、+X がキャラクターの左手側。
+"""
+
+import argparse
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Euler, Matrix, Vector
+from PIL import Image, ImageDraw
+
+OUT_DIR = Path(__file__).resolve().parents[2] / "assets" / "models"
+
+WHITE = (247, 246, 245)
+BLACK = (24, 20, 20)
+PINK = (247, 168, 172)
+TONGUE = (240, 130, 135)
+BLUE = (74, 155, 222)
+CREAM = (250, 228, 180)
+PALE_BLUE = (168, 216, 238)
+GRAY = (104, 122, 126)
+PAJAMA = (200, 222, 146)
+
+# テクスチャは左半分が正面、右半分が背面の投影。どちらも同じ範囲を写す。
+TILE = 1024
+SPAN = 0.86
+X_MIN, Z_MIN = -SPAN / 2, 0.26
+SUPERSAMPLE = 3
+
+HEAD_CENTER = Vector((0, 0, 0.675))
+HEAD_SIZE = Vector((0.417, 0.37, 0.325))
+
+
+# ---------- テクスチャ ----------
+
+class Painter:
+    """ワールド座標(x, z)で正面タイルに描く。"""
+
+    def __init__(self, base):
+        self.scale = TILE * SUPERSAMPLE / SPAN
+        size = TILE * SUPERSAMPLE
+        self.image = Image.new("RGB", (size * 2, size), base)
+        self.draw = ImageDraw.Draw(self.image)
+        self.offset = 0
+
+    def px(self, x, z):
+        return (
+            (x - X_MIN) * self.scale + self.offset,
+            (Z_MIN + SPAN - z) * self.scale,
+        )
+
+    def ellipse(self, x, z, rx, rz, color):
+        left, top = self.px(x - rx, z + rz)
+        right, bottom = self.px(x + rx, z - rz)
+        self.draw.ellipse((left, top, right, bottom), fill=color)
+
+    def polygon(self, points, color):
+        self.draw.polygon([self.px(*p) for p in points], fill=color)
+
+    def stroke(self, points, width, color=BLACK):
+        points = smooth(points)
+        for (x0, z0), (x1, z1) in zip(points, points[1:]):
+            steps = max(1, int(math.hypot(x1 - x0, z1 - z0) * self.scale / 3))
+            for i in range(steps + 1):
+                t = i / steps
+                self.ellipse(
+                    x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, width / 2, width / 2, color
+                )
+
+    def finish(self):
+        return self.image.resize((TILE * 2, TILE), Image.LANCZOS)
+
+
+def smooth(points, steps=12):
+    """Catmull-Rom補間。"""
+    if len(points) < 3:
+        return points
+    padded = [points[0], *points, points[-1]]
+    out = []
+    for p0, p1, p2, p3 in zip(padded, padded[1:], padded[2:], padded[3:]):
+        for i in range(steps):
+            t = i / steps
+            out.append(tuple(
+                0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                       + (3 * b - a - 3 * c + d) * t ** 3)
+                for a, b, c, d in zip(p0, p1, p2, p3)
+            ))
+    return [*out, points[-1]]
+
+
+def mirrored(points):
+    return [(-x, z) for x, z in points]
+
+
+def paint_eyes(p, x, z):
+    for side in (-1, 1):
+        cx = side * x
+        p.ellipse(cx, z, 0.050, 0.054, BLACK)
+        p.ellipse(cx, z + 0.018, 0.023, 0.023, WHITE)
+        p.ellipse(cx, z - 0.026, 0.024, 0.014, WHITE)
+        p.ellipse(cx, z - 0.018, 0.030, 0.014, BLACK)
+
+
+def paint_cheeks(p, x, z, color=PINK):
+    for side in (-1, 1):
+        cx = side * x
+        if color:
+            p.ellipse(cx, z, 0.063, 0.052, color)
+        for i in range(4):
+            sx = cx + (i - 1.5) * 0.026
+            p.stroke([(sx - 0.007, z - 0.020), (sx + 0.007, z + 0.022)], 0.011)
+
+
+def paint_eyes_small_glint(p, x, z):
+    for side in (-1, 1):
+        cx = side * x
+        p.ellipse(cx, z, 0.050, 0.052, BLACK)
+        p.ellipse(cx, z + 0.015, 0.017, 0.021, WHITE)
+        p.stroke([(cx - 0.010, z - 0.026), (cx, z - 0.029), (cx + 0.010, z - 0.026)],
+                 0.008, WHITE)
+
+
+def paint_mouth(p, z, inside):
+    lip = [(0, z), (0.018, z - 0.014), (0.042, z - 0.013), (0.062, z + 0.006)]
+    opening = [(-0.031, z - 0.014), (-0.027, z - 0.050), (0, z - 0.076),
+               (0.027, z - 0.050), (0.031, z - 0.014)]
+    p.polygon([*smooth(opening), (0, z)], inside)
+    p.stroke(opening, 0.018)
+    p.stroke(lip, 0.018)
+    p.stroke(mirrored(lip), 0.018)
+    p.stroke([(0, z), (0, z + 0.026)], 0.020)
+    p.stroke([(-0.018, z - 0.105), (0, z - 0.111), (0.018, z - 0.105)], 0.013)
+
+
+def paint_chiikawa(p):
+    brow = [(0.100, 0.768), (0.132, 0.764), (0.166, 0.743)]
+    p.stroke(brow, 0.013)
+    p.stroke(mirrored(brow), 0.013)
+    paint_eyes(p, 0.127, 0.645)
+    paint_cheeks(p, 0.238, 0.569)
+    paint_mouth(p, 0.548, WHITE)
+
+
+def paint_hachiware(p):
+    half = [(0, 0.892), (0.045, 0.850), (0.110, 0.812), (0.200, 0.791),
+            (0.300, 0.785), (0.372, 0.790), (0.430, 0.795)]
+    # 中央の尖りを残すため、左右を別々に補間する
+    line = [*reversed(mirrored(smooth(half))), *smooth(half)]
+    area = [(X_MIN, 1.2), *line, (-X_MIN, 1.2)]
+    for tile in (0, 1):
+        p.offset = tile * TILE * SUPERSAMPLE
+        p.polygon(area, BLUE)
+    p.offset = 0
+    for side in (-1, 1):
+        p.stroke([(side * 0.120, 0.751), (side * 0.134, 0.750)], 0.015)
+    paint_eyes(p, 0.130, 0.648)
+    paint_cheeks(p, 0.213, 0.543)
+    paint_mouth(p, 0.562, TONGUE)
+
+
+def paint_usagi(p):
+    brow = [(0.112, 0.922), (0.170, 0.908), (0.225, 0.870), (0.267, 0.800)]
+    p.stroke(brow, 0.014)
+    p.stroke(mirrored(brow), 0.014)
+    paint_eyes_small_glint(p, 0.131, 0.703)
+    paint_cheeks(p, 0.226, 0.606)
+
+    z = 0.612
+    lip = [(0, z), (0.018, z - 0.012), (0.042, z - 0.010), (0.062, z + 0.010)]
+    p.polygon(smooth([(-0.036, z - 0.010), (-0.032, z - 0.060), (0, z - 0.110),
+                      (0.032, z - 0.060), (0.036, z - 0.010)]), BLACK)
+    p.polygon(smooth([(0, z - 0.040), (-0.020, z - 0.050), (-0.012, z - 0.080),
+                      (0, z - 0.093), (0.012, z - 0.080), (0.020, z - 0.050),
+                      (0, z - 0.040)]), TONGUE)
+    p.stroke(lip, 0.018)
+    p.stroke(mirrored(lip), 0.018)
+    p.stroke([(0, z), (0, z + 0.026)], 0.020)
+    p.stroke([(-0.024, z - 0.132), (0, z - 0.145), (0.024, z - 0.132)], 0.013)
+
+    # 背面は無地なので、空いた右タイルを耳の模様と白の見本に使う
+    p.offset = TILE * SUPERSAMPLE
+    ear = [rabbit_ear_center(t) for t in (0.0, 0.2, 0.4, 0.6, 0.8)]
+    inner = [(x + 0.002, z - EAR_UV_SHIFT) for x, z in ear]
+    outer = [(x + 0.049, z - EAR_UV_SHIFT) for x, z in ear]
+    top_x, top_z = rabbit_ear_center(0.93)
+    tip = (top_x + 0.022, top_z - EAR_UV_SHIFT)
+    p.polygon(smooth([*inner, tip, *reversed(outer)]), PINK)
+    p.ellipse(*SWATCH, 0.04, 0.04, WHITE)
+    p.offset = 0
+
+
+def paint_swatch(p, color):
+    p.offset = TILE * SUPERSAMPLE
+    p.ellipse(*SWATCH, 0.04, 0.04, color)
+    p.offset = 0
+
+
+def paint_momonga(p):
+    for side in (-1, 1):
+        cx = side * 0.150
+        # まぶたの重い目。白目を上下に分けて、眠そうに見せる
+        p.ellipse(cx, 0.638, 0.070, 0.047, BLACK)
+        p.ellipse(cx, 0.650, 0.051, 0.021, WHITE)
+        p.ellipse(cx, 0.606, 0.032, 0.007, WHITE)
+        p.stroke([(side * 0.072, 0.716), (side * 0.092, 0.700)], 0.013)
+    p.ellipse(0, 0.650, 0.045, 0.048, PALE_BLUE)
+    for side in (-1, 1):
+        p.stroke([(side * 0.009, 0.664), (side * 0.010, 0.650)], 0.008)
+    paint_cheeks(p, 0.247, 0.556)
+    z = 0.566
+    lip = [(0, z), (0.014, z - 0.016), (0.034, z - 0.015), (0.048, z + 0.002)]
+    p.stroke(lip, 0.016)
+    p.stroke(mirrored(lip), 0.016)
+    p.stroke([(0, z), (0, z + 0.014)], 0.016)
+    p.stroke([(-0.016, z - 0.050), (0, z - 0.055), (0.016, z - 0.050)], 0.012)
+    paint_swatch(p, PALE_BLUE)
+
+
+def paint_villager(p):
+    paint_cheeks(p, 0.215, 0.610, None)
+
+
+def paint_pajama(p):
+    p.ellipse(0, 0.660, 0.325, 0.262, GRAY)
+    paint_cheeks(p, 0.190, 0.640, None)
+    paint_swatch(p, GRAY)
+
+
+# ---------- 形状 ----------
+
+def tile_uv(x, z, back=False):
+    return (
+        ((x - X_MIN) / SPAN + (1 if back else 0)) / 2,
+        (z - Z_MIN) / SPAN,
+    )
+
+
+def is_back(corners):
+    return sum(c.y for c in corners) > 0
+
+
+def flat(uv):
+    return lambda corners: [uv] * len(corners)
+
+
+def head_uv(corners):
+    back = is_back(corners)
+    return [tile_uv(c.x, c.z, back) for c in corners]
+
+
+# 単色の部位も同じテクスチャの無地部分を参照させ、マテリアルを1つに保つ
+SWATCH = (0, 1.05)
+BASE = flat(tile_uv(0, 0.36, back=True))
+ACCENT = flat(tile_uv(*SWATCH, back=True))
+
+EAR_UV_SHIFT = 0.5
+
+
+def head_front_only_uv(corners):
+    return (BASE if is_back(corners) else head_uv)(corners)
+
+
+def rabbit_ear_uv(corners):
+    if is_back(corners):
+        return BASE(corners)
+    return [tile_uv(abs(c.x), c.z - EAR_UV_SHIFT, back=True) for c in corners]
+
+
+class MeshBuilder:
+    def __init__(self):
+        self.verts, self.faces, self.uvs, self.groups = [], [], [], {}
+
+    def add(self, bone, rings, uv):
+        """極・輪・極の順に並ぶ断面をつないで閉じた面にする。"""
+        start = len(self.verts)
+        index = []
+        for ring in rings:
+            index.append(range(len(self.verts), len(self.verts) + len(ring)))
+            self.verts.extend(ring)
+        self.groups.setdefault(bone, []).extend(range(start, len(self.verts)))
+        for a, b in zip(index, index[1:]):
+            n = max(len(a), len(b))
+            for i in range(n):
+                j = (i + 1) % n
+                if len(a) == 1:
+                    face = (a[0], b[j], b[i])
+                elif len(b) == 1:
+                    face = (a[i], a[j], b[0])
+                else:
+                    face = (a[i], a[j], b[j], b[i])
+                self.faces.append(face)
+                self.uvs.extend(uv([self.verts[v] for v in face]))
+
+
+def lathe(profile, segments, matrix, squash=1.0):
+    """(半径, 高さ)の列を下から上へ回転させる。"""
+    rings = []
+    for radius, height in profile:
+        if radius < 1e-6:
+            rings.append([matrix @ Vector((0, 0, height))])
+            continue
+        rings.append([
+            matrix @ Vector((
+                radius * math.cos(math.tau * i / segments),
+                radius * squash * math.sin(math.tau * i / segments),
+                height,
+            ))
+            for i in range(segments)
+        ])
+    return rings
+
+
+def blob(center, size, segments, rows, top=2.0, bottom=2.0, rotation=None):
+    """上下で角ばり具合を変えられる楕円体。指数2が通常の楕円。"""
+    profile = []
+    for i in range(rows + 1):
+        phi = -math.pi / 2 + math.pi * i / rows
+        power = 2 / (top if phi > 0 else bottom)
+        radius = 0 if i in (0, rows) else math.cos(phi) ** power
+        profile.append((radius, math.copysign(abs(math.sin(phi)) ** power, phi)))
+    matrix = Matrix.Translation(center)
+    if rotation:
+        matrix = matrix @ rotation
+    return lathe(profile, segments, matrix @ Matrix.Diagonal((*size, 1)))
+
+
+def limb(start, end, r_start, r_end, segments=16, cap=5):
+    """両端が丸い、太さの変わる棒。"""
+    axis = Vector(end) - Vector(start)
+    length = axis.length
+    profile = [(0, -r_start)]
+    for i in range(1, cap + 1):
+        a = math.pi / 2 * i / cap
+        profile.append((r_start * math.sin(a), -r_start * math.cos(a)))
+    for i in range(cap):
+        a = math.pi / 2 * i / cap
+        profile.append((r_end * math.cos(a), length + r_end * math.sin(a)))
+    profile.append((0, length + r_end))
+    matrix = Matrix.Translation(start) @ axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    return lathe(profile, segments, matrix)
+
+
+def cat_ear(side):
+    profile = [(0, -0.02)]
+    rows = 10
+    for i in range(rows):
+        # 先端の丸みが角ばらないよう、先端ほど断面を細かく刻む
+        t = 1 - (1 - i / rows) ** 2
+        profile.append((0.155 * (1 - t) ** 0.5 * (1 - 0.35 * t), t * 0.238))
+    profile.append((0, 0.238))
+    shear = Matrix.Identity(4)
+    shear[0][2] = side * 0.20
+    matrix = Matrix.Translation((side * 0.200, 0, 0.838)) @ shear
+    return lathe(profile, 20, matrix, squash=0.66)
+
+
+def rabbit_ear_center(t):
+    return 0.072 + 0.026 * math.sin(math.pi * t), 0.950 + 0.450 * t
+
+
+def rabbit_ear(side):
+    rows, segments = 18, 20
+    rings = []
+    for i in range(rows + 1):
+        t = (1 - math.cos(math.pi * i / rows)) / 2
+        x, z = rabbit_ear_center(t)
+        if i in (0, rows):
+            rings.append([Vector((side * x, 0, z))])
+            continue
+        width = 0.057 * (1 - abs(2 * t - 1) ** 7) ** 0.5
+        rings.append([
+            Vector((
+                side * x + width * math.cos(math.tau * k / segments),
+                0.65 * width * math.sin(math.tau * k / segments),
+                z,
+            ))
+            for k in range(segments)
+        ])
+    return rings
+
+
+SHOULDER = Vector((0.245, 0, 0.360))
+HAND = Vector((0.318, -0.012, 0.262))
+HIP = Vector((0.095, 0, 0.130))
+FOOT = Vector((0.092, 0, 0.049))
+
+
+def build_mesh(add_features, face_uv):
+    b = MeshBuilder()
+    b.add("Head", blob(HEAD_CENTER, HEAD_SIZE, 48, 28, top=2.1, bottom=2.6), face_uv)
+    b.add("Body", blob((0, 0, 0.300), (0.268, 0.235, 0.225), 36, 20, bottom=2.2), BASE)
+    for side, tag in ((1, "L"), (-1, "R")):
+        flip = Vector((side, 1, 1))
+        b.add(f"Arm.{tag}", limb(SHOULDER * flip, HAND * flip, 0.040, 0.047), BASE)
+        b.add(f"Leg.{tag}", limb(HIP * flip, FOOT * flip, 0.056, 0.049), BASE)
+    add_features(b)
+    return b
+
+
+def chiikawa_features(b):
+    for side in (1, -1):
+        b.add("Head", blob((side * 0.231, 0, 0.978), (0.068,) * 3, 20, 12), BASE)
+    b.add("Tail", blob((0, 0.222, 0.205), (0.042,) * 3, 16, 10), BASE)
+
+
+def hachiware_features(b):
+    for side in (1, -1):
+        b.add("Head", cat_ear(side), ACCENT)
+    b.add("Tail", limb((0, 0.195, 0.180), (0, 0.300, 0.235), 0.030, 0.034), ACCENT)
+
+
+def usagi_features(b):
+    for side in (1, -1):
+        b.add("Head", rabbit_ear(side), rabbit_ear_uv)
+    b.add("Tail", blob((0, 0.240, 0.215), (0.078, 0.066, 0.078), 20, 12), ACCENT)
+
+
+def momonga_features(b):
+    for side in (1, -1):
+        tilt = Matrix.Rotation(math.radians(side * 16), 4, "Y")
+        b.add("Head", blob((side * 0.272, 0, 1.040), (0.112, 0.055, 0.155), 24, 14,
+                           rotation=tilt), BASE)
+        b.add("Head", blob((side * 0.280, -0.032, 1.045), (0.076, 0.030, 0.112), 20, 10,
+                           rotation=tilt), ACCENT)
+        # ほほの毛。尖らせるとトゲに見えるため、丸い房を重ねてふくらませる
+        b.add("Head", blob((side * 0.385, 0.015, 0.580), (0.098, 0.150, 0.150), 18, 12), BASE)
+        for degrees in (52, 22, -8, -38, -68):
+            a = math.radians(degrees)
+            for y in (-0.050, 0.075):
+                root = (side * (0.370 + 0.050 * math.cos(a)), y, 0.580 + 0.085 * math.sin(a))
+                tip = (side * (0.385 + 0.085 * math.cos(a)), y * 1.15, 0.572 + 0.140 * math.sin(a))
+                b.add("Head", limb(root, tip, 0.050, 0.026, segments=8, cap=2), BASE)
+
+    lean = Matrix.Rotation(math.radians(-34), 4, "X")
+    b.add("Tail", blob((0, 0.400, 0.400), (0.165, 0.130, 0.290), 28, 18, top=2.3,
+                       rotation=lean), ACCENT)
+
+
+def horn(x, height, radius):
+    profile = [(0, -0.03), (radius, 0), (radius * 0.78, height * 0.35),
+               (radius * 0.48, height * 0.70), (radius * 0.20, height * 0.94), (0, height)]
+    base = HEAD_CENTER.z + HEAD_SIZE.z * math.sqrt(1 - (x / HEAD_SIZE.x) ** 2) - 0.015
+    return lathe(profile, 18, Matrix.Translation((x, 0, base)))
+
+
+def villager_horn_features(b):
+    b.add("Head", horn(0, 0.140, 0.062), BASE)
+    b.add("Tail", blob((0, 0.222, 0.205), (0.042,) * 3, 16, 10), BASE)
+
+
+def pajama_features(b):
+    for side in (1, -1):
+        b.add("Head", horn(side * 0.120, 0.095, 0.048), BASE)
+        b.add("Head", blob((side * 0.305, 0, 0.925), (0.062,) * 3, 20, 12), BASE)
+    b.add("Tail", limb((0, 0.195, 0.190), (0, 0.300, 0.235), 0.016, 0.016), ACCENT)
+    b.add("Tail", blob((0, 0.325, 0.250), (0.036, 0.050, 0.036), 14, 10), ACCENT)
+
+
+BONES = {
+    # 名前: (親, 根元, 先端)
+    "Root": (None, (0, 0, 0), (0, 0, 0.10)),
+    "Body": ("Root", (0, 0, 0.13), (0, 0, 0.40)),
+    "Head": ("Body", (0, 0, 0.40), (0, 0, 1.00)),
+    "Arm.L": ("Body", SHOULDER, HAND),
+    "Arm.R": ("Body", SHOULDER * Vector((-1, 1, 1)), HAND * Vector((-1, 1, 1))),
+    "Leg.L": ("Root", HIP, FOOT),
+    "Leg.R": ("Root", HIP * Vector((-1, 1, 1)), FOOT * Vector((-1, 1, 1))),
+    "Tail": ("Body", (0, 0.195, 0.190), (0, 0.300, 0.235)),
+}
+
+
+# ---------- アニメーション ----------
+# すべてその場で動くループ。前進はゲーム側で行う。
+# 各関数は周期内の位置(0〜1)を受け取り、{ボーン: (X, Y, Z回転[度], 移動)}を返す。
+# 回転軸はワールド基準で、X回転の正は「上端が前、下端が後ろ」に動く向き。
+
+FPS = 30
+LEG_LENGTH = HIP.z - FOOT.z
+
+
+def wave(phase, offset=0.0):
+    return math.sin(math.tau * (phase + offset))
+
+
+def grounded_height(leg_degrees):
+    """脚を振ると足裏が弧を描いて浮くので、その分だけ全身を下げて接地させる。"""
+    return -LEG_LENGTH * (1 - math.cos(math.radians(leg_degrees)))
+
+
+def idle(phase):
+    breath = wave(phase)
+    return {
+        "Body": (0, 0, 0, (0, 0, 0.006 * breath)),
+        "Head": (1.5 * wave(phase, -0.12), 0, 0, (0, 0, 0.005 * wave(phase, -0.08))),
+        "Arm.L": (0, -4 - 4 * breath, 0, (0, 0, 0)),
+        "Arm.R": (0, 4 + 4 * breath, 0, (0, 0, 0)),
+        "Tail": (0, 0, 10 * wave(phase * 2), (0, 0, 0)),
+    }
+
+
+def gait(phase, stride, lift, arm, lean, sway, hop):
+    swing = stride * wave(phase, 0.25)
+    # 前へ振っている間の脚だけを持ち上げ、もう一方を接地させる
+    lift_l, lift_r = max(0, wave(phase)) * lift, max(0, -wave(phase)) * lift
+    height = grounded_height(swing) + hop * abs(wave(phase, 0.25))
+    side = wave(phase)
+    return {
+        "Root": (0, 0, 0, (0, 0, height)),
+        "Body": (lean, sway * side, -sway * wave(phase, 0.25), (0, 0, 0)),
+        "Head": (-lean * 0.7, -sway * 0.5 * side, sway * 0.7 * wave(phase, 0.25), (0, 0, 0)),
+        "Arm.L": (-arm * wave(phase, 0.25), -10, 0, (0, 0, 0)),
+        "Arm.R": (arm * wave(phase, 0.25), 10, 0, (0, 0, 0)),
+        "Leg.L": (swing, 0, 0, (0, 0, lift_l)),
+        "Leg.R": (-swing, 0, 0, (0, 0, lift_r)),
+        "Tail": (0, 0, 18 * side, (0, 0, 0)),
+    }
+
+
+def walk(phase):
+    return gait(phase, stride=32, lift=0.028, arm=32, lean=2, sway=5, hop=0)
+
+
+def run(phase):
+    return gait(phase, stride=52, lift=0.040, arm=65, lean=12, sway=6, hop=0.055)
+
+
+# コマ数は4の倍数にする。着地の瞬間（周期の1/4）がコマに乗らないと、足が浮いて見える
+CLIPS = {"Idle": (idle, 60), "Walk": (walk, 24), "Run": (run, 16)}
+
+
+def apply_pose(rig, pose):
+    for bone in rig.pose.bones:
+        rx, ry, rz, move = pose.get(bone.name, (0, 0, 0, (0, 0, 0)))
+        rest = bone.bone.matrix_local.to_3x3()
+        turn = Euler([math.radians(a) for a in (rx, ry, rz)]).to_matrix()
+        bone.rotation_mode = "QUATERNION"
+        bone.rotation_quaternion = (rest.inverted() @ turn @ rest).to_quaternion()
+        bone.location = rest.inverted() @ Vector(move)
+
+
+def add_clips(rig):
+    bpy.context.scene.render.fps = FPS
+    data = rig.animation_data_create()
+    for name, (motion, frames) in CLIPS.items():
+        action = bpy.data.actions.new(name)
+        data.action = action
+        for frame in range(frames + 1):
+            # 最終フレームを先頭と同じ姿勢にして、ループの継ぎ目をなくす
+            apply_pose(rig, motion(frame % frames / frames))
+            for bone in rig.pose.bones:
+                bone.keyframe_insert("rotation_quaternion", frame=frame)
+                bone.keyframe_insert("location", frame=frame)
+        data.action = None
+        track = data.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, 0, action)
+        # 複数のトラックが有効だと、.blendを開いたときに動きが混ざる
+        track.mute = True
+    apply_pose(rig, {})
+
+
+def build_character(name, base, paint, add_features, face_uv=head_uv):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+    painter = Painter(base)
+    paint(painter)
+    texture_path = OUT_DIR / f"{name}.png"
+    painter.finish().save(texture_path, optimize=True)
+
+    builder = build_mesh(add_features, face_uv)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(builder.verts, [], builder.faces)
+    layer = mesh.uv_layers.new(name="UVMap")
+    layer.data.foreach_set("uv", [c for uv in builder.uvs for c in uv])
+    mesh.shade_smooth()
+    if mesh.validate(verbose=True):
+        raise RuntimeError(f"{name}: 不正な面があります")
+
+    image = bpy.data.images.load(str(texture_path))
+    image.pack()
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Roughness"].default_value = 0.65
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    material.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    mesh.materials.append(material)
+
+    body = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(body)
+    for bone, indices in builder.groups.items():
+        body.vertex_groups.new(name=bone).add(indices, 1.0, "REPLACE")
+
+    armature = bpy.data.armatures.new(f"{name}_rig")
+    rig = bpy.data.objects.new(f"{name}_rig", armature)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone, (parent, head, tail) in BONES.items():
+        edit = armature.edit_bones.new(bone)
+        edit.head, edit.tail = head, tail
+        if parent:
+            edit.parent = armature.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    body.parent = rig
+    body.modifiers.new("Armature", "ARMATURE").object = rig
+    add_clips(rig)
+
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / f"{name}.blend"))
+    bpy.ops.export_scene.gltf(
+        filepath=str(OUT_DIR / f"{name}.glb"),
+        export_format="GLB",
+        export_animation_mode="NLA_TRACKS",
+    )
+    mesh.calc_loop_triangles()
+    print(f"{name}: {len(mesh.loop_triangles)} triangles")
+
+
+# ---------- 確認用レンダリング ----------
+
+def render_preview(name, out_dir):
+    """書き出したGLBを読み直して描く。GLB側の欠落に気づくため、元シーンは使わない。"""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(OUT_DIR / f"{name}.glb"))
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = 24
+    scene.cycles.use_denoising = False
+    scene.view_settings.view_transform = "Standard"
+    scene.render.resolution_x, scene.render.resolution_y = 420, 480
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.62, 0.70, 1)
+    scene.world = world
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy, sun.data.angle = 2.0, 0.4
+    scene.collection.objects.link(sun)
+    camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    height = max(v.co.z for o in scene.objects if o.type == "MESH" and o.vertex_groups
+                 for v in o.data.vertices)
+    camera.data.type, camera.data.ortho_scale = "ORTHO", height * 1.2
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+
+    rig = next(o for o in scene.objects if o.type == "ARMATURE")
+    # 読み込まれたアニメーションが残ると、下で付ける姿勢が上書きされる
+    rig.animation_data_clear()
+    apply_pose(rig, {})
+    shots = [("1front", 0, False), ("2quarter", 40, False), ("3side", 90, False),
+             ("4back", 180, False), ("5pose", 30, True)]
+    for label, degrees, posed in shots:
+        if posed:
+            for bone, angle in (("Arm.L", 70), ("Arm.R", -70), ("Leg.L", -35),
+                                ("Leg.R", 35), ("Head", 0)):
+                pose = rig.pose.bones[bone]
+                axis = pose.bone.matrix_local.to_3x3().inverted() @ Vector((1, 0, 0))
+                pose.rotation_mode = "QUATERNION"
+                pose.rotation_quaternion = Matrix.Rotation(
+                    math.radians(angle), 3, axis).to_quaternion()
+        turn = Matrix.Rotation(math.radians(degrees), 4, "Z")
+        camera.matrix_world = (
+            Matrix.Translation((0, 0, height / 2)) @ turn
+            @ Matrix.Rotation(math.radians(84), 4, "X") @ Matrix.Translation((0, 0, 4))
+        )
+        sun.matrix_world = turn @ Matrix.Rotation(math.radians(-25), 4, "Y") \
+            @ Matrix.Rotation(math.radians(45), 4, "X")
+        scene.render.filepath = str(Path(out_dir).resolve() / f"{name}_{label}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+CHARACTERS = {
+    "chiikawa": (WHITE, paint_chiikawa, chiikawa_features),
+    "hachiware": (WHITE, paint_hachiware, hachiware_features),
+    "usagi": (CREAM, paint_usagi, usagi_features, head_front_only_uv),
+    "momonga": (WHITE, paint_momonga, momonga_features),
+    "villager_ears": (GRAY, paint_villager, chiikawa_features),
+    "villager_horn": (GRAY, paint_villager, villager_horn_features),
+    "villager_plain": (GRAY, paint_villager, lambda b: None),
+    "villager_pajama": (PAJAMA, paint_pajama, pajama_features),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="キャラクターの3Dモデルを生成する")
+    parser.add_argument("names", nargs="*", help=f"既定は全部: {', '.join(CHARACTERS)}")
+    parser.add_argument("--preview", metavar="DIR", help="確認用の画像を書き出す")
+    args = parser.parse_args()
+    unknown = set(args.names) - set(CHARACTERS)
+    if unknown:
+        parser.error(f"未対応のキャラクター: {', '.join(sorted(unknown))}")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for name in args.names or CHARACTERS:
+        build_character(name, *CHARACTERS[name])
+        if args.preview:
+            render_preview(name, args.preview)
+
+
+if __name__ == "__main__":
+    main()
