@@ -6,11 +6,13 @@ import { CarDamage, WRECKED } from "../src/damage.js";
 import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles, forwardOf } from "../src/vehicle.js";
+import { VILLAGER_RADIUS } from "../src/villagers.js";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));
 const DT = 1 / 30;
 const FAR = { x: 500, z: 500 };
+const townsWithTraffic = world.areas.filter((a) => a.traffic).map((a) => a.id);
 
 function town(id = "meadow") {
   const area = world.areas.find((a) => a.id === id);
@@ -36,7 +38,7 @@ const borrow = ({ lending }, place, car = place.traffic.cars[0]) => {
 
 const run = (lending, seconds, player, { driving = false, traffic } = {}) => {
   for (let t = 0; t < seconds; t += DT) {
-    traffic?.update(DT, lending.cars.flatMap((c) => carCircles(c.state)), player);
+    traffic?.update(DT, [...lending.cars.flatMap((c) => carCircles(c.state)), ...lending.circles], player);
     lending.update(DT, { player, driving, visitor: null });
   }
 };
@@ -127,18 +129,86 @@ test("借りた車は、町の車の傷みを引き継ぎ、返すときに持�
   assert.equal(car.damage.amount, 55);
 });
 
-test("借りた車の住人は、車道の外へよけて待つ", () => {
-  for (const { id } of world.areas.filter((a) => a.traffic)) {
+const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r
+  : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
+
+test("借りた車の住人は、交差点で借りても、車道の外の物のない所で待つ", () => {
+  for (const id of townsWithTraffic) {
     const all = lendingOf(town(id));
     const [place] = all.towns;
-    for (const car of [...place.traffic.cars]) {
+    const { traffic, area } = place;
+    let turns = 0;
+    for (let n = 0; n < 40; n++) {
+      for (let t = 0; t < 1.3; t += DT) traffic.update(DT, [], FAR);
+      const car = traffic.cars.find((c) => c.route[0].kind === "turn") ?? traffic.cars[n % traffic.cars.length];
+      if (car.route[0].kind === "turn") turns++;
       borrow(all, place, car);
-      run(all.lending, 5, beside(all.spare.state), { driving: true });
+      run(all.lending, 6, beside(all.spare.state), { driving: true });
       const { resident } = all.lending.loan;
-      assert.ok(place.area.distanceToRoad(resident) > ROAD_WIDTH / 2, `${id} ${resident.x},${resident.z}`);
+      const at = `${id} ${resident.x},${resident.z}`;
+      assert.ok(area.distanceToRoad(resident) > ROAD_WIDTH / 2 + VILLAGER_RADIUS, at);
+      for (const wall of area.obstacles) assert.ok(gapTo(resident, wall) > VILLAGER_RADIUS - 0.01, `${at} ${JSON.stringify(wall)}`);
       all.lending.giveBack(FAR);
     }
+    assert.ok(turns > 0, id);
   }
+});
+
+test("住人が待っていても、町の車は走り続ける", () => {
+  for (const id of townsWithTraffic) {
+    const all = lendingOf(town(id));
+    const [place] = all.towns;
+    borrow(all, place);
+    const here = { x: all.spare.state.x, z: all.spare.state.z };
+    Object.assign(all.spare.state, FAR);
+    assertKeepsMoving(id, all, place.traffic, here, true);
+  }
+});
+
+test("降りて20m離れると、60秒たたなくても返る", () => {
+  const all = lendingOf(town());
+  borrow(all, all.towns[0]);
+  const away = (distance) => ({ x: all.spare.state.x + distance, z: all.spare.state.z });
+  run(all.lending, 1, away(15));
+  assert.ok(all.lending.loan);
+  run(all.lending, DT, away(20));
+  assert.equal(all.lending.loan, null);
+});
+
+test("60秒たっても、13mの近くにいる間は車が残る", () => {
+  const all = lendingOf(town());
+  borrow(all, all.towns[0]);
+  run(all.lending, AWAY_SECONDS + 5, { x: all.spare.state.x + 13, z: all.spare.state.z });
+  assert.ok(all.lending.loan);
+});
+
+test("戻す車線に空きがない間は、借りた車が残り、空けば返る", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  borrow(all, place);
+  const { respawn } = place.traffic;
+  place.traffic.respawn = () => {};
+  run(all.lending, 1, FAR);
+  assert.deepEqual(all.cars, [all.spare]);
+  place.traffic.respawn = respawn;
+  run(all.lending, DT, FAR);
+  assert.deepEqual(all.cars, []);
+});
+
+test("戻す車線に空きがないまま次の車を借りても、前の車はあとで町へ戻る", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  const count = place.traffic.cars.length;
+  const first = borrow(all, place);
+  const { respawn } = place.traffic;
+  place.traffic.respawn = () => {};
+  borrow(all, place);
+  assert.equal(all.cars.length, 1);
+  assert.ok(!place.traffic.cars.includes(first));
+  place.traffic.respawn = respawn;
+  run(all.lending, DT, FAR, { driving: true });
+  assert.ok(place.traffic.cars.includes(first));
+  assert.equal(place.traffic.cars.length, count - 1);
 });
 
 function turning(id) {
@@ -163,8 +233,6 @@ function assertKeepsMoving(id, all, traffic, player, driving) {
   }
   for (const c of traffic.cars) assert.ok(moved.get(c) > 540, `${id} ${moved.get(c)}`);
 }
-
-const townsWithTraffic = world.areas.filter((a) => a.traffic).map((a) => a.id);
 
 test("交差点で代わってもらって走り去ると、ほかの町の車は10分間走り続ける", () => {
   for (const id of townsWithTraffic) {

@@ -377,7 +377,8 @@ async function start() {
   }
 
   function stepTraffic(dt) {
-    const people = walkers();
+    // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
+    const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
     const town = { walls: obstacles(), bounds };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);

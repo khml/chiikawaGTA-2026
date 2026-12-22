@@ -21,7 +21,10 @@ const circleGap = (car, p) => Math.min(...carCircles(car).map((c) => between(c, 
 
 const stopped = (car) => car.speed < STOPPED_SPEED && !(car.push && slidingSpeed(car) > REST_SPEED);
 
-/** 車の脇で、車道に出ず、物にも埋まらない場所。左側通行なので、左から先に探す。 */
+/**
+ * 住人が待つ場所。車の周りから、車道に出ず物にも埋まらない所を、道の端になる左から順に探す。
+ * どこにもなければ車の左脇にする。
+ */
 export function roadsideSpot(car, area, walls, bounds) {
   const left = leftOf(car.heading);
   const side = Math.atan2(left.x, left.z);
@@ -91,7 +94,10 @@ export class Lending {
   }
 
   lend({ town, car }, walls, bounds, player) {
-    if (this.loan) this.giveBack(player);
+    if (this.loan && !this.giveBack(player)) {
+      // spare は次の車に使うので、前の車は空きができるまで町のどこにも置かない
+      this.returning.push(this.release());
+    }
     town.traffic.release(car);
     town.traffic.cars.splice(town.traffic.cars.indexOf(car), 1);
     const { x, z, heading } = car;
@@ -111,29 +117,35 @@ export class Lending {
     return [{ x, z, r: VILLAGER_RADIUS }];
   }
 
+  /** 借りた車を町へ戻す。戻す車線に空きがなければ、借りたままにして false を返す。 */
   giveBack(player) {
+    if (!this.place(this.loan, player)) return false;
+    this.release();
+    return true;
+  }
+
+  release() {
     const { town, source } = this.loan;
     this.cars.splice(this.cars.indexOf(this.spare), 1);
     if (source.damage) source.damage.amount = this.spare.damage.amount;
     this.loan = null;
-    this.returning.push({ town, source });
-    this.settle(player);
+    return { town, source };
   }
 
-  /** 返した車を、プレイヤーから離れた車線へ戻す。空きがなければ次の機会に回す。 */
-  settle(player) {
-    this.returning = this.returning.filter(({ town: { traffic }, source }) => {
-      const { route } = source;
-      delete source.route;
-      traffic.respawn(source, [...traffic.cars, ...this.cars.map((c) => c.state)].flatMap(carCircles), player);
-      if (!source.route) {
-        source.route = route;
-        return true;
-      }
-      traffic.cars.push(source);
-      this.hooks.back?.(source);
+  /** 町の車を、プレイヤーから離れた車線へ戻せたら true。 */
+  place({ town: { traffic }, source }, player) {
+    const others = this.cars.filter((c) => c !== this.spare).map((c) => c.state);
+    // respawn は置けたかを返さないので route の付け直しで見分ける（traffic.js は町の車の傷みと同時に変わるので触らない）
+    const { route } = source;
+    delete source.route;
+    traffic.respawn(source, [...traffic.cars, ...others].flatMap(carCircles), player);
+    if (!source.route) {
+      source.route = route;
       return false;
-    });
+    }
+    traffic.cars.push(source);
+    this.hooks.back?.(source);
+    return true;
   }
 
   /**
@@ -141,10 +153,11 @@ export class Lending {
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
    */
   update(dt, { player, driving, visitor }) {
-    this.settle(player);
+    this.returning = this.returning.filter((waiting) => !this.place(waiting, player));
     const { loan } = this;
     if (!loan) return;
-    stepResident(loan.resident, dt, this.spare.state, this.cars.map((c) => c.state), visitor);
+    const moving = [...this.cars.map((c) => c.state), ...this.towns.flatMap((town) => town.traffic.cars)];
+    stepResident(loan.resident, dt, this.spare.state, moving, visitor);
     if (driving) {
       loan.away = 0;
       loan.returned = false;
