@@ -14,7 +14,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   const press = async ({ advance = true } = {}) => {
     if (!phone) return tap("KeyE", "e");
     // 前の操作でキーを送ると画面がキーボード向けの配置になるので、先に触れてスマホの配置へ戻す
-    await touch(phone[0] / 2, phone[1] / 4);
+    await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
     if (advance) await adv(0.1);
     await touch(...await middleOf("#prompt"));
   };
@@ -58,8 +58,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await ev("game.board.active=false");
   await adv(3);
 
-  const before = await ev("JSON.stringify(game.traffic.circles)");
   await press();
+  const before = await ev("JSON.stringify(game.traffic.circles)");
   await adv(1);
   await ok("Eで部屋に入る", "game.indoors");
   await ok("町の地図と依頼の表示は隠れる",
