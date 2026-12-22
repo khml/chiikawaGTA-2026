@@ -515,3 +515,22 @@ test("横へよける相手は、斜めや真横を向いていても、1コマ�
     });
   }
 });
+
+test("道を譲る配置の向きや台数を変えても、戻れない車は30秒以内に戻る", () => {
+  // [2,4] の3台は、後ろの車が押された車の脇へ鼻先を入れてから下がる例
+  for (const [count, index, turn] of [[3, 2, 4], [2, 2, 4], [2, 5, 4], [3, 2, 1], [3, 0, 3]]) {
+    const { traffic, game } = jam(count, index, turn);
+    drive(traffic, 30, game);
+    assert.ok(!traffic.cars[0].push, `${count} ${index} ${turn}`);
+  }
+});
+
+test("道を譲っている最中に押された車は、線へ戻ると譲る前の状態で走り出す", () => {
+  const traffic = new Traffic(world.areas[0], 1);
+  const [car] = traffic.cars;
+  Object.assign(car, { yielding: true, backing: true });
+  knock(car);
+  let left;
+  drive(traffic, 10, { walls: world.areas[0].obstacles, each: () => !car.push && (left ??= Object.keys(car)) });
+  assert.ok(left && !left.includes("yielding") && !left.includes("backing"), `${left}`);
+});
