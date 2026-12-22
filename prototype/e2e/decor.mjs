@@ -17,7 +17,7 @@ const sorted = (json) => {
 /** 部品 id が画面からはみ出すか、表示中のほかの部品に重なるか。 */
 const crowding = (target) => `(()=>{const d=document.getElementById('${target}').getBoundingClientRect();const bad=[];
   if(d.left<-.5||d.top<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)bad.push('はみ出し');
-  for(const id of ['prompt','decorate','stick-zone','buttons','side','help','turn','guide','guide-all','who-button','menu-button','characters','mission','daynight','gather'].filter(id=>id!=='${target}')){
+  for(const id of ['prompt','decorate','stick-zone','buttons','side','help','turn','guide','guide-all','who-button','menu-button','characters','mission','daynight','gather','sound'].filter(id=>id!=='${target}')){
     const e=document.getElementById(id);if(!e||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')continue;const r=e.getBoundingClientRect();
     if(r.left<d.right-.5&&d.left<r.right-.5&&r.top<d.bottom-.5&&d.top<r.bottom-.5)bad.push(id+' と重なる')}
   return bad.join('、')})()`;
@@ -165,9 +165,11 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     await adv(0.3);
     await cmd("Input.dispatchKeyEvent", { type: "keyUp", code, key });
   }
-  for (const [code, key] of [["KeyN", "n"], ["KeyF", "f"], ["Digit2", "2"]]) await tap(code, key);
+  const muted = await ev("localStorage.getItem('chiikawa-town-sound')");
+  for (const [code, key] of [["KeyN", "n"], ["KeyM", "m"], ["KeyF", "f"], ["Digit2", "2"]]) await tap(code, key);
   await adv(1);
-  check("もようがえの間は、歩く、跳ぶ、昼夜、集合、交代のキーが効かない",
+  check("もようがえの間は、歩く、跳ぶ、昼夜、音、集合、交代のキーが効かない",
+    (await ev("localStorage.getItem('chiikawa-town-sound')")) === muted &&
     (await ev("JSON.stringify(game.characters.map(c=>c.position.toArray()))")) === still
     && (await ev("game.night===0&&!game.together&&game.active===0&&!document.getElementById('decor').hidden")));
   await ok("もようがえの間は、外に出る案内を出さない", "document.getElementById('prompt').hidden");

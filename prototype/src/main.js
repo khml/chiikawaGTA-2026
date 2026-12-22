@@ -595,7 +595,7 @@ async function start() {
   showSound();
   onPress(soundButton, toggleSound);
   addEventListener("keydown", (event) => {
-    if (event.code === "KeyM" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey)) toggleSound();
+    if (event.code === "KeyM" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey || decorPanel.open)) toggleSound();
   });
 
   function hear(dt) {
