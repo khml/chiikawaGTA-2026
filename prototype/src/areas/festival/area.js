@@ -96,7 +96,7 @@ const balloonSpots = [
 
 const missions = [
   {
-    title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 140, reward: 250,
+    title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
     stages: [{ text: "車に乗って、旗を順番に回ろう", targets: flags, play: flagRace }],
   },
   {
@@ -139,7 +139,7 @@ export const festival = {
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("northwest", "north", 0.5, 0.8),
   errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 110, reward: 320 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, solids, missions, villagers: 6, traffic: 2,
   lines: [
     "お祭りだ〜！", "わたあめ、ふわふわだよ", "観覧車、まわってるね",
     "レース、がんばって！", "サーカス、はじまるかな", "風船、とんじゃった",
