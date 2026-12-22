@@ -1,5 +1,6 @@
 // 描画に依存しない、車どうしの押し合い。町の車も停めてある車も同じ決まりで滑る。
 // 押された車の状態には push = { vx, vz, spin, still } が付き、町の車はこれがある間、道の線を走らない。
+import { HEAD_ON_SPEED_LOSS_RATIO } from "./tuning.js";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles, settleCar } from "./vehicle.js";
 
 /** 相手へ向かう速さがこれに満たない触れ方は、滑らせずに、触れている分だけ動かす。 */
@@ -7,8 +8,6 @@ export const MIN_IMPACT = 1.5;
 /** これより遅くなった車は、止まったとみなす。 */
 export const REST_SPEED = 0.05;
 const FRICTION = 8;
-// 正面衝突でぶつけた車が失う速さの割合。最高速に限らず、どの速さでも同じ（3割）
-const LOSS = 0.3;
 const SPIN = 0.5;
 const SPIN_DECAY = 4;
 // 押された車が次の車を押す強さ
@@ -145,7 +144,7 @@ export function shove({ target, direction: n, speed, depth, point }, mover, town
     const start = Math.sqrt(2 * FRICTION * slideDistance(strength));
     Object.assign(pose.push, { vx: n.x * start, vz: n.z * start, struck: chase, side: 0 });
     pose.push.spin = SPIN * start * (n.x * (point.z - pose.z) - n.z * (point.x - pose.x));
-    keep = 1 - LOSS * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
+    keep = 1 - HEAD_ON_SPEED_LOSS_RATIO * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
   } else if (sliding && impact > 0) {
     pose.push.vx += n.x * impact;
     pose.push.vz += n.z * impact;

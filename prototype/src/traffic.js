@@ -1,4 +1,5 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
+import { WRECKED_TRAFFIC_CLEAR_SECONDS } from "./tuning.js";
 import { headingOn, LANE_OFFSET, pointOn, polyline, ROAD_WIDTH } from "./layout.js";
 import { CarDamage } from "./damage.js";
 import { resolvePosition, turnToward } from "./movement.js";
@@ -23,8 +24,6 @@ const RECOVER_AFTER = 1.5;
 const RECOVER_SPEED = 2;
 // 戻る先がふさがっているときに、毎コマ全部の線を探し直さないための間隔
 const RETRY_SECONDS = 0.5;
-// 傷みきった車が片付くまでの時間
-const WRECK_SECONDS = 20;
 // 線の中心から道の脇の停め場所までの距離。後ろの車の前方の探り（PROBE_RADIUS）に触れない
 // 道筋を点で調べるので、点の間をすり抜けないための余白
 const PROBE_SLACK = 0.05;
@@ -445,7 +444,7 @@ export class Traffic {
       if (car.damage.wrecked) {
         car.wreckedFor = (car.wreckedFor ?? 0) + dt;
         const distance = Math.hypot(car.x - player.x, car.z - player.z);
-        if (car.wreckedFor >= WRECK_SECONDS && distance > RESPAWN_DISTANCE
+        if (car.wreckedFor >= WRECKED_TRAFFIC_CLEAR_SECONDS && distance > RESPAWN_DISTANCE
           && this.respawn(car, [...obstacles, ...others], player)) continue;
       }
       if (car.push) {
