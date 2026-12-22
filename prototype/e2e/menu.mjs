@@ -88,8 +88,10 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     await press(button);
     check(`${name}は、もう一度押すと閉じる`, !(await shown(list)));
     await press(button);
-    const [w, h] = await ev("[innerWidth,innerHeight]");
-    await touch("touchStart", [[7, w * 0.7, h * 0.5]]);
+    // 場所を決め打ちすると、項目が増えて一覧が伸びたときに、内側へ触れてしまう
+    const outside = await ev(`(()=>{for(let y=.5;y<1;y+=.1)for(let x=.7;x>.3;x-=.1){const p=[innerWidth*x,innerHeight*y];
+      if(document.elementFromPoint(...p)?.matches("body>canvas"))return p}})()`);
+    await touch("touchStart", [[7, ...outside]]);
     await touch("touchEnd", []);
     check(`${name}は、外側に触れると閉じる`, !(await shown(list)));
   }
