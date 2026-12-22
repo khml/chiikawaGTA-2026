@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ちいかわタウン（試作）</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #a9d8f5; }
+  body { font: 14px/1.6 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #333; }
+  canvas { display: block; }
+  body > canvas { touch-action: none; cursor: grab; }
+  body > canvas:active { cursor: grabbing; }
+  .panel { position: fixed; background: rgba(255, 255, 255, .88); border-radius: 12px; padding: 10px 14px; }
+  #left { position: fixed; left: 16px; top: 16px; width: 290px; display: grid; gap: 8px; pointer-events: none; }
+  #left .panel { position: static; }
+  #help { font-size: 13px; }
+  #help kbd { background: #eee; border-radius: 4px; padding: 1px 6px; font: inherit; font-size: 12px; }
+  #characters { z-index: 1; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; }
+  #characters button { font: inherit; border: 2px solid transparent; border-radius: 8px; padding: 6px 12px; background: #f1f1f1; color: inherit; cursor: pointer; white-space: nowrap; }
+  #characters button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; font-weight: 700; }
+  #message { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #help[data-mode="foot"] .car, #help[data-mode="car"] .foot { display: none; }
+  #speed { right: 16px; bottom: 16px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #mission { border-left: 5px solid #ff5c8a; }
+  #timer { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 6px; }
+  #timer.urgent { color: #d02040; }
+  #side { right: 16px; top: 16px; padding: 8px; text-align: right; font-weight: 700; font-size: 16px; }
+  #map { width: 150px; height: 150px; border-radius: 8px; cursor: default; }
+  #snack { font-size: 13px; color: #a85b00; }
+  #gather { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 32px; padding: 0; border: 2px solid #5b4636; border-radius: 8px; background: #fff3b8; color: #333; font: 700 13px/1.3 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; cursor: pointer; }
+  #shop { right: 16px; top: 50%; transform: translateY(-50%); width: 330px; max-height: calc(100vh - 60px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
+  #shop header { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+  #shop-money { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #shop p { margin: 6px 0; }
+  #shop small { display: block; color: #666; font-size: 12px; line-height: 1.4; }
+  #shop ul { list-style: none; margin: 0; padding: 0; }
+  #shop li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid #e4e4e4; padding: 7px 0; }
+  #shop button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 6px 12px; background: #17707c; color: #fff; cursor: pointer; white-space: nowrap; }
+  #shop button.on { background: #c8455d; }
+  #shop button:disabled { background: #e6e6e6; color: #767676; cursor: default; }
+  #shop #shop-close { background: #eee; color: #333; font-size: 13px; }
+  #toast { left: 50%; top: 30%; transform: translateX(-50%); font-size: 20px; font-weight: 700; text-align: center; }
+  #toast[data-type="completed"] { background: #fff3b8; }
+  #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  .panel[hidden], .panel [hidden] { display: none !important; }
+  body.shopping #help, body.shopping #side { display: none; }
+  body.shopping #characters { left: calc((100% - 346px) / 2); }
+
+  #turn { position: fixed; right: 16px; bottom: 84px; display: flex; gap: 8px; touch-action: none; }
+  #turn button { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  #turn button.held { background: #ffe0a3; }
+  body.shopping #turn { display: none; }
+  body.touch #turn { right: var(--r); bottom: calc(var(--b) + 98px); }
+
+  #stick-zone, #buttons, .fingers, body.touch .key, body.touch #help .keys,
+  body.touch #help .foot, body.touch #help .car, body.touch #help.seen { display: none; }
+  body.touch {
+    --l: max(10px, env(safe-area-inset-left)); --r: max(10px, env(safe-area-inset-right));
+    --t: max(10px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom));
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.touch > * { touch-action: none; }
+  body.touch .panel { padding: 7px 10px; }
+  body.touch .fingers { display: block; }
+  body.touch #left { left: var(--l); top: var(--t); width: min(270px, calc(100vw - var(--l) - var(--r) - 122px)); font-size: 13px; line-height: 1.45; }
+  body.touch #help { font-size: 12px; }
+  body.touch #side { right: var(--r); top: var(--t); padding: 6px; font-size: 14px; line-height: 1.4; max-width: 100px; }
+  body.touch #map { width: 96px; height: 96px; display: block; }
+  body.touch #snack { font-size: 11px; }
+  body.touch #gather { font-size: 12px; min-height: 34px; }
+  body.touch #characters { bottom: var(--b); padding: 5px; gap: 4px; }
+  body.touch #characters button { font-size: 13px; padding: 0 8px; min-height: 40px; }
+  body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
+  body.touch #prompt { z-index: 2; bottom: calc(var(--b) + 64px); min-height: 48px; padding: 0 22px; font-size: 16px; background: #fff3b8; }
+  body.touch #speed { right: calc(var(--r) + 110px); bottom: calc(var(--b) + 104px); font-size: 17px; pointer-events: none; }
+  body.touch #stick-zone { display: block; position: fixed; left: 0; bottom: 0; width: 42%; height: 62%; }
+  #stick { position: absolute; left: calc(var(--l) + 66px); top: calc(100% - var(--b) - 66px); width: 104px; height: 104px; margin: -54px; border-radius: 50%; border: 2px solid rgba(91, 70, 54, .55); background: rgba(255, 255, 255, .4); }
+  #stick.held { background: rgba(255, 255, 255, .6); }
+  #stick.run { border-color: #e8788a; }
+  #knob { position: absolute; left: 26px; top: 26px; width: 52px; height: 52px; border-radius: 50%; background: #fffaf0; border: 2px solid #5b4636; box-sizing: border-box; }
+  body.touch #buttons { display: flex; align-items: flex-end; gap: 12px; position: fixed; right: var(--r); bottom: var(--b); }
+  #buttons button { width: 84px; height: 84px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; user-select: none; -webkit-user-select: none; }
+  #buttons small { display: block; font-size: 11px; font-weight: 400; }
+  #buttons #pedal { width: 72px; height: 72px; font-size: 13px; }
+  #buttons button.held, #buttons button:active { background: #ffe0a3; }
+  body[data-mode="foot"] #buttons .car, body[data-mode="car"] #buttons .foot,
+  body.shopping #buttons, body.shopping #stick-zone { display: none; }
+  body.touch #shop { right: var(--r); touch-action: pan-y; overscroll-behavior: contain; max-height: calc(100% - 20px); }
+  body.touch #shop button { min-height: 40px; }
+  @media (orientation: landscape) {
+    body.touch #map { width: 78px; height: 78px; margin: auto; }
+    body.touch #snack { position: absolute; right: calc(100% + 6px); top: 0; padding: 4px 8px; border-radius: 8px; background: rgba(255, 255, 255, .88); white-space: nowrap; }
+  }
+  @media (orientation: landscape) and (max-width: 640px) {
+    body.touch #characters { left: calc(var(--l) + 124px); transform: none; }
+    body.touch #characters button { font-size: 11px; padding: 0 5px; }
+  }
+  @media (orientation: portrait) {
+    body.touch #characters { top: calc(var(--t) + 190px); bottom: auto; }
+    body.touch #speed { right: var(--r); bottom: calc(var(--b) + 152px); }
+    body.touch #prompt { bottom: calc(var(--b) + 200px); }
+    body.touch #stick-zone { width: 50%; height: 45%; }
+    body.touch.shopping #characters { left: 50%; top: calc(var(--t) + 74px); }
+    body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
+  }
+</style>
+</head>
+<body>
+<div id="left">
+<div id="mission" class="panel">
+  <div><b id="mission-title"></b> <span id="timer" hidden></span></div>
+  <div id="mission-text"></div>
+</div>
+<div id="help" class="panel" data-mode="foot">
+  <div class="foot">
+    <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / 矢印：歩く<br>
+    <kbd>Shift</kbd>：走る　<kbd>Space</kbd>：ジャンプ<br>
+    車のそばで <kbd>E</kbd>：乗る<br>
+    お店の前で <kbd>E</kbd>：買い物
+  </div>
+  <div class="car">
+    <kbd>W</kbd>：アクセル　<kbd>S</kbd>：ブレーキ・バック<br>
+    <kbd>A</kbd> <kbd>D</kbd>：ハンドル　<kbd>Space</kbd>：急ブレーキ<br>
+    <kbd>E</kbd>：止まって降りる
+  </div>
+  <div class="keys"><kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
+  <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
+  ホイール：ズーム　
+  <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
+  <div class="fingers">左の輪：歩く（大きく倒すと走る）<br>
+  なぞる：視点を回す<br>2本指：ズーム</div>
+</div>
+</div>
+<div id="side" class="panel">
+  <canvas id="map" width="300" height="300" role="img" aria-label="町の地図"></canvas>
+  <div id="money"></div>
+  <div id="snack" hidden></div>
+  <button id="gather"></button>
+</div>
+<section id="shop" class="panel" aria-label="お店" hidden>
+  <header><b>おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
+  <p>お客さん：<b id="shop-character"></b><small id="shop-unsaved">この画面では、閉じるとお金と買った物が消えます</small></p>
+  <ul id="shop-items"></ul>
+</section>
+<div id="toast" class="panel" role="status" hidden></div>
+<div id="speed" class="panel" hidden></div>
+<button id="prompt" class="panel" hidden></button>
+<div id="characters" class="panel"></div>
+<div id="stick-zone" aria-hidden="true"><div id="stick"><div id="knob"></div></div></div>
+<div id="turn">
+  <button id="turn-left" aria-label="視点を左へ回す" title="視点を左へ回す（Q）">↶</button>
+  <button id="turn-right" aria-label="視点を右へ回す" title="視点を右へ回す（R）">↷</button>
+</div>
+<div id="buttons">
+  <button id="pedal" class="car">ブレーキ<small>バック</small></button>
+  <button id="gas" class="car">アクセル</button>
+  <button id="jump" class="foot">ジャンプ</button>
+</div>
+<div id="message" class="panel" role="status">読み込み中…</div>
+<!-- BUNDLE -->
+</body>
+</html>

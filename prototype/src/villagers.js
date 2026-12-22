@@ -1,0 +1,108 @@
+// 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
+import { CIRCUITS, pointOn as pointAlong } from "./layout.js";
+import { turnToward } from "./movement.js";
+import { carCircles, forwardOf } from "./vehicle.js";
+
+export const VILLAGER_SPEED = 0.55;
+export const VILLAGER_RADIUS = 0.36;
+export const TALK_DISTANCE = 1.3;
+const GREET_DISTANCE = 1.05;
+const GREET_SECONDS = 1.8;
+const LOOK_AHEAD = 0.3;
+const PATIENCE = 1.5;
+const DODGE_SECONDS = 0.35;
+const DODGE_HEIGHT = 1.45;
+const RISE_SPEED = 6;
+const FALL_SPEED = 3;
+
+/** 散歩道を distance だけ進んだ点。何周しても続く。 */
+const pointOn = (circuit, distance) =>
+  pointAlong(circuit, ((distance % circuit.length) + circuit.length) % circuit.length);
+
+const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+
+/** 走っている車が、もうすぐ v のいる所を通るか。 */
+export function isInPath(v, car) {
+  const f = forwardOf(car.heading);
+  const reach = car.speed * DODGE_SECONDS;
+  return carCircles(car).some((c) => {
+    const along = (v.x - c.x) * f.x + (v.z - c.z) * f.z;
+    const t = Math.max(Math.min(0, reach), Math.min(Math.max(0, reach), along));
+    return between(v, { x: c.x + f.x * t, z: c.z + f.z * t }) < c.r + VILLAGER_RADIUS;
+  });
+}
+
+export class Villagers {
+  constructor(count) {
+    this.list = Array.from({ length: count }, (_, i) => {
+      const circuit = CIRCUITS[i % CIRCUITS.length];
+      const lap = Math.floor(i / CIRCUITS.length);
+      const distance = circuit.length * (0.12 + (i % CIRCUITS.length) * 0.2 + lap * 0.45);
+      const way = lap % 2 ? -1 : 1;
+      const villager = { circuit, distance, way, moving: false, talking: false, talks: 0, greeting: 0, waiting: 0, height: 0 };
+      Object.assign(villager, pointOn(circuit, distance));
+      villager.heading = headingTo(villager, pointOn(circuit, distance + way * LOOK_AHEAD));
+      return villager;
+    });
+  }
+
+  get circles() {
+    return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
+  }
+
+  /**
+   * people は人の円、cars はプレイヤーの車すべての状態。
+   * visitor は話しかけられる相手（車に乗っている間は null）。
+   */
+  update(dt, people, cars, visitor) {
+    const obstacles = [...people, ...cars.flatMap(carCircles)];
+    for (const v of this.list) {
+      v.moving = false;
+      // 壁のように車を止めると運転の邪魔になるので、跳び上がって下を通す
+      v.dodging = cars.some((car) => isInPath(v, car));
+      v.height = v.dodging
+        ? Math.min(DODGE_HEIGHT, v.height + RISE_SPEED * dt)
+        : Math.max(0, v.height - FALL_SPEED * dt);
+      const talking = Boolean(visitor) && between(v, visitor) < TALK_DISTANCE;
+      if (talking && !v.talking) v.talks++;
+      v.talking = talking;
+      if (talking) this.face(v, visitor, dt);
+      else if (v.greeting > 0) {
+        this.face(v, v.friend, dt);
+        v.greeting -= dt;
+        if (v.greeting <= 0) v.way *= -1;
+      } else this.walk(v, obstacles, dt);
+    }
+  }
+
+  face(v, target, dt) {
+    v.heading = turnToward(v.heading, headingTo(v, target), dt * 8);
+  }
+
+  walk(v, obstacles, dt) {
+    const ahead = pointOn(v.circuit, v.distance + v.way * LOOK_AHEAD);
+    // 近づく向きだけを止める。離れる向きまで止めると、触れた相手から動けなくなる
+    const closing = (o) => between(ahead, o) < between(v, o);
+    const friend = this.list.find((o) => o !== v && !o.talking && o.greeting <= 0
+      && between(ahead, o) < GREET_DISTANCE && closing(o));
+    if (friend) {
+      for (const [a, b] of [[v, friend], [friend, v]]) Object.assign(a, { greeting: GREET_SECONDS, friend: b, waiting: 0 });
+      return;
+    }
+
+    const others = this.circles.filter((_, i) => this.list[i] !== v);
+    const blocked = [...obstacles, ...others].some((o) => between(ahead, o) < o.r + VILLAGER_RADIUS && closing(o));
+    v.waiting = blocked ? v.waiting + dt : 0;
+    if (v.waiting > PATIENCE) {
+      v.way *= -1;
+      v.waiting = 0;
+    }
+    if (blocked) return;
+
+    v.moving = true;
+    v.distance += v.way * VILLAGER_SPEED * dt;
+    Object.assign(v, pointOn(v.circuit, v.distance));
+    this.face(v, pointOn(v.circuit, v.distance + v.way * LOOK_AHEAD), dt);
+  }
+}

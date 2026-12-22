@@ -1,0 +1,132 @@
+import * as THREE from "three";
+import { createHat } from "./hats.js";
+import { addInk, toon } from "./style.js";
+import { resolvePosition, turnToward } from "./movement.js";
+
+const GRAVITY = 9;
+const JUMP_SPEED = 3.2;
+const FADE_SECONDS = 0.18;
+const BOARDING_SECONDS = 0.35;
+
+export const WALK_SPEED = 0.9;
+export const RUN_SPEED = 2.4;
+// 車の屋根より高く跳べる速さ
+export const DODGE_JUMP = 5.4;
+
+// 等倍再生で足が滑らない速さ。実際の速さとの比で再生速度を決める。
+const NATURAL_SPEED = { Walk: 0.35, Run: 0.8 };
+// 比のとおりに回すと足が見えないほど速くなるので、多少の滑りを許して抑える
+const MAX_PLAYBACK = 2.2;
+
+export class Character {
+  constructor(name, gltf, x, z) {
+    this.name = name;
+    this.object = gltf.scene;
+    this.object.position.set(x, 0, z);
+    const meshes = [];
+    this.object.traverse((o) => {
+      if (!o.isMesh) return;
+      meshes.push(o);
+      o.material = toon({ map: o.material.map });
+      o.castShadow = true;
+      // 当たり範囲が初期姿勢のままなので、動くと画面端で消えることがある
+      o.frustumCulled = false;
+    });
+    meshes.forEach((o) => addInk(o));
+    this.tail = this.object.getObjectByName("Tail");
+    this.head = this.object.getObjectByName("Head");
+    // 動き出す前の姿勢で測る。軽量化したモデルでは、スキン側の逆行列に縮尺が混ざっていて使えない
+    this.object.updateMatrixWorld(true);
+    this.headFromModel = this.head.matrixWorld.clone().invert().multiply(this.object.matrixWorld);
+    this.riding = false;
+    this.verticalSpeed = 0;
+    this.speed = 0;
+    this.mixer = new THREE.AnimationMixer(this.object);
+    this.actions = Object.fromEntries(
+      gltf.animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
+    this.clip = "Idle";
+    this.actions.Idle.play();
+  }
+
+  wear(id) {
+    if (id === this.hatId) return;
+    this.hat?.removeFromParent();
+    this.hat = id && createHat(id, this.head, this.headFromModel);
+    this.hatId = id;
+  }
+
+  get position() {
+    return this.object.position;
+  }
+
+  get grounded() {
+    return this.position.y === 0;
+  }
+
+  jump(speed = JUMP_SPEED) {
+    if (this.grounded) this.verticalSpeed = speed;
+  }
+
+  /** direction は長さ1以下の進行方向。 */
+  update(dt, direction, maxSpeed, obstacles, halfSize) {
+    const moving = Math.hypot(direction.x, direction.z) > 0;
+    this.speed = THREE.MathUtils.damp(this.speed, moving ? maxSpeed : 0, 12, dt);
+
+    if (moving) {
+      this.object.rotation.y = turnToward(
+        this.object.rotation.y, Math.atan2(direction.x, direction.z), dt * 12);
+    }
+    // 立ち止まっていても、近づいてきた相手に場所を空けるために毎回判定する
+    const next = resolvePosition({
+      x: this.position.x + direction.x * this.speed * dt,
+      z: this.position.z + direction.z * this.speed * dt,
+    }, obstacles, halfSize);
+    this.position.x = next.x;
+    this.position.z = next.z;
+
+    this.verticalSpeed -= GRAVITY * dt;
+    this.position.y = Math.max(0, this.position.y + this.verticalSpeed * dt);
+    if (this.grounded) this.verticalSpeed = 0;
+
+    this.animate(dt, moving);
+  }
+
+  startRiding() {
+    this.riding = true;
+    this.boarding = { progress: 0, from: this.position.clone() };
+    this.speed = 0;
+    this.verticalSpeed = 0;
+  }
+
+  /** 座席へ跳び乗り、そのあとは車と一緒に動く。 */
+  ride(dt, seat, heading) {
+    const { boarding } = this;
+    boarding.progress = Math.min(1, boarding.progress + dt / BOARDING_SECONDS);
+    const t = boarding.progress;
+    this.position.copy(boarding.from).lerp(seat, t);
+    this.position.y += Math.sin(Math.PI * t) * 0.6;
+    this.object.rotation.y = turnToward(this.object.rotation.y, heading, t < 1 ? dt * 12 : 1);
+    this.animate(dt, false);
+  }
+
+  getOff({ x, z }) {
+    this.riding = false;
+    this.position.set(x, 0, z);
+  }
+
+  animate(dt, moving) {
+    const middle = (WALK_SPEED + RUN_SPEED) / 2;
+    const next = !moving ? "Idle" : this.speed > middle ? "Run" : "Walk";
+    if (next !== this.clip) {
+      this.actions[this.clip].fadeOut(FADE_SECONDS);
+      this.actions[next].reset().fadeIn(FADE_SECONDS).play();
+      this.clip = next;
+    }
+    const natural = NATURAL_SPEED[this.clip];
+    this.actions[this.clip].timeScale =
+      natural ? Math.min(MAX_PLAYBACK, this.speed / natural) : 1;
+    this.mixer.update(dt);
+    // 大きなしっぽが後ろの席に刺さるので、車内では小さくする
+    this.tail.scale.setScalar(this.riding ? 0.4 : 1);
+  }
+}

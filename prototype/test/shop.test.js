@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { HALF_SIZE, SHOP } from "../src/layout.js";
+import { MISSIONS } from "../src/missions.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
+import { OBSTACLES as obstacles } from "../src/scenery.js";
+import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+
+const priceOf = (id) => ITEMS.find((item) => item.id === id).price;
+
+function memoryStorage(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+}
+
+test("お金が足りないと買えず、何も減らない", () => {
+  const wallet = { money: priceOf("ribbon") - 1 };
+  const shop = new Shop(wallet, 3);
+  assert.equal(shop.choose("ribbon", 0), null);
+  assert.equal(wallet.money, priceOf("ribbon") - 1);
+  assert.deepEqual(shop.hats, [null, null, null]);
+});
+
+test("帽子は買うとその場でかぶり、2体目からは無料で使える", () => {
+  const wallet = { money: 1000 };
+  const shop = new Shop(wallet, 3);
+  assert.equal(shop.choose("ribbon", 0), "bought");
+  assert.equal(shop.choose("ribbon", 2), "switched");
+  assert.equal(wallet.money, 1000 - priceOf("ribbon"));
+  assert.deepEqual(shop.hats, ["ribbon", null, "ribbon"]);
+});
+
+test("帽子は1体に1つで、外すこともできる", () => {
+  const shop = new Shop({ money: 5000 }, 3);
+  shop.choose("ribbon", 0);
+  shop.choose("crown", 0);
+  assert.equal(shop.hats[0], "crown");
+  shop.choose("crown", 0);
+  assert.equal(shop.hats[0], null);
+});
+
+test("車の強化は、買ったあと無料で切り替えられる", () => {
+  const wallet = { money: priceOf("turbo") };
+  const shop = new Shop(wallet, 3);
+  shop.choose("turbo", 0);
+  assert.ok(shop.isOn("turbo"));
+  shop.choose("turbo", 0);
+  assert.ok(!shop.isOn("turbo"));
+  assert.equal(wallet.money, 0);
+});
+
+test("プリンは毎回お金がかかり、時間がたつと効果が切れる", () => {
+  const wallet = { money: priceOf("pudding") * 2 };
+  const shop = new Shop(wallet, 3);
+  shop.choose("pudding", 0);
+  shop.update(SNACK_SECONDS - 1);
+  assert.ok(shop.snackLeft > 0);
+  shop.update(2);
+  assert.equal(shop.snackLeft, 0);
+  assert.equal(shop.choose("pudding", 0), "bought");
+  assert.equal(wallet.money, 0);
+});
+
+test("お金と買った物は、開き直しても残る", () => {
+  const storage = memoryStorage();
+  const first = new Shop({ money: 1000 }, 3, storage);
+  first.choose("ribbon", 1);
+  first.choose("turbo", 0);
+  const wallet = { money: 0 };
+  const second = new Shop(wallet, 3, storage);
+  assert.equal(wallet.money, 1000 - priceOf("ribbon") - priceOf("turbo"));
+  assert.deepEqual(second.hats, [null, "ribbon", null]);
+  assert.ok(second.isOn("turbo"));
+});
+
+for (const [name, saved] of [
+  ["壊れた記録", "{oops"],
+  ["今はない品と不正な金額の記録", '{"money":-5,"owned":["old"],"enabled":["gold"],"hats":["crown","old"]}'],
+]) {
+  test(`${name}があっても、初めの状態で遊べる`, () => {
+    const wallet = { money: 0 };
+    const shop = new Shop(wallet, 3, memoryStorage({ "chiikawa-town": saved }));
+    assert.equal(wallet.money, 0);
+    assert.equal(shop.owned.size + shop.enabled.size, 0);
+    assert.deepEqual(shop.hats, [null, null, null]);
+  });
+}
+
+test("保存できない環境でも買い物はできる", () => {
+  const full = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+  const shop = new Shop({ money: 1000 }, 3, full);
+  assert.equal(shop.choose("ribbon", 0), "bought");
+});
+
+test("依頼を一巡すれば、何か1つは残る物を買える", () => {
+  const income = MISSIONS.reduce((sum, { reward }) => sum + reward, 0);
+  assert.ok(ITEMS.some(({ kind, price }) => kind !== "snack" && price <= income));
+});
+
+test("ターボを付けると、通常より速く走れる", () => {
+  const topSpeed = (limit) => {
+    let car = { x: 0, z: 0, heading: 0, speed: 0, steer: 0 };
+    for (let i = 0; i < 300; i++) car = driveCar(car, { forward: true }, 1 / 60, limit);
+    return car.speed;
+  };
+  assert.equal(topSpeed(), MAX_SPEED);
+  assert.equal(topSpeed(TURBO_SPEED), TURBO_SPEED);
+});
+
+test("お店の前には、障害物に邪魔されず立てる", () => {
+  const p = resolvePosition(SHOP, obstacles, HALF_SIZE, BODY_RADIUS);
+  assert.deepEqual({ x: p.x, z: p.z }, { x: SHOP.x, z: SHOP.z });
+});

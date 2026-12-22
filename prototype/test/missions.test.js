@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { HALF_SIZE } from "../src/layout.js";
+import { MISSIONS, MissionBoard } from "../src/missions.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { OBSTACLES as obstacles } from "../src/scenery.js";
+import { CAR_RADIUS } from "../src/vehicle.js";
+
+const away = { x: 500, z: 500, driving: false };
+const at = (p, driving = false) => ({ ...p, driving });
+
+function started(index = 0) {
+  const board = new MissionBoard();
+  board.index = index;
+  board.update(0.1, away);
+  assert.equal(board.update(0.1, at(board.mission.start)).type, "started");
+  return board;
+}
+
+test("開始地点に入るとミッションが始まる", () => {
+  const board = started();
+  assert.ok(board.active);
+  assert.equal(board.timeLeft, MISSIONS[0].seconds);
+});
+
+test("受け取って届けると、残り時間に応じた報酬がもらえて次の依頼へ進む", () => {
+  const board = started();
+  const [pickup, delivery] = MISSIONS[0].stages;
+  assert.equal(board.update(1, at(delivery.targets[0])), null, "受け取る前に届け先へ行っても進まない");
+  assert.equal(board.update(1, at(pickup.targets[0], true)).type, "stage");
+  const result = board.update(1, at(delivery.targets[0], true));
+  assert.equal(result.type, "completed");
+  assert.equal(result.earned, 100 + 57 * 2);
+  assert.equal(board.money, result.earned);
+  assert.equal(board.mission.title, MISSIONS[1].title);
+});
+
+test("複数の届け先は、どの順番でもよい", () => {
+  const board = started(1);
+  const targets = MISSIONS[1].stages[0].targets;
+  assert.deepEqual(board.update(1, at(targets[2])), { type: "progress", left: 2 });
+  assert.deepEqual(board.update(1, at(targets[0])), { type: "progress", left: 1 });
+  assert.equal(board.update(1, at(targets[1])).type, "completed");
+});
+
+test("草むしりは車に乗ったままではできない", () => {
+  const board = started(2);
+  const [weed] = MISSIONS[2].stages[0].targets;
+  assert.equal(board.update(0.1, at(weed, true)), null);
+  assert.equal(board.update(0.1, at(weed)).type, "progress");
+});
+
+test("時間切れで失敗し、開始地点を離れてから戻ると再挑戦できる", () => {
+  const board = started();
+  const { start } = MISSIONS[0];
+  assert.equal(board.update(999, at(start)).type, "failed");
+  assert.equal(board.money, 0);
+  assert.equal(board.update(0.1, at(start)), null);
+  board.update(0.1, away);
+  assert.equal(board.update(0.1, at(start)).type, "started");
+});
+
+test("2周目は制限時間が短くなる", () => {
+  const board = new MissionBoard();
+  const first = board.seconds;
+  board.round = 1;
+  assert.ok(board.seconds < first);
+});
+
+test("目的地はすべて、障害物に邪魔されず行ける場所にある", () => {
+  for (const { title, start, stages } of MISSIONS) {
+    const spots = [{ ...start, radius: CAR_RADIUS }, ...stages.flatMap((s) =>
+      s.targets.map((t) => ({ ...t, radius: s.onFoot ? BODY_RADIUS : CAR_RADIUS })))];
+    for (const spot of spots) {
+      const p = resolvePosition(spot, obstacles, HALF_SIZE, spot.radius);
+      assert.ok(Math.hypot(p.x - spot.x, p.z - spot.z) < 1e-9, `${title} (${spot.x}, ${spot.z})`);
+    }
+  }
+});
+
+test("一番きつい制限時間でも、道なりに回って間に合う", () => {
+  for (const mission of MISSIONS) {
+    let here = mission.start;
+    let seconds = 0;
+    for (const stage of mission.stages) {
+      const left = [...stage.targets];
+      while (left.length) {
+        const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
+        left.sort((a, b) => cost(a) - cost(b));
+        // 車は乗り降りと曲がり角、徒歩は方向転換を見込んだ控えめな平均の速さ
+        seconds += cost(left[0]) / (stage.onFoot ? 1.5 : 4);
+        here = left.shift();
+      }
+    }
+    assert.ok(seconds < mission.seconds * 0.7, `${mission.title}: ${seconds.toFixed(1)}秒`);
+  }
+});
