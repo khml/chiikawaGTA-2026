@@ -8,6 +8,7 @@ export const MIN_IMPACT = 1.5;
 export const REST_SPEED = 0.05;
 const FRICTION = 8;
 // 最高速の正面衝突で、ぶつけた車が失う速さの割合
+// 最高速に限らず、正面ならどの速さでもこの割合（3割）を失う
 const LOSS = 0.3;
 const SPIN = 0.5;
 const SPIN_DECAY = 4;
