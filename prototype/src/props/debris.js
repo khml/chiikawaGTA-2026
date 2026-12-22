@@ -4,7 +4,7 @@ import { DebrisPool } from "../debris.js";
 import { toon } from "../style.js";
 
 /** 同時に出る数の上限。遠景の余裕が少ないので、1粒の面も少なくする。 */
-export const DEBRIS_LIMITS = { flake: 140, cap: 12, chunk: 32 };
+export const DEBRIS_LIMITS = { flake: 140, cap: 12, chunk: 32, smoke: 48 };
 // 消えるまでの最後の時間は、縮んでいく
 const SHRINK_SECONDS = 0.35;
 
@@ -15,6 +15,8 @@ const SHAPES = {
   cap: () => new THREE.Mesh(new THREE.SphereGeometry(1, 14, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1),
     toon({ side: THREE.DoubleSide })),
   chunk: () => new THREE.Mesh(new THREE.OctahedronGeometry(1), toon({})),
+  smoke: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0),
+    toon({ transparent: true, opacity: 0.8, depthWrite: false })),
 };
 
 export class Debris {
@@ -37,7 +39,7 @@ export class Debris {
   }
 
   /**
-   * at（世界座標 {x,y,z}）から粒を出す。shape は "flake"（葉や花びら）、"cap"（丸いかさ）、"chunk"（かけら）。
+   * at（世界座標 {x,y,z}）から粒を出す。shape は "flake"（葉や花びら）、"cap"（丸いかさ）、"chunk"（かけら）、"smoke"（煙）。
    * ほかの指定は DebrisPool の emit と同じで、colors は必ず渡す。size は半径。
    */
   emit(at, { shape = "flake", ...options }) {

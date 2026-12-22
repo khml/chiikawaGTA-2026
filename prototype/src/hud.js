@@ -11,6 +11,7 @@ const ANNOUNCEMENTS = {
   nightfall: () => "夜になったよ",
   daybreak: () => "朝になったよ",
   free: () => "自由行動！ みんな好きに歩くよ",
+  wrecked: () => "車がこわれた！",
   failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
 };
 

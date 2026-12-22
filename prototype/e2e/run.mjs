@@ -37,6 +37,8 @@ const SUITES = [
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
+  { name: "damage" },
+  ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
   ...[...Object.values(AREAS), ...extra].flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({
