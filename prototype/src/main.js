@@ -10,6 +10,7 @@ import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
+import { Destruction } from "./destruction.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
@@ -91,7 +92,8 @@ async function start() {
   let here = 0;
   let board = boards[here];
   let near = views;
-  const obstacles = () => near.flatMap(({ area }) => area.obstacles);
+  const destruction = new Destruction();
+  const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   const movers = () => near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]);
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
@@ -285,7 +287,8 @@ async function start() {
   function stepDriving(dt) {
     const solid = [...obstacles(), ...cars.filter((c) => c !== driving).flatMap((c) => c.circles),
       ...near.flatMap(({ traffic }) => traffic.circles)];
-    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds);
+    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf);
+    destruction.apply(driving.state.hits, solid);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -315,6 +318,11 @@ async function start() {
     const people = walkers();
     const { position } = characters[active];
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position);
+  }
+
+  function stepDestruction(dt) {
+    destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
   }
 
   function stepMission(dt) {
@@ -389,6 +397,7 @@ async function start() {
     if (!shopping) {
       stepTraffic(dt);
       shop.update(dt);
+      stepDestruction(dt);
       const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
       if (turn) {
         view.yaw += turn * TURN_SPEED * dt;
@@ -430,7 +439,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, shop, destruction, held, quality, camera, clock, drawn: renderer.info.render,
     get night() { return clock.night; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },

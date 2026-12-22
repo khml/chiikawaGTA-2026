@@ -10,10 +10,15 @@ const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z 
 
 /** 出口をふさぐ茂みを除き、通路の線を道として加える。 */
 function openGates(area, lines) {
-  const plants = lines.reduce(clearOf, area.plants);
+  // 見た目の側が、壊れた当たり判定から植物を引けるように、同じ id を両方へ付ける
+  const plants = lines.reduce(clearOf, area.plants).map((plant, i) => ({ ...plant, id: `${area.id}:p${i}` }));
   return {
     ...area, ...networkOf(area.nodes, area.roads, lines), plants,
-    obstacles: [...plants.map(({ x, z, solid }) => ({ x, z, r: solid })), ...area.solids],
+    obstacles: [
+      ...plants.map(({ x, z, solid, kind, fence, id }) => ({ x, z, r: solid, kind: fence ? "hedge" : kind, id })),
+      // solids に id があれば優先する。いくつかの円でできた物は、同じ id にするとまとめて壊れる
+      ...area.solids.map((o, i) => ({ id: `${area.id}:s${i}`, ...o })),
+    ],
   };
 }
 
@@ -28,7 +33,7 @@ function placeArea(area, center) {
     parking: move(area.parking), ponds: move(area.ponds), landmarks: move(area.landmarks), plants: move(area.plants),
     shop: area.shop && move([area.shop])[0],
     obstacles: area.obstacles.map((o) => ("r" in o ? move([o])[0] : {
-      minX: o.minX + center.x, maxX: o.maxX + center.x, minZ: o.minZ + center.z, maxZ: o.maxZ + center.z,
+      ...o, minX: o.minX + center.x, maxX: o.maxX + center.x, minZ: o.minZ + center.z, maxZ: o.maxZ + center.z,
     })),
     missions: area.missions.map((m) => ({
       ...m, start: move([m.start])[0], stages: m.stages.map((s) => ({ ...s, targets: move(s.targets) })),

@@ -122,15 +122,16 @@ export class Car {
   }
 
   get circles() {
-    return carCircles(this.state);
+    return carCircles(this.state).map((c) => ({ ...c, kind: "car", owner: this }));
   }
 
   distanceTo({ x, z }) {
     return Math.min(...this.circles.map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
   }
 
-  update(dt, input, obstacles, bounds) {
-    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds);
+  /** ぶつかった相手は、呼んだあとの state.hits にある。 */
+  update(dt, input, obstacles, bounds, fragilityOf) {
+    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds, fragilityOf);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
     this.model.wheel.rotation.z = -steer * 2.5;

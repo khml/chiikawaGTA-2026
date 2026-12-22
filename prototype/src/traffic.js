@@ -114,7 +114,8 @@ export class Traffic {
   }
 
   get circles() {
-    return this.cars.flatMap(carCircles);
+    // owner は、プレイヤーの車がぶつかった相手を見分けるのに使う
+    return this.cars.flatMap((car) => carCircles(car).map((c) => ({ ...c, kind: "trafficCar", owner: car })));
   }
 
   release(car) {
