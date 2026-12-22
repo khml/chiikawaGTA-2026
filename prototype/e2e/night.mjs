@@ -15,14 +15,16 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   const collisions = (ids) => ev(`(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);
     const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
     for(const [b,q] of boxes)if(a!==b&&a==="${toggle}"&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`);
+  const touch = async (selector, index) => {
+    const [x, y] = await middleOf(selector, index);
+    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
+    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await wait(80);
+  };
   const press = async () => {
     if (phone) {
-      for (const [selector, index] of [["#menu-button", 0], ["#menu button", 1]]) {
-        const [x, y] = await middleOf(selector, index);
-        await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-        await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-        await wait(80);
-      }
+      await touch("#menu-button");
+      await touch("#menu button", 1);
     } else {
       const [x, y] = await middleOf("#daynight");
       for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
@@ -44,7 +46,12 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await adv(1.4);
   check("ボタンを押すと、2秒以内に夜になる", (await night()) === 1, await night());
   check("夜になったことを知らせる", (await toast()) === "夜になったよ", await toast());
-  await ok("ボタンは、次に押すと昼になることを示す", "document.getElementById('daynight').textContent==='ひる'");
+  if (phone) {
+    await touch("#menu-button");
+    await ok("「☰」の項目は、次に押すと昼になることを示す",
+      "(()=>{const b=document.querySelectorAll('#menu button')[1];return b.getClientRects().length>0&&b.textContent==='ひるにする'})()");
+    await touch("#menu-button");
+  } else await ok("ボタンは、次に押すと昼になることを示す", "document.getElementById('daynight').textContent==='ひる'");
   await tap("KeyN", "n");
   await adv(1.7);
   check("Nキーで昼に戻る", (await night()) === 0, await night());

@@ -24,7 +24,7 @@ import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { toon } from "./style.js";
-import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
+import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { isInPath, villagerLooks } from "./villagers.js";
@@ -128,6 +128,8 @@ async function start() {
       car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
+  // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
+  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
@@ -137,7 +139,7 @@ async function start() {
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
-  const touchMenu = createTouchMenu(CAST, drawFaces(renderer, characters),
+  const touchMenu = createTouchMenu(CAST, faces,
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす

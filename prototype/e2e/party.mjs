@@ -9,6 +9,7 @@ export default async function ({ adv, down, ev, ok, shot, tap, up }) {
     "最初は自由行動で、呼ぶボタンが出ている",
     "!game.together&&document.getElementById('gather').textContent==='みんなを呼ぶ（F）'",
   );
+  await ok("PCでは、丸いボタンの顔の絵を描かない", "!document.querySelector('#who img')");
   await ev(
     "window.home=game.characters.map(c=>c.position.clone());window.far=[0,0,0,0];window.bad=0;window.trk=n=>{for(let i=0;i<n;i++){game.advance(.25);game.characters.forEach((c,i)=>{far[i]=Math.max(far[i],Math.hypot(c.position.x-home[i].x,c.position.z-home[i].z));if(game.obstacles.some(o=>'r' in o&&Math.hypot(c.position.x-o.x,c.position.z-o.z)<o.r))bad++})}}",
   );
