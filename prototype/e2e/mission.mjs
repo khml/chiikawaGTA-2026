@@ -85,7 +85,8 @@ export default async function ({ adv, down, ev, go, ok, put, shot, tap, together
   await adv(0.5);
   await ok("降りられる", "game.driving===-1");
   await go(11, 16);
-  await adv(0.1);
+  // 撮る間はゲームが進まないので、カメラが追いつくまで先に進める
+  await adv(1);
   await shot("5weed");
   const wd = MISSIONS[2].stages[0].targets.map((t) => [t.x, t.z]);
   for (const [x, zz] of wd.slice(0, 7)) {
