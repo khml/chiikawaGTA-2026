@@ -1,0 +1,93 @@
+// 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
+import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { weeding } from "./weeding.js";
+
+const side = "north";
+const entry = outward(side, -21);
+
+const network = createNetwork({
+  entry: [entry.x, entry.z], west: [-20, 8], northwest: [-18, -17], northeast: [17, -18], east: [21, 6],
+}, [
+  ["entry", "west", 0.6], ["west", "northwest", 0.6], ["northwest", "northeast", -0.8],
+  ["northeast", "east", 0.5], ["east", "entry", 0.6],
+]);
+const { roadside } = network;
+
+/** 草むしり場。抜ける草が見分けられるよう、背の高い草を生やさない。 */
+export const field = { halfX: 11.6, halfZ: 9.1 };
+
+const COLUMNS = 7;
+const ROWS = 6;
+// 並び順がそのまま生える順になる。隣の升へ続けて生えないよう、升を11個ずつ飛ばす
+export const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
+  const cell = (i * 11) % (COLUMNS * ROWS);
+  return {
+    x: ((cell % COLUMNS) - (COLUMNS - 1) / 2) * 3.4 + Math.sin(cell * 7.3) * 0.6,
+    z: (Math.floor(cell / COLUMNS) - (ROWS - 1) / 2) * 3.2 + Math.cos(cell * 5.1) * 0.5,
+  };
+});
+
+const circuits = createCircuits([
+  { x: -14.6, z: 0, rx: 1.5, rz: 4.2 }, { x: 15, z: 2.4, rx: 1.8, rz: 4 }, { x: -1, z: -13, rx: 6, rz: 1.3 },
+]);
+const parking = [roadside("entry", "west", 0.5, -3.1), roadside("east", "entry", 0.5, -3.1)];
+
+const landmarks = [
+  { kind: "windmill", x: -6.5, z: -22.6, r: 2, face: 0.15 },
+  { kind: "shed", x: 14, z: -9.6, r: 2, face: -0.9 },
+  { kind: "cart", x: -13.8, z: 6.3, r: 1.4, face: 0.6 },
+  { kind: "desk", x: 3.3, z: 12.4, r: 0.75, face: -0.25 },
+  { kind: "signboard", x: -3.4, z: 12.2, r: 0.8, face: 0.2 },
+  { kind: "pile", x: -14.6, z: -9, r: 1.1, face: 0 },
+  { kind: "pile", x: 12.6, z: 7.6, r: 0.9, face: 2 },
+  { kind: "pile", x: 9.6, z: -13.2, r: 0.8, face: 4 },
+  { kind: "pile", x: 2, z: -22.4, r: 1.2, face: 1 },
+];
+/** 草むしり場の角の旗。 */
+export const flags = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * field.halfX, z: sz * field.halfZ })));
+
+const hay = [
+  roadside("west", "northwest", 0.5, 0.8), roadside("northeast", "east", 0.45, 0.8), roadside("east", "entry", 0.45, 0.8),
+];
+
+const missions = [
+  {
+    title: "草むしり検定", start: { x: 0, z: 12 }, seconds: 45, reward: 100,
+    stages: [{ text: "草をたくさんぬこう", onFoot: true, targets: spots, play: weeding }],
+  },
+  {
+    title: "干し草はこび", start: roadside("entry", "west", 0.25, -0.8), seconds: 90, reward: 190,
+    stages: [
+      { text: "道ばたの干し草を3たば集めよう", kind: "hay", targets: hay },
+      { text: "風車小屋へ届けよう", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
+    ],
+  },
+];
+
+const clear = [
+  ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
+  { ...missions[0].start, r: 2 }, ...flags.map((p) => ({ ...p, r: 0.3 })),
+];
+const scattered = scatter({ ...network, circuits, landmarks }, [
+  { kind: "stump", count: 16, r: 0.6 }, { kind: "rock", count: 16, r: 0.6 },
+  { kind: "tree", count: 9, r: 0.95, solid: 0.32 }, { kind: "bush", count: 14, r: 0.9 },
+], clear).filter((p) => Math.abs(p.x) > field.halfX + p.r || Math.abs(p.z) > field.halfZ + p.r);
+
+// いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
+const plants = [...hedge(), ...passageHedge(side), ...scattered];
+
+export const fieldArea = {
+  id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
+  circuits, parking, ponds: [], landmarks, plants, missions, villagers: 6, traffic: 3,
+  solids: [...landmarks.map(({ x, z, r }) => ({ x, z, r })), ...flags.map((p) => ({ ...p, r: 0.15 }))],
+  lines: [
+    "草むしり、がんばろうね", "金色の草、見た？", "検定に受かりたいなあ",
+    "風が気持ちいいね", "この根っこ、しぶとい…！", "終わったら、おにぎり食べよ",
+  ],
+  mapColor: "#cfdd8c",
+  paintMap(c) {
+    c.fillStyle = "#e3dc9a";
+    c.fillRect(-field.halfX, -field.halfZ, field.halfX * 2, field.halfZ * 2);
+  },
+};
