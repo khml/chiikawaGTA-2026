@@ -33,6 +33,7 @@ import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { createGuide } from "./guide.js";
+import { createRepair } from "./repair.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { passable, threatsTo, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
@@ -267,9 +268,15 @@ async function start() {
     if (car) getIn(car);
   }
   onPress(prompt, use);
+  const repair = createRepair({
+    cars, shop,
+    reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
+    say: (text) => hud.say(text),
+    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || indoors.active }),
+  });
 
   const jump = () => driving || shopPanel.open || characters[active].jump();
-  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
+  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide(), () => repair.use());
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
@@ -346,6 +353,7 @@ async function start() {
     document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
     document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
     document.body.classList.toggle("indoors", indoors.active);
+    repair.show();
     if (indoors.active) {
       prompt.hidden = !indoors.atExit(characters[active].position);
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
@@ -359,7 +367,7 @@ async function start() {
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
     speedometer.hidden = !driving;
-    if (driving) speedometer.textContent = `${Math.round(Math.abs(driving.state.speed) * 3.6)} km/h`;
+    if (driving) document.getElementById("speed-value").textContent = `${Math.round(Math.abs(driving.state.speed) * 3.6)} km/h`;
     document.body.dataset.mode = help.dataset.mode = driving ? "car" : "foot";
   }
 
