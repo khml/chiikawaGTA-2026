@@ -10,6 +10,7 @@ uv run --no-project --python 3.11 --with bpy==5.0.1 --with pillow \
 import argparse
 import math
 import sys
+from functools import partial
 from pathlib import Path
 
 import bpy
@@ -621,8 +622,8 @@ def gait(phase, leg_length, stride, lift, arm, lean, sway, hop):
     }
 
 
-def walk(phase, leg_length):
-    return gait(phase, leg_length, stride=32, lift=0.028, arm=32, lean=2, sway=5, hop=0)
+def walk(phase, leg_length, stride=32, arm=32):
+    return gait(phase, leg_length, stride=stride, lift=0.028, arm=arm, lean=2, sway=5, hop=0)
 
 
 def run(phase, leg_length):
@@ -643,10 +644,10 @@ def apply_pose(rig, pose):
         bone.location = rest.inverted() @ Vector(move)
 
 
-def add_clips(rig, leg_length):
+def add_clips(rig, leg_length, clips):
     bpy.context.scene.render.fps = FPS
     data = rig.animation_data_create()
-    for name, (motion, frames) in CLIPS.items():
+    for name, (motion, frames) in clips.items():
         action = bpy.data.actions.new(name)
         data.action = action
         for frame in range(frames + 1):
@@ -673,7 +674,7 @@ def round_body(base, paint, add_features, face_uv=head_uv):
     return texture, lambda: build_mesh(add_features, face_uv), BONES
 
 
-def build_character(name, texture, shape, bones):
+def build_character(name, texture, shape, bones, clips=CLIPS):
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
     texture_path = OUT_DIR / f"{name}.png"
@@ -718,7 +719,7 @@ def build_character(name, texture, shape, bones):
     bpy.ops.object.mode_set(mode="OBJECT")
     body.parent = rig
     body.modifiers.new("Armature", "ARMATURE").object = rig
-    add_clips(rig, bones["Leg.L"][1].z - bones["Leg.L"][2].z)
+    add_clips(rig, bones["Leg.L"][1].z - bones["Leg.L"][2].z, clips)
 
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / f"{name}.blend"))
@@ -783,6 +784,11 @@ def render_preview(name, out_dir):
         bpy.ops.render.render(write_still=True)
 
 
+# 脚が長いので、丸い住人と同じ歩幅と周期では足が地面を滑る。
+# ゲームは Walk の等倍を秒速0.35とみなして再生速度を決めるため、それに合う値にしている
+ARMOR_CLIPS = {**CLIPS, "Walk": (partial(walk, stride=24, arm=24), 56)}
+
+
 CHARACTERS = {
     "chiikawa": round_body(WHITE, paint_chiikawa, chiikawa_features),
     "hachiware": round_body(WHITE, paint_hachiware, hachiware_features),
@@ -792,7 +798,7 @@ CHARACTERS = {
     "villager_horn": round_body(GRAY, paint_villager, villager_horn_features),
     "villager_plain": round_body(GRAY, paint_villager, lambda b: None),
     "villager_pajama": round_body(PAJAMA, paint_pajama, pajama_features),
-    "villager_armor": (armor_texture, armor_mesh, ARMOR_BONES),
+    "villager_armor": (armor_texture, armor_mesh, ARMOR_BONES, ARMOR_CLIPS),
 }
 
 

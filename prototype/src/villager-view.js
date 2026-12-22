@@ -44,14 +44,14 @@ function createBubble() {
 
 /** 町の住人の見た目。動きは villagers.js が決める。 */
 export class VillagerView {
-  constructor(state, gltf, index, lines) {
+  constructor(state, { gltf, bubbleHeight = 1.42 }, index, lines) {
     this.lines = lines;
     this.state = state;
     this.index = index;
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
     this.object = this.character.object;
     this.bubble = createBubble();
-    this.bubble.sprite.position.y = 1.42;
+    this.bubble.sprite.position.y = bubbleHeight;
     this.object.add(this.bubble.sprite);
   }
 

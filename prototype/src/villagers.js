@@ -15,6 +15,9 @@ const DODGE_HEIGHT = 1.45;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
 
+/** i 人目の姿。同じ散歩道の2人は、散歩道の本数が kinds で割り切れない限り違う姿になる。 */
+export const villagerKind = (i, kinds) => i % kinds;
+
 /** 散歩道を distance だけ進んだ点。何周しても続く。 */
 const pointOn = (circuit, distance) =>
   pointAlong(circuit, ((distance % circuit.length) + circuit.length) % circuit.length);
