@@ -1,0 +1,120 @@
+# Command policy for local execution.
+#
+# This file is the single source of truth for command allow/forbid policy.
+# Place it under `.codex/rules/` so Codex reads it as part of `.codex/rules/*.rules`.
+
+prefix_rule(
+    pattern = ["ls"],
+    decision = "allow",
+    justification = "Directory listing and file discovery are safe.",
+)
+prefix_rule(
+    pattern = ["rg"],
+    decision = "allow",
+    justification = "Repository search is required for implementation and review.",
+)
+prefix_rule(
+    pattern = ["sed"],
+    decision = "allow",
+    justification = "File content inspection is safe.",
+)
+prefix_rule(
+    pattern = ["find"],
+    decision = "allow",
+    justification = "Safe file discovery support.",
+)
+prefix_rule(
+    pattern = ["glob"],
+    decision = "allow",
+    justification = "Pattern-based file checks are allowed.",
+)
+prefix_rule(
+    pattern = ["npm", "test"],
+    decision = "allow",
+    justification = "Project test commands are allowed.",
+)
+prefix_rule(
+    pattern = ["npm", "run", "build"],
+    decision = "allow",
+    justification = "Project build commands are allowed.",
+)
+prefix_rule(
+    pattern = ["npx", "tsc"],
+    decision = "allow",
+    justification = "TypeScript compilation support.",
+)
+prefix_rule(
+    pattern = ["npx", "cdk", "synth"],
+    decision = "allow",
+    justification = "CDK template generation.",
+)
+prefix_rule(
+    pattern = ["npx", "cdk", "diff"],
+    decision = "allow",
+    justification = "CDK diff inspection.",
+)
+prefix_rule(
+    pattern = ["make", "test-all"],
+    decision = "allow",
+    justification = "Project-level test task.",
+)
+prefix_rule(
+    pattern = ["make", "setup-all"],
+    decision = "allow",
+    justification = "Project setup task.",
+)
+prefix_rule(
+    pattern = ["npx", "jest"],
+    decision = "allow",
+    justification = "Jest test commands are allowed.",
+)
+prefix_rule(
+    pattern = ["apcli"],
+    decision = "allow",
+    justification = "Ticket numbering and reports go through the Agent Portal CLI.",
+)
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "Push must be explicitly requested by the user.",
+)
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Potentially destructive.",
+)
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "forbidden",
+    justification = "Potentially destructive.",
+)
+prefix_rule(
+    pattern = ["git", "checkout", "--"],
+    decision = "forbidden",
+    justification = "Discards working tree changes. Potentially destructive.",
+)
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "forbidden",
+    justification = "Deletes unmerged commits. Use git branch -d.",
+)
+prefix_rule(
+    pattern = ["git", "worktree", "remove", ["--force", "-f"]],
+    decision = "forbidden",
+    justification = "Discards uncommitted changes in the worktree.",
+)
+prefix_rule(
+    pattern = ["rm", "-rf"],
+    decision = "forbidden",
+    justification = "Potentially destructive.",
+)
+prefix_rule(
+    pattern = ["rm", "-r"],
+    decision = "forbidden",
+    justification = "Potentially destructive.",
+)
+prefix_rule(
+    pattern = ["sudo"],
+    decision = "forbidden",
+    justification = "Privilege escalation is not allowed.",
+)

@@ -1,0 +1,15 @@
+/.idea/
+.apcli.toml
+/reports/
+/.claude/settings.local.json
+# 旧Claude専用台帳も移行前は追跡しない
+/.claude/.autonomous-enhance-state.md
+# autonomous-enhanceの既定の共通canonical台帳（宣言のないproject）
+/.codex/.autonomous-enhance-state.md
+/.worktrees/
+.DS_Store
+node_modules/
+/prototype/dist/
+# 参考画像は容量が大きく、権利も原作者側にあるので追跡しない
+/*.zip
+/prototype/test-results/

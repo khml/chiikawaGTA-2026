@@ -1,0 +1,27 @@
+# Codex config for this repository
+#
+# Keep the root-session profile/model selection in global/user config. Selected
+# role-specific subagents may pin their model in `~/.codex/agents/*.toml`; agents
+# that omit `model` and `model_reasoning_effort` inherit the caller's settings.
+#
+# Permission model for this repository:
+# - `approval_policy = "on-request"`: Codex asks for user approval before running
+#   a command that the sandbox would otherwise block (e.g. network or out-of-workspace
+#   writes), instead of auto-approving or always escalating.
+# - `sandbox_mode = "workspace-write"`: commands may read the repo and write inside the
+#   workspace, but writes outside the workspace and network access are restricted.
+# - Command-level allow/forbid policy (which shell prefixes are allowed or forbidden,
+#   e.g. allow `git commit`, forbid `git push` / `rm -rf` / `sudo`) is NOT expressed
+#   here. It is enforced by the Starlark rules in `.codex/rules/*.rules`, which is
+#   the single source of truth for command policy.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[profiles.codex_template]
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents]
+max_threads = 6
+max_depth = 1
