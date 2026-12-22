@@ -10,11 +10,13 @@ export const LEVELS = [
 
 const QUICK = ["car", "mission", "touch-390x844"];
 
-// 多くの部品がつながる所を変えたときに走らせる種類。
 // 通しの遊びとエリア固有の遊びは時間の大半を占めるので、そのエリアを変えたときと全件だけにする
-const WIDE = ["car", "traffic", "mission", "shop", "villagers", "party", "room", "world", "touch", "night", "budget", "share"];
+const LONG = ["play", "area", "errand"];
+// 多くの部品がつながる所を変えたときの印。種類の名前を並べると、あとで足した種類が漏れる
+const WIDE = "長い遊びを除くすべて";
 
-/** 変えたファイルと、確かめる種類。当てはまる行をすべて合わせる。kinds が空なら、ブラウザで確かめる物がない。 */
+/** 変えたファイルと、確かめる種類。当てはまる行をすべて合わせる。kinds が空なら、ブラウザで確かめる物がない。
+ * まだ main にないファイルの行もある。並行する作業が入ったときに、結び付け忘れで計算のテストを落とさないため。 */
 const RULES = [
   [/^(?!prototype\/|assets\/)/, []],
   [/\.(md|txt)$/, []],
@@ -23,17 +25,24 @@ const RULES = [
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area"]],
   [/^prototype\/src\/(main|style|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
-  [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night"]],
+  [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound"]],
   [/^prototype\/src\/areas\/index\.js$/, WIDE],
-  [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch"]],
+  [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
   [/^prototype\/src\/traffic\.js$/, ["car", "traffic", "villagers"]],
-  [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area"]],
+  [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area", "guide", "quests"]],
   [/^prototype\/src\/(shop|shop-panel|hats)\.js$/, ["shop", "touch"]],
   [/^prototype\/src\/(villagers|villager-view|voices)\.js$/, ["villagers", "traffic"]],
   [/^prototype\/src\/(party|follow)\.js$/, ["party", "room"]],
   [/^prototype\/src\/(indoors|room|props\/room)\.js$/, ["room"]],
   [/^prototype\/src\/(homes|props\/homes)\.js$/, ["room", "world", "budget"]],
-  [/^prototype\/src\/touch(-menu)?\.js$/, ["touch", "room", "party"]],
+  [/^prototype\/src\/touch(-menu)?\.js$/, ["touch", "room", "party", "menu", "compact", "sound"]],
+  [/^prototype\/src\/faces\.js$/, ["touch", "menu", "share"]],
+  [/^prototype\/src\/(breaking|debris|destruction|shove|props\/(debris|plant-break|breakable|prop-break))\.js$/,
+    ["car", "traffic", "break", "broken-play", "props", "budget"]],
+  [/^prototype\/src\/(damage|props\/car-damage)\.js$/, ["car", "damage", "budget"]],
+  [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "share"]],
+  [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
+  [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "budget"]],
   [/^prototype\/src\/(minimap|markers)\.js$/, ["mission", "world", "car"]],
   [/^prototype\/src\/quality\.js$/, ["budget", "touch"]],
@@ -56,11 +65,12 @@ export function related(suites, changed) {
   const unknown = [];
   for (const path of changed) {
     const rules = RULES.filter(([pattern]) => pattern.test(path));
+    const wide = rules.some(([, list]) => list === WIDE);
     const kinds = rules.flatMap(([, list]) => list);
     const area = path.match(/^prototype\/src\/areas\/([^/]+)\/(?!.*\.test\.js$)/)?.[1];
     const own = path.match(/^prototype\/e2e\/(.+)\.mjs$/)?.[1];
     const found = suites.filter((suite) =>
-      kinds.includes(tagsOf(suite).kind) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
+      kinds.includes(tagsOf(suite).kind) || (wide && !LONG.includes(tagsOf(suite).kind)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
     found.forEach((suite) => picked.add(suite));
     if (!found.length && !rules.some(([, list]) => !list.length)) unknown.push(path);
   }

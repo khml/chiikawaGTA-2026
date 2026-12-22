@@ -51,6 +51,13 @@ test("確認の中身を変えると、その確認が選ばれる", () => {
   assert.deepEqual(kinds(near("prototype/e2e/shop.mjs").suites), ["shop"]);
 });
 
+test("広く関わるファイルを変えると、あとから足した種類も選び、長い通しの遊びは選ばない", () => {
+  const added = [...SUITES, { name: "new-kind" }];
+  const { suites } = related(added, ["prototype/src/main.js"]);
+  assert.ok(names(suites).includes("new-kind"));
+  assert.deepEqual(kinds(suites).filter((kind) => ["play", "area", "errand"].includes(kind)), []);
+});
+
 test("文書とテストだけの変更では、ブラウザの確認を選ばず、結び付かないファイルにも数えない", () => {
   assert.deepEqual(near("docs/roadmap.md", "tickets/0001_a.txt", "prototype/README.md", "prototype/test/car.test.js",
     "prototype/src/areas/beach/area.test.js"), { suites: [], unknown: [] });
