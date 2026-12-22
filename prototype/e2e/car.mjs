@@ -5,6 +5,12 @@ import { meadow } from "../src/areas/meadow/area.js";
 const { nodes: NODES, roadside } = meadow;
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, shot, tap, together, up }) {
+  // ここで確かめるのは運転と当たり判定なので、区切りごとに傷みを直し、壊れて降りないようにする
+  const repair = () => ev("game.cars[0].damage.repair()");
+  const startAt = async (x, z, heading) => {
+    await put(x, z, heading);
+    await repair();
+  };
   await together();
   await ev("game.traffic.cars.length=0");
   await adv(0.2);
@@ -50,7 +56,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
     "game.driving===0&&game.characters.every((c,i)=>c.position.distanceTo(game.cars[0].seat(i))<.01)",
   );
   const r1 = roadside("E", "F", 0.12);
-  await put(r1.x, r1.z, r1.heading);
+  await startAt(r1.x, r1.z, r1.heading);
   await down("KeyW");
   await adv(2);
   await ok("アクセルで前進する", `game.cars[0].state.x>${r1.x}+6&&` + "game.cars[0].state.speed>7");
@@ -65,7 +71,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   await up("KeyS", "s");
   await ok("Sでバックする", "game.cars[0].state.speed<-1");
   const r2 = roadside("F", "I", 0.15);
-  await put(r2.x, r2.z, r2.heading);
+  await startAt(r2.x, r2.z, r2.heading);
   await down("KeyW");
   await adv(0.8);
   await down("KeyA", "a");
@@ -79,7 +85,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
     "交代すると運転手が替わる",
     "game.active===1&&game.characters[1].position.distanceTo(game.cars[0].seat(0))<.01",
   );
-  await put(r2.x, r2.z, r2.heading);
+  await startAt(r2.x, r2.z, r2.heading);
   await down("KeyW");
   await adv(1.5);
   await up("KeyW");
@@ -91,7 +97,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   await ok("降りた場所が障害物や車と重ならない", "!(" + inside + ")");
   await tap("KeyE", "e");
   await adv(1);
-  await put(-9, -1.6, Math.PI);
+  await startAt(-9, -1.6, Math.PI);
   await down("KeyW");
   await adv(3);
   await up("KeyW");
@@ -117,7 +123,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
     ["KeyD", 5],
   ]) {
     const nd = Object.values(NODES)[h + 1];
-    await put(nd.x, nd.z, h);
+    await startAt(nd.x, nd.z, h);
     await down("KeyW");
     for (let i = 0; i < 12; i++) {
       if (i % 3 == 0) await down(k);
@@ -129,6 +135,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
     await up("KeyW");
     await up(k);
   }
+  await ok("36秒を最後まで運転していた", "game.driving===0");
   check(`36秒の乱暴な運転でめり込まない`, !bad, bad);
   check("町の外へ出ない", !lim, lim);
   // 壊れ方そのものは break で確かめる。ここでは、運転から当たり判定と知らせまでのつながりを見る
@@ -137,11 +144,12 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   await ev(`window.seen=[];window.bush=game.areas[0].obstacles.find(o=>o.kind==='bush'&&
     game.areas[0].obstacles.every(p=>p===o||!('r' in p)||[0,1,2,3,4].every(d=>Math.hypot(p.x-o.x,p.z-(o.z-d))>p.r+1.2)))`);
   await ev(`game.destruction.register(['bush'],{broke:e=>seen.push('broke '+e.id),restored:e=>seen.push('restored '+e.id)})`);
+  await repair();
   await ev(rush);
   await adv(0.6);
   await ok("茂みにぶつかると壊れて知らせが届き、当たり判定から外れる",
     "seen.includes('broke '+bush.id)&&!game.obstacles.includes(bush)");
-  await put(0, 0, 0);
+  await startAt(0, 0, 0);
   await ev("game.cars[0].state={...game.cars[0].state,x:bush.x>0?-20:20,z:bush.z>0?-20:20,speed:0}");
   await adv(61);
   await ok("離れて60秒たつと戻って知らせが届く", "seen.includes('restored '+bush.id)&&!game.destruction.isBroken(bush.id)");

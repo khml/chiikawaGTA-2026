@@ -6,6 +6,7 @@ import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
+import { placeThings } from "../../props/residents.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
 import { arch, house, houseLights, log, stall, starGeometry, table } from "../../props/things.js";
 import { place, Sculpture } from "../../style.js";
@@ -100,5 +101,6 @@ export function build(meadow, scene) {
       return breakable(scene, mark.id, mesh);
     }),
     arch(meadow.arch, "ちいかわタウン", scene),
+    ...placeThings(meadow, scene),
   ];
 }

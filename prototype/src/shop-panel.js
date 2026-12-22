@@ -1,4 +1,4 @@
-import { ITEMS } from "./shop.js";
+import { ITEMS, KIT_MAX } from "./shop.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -12,6 +12,7 @@ export class ShopPanel {
       name.textContent = item.name;
       const note = document.createElement("small");
       note.textContent = item.note;
+      if (item.kind === "kit") this.kitNote = note;
       label.append(name, note);
       const button = document.createElement("button");
       button.addEventListener("click", () => {
@@ -55,11 +56,13 @@ export class ShopPanel {
       const button = this.buttons[i];
       const owned = shop.owned.has(item.id);
       const on = owned && shop.isOn(item.id, character);
-      const action = !owned ? `${item.price}円で買う`
+      const full = item.kind === "kit" && shop.kits >= KIT_MAX;
+      if (item.kind === "kit") this.kitNote.textContent = `${item.note}（持っている数 ${shop.kits}）`;
+      const action = full ? "いっぱい" : !owned ? `${item.price}円で買う`
         : item.kind === "hat" ? (on ? "はずす" : "かぶる") : (on ? "元に戻す" : "使う");
       button.textContent = action;
       button.setAttribute("aria-label", `${item.name}：${action}`);
-      button.disabled = !owned && shop.wallet.money < item.price;
+      button.disabled = full || (!owned && shop.wallet.money < item.price);
       button.classList.toggle("on", on);
     });
   }

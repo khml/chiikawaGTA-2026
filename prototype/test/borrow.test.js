@@ -272,3 +272,19 @@ test("交差点で代わってもらってそのまま離れても、車は町�
     assert.equal(traffic.cars.length, count, id);
   }
 });
+
+test("借りた車は、画面に映っている間は返さず、返すときも映らない車線へ置く", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  const car = borrow(all, place);
+  let watching = true;
+  const seen = (p) => (watching ? true : p.x < 0);
+  const step = () => all.lending.update(DT, { player: FAR, driving: false, visitor: null, seen });
+  step();
+  assert.ok(all.lending.loan);
+  watching = false;
+  Object.assign(all.spare.state, { x: 10 });
+  step();
+  assert.equal(all.lending.loan, null);
+  assert.ok(car.x >= 0);
+});

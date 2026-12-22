@@ -1,6 +1,6 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
-import { across, hedge, missionSpots, scatter, solidsOf } from "../../scenery.js";
+import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -47,8 +47,8 @@ const missions = [
     seconds: 60,
     reward: 100,
     stages: [
-      { text: "おにぎり屋さんで受け取ろう", targets: [roadside("E", "F", 0.48, 0.8)] },
-      { text: "おなかをすかせた家へ届けよう", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
+      { text: "おにぎり屋さんで受け取ろう", short: "おにぎり屋へ", targets: [roadside("E", "F", 0.48, 0.8)] },
+      { text: "おなかをすかせた家へ届けよう", short: "家へ届ける", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
     ],
   },
   {
@@ -57,7 +57,7 @@ const missions = [
     seconds: 80,
     reward: 200,
     stages: [
-      { text: "3軒にお花を届けよう", carry: true,
+      { text: "3軒にお花を届けよう", short: "3軒へ花を配る", carry: true,
         targets: [roadside("B", "C", 0.8, -0.8), roadside("E", "F", 0.76, -0.8), roadside("H", "I", 0.32, 0.8)] },
     ],
   },
@@ -67,12 +67,38 @@ const missions = [
     seconds: 60,
     reward: 150,
     stages: [
-      { text: "車を降りて、草を8本ぬこう", kind: "weed", onFoot: true, radius: 0.75,
+      { text: "車を降りて、草を8本ぬこう", short: "草を8本ぬく", kind: "weed", onFoot: true, radius: 0.75,
         targets: [[9, 12.6], [11, 13.2], [13, 12.4], [13.6, 10.4], [12.6, 8.4], [10.6, 8], [8.8, 9], [10.8, 10.6]]
           .map(([x, z]) => ({ x, z })) },
     ],
   },
 ];
+
+// 居場所のある住人。thing は持ち場に置く物。
+// reach は、物ごしでも、依頼の光の中からも話せる距離にする
+const residents = [
+  // 皿と湯のみは食卓の形（props/things.js の table）に含めるので、thing は無い
+  { who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2, reach: 1.7 },
+  { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.4, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
+];
+
+// 住人の前の、依頼を受けて物を返す場所
+const atTable = { x: 0.5, z: -3.2 };
+const atStall = { x: 0.3, z: -9.2 };
+const books = [[9, 4], [10, -2], [3, 12], [-13, 4], [-5, -14], [16, -4]].map(([x, z]) => ({ x, z }));
+missions.push({
+  title: "迷子の本さがし", from: "bookseller", start: atStall, seconds: 200, reward: 250,
+  stages: [
+    { text: "草原に落ちた本を6冊、歩いてひろおう", short: "本を6冊ひろう", kind: "book", onFoot: true, radius: 0.9, targets: books },
+    { text: "本屋さんへ返そう", short: "本屋へ返す", carry: true, onFoot: true, targets: [atStall] },
+  ],
+});
+/** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
+const quests = [{
+  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 220, reward: 360,
+  visit: ["beach", "festival"], text: "{places}で食べ物を受け取ろう", short: "食べ物をもらう",
+  finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
+}];
 
 const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { kind: "tree", count: 26, r: 0.95, solid: 0.32 }, { kind: "bush", count: 22, r: 1 },
@@ -81,10 +107,12 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { x: -0.5, z: -0.3, r: 3 }, { ...shop, r: 2 }, ...parking.map((p) => ({ ...p, r: 2 })),
   { ...log, r: 2.2 }, { x: pond.x, z: pond.z, r: 4.6 }, { x: arch.x, z: arch.z, r: ARCH_HALF + 0.7 },
   ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
+  ...residentSpots(residents), { ...atTable, r: 1.3 },
 ])];
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [
+  ...residents.filter(({ thing }) => thing).map(({ thing: { x, z, r } }) => ({ x, z, r })),
   ...solidsOf(landmarks.filter(({ kind }) => kind !== "hut")),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
   ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
@@ -100,7 +128,7 @@ export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
-  landmarks, plants, solids, missions, villagers: 8, traffic: 4,
+  landmarks, plants, solids, residents, quests, missions, villagers: 8, traffic: 4,
   lines: [
     "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
     "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",

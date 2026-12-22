@@ -7,6 +7,7 @@ import { caveHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
+import { placeThings } from "../../props/residents.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { starGeometry } from "../../props/things.js";
 import { PASSAGE_HALF } from "../../scenery.js";
@@ -78,6 +79,7 @@ function meadowGrass(area, scene) {
   };
 
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
+    ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])
       .map((p) => ({ ...p, r: 1.2 }))];
   const open = (p) => (Math.abs(p.x) > field.halfX + 0.6 || Math.abs(p.z) > field.halfZ + 0.6)
@@ -408,5 +410,5 @@ export function build(area, scene) {
     wind.value = time;
     for (const sail of sails) sail.rotation.z = time * 0.55;
   };
-  return [...plantAll(area.plants, scene), ...marks, ...sails];
+  return [...plantAll(area.plants, scene), ...marks, ...sails, ...placeThings(area, scene)];
 }

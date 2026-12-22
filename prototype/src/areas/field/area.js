@@ -1,7 +1,7 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
 import { caveSolids } from "../../homes.js";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { weeding } from "./weeding.js";
 
 const side = "north";
@@ -57,20 +57,32 @@ const hay = [
 const missions = [
   {
     title: "草むしり検定", start: { x: 0, z: 12 }, seconds: 45, reward: 100,
-    stages: [{ text: "草をたくさんぬこう", onFoot: true, targets: spots, play: weeding }],
+    stages: [{ text: "草をたくさんぬこう", short: "草をぬく", onFoot: true, targets: spots, play: weeding }],
   },
   {
     title: "干し草はこび", start: roadside("entry", "west", 0.25, -0.8), seconds: 90, reward: 190,
     stages: [
-      { text: "道ばたの干し草を3たば集めよう", kind: "hay", targets: hay },
-      { text: "風車小屋へ届けよう", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
+      { text: "道ばたの干し草を3たば集めよう", short: "干し草を3たば", kind: "hay", targets: hay },
+      { text: "風車小屋へ届けよう", short: "風車小屋へ", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
     ],
   },
 ];
 
+// 探検家の持ち場。受付の机の隣で、地図を広げている
+const residents = [
+  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.4, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
+];
+
+// 旗めぐり。どの順に回ってもよい寄り道なので、時間制限を置かない。旗の場所は world.js が決める
+const quests = [{
+  title: "{count}つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 500,
+  text: "各エリアの旗を、好きな順に回ろう", short: "旗を回る", kind: "tourflag",
+}];
+
 const clear = [
+  ...quests.map(({ start }) => ({ ...start, r: 1.3 })),
   ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
-  { ...missions[0].start, r: 2 }, ...flags.map(({ x, z }) => ({ x, z, r: 0.3 })),
+  { ...missions[0].start, r: 2 }, ...flags.map(({ x, z }) => ({ x, z, r: 0.3 })), ...residentSpots(residents),
 ];
 const scattered = scatter({ ...network, circuits, landmarks }, [
   { kind: "stump", count: 16, r: 0.6 }, { kind: "rock", count: 16, r: 0.6 },
@@ -85,8 +97,9 @@ export const fieldArea = {
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
-  circuits, parking, ponds: [], landmarks, plants, missions, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
   solids: [
+    ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する
     ...landmarks.flatMap((mark) => (mark.kind === "cave" ? caveSolids(mark) : solidsOf([mark]))), ...solidsOf(flags),
   ],

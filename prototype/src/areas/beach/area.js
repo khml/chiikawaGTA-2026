@@ -53,19 +53,19 @@ export const treasureSpots = [
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
-    stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
+    stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", short: "貝を10こひろう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
   },
   {
     title: "うきわのお届け", start: roadside("middle", "southeast", 0.2, 0.8), seconds: 70, reward: 180,
     stages: [
-      { text: "海の家でうきわを受け取ろう", targets: [roadside("middle", "southeast", 0.86, -0.8)] },
-      { text: "およぎたい3人に届けよう", carry: true,
+      { text: "海の家でうきわを受け取ろう", short: "海の家へ", targets: [roadside("middle", "southeast", 0.86, -0.8)] },
+      { text: "およぎたい3人に届けよう", short: "3人に届ける", carry: true,
         targets: [roadside("southwest", "northwest", 0.5, 0.8), roadside("entry", "northeast", 0.55, 0.8), roadside("middle", "southwest", 0.6, 0.8)] },
     ],
   },
   {
     title: "夜の宝探し", night: true, start: { x: 3.2, z: 8.6 }, seconds: 150, reward: 300,
-    stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", onFoot: true, targets: treasureSpots, play: treasureHunt }],
+    stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", short: "宝箱を3こ探す", onFoot: true, targets: treasureSpots, play: treasureHunt }],
   },
 ];
 

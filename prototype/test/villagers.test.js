@@ -7,7 +7,7 @@ import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 import * as AREAS from "../src/areas/index.js";
 import { ARMOR_VOICE } from "../src/voices.js";
-import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, villagerLooks, Villagers } from "../src/villagers.js";
+import { speechOf, TALK_DISTANCE, VILLAGER_LOOKS, VILLAGER_RADIUS, villagerLooks, Villagers } from "../src/villagers.js";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
@@ -95,11 +95,9 @@ test("車道の車線を通る車には、いちいち跳ばない", () => {
   assert.equal(driveBy(-1.3, 8).highest, 0);
 });
 
-// ゲームの住人の姿の数（cast.js の VILLAGERS）と、甲冑の住人・新しい4体の位置
-const KINDS = 9;
-const HOME_KINDS = [1, 2, 3, 5, 7];
+const KINDS = VILLAGER_LOOKS.length;
 const areas = createWorld(Object.values(AREAS)).areas;
-const looks = () => villagerLooks(areas, KINDS);
+const looks = () => villagerLooks(areas);
 
 test("住人の姿は、町のどこかに全種類が登場し、どのエリアにも5種類以上いる", () => {
   assert.equal(new Set(looks().flat()).size, KINDS);
@@ -109,14 +107,15 @@ test("住人の姿は、町のどこかに全種類が登場し、どのエリ�
   });
 });
 
-test("最初にいる草原には、甲冑の住人と新しい4体がいる", () => {
-  const home = looks()[areas.findIndex((area) => !area.side)];
-  for (const kind of HOME_KINDS) assert.ok(home.includes(kind), `${kind}`);
+test("最初にいる草原には、甲冑の住人と、草原に持ち場のある2人がいる", () => {
+  const home = looks()[areas.findIndex((area) => !area.side)].map((kind) => VILLAGER_LOOKS[kind]);
+  for (const name of ["armor", "gourmet", "bookseller"]) assert.ok(home.includes(name), name);
 });
 
 test("同じ散歩道を回る2人は、違う姿になる", () => {
   looks().forEach((list, a) => {
-    for (let i = areas[a].circuits.length; i < list.length; i++)
+    const walking = list.length - (areas[a].residents?.length ?? 0);
+    for (let i = areas[a].circuits.length; i < walking; i++)
       assert.notEqual(list[i], list[i - areas[a].circuits.length], areas[a].id);
   });
 });

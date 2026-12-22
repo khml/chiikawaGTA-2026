@@ -8,7 +8,7 @@ import { createPilot } from "./pilot.mjs";
  */
 const WATCH = `(()=>{window.__bad=new Set();window.__seen=new Set();window.__gas=0;
   document.getElementById("gas").addEventListener("pointerdown",()=>window.__gas++);
-  const ids=["mission","help","side","characters","prompt","speed","daynight","turn-left","turn-right","who-button","menu-button","menu","stick","jump","gas","pedal"];
+  const ids=["mission","help","guide","side","characters","prompt","speed","daynight","turn-left","turn-right","who-button","menu-button","menu","stick","jump","gas","pedal"];
   window.__watch=()=>{
     const driving=game.driving>=0,touch=document.body.classList.contains("touch");
     const scene=(driving?"運転中":"歩き")+(game.board.active?"の依頼中":"");

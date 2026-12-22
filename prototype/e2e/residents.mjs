@@ -1,0 +1,48 @@
+// 居場所のある4人の住人。話しかけるたびの吹き出しと、頭や屋根に隠れないかを画面写真で確かめる。
+import { RESIDENT_VOICES } from "../src/voices.js";
+
+export default async function ({ adv, check, ev, go, shot }) {
+  await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  const posts = await ev("game.views.flatMap((v,a)=>v.people.map((p,k)=>({a,k,...p.state})).filter(p=>p.post))");
+  check("居場所のある住人が4人いる", posts.length === 4, posts.map((p) => p.who).join());
+
+  for (const { a, k, who, x, z, reach, post: { face } } of posts) {
+    const voice = RESIDENT_VOICES[who];
+    const at = (distance) => ({ x: x + Math.sin(face) * distance, z: z + Math.cos(face) * distance });
+    const stand = async (distance) => {
+      const p = at(distance);
+      await go(p.x, p.z);
+      await adv(0.4);
+      return ev(`game.views[${a}].people[${k}].bubble.text`);
+    };
+    await stand(reach + 6);
+    const greeted = await stand(reach + 0.8);
+    check(`${who}は、近づくと専用のあいさつをする`, greeted === voice.greeting, `${greeted}`);
+
+    const said = [];
+    for (let talk = 0; talk < voice.lines.length; talk++) {
+      said.push(await stand(reach - 0.15));
+      if (talk === 0) {
+        // 住人の正面を空けるため、主人公は斜め前へ寄せる。着いた知らせが消えるのも待つ
+        // 料理番は店の壁があるので、寄せる角度を浅くする
+        const turn = face + (who === "cook" ? 0.65 : 1.1);
+        const side = { x: x + Math.sin(turn) * (reach - 0.15), z: z + Math.cos(turn) * (reach - 0.15) };
+        await go(side.x, side.z);
+        await ev(`Object.assign(game.view,{yaw:${face - 0.1},pitch:0.35,distance:4.5,target:null})`);
+        await adv(3);
+        // 操作の案内が住人と吹き出しに重なるので、写真の間だけ隠す
+        await ev("document.head.insertAdjacentHTML('beforeend','<style id=bare>body>:not(canvas){visibility:hidden!important}</style>')");
+        // 手前に停めた車が住人を隠さないように、写真の間は消す
+        await ev("game.views.forEach(v=>v.cars.forEach(c=>c.object.visible=false))");
+        await adv(0.05);
+        const shown = await ev(`game.views[${a}].people[${k}].bubble.text`);
+        check(`${who}の写真に吹き出しが出ている`, voice.lines.includes(shown), `${shown}`);
+        await shot(who);
+        await ev("document.getElementById('bare').remove();game.views.forEach(v=>v.cars.forEach(c=>c.object.visible=true))");
+      }
+      await stand(reach + 6);
+    }
+    check(`${who}は、話しかけるたびに専用のせりふを順に話す`,
+      said.every((line, i) => line === voice.lines[(voice.lines.indexOf(said[0]) + i) % voice.lines.length]), said.join(" / "));
+  }
+}

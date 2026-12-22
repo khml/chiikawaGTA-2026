@@ -43,6 +43,10 @@ export function weeding(spots) {
       if (driving) return "車を降りて、草をぬこう";
       return count ? `${count}本ぬいた　おまけ+${bonus}円` : "金色の草は高得点！ 草をたくさんぬこう";
     },
+    get short() {
+      if (driving) return "車を降りる";
+      return count ? `${count}本ぬいた` : "草をぬく";
+    },
     update(dt, player) {
       sincePick += dt;
       driving = player.driving;

@@ -232,7 +232,7 @@ function houseLights(mesh, scene, { x, z, face }) {
 
 /** ラーメン屋の店の中と、ちょうちん。 */
 function ramenLights(mesh, scene, { x, z, face }) {
-  lamp(mesh, [new THREE.PlaneGeometry(3.9, 1.2).translate(0, 1.5, 0.41)], "#ffc66a", "#fff0cf");
+  lamp(mesh, [new THREE.PlaneGeometry(3.9, 1.2).translate(0, 1.5, 0.11)], "#ffc66a", "#fff0cf");
   lamp(mesh, [-2.4, 2.4].map((px) => new THREE.SphereGeometry(1, 12, 8).scale(0.32, 0.44, 0.32).translate(px, 1.75, 1.55)), "#ff8a45", "#f0604d");
   pool(scene, x + Math.sin(face) * 2.4, z + Math.cos(face) * 2.4, 3.2, "#70421c");
 }
@@ -361,7 +361,8 @@ function sphinxStatue() {
 function ramenShop() {
   const s = new Sculpture();
   const [wall, red] = ["#fff0cf", "#e0503f"];
-  s.add(box(4.4, 2.3, 2.2), wall, [0, 1.15, -0.7]);
+  // 壁の前面とカウンターの間は、料理番が立てる分だけ空ける
+  s.add(box(4.4, 2.3, 1.9), wall, [0, 1.15, -0.85]);
   for (const x of [-2.15, 2.15]) s.add(box(0.2, 2.3, 0.2), DARK_WOOD, [x, 1.15, 1.35]);
   // 厚みのある三角の屋根。薄い板だと裏の輪郭線が透けて黒ずむ
   const gable = new THREE.Shape([[-2.2, 0], [2.2, 0], [0.35, 1.25], [-0.35, 1.25]].map(([z, y]) => new THREE.Vector2(z, y)));
@@ -378,7 +379,8 @@ function ramenShop() {
     s.add(rod(0.07, 0.11, 0.5, 8), DARK_WOOD, [x, 0.27, 1.75]);
   }
   s.add(rod(0.05, 0.05, 4.4, 8), DARK_WOOD, [0, 2.3, 1.45], { rotate: [0, 0, Math.PI / 2] });
-  for (let i = 0; i < 5; i++) s.add(box(0.74, 0.55, 0.06, 0.02), "#d84a3b", [(i - 2) * 0.8, 1.99, 1.48]);
+  // のれんは、カウンターの中の料理番の帽子まで見える丈にする
+  for (let i = 0; i < 5; i++) s.add(box(0.74, 0.4, 0.06, 0.02), "#d84a3b", [(i - 2) * 0.8, 2.08, 1.48]);
   for (const x of [-2.4, 2.4]) {
     s.add(ball, "#f0604d", [x, 1.75, 1.55], { scale: [0.3, 0.42, 0.3] });
     for (const y of [1.34, 2.16]) s.add(rod(0.16, 0.16, 0.1, 12), "#4a3a30", [x, y, 1.55]);
@@ -398,7 +400,7 @@ function addSigns(mesh) {
   place(board, mesh, { y: 3, z: 2.02 });
   label("ラーメン", 2.7, 0.7, [0, 3, 2.13], { width: 340 });
   ["ら", "ー", "め", "ん"].forEach((letter, i) => {
-    label(letter, 0.46, 0.42, [(i - 1.5) * 0.8, 1.99, 1.52], { color: "#ffffff", background: "#d84a3b", width: 96 });
+    label(letter, 0.4, 0.34, [(i - 1.5) * 0.8, 2.08, 1.52], { color: "#ffffff", background: "#d84a3b", width: 96 });
   });
 }
 
