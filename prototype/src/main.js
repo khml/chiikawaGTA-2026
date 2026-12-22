@@ -298,11 +298,13 @@ async function start() {
   indoors = createIndoors({ areas, characters, camera, view, town: scene });
   indoors.decorate(shop.room);
   let lookAt = null;
+  const gaze = { x: 0, z: 0, share: 0 };
   decorPanel = new DecorPanel(shop, {
     onChange: () => indoors.decorate(shop.room),
     onLook(spot) {
       const { x, z } = characters[active].position;
       lookAt = spot.fits === "rug" ? { yaw: view.yaw, pitch: 0.7 } : { yaw: Math.atan2(x - spot.x, z - spot.z), pitch: 0.3 };
+      Object.assign(gaze, { x: spot.x, z: spot.z });
       view.sinceDrag = 1;
     },
     onClose: () => decorPanel.hide(),
@@ -311,6 +313,8 @@ async function start() {
   /** 選んだ場所へ視点を向ける。途中で利用者が視点を動かしたら、そちらを優先する。 */
   function lookAtSpot(dt) {
     if (!decorPanel.open || view.sinceDrag === 0) lookAt = null;
+    // 縦持ちでは画面の下半分が隠れるので、キャラを中心に映すと、奥の場所が上に切れる
+    gaze.share = THREE.MathUtils.damp(gaze.share, lookAt ? 0.6 : 0, 5, dt);
     if (!lookAt) return;
     view.yaw = turnToward(view.yaw, lookAt.yaw, dt * 4);
     view.pitch = THREE.MathUtils.damp(view.pitch, lookAt.pitch, 5, dt);
@@ -511,7 +515,7 @@ async function start() {
     if (turn) view.sinceDrag = 0;
     view.yaw += turn * TURN_SPEED * dt;
     lookAtSpot(dt);
-    indoors.step(dt, characters[active], together, decorPanel.open ? {} : held);
+    indoors.step(dt, characters[active], together, decorPanel.open ? {} : held, gaze);
     const event = clock.update(dt);
     if (event) hud.notice(event);
     indoors.setNight(clock.night);

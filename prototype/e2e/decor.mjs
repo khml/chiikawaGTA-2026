@@ -8,6 +8,12 @@ const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
 const PRICE = FURNITURE.reduce((sum, { price }) => sum + price, 0);
 const LEFT_MONEY = 40;
 
+/** 場所の並び順は、置いた順でも表の順でもよい。 */
+const sorted = (json) => {
+  const { spots, theme } = JSON.parse(json);
+  return JSON.stringify([Object.entries(spots).sort(), theme]);
+};
+
 /** 表示中の部品のうち、画面からはみ出すか、もようがえの画面に重なる物。 */
 const CROWDED = `(()=>{const d=document.getElementById('decor').getBoundingClientRect();const bad=[];
   if(d.left<-.5||d.top<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)bad.push('もようがえ はみ出し');
@@ -125,7 +131,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await push("#decor", "左の奥");
   await adv(1.5);
   await ok("選んだ場所が、画面に映る", `(()=>{const p=${inRoom}.getObjectByName('decor-bookshelf').position.clone();p.y=.7;
-    game.camera.updateMatrixWorld();p.project(game.camera);return p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1})()`);
+    game.camera.updateMatrixWorld();p.project(game.camera);
+    const x=(p.x+1)/2*innerWidth,y=(1-p.y)/2*innerHeight;return p.z<1&&document.elementFromPoint(x,y)?.matches('body>canvas')})()`);
   await ok("ほかの場所にある物には、今の場所が書いてある", `${buttonOf("#decor-items", "花びん")}.textContent.includes('いまは右の奥')`);
   check("選べる物の画面も、画面に収まり、ほかの部品と重ならない", !(await ev(CROWDED)), await ev(CROWDED));
   await shot("3choices");
@@ -182,7 +189,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await reload();
   await adv(0.2);
   check("開き直しても、置いた家具、部屋の色、お金が残る",
-    (await ev("JSON.stringify(game.shop.room)")) === before && (await ev(`game.board.money===${LEFT_MONEY}`)), await ev("JSON.stringify(game.shop.room)"));
+    sorted(await ev("JSON.stringify(game.shop.room)")) === sorted(before) && (await ev(`game.board.money===${LEFT_MONEY}`)), await ev("JSON.stringify(game.shop.room)"));
   await enter();
   check("開き直したあとの部屋にも、家具と色が出ている", (await piece("bookshelf"))?.[0] < -2 && (await floor()) === festive);
 }

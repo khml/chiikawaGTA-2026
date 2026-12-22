@@ -50,15 +50,17 @@
   #condition i { display: block; height: 100%; background: #5b4636; }
   #repair, #decorate { left: 50%; bottom: 140px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
   #decor { right: 16px; top: 50%; transform: translateY(-50%); width: 300px; max-height: calc(100vh - 60px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
-  #decor header { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+  #decor header { display: flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; }
   #decor header b { margin-right: auto; }
   #decor p { margin: 6px 0; }
   #decor small { display: block; color: #666; font-size: 12px; font-weight: 400; line-height: 1.4; }
   #decor button { font: inherit; border: 2px solid transparent; border-radius: 8px; background: #eee; color: #333; min-height: 40px; padding: 4px 10px; cursor: pointer; }
+  #decor header button { padding: 4px 8px; font-size: 13px; white-space: nowrap; }
   #decor-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #decor-items button { min-height: 50px; text-align: left; }
   #decor-items button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; }
-  body.decorating :is(#help, #side, #turn, #who, #buttons, #stick-zone, #guide, #guide-all) { display: none !important; }
+  body.decorating :is(#help, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all) { display: none !important; }
+  body:not(.touch) #decorate { left: 16px; bottom: 84px; transform: none; }
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
@@ -208,7 +210,8 @@
     <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / 矢印：歩く<br>
     <kbd>Shift</kbd>：走る　<kbd>Space</kbd>：ジャンプ<br>
     車のそばで <kbd>E</kbd>：乗る<br>
-    お店の前で <kbd>E</kbd>：買い物
+    お店の前で <kbd>E</kbd>：買い物<br>
+    おうちの中で <kbd>G</kbd>：もようがえ
   </div>
   <div class="car">
     <kbd>W</kbd>：アクセル　<kbd>S</kbd>：ブレーキ・バック<br>

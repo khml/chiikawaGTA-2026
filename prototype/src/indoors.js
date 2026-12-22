@@ -122,7 +122,8 @@ export function createIndoors({ areas, characters, camera, view, town }) {
       for (const c of members) if (!guests.has(c)) bringIn(c, nextSpot());
     },
 
-    step(dt, leader, together, input) {
+    /** gaze は { x, z, share }。share の割合だけ、視線を操作中のキャラからその場所へ寄せる。 */
+    step(dt, leader, together, input, gaze) {
       const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
       const present = [...guests];
       const followers = together ? present.filter((c) => c !== leader) : [];
@@ -146,7 +147,7 @@ export function createIndoors({ areas, characters, camera, view, town }) {
       const flat = Math.cos(fitted.pitch) * fitted.distance;
       camera.position.set(x + Math.sin(view.yaw) * flat, focus.y + Math.sin(fitted.pitch) * fitted.distance,
         z + Math.cos(view.yaw) * flat);
-      camera.lookAt(x, focus.y, z);
+      camera.lookAt(x + (gaze.x - x) * gaze.share, focus.y, z + (gaze.z - z) * gaze.share);
       for (const { spot, id } of placed) furniture.pieces.get(id).visible = !blocksView(spot, id, camera.position, focus);
     },
 
