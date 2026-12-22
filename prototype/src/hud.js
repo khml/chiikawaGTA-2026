@@ -1,8 +1,6 @@
 import { RESIDENT_VOICES } from "./voices.js";
 
 const byId = (id) => document.getElementById(id);
-// 住人の依頼の光にこれだけ近づくと、エリアの依頼の代わりにその依頼を案内する
-const QUEST_HINT = 7;
 const TOAST_SECONDS = 3;
 
 const ANNOUNCEMENTS = {
@@ -15,6 +13,7 @@ const ANNOUNCEMENTS = {
   nightfall: () => "夜になったよ",
   daybreak: () => "朝になったよ",
   free: () => "自由行動！ みんな好きに歩くよ",
+  cancelled: (e) => `「${e.title}」をやめたよ`,
   failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
 };
 
@@ -60,18 +59,19 @@ export class MissionHud {
     byId("toast").hidden = this.toastLeft <= 0;
   }
 
-  update(dt, board, player) {
+  /** asking は、いま話せる住人の名前。 */
+  update(dt, board, player, asking) {
     this.tick(dt);
 
     const far = (t) => Math.hypot(t.x - player.x, t.z - player.z);
-    const quest = board.active ? null : board.quests.find(({ start }) => far(start) < QUEST_HINT);
-    const next = quest ?? board.mission;
+    const next = board.guide(asking);
     const targets = board.active ? board.targets.filter((t) => !t.hidden) : [next.start];
     const distance = Math.min(...targets.map(far));
-    const from = quest ? `${RESIDENT_VOICES[quest.from].name}の依頼` : "次の依頼";
+    const quest = !board.active && next.from;
+    const from = quest ? `${RESIDENT_VOICES[quest].name}の依頼` : "次の依頼";
     byId("mission-title").textContent = board.active ? board.mission.title : `${from}：${next.title}`;
     byId("mission-text").textContent =
-      `${board.active ? board.text : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
+      `${board.active ? board.text : quest ? "「依頼をきく」で受けられるよ" : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
     byId("timer").hidden = !board.active || !Number.isFinite(board.timeLeft);
     byId("timer").textContent = `残り ${Math.ceil(board.timeLeft)}秒`;
     byId("timer").classList.toggle("urgent", board.timeLeft < 10);

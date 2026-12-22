@@ -18,8 +18,10 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
  *
  * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
- * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、いつでもその開始地点から始められる。
+ * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、accept したときだけ始まる。
+ * 開始の光は目印で、入っただけでは始めない（話すだけの人がうっかり始めないようにするため）。
  * 同じ住人の依頼は、書いた順に入れ替わる。seconds を省くと時間制限がない。
+ * cycled: true は前からエリアの依頼だったもので、制限時間を縮める周の数に入れる。
  */
 export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
@@ -31,6 +33,8 @@ export class MissionBoard {
       if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], done: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
+    this.cycle = missions.filter(({ night, from, cycled }) => !night && (!from || cycled)).length;
+    this.done = 0;
     this.nightMission = missions.find(({ night }) => night);
     this.index = 0;
     this.round = 0;
@@ -56,13 +60,36 @@ export class MissionBoard {
     return [...this.offers.values()].map(({ list, done }) => list[done % list.length]);
   }
 
+  /** その住人がいま渡せる依頼。無ければ undefined。 */
+  questOf(from) {
+    return this.quests.find((quest) => quest.from === from);
+  }
+
+  /** 待機中に案内する依頼。話せる住人（asking）がいる間だけ、その住人の依頼に替える。 */
+  guide(asking) {
+    return (!this.active && this.questOf(asking)) || this.mission;
+  }
+
+  /** 住人の依頼を受ける。始まるのは次の update。 */
+  accept(from) {
+    if (!this.active) this.requested = this.questOf(from);
+  }
+
+  /** 受けている依頼を、報酬なしでやめる。 */
+  cancel() {
+    if (!this.active) return null;
+    const { title } = this.mission;
+    this.wait();
+    return { type: "cancelled", title };
+  }
+
   get stage() {
     return this.active ? this.mission.stages[this.stageIndex] : null;
   }
 
   get seconds() {
-    const { from, seconds = Infinity } = this.mission;
-    const offer = this.offers.get(from);
+    const { from, cycled, seconds = Infinity } = this.mission;
+    const offer = !cycled && this.offers.get(from);
     const round = offer ? Math.floor(offer.done / offer.list.length) : this.round;
     return this.special ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
   }
@@ -89,6 +116,7 @@ export class MissionBoard {
     this.special = this.dark && !this.nightDone ? this.nightMission : undefined;
     this.active = false;
     this.current = null;
+    this.requested = null;
     this.play = null;
     this.remaining = [];
     this.timeLeft = 0;
@@ -106,14 +134,19 @@ export class MissionBoard {
   /** 進行に変化があれば、その内容を返す。 */
   update(dt, player) {
     if (!this.active) {
-      const inside = [this.mission, ...this.quests].find(({ start }) => within(player, start, START_RADIUS));
-      if (!inside) this.armed = true;
-      if (!inside || !this.armed) return null;
-      this.current = inside;
+      let next = this.requested;
+      if (!next) {
+        const inside = within(player, this.mission.start, START_RADIUS);
+        if (!inside) this.armed = true;
+        if (!inside || !this.armed) return null;
+        next = this.mission;
+      }
+      this.requested = null;
+      this.current = next;
       this.active = true;
       this.timeLeft = this.seconds;
       this.enterStage(0);
-      return { type: "started", title: inside.title, from: inside.from };
+      return { type: "started", title: next.title, from: next.from };
     }
 
     this.timeLeft -= dt;
@@ -145,16 +178,14 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from } = this.mission;
+    const { title, reward, from, cycled } = this.mission;
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
     if (from) this.offers.get(from).done++;
     else if (this.special) this.nightDone = true;
-    else {
-      this.index = (this.index + 1) % this.missions.length;
-      if (this.index === 0) this.round++;
-    }
+    else this.index = (this.index + 1) % this.missions.length;
+    if (cycled || (!from && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
     return { type: "completed", title, earned, from };
   }

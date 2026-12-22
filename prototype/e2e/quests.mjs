@@ -1,4 +1,4 @@
-// 4人の住人の依頼を、キー（PC）かタッチ（スマートフォン）の操作で、住人の前の光から報酬まで行う。
+// 4人の住人の依頼を、キー（PC）かタッチ（スマートフォン）の操作で、住人から受けて報酬まで行う。
 import { RESIDENT_VOICES } from "../src/voices.js";
 import { createPilot } from "./pilot.mjs";
 
@@ -20,14 +20,13 @@ export default async function (tools) {
     const me = await pilot.state();
     const car = (await ev("game.cars.map(({state:{x,z,heading}})=>({x,z,heading}))")).sort((a, b) => gap(a, me) - gap(b, me))[0];
     await pilot.go({ x: car.x + Math.cos(car.heading) * 1.5, z: car.z - Math.sin(car.heading) * 1.5 },
-      { until: "!document.getElementById('prompt').hidden" });
+      { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('車に乗る')" });
     await pilot.use();
     await adv(0.8);
   }
 
   async function getOut() {
-    await pilot.release();
-    await adv(2);
+    await pilot.stop();
     await pilot.use();
     await adv(0.8);
   }
@@ -46,7 +45,7 @@ export default async function (tools) {
     await pilot.release();
   }
 
-  for (const [n, { i, title, from, start, reward }] of quests.entries()) {
+  for (const [n, { i, title, from, start, reward, seconds }] of quests.entries()) {
     const voice = RESIDENT_VOICES[from];
     if (await driving()) await getOut();
     // 料理番は2つの依頼を順に渡すので、2つ目は1つ目を終えた状態にして始める
@@ -56,7 +55,9 @@ export default async function (tools) {
     await ev(`(()=>{game.board.offers.get(${JSON.stringify(from)}).done=${nth};game.board.wait()})()`);
     await adv(0.2);
     await go(start.x, start.z + 4);
-    await pilot.go(start, { until: "game.board.active" });
+    await pilot.go(start, { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')" });
+    await ok(`「${title}」は、光に入っただけでは始まらない`, "!game.board.active");
+    await pilot.use();
     await adv(0.2);
     const began = await toast();
     check(`「${title}」が${voice.name}の前で始まり、一言話す`,
@@ -72,7 +73,11 @@ export default async function (tools) {
     const earned = (await ev("game.board.money")) - money;
     check(`「${title}」を終えると報酬がもらえ、${voice.name}がお礼を言う`,
       earned >= reward && ended.includes(voice.thanks), `${earned} ${ended}`);
-    console.log(`  ${title}: 残り約${(earned - reward) / 2}秒`);
+    if (seconds) {
+      const spare = (earned - reward) / 2;
+      check(`「${title}」は、制限時間の3割以上を残して終えられる`, spare >= seconds * 0.3, `残り約${spare}秒 / ${seconds}秒`);
+      console.log(`  ${title}: 残り約${spare}秒`);
+    }
   }
   await ok("依頼を終えると、次の依頼の案内に戻る", "!game.board.active");
   await shot("9end");

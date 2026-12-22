@@ -69,13 +69,13 @@ const missions = [
 
 // 探検家の持ち場。受付の机の隣で、地図を広げている
 const residents = [
-  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.2, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
+  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.4, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
 ];
 
-// 旗めぐり。旗は各エリアの荷物の受け取り場所に立つので、時間制限を置かない
+// 旗めぐり。どの順に回ってもよい寄り道なので、時間制限を置かない。旗の場所は world.js が決める
 const quests = [{
-  title: "5つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 500,
-  text: "各エリアの旗を、好きな順に回ろう", kind: "tourflag",
+  title: "{count}つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 500,
+  text: "各エリアの旗を、好きな順に回ろう", short: "旗を回る", kind: "tourflag",
 }];
 
 const clear = [

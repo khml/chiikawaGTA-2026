@@ -243,6 +243,27 @@ async function start() {
     return !driving && Math.hypot(x - counter.x, z - counter.z) < counter.r;
   };
 
+  /** 依頼を持ち、いま話しかけている住人。 */
+  const talkingClient = () => (driving || board.active ? undefined
+    : near.flatMap(({ villagers }) => villagers.list).find((v) => v.post && v.talking && board.questOf(v.who)));
+  /** ボタンで依頼を受ける相手。停めた車のほうが近いときは、乗れるように車を優先する。 */
+  const askable = () => {
+    const resident = talkingClient();
+    if (!resident) return undefined;
+    const { position } = characters[active];
+    const car = nearestCar(characters[active]);
+    return car && car.distanceTo(position) < Math.hypot(resident.x - position.x, resident.z - position.z) ? undefined : resident;
+  };
+
+  function quit() {
+    const event = board.cancel();
+    if (event) hud.announce(event);
+  }
+  const quitButton = document.getElementById("quit");
+  onPress(quitButton, quit);
+  const quitItem = touchMenu.addItem(quit);
+  quitItem.textContent = "依頼をやめる";
+
   function use() {
     if (shopPanel.open) return shopPanel.hide();
     const { position } = characters[active];
@@ -256,6 +277,8 @@ async function start() {
       return;
     }
     if (atShop()) return shopPanel.show(active, CAST[active].name);
+    const client = askable();
+    if (client) return board.accept(client.who);
     // 走行中に押されたら、先に止まってから降りる
     if (driving) {
       leaving = true;
@@ -348,8 +371,9 @@ async function start() {
     }
     const canBoard = !driving && nearestCar(characters[active]);
     const atHome = !driving && indoors.nearDoor(characters[active].position);
-    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || canBoard);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : "車に乗る";
+    const client = askable();
+    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || client || canBoard);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : client ? "依頼をきく" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -392,7 +416,8 @@ async function start() {
     const event = board.update(dt, player);
     if (event) hud.announce(event);
     if (event?.type === "completed") shop.save();
-    hud.update(dt, board, player);
+    hud.update(dt, board, player, talkingClient()?.who);
+    quitButton.hidden = quitItem.hidden = !board.active;
     markers.update(board, time);
 
     parcel.visible = Boolean(board.stage?.carry);

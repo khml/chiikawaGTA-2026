@@ -72,12 +72,12 @@ function withErrand(place, places) {
   const { errand } = place;
   if (!errand) return place;
   const goal = places.find(({ id }) => id === errand.to) ?? places[0];
-  const { title, seconds, reward, item, from } = errand;
+  const { title, seconds, reward, item, from, cycled, short } = errand;
   return {
     ...place,
     missions: [...place.missions, {
-      title, seconds, reward, from, start: shifted([errand.start], place.center)[0],
-      stages: [{ text: `${item}を${goal.name}へ届けよう`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
+      title, seconds, reward, from, cycled, start: shifted([errand.start], place.center)[0],
+      stages: [{ text: `${item}を${goal.name}へ届けよう`, short, carry: true, targets: shifted([goal.doorstep], goal.center) }],
     }],
   };
 }
@@ -85,15 +85,18 @@ function withErrand(place, places) {
 /**
  * よそのエリアを回る住人の依頼。visit は回る先のエリア（省くと全部）で、今ある分だけを回る。
  * 1つも無ければ中心のエリアを回り、世界を組み替えても依頼が成り立つようにする。
+ * title と text の {places} は回る先の名前、{count} はその数になる。
  */
 function withQuests(place, places) {
   const { quests = [] } = place;
-  const missions = quests.map(({ start, visit, text, kind, finish, ...quest }) => {
+  const missions = quests.map(({ start, visit, title, text, short, kind, finish, ...quest }) => {
     const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep }) => doorstep);
-    const targets = (goals.length ? goals : [places[0]]).flatMap((goal) => shifted([goal.doorstep], goal.center));
+    const visited = goals.length ? goals : [places[0]];
+    const targets = visited.flatMap((goal) => shifted([goal.doorstep], goal.center));
+    const fill = (words) => words.replace("{places}", visited.map(({ name }) => name).join("と")).replace("{count}", visited.length);
     return {
-      ...quest, start: shifted([start], place.center)[0],
-      stages: [{ text, kind, targets },
+      ...quest, title: fill(title), start: shifted([start], place.center)[0],
+      stages: [{ text: fill(text), short, kind, targets },
         ...(finish ? [{ ...finish, targets: shifted(finish.targets, place.center) }] : [])],
     };
   });

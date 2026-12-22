@@ -75,11 +75,11 @@ const missions = [
 ];
 
 // 居場所のある住人。thing は持ち場に置く物。
-// 物を前に置く住人は、物ごしに話せるように reach を広げる
+// reach は、物ごしでも、依頼の光の中からも話せる距離にする
 const residents = [
   // 皿と湯のみは食卓の形（props/things.js の table）に含めるので、thing は無い
-  { who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2 },
-  { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.2, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
+  { who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2, reach: 1.7 },
+  { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.4, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
 ];
 
 // 住人の前の、依頼を受けて物を返す場所
@@ -89,15 +89,15 @@ const books = [[9, 4], [10, -2], [3, 12], [-13, 4], [-5, -14], [16, -4]].map(([x
 missions.push({
   title: "迷子の本さがし", from: "bookseller", start: atStall, seconds: 200, reward: 250,
   stages: [
-    { text: "草原に落ちた本を6冊、歩いてひろおう", kind: "book", onFoot: true, radius: 0.9, targets: books },
-    { text: "本屋さんへ返そう", carry: true, onFoot: true, targets: [atStall] },
+    { text: "草原に落ちた本を6冊、歩いてひろおう", short: "本を6冊ひろう", kind: "book", onFoot: true, radius: 0.9, targets: books },
+    { text: "本屋さんへ返そう", short: "本屋へ返す", carry: true, onFoot: true, targets: [atStall] },
   ],
 });
 /** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
 const quests = [{
   title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 220, reward: 360,
-  visit: ["beach", "festival"], text: "海辺とお祭りで食べ物を受け取ろう",
-  finish: { text: "車を降りて、食卓へ届けよう", carry: true, onFoot: true, targets: [atTable] },
+  visit: ["beach", "festival"], text: "{places}で食べ物を受け取ろう", short: "食べ物をもらう",
+  finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];
 
 const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
