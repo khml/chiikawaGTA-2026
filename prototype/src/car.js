@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { addInk, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { carCircles, collideCar, driveCar, forwardOf, leftOf } from "./vehicle.js";
+import { carCircles, collideCar, driveCar, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
 
 const WHEEL_RADIUS = 0.27;
 
@@ -122,15 +122,18 @@ export class Car {
   }
 
   get circles() {
-    return carCircles(this.state);
+    return ownedCircles(carCircles(this.state), "car", this);
   }
 
   distanceTo({ x, z }) {
     return Math.min(...this.circles.map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
   }
 
-  update(dt, input, obstacles, bounds) {
-    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds);
+  /** ぶつかった相手は、呼んだあとの state.hits と state.contacts にある。 */
+  update(dt, input, obstacles, bounds, fragilityOf, yields) {
+    // 押されて滑っていた車に乗ったら、運転する側の動きに切り替える
+    delete this.state.push;
+    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds, fragilityOf, yields);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
     this.model.wheel.rotation.z = -steer * 2.5;

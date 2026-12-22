@@ -131,9 +131,27 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   }
   check(`36秒の乱暴な運転でめり込まない`, !bad, bad);
   check("町の外へ出ない", !lim, lim);
+  // 壊れる物の見た目はまだ無いので、受け持ちを登録して、当たり判定のつながりだけを確かめる
+  // 手前にほかの物がない茂みを選ぶ。道の位置が変わっても成り立つよう、場所は決め打ちしない
+  const rush = `(()=>{const c=game.cars[0];c.state={x:bush.x,z:bush.z-bush.r-2,heading:0,speed:6,steer:0};c.place();})()`;
+  await ev(`window.seen=[];window.bush=game.areas[0].obstacles.find(o=>o.kind==='bush'&&
+    game.areas[0].obstacles.every(p=>p===o||!('r' in p)||[0,1,2,3,4].every(d=>Math.hypot(p.x-o.x,p.z-(o.z-d))>p.r+1.2)))`);
+  await ev(rush);
+  await adv(0.6);
+  await ok("見た目が受け持つ前の茂みは、ぶつかっても残る", "game.obstacles.includes(bush)&&game.cars[0].state.z<bush.z-1");
+  await ev(`game.destruction.register(['bush'],{broke:e=>seen.push('broke '+e.id),restored:e=>seen.push('restored '+e.id)})`);
+  await ev(rush);
+  await adv(0.6);
+  await ok("受け持ったあとは壊れて知らせが届き、当たり判定から外れる",
+    "seen.includes('broke '+bush.id)&&!game.obstacles.includes(bush)");
+  await put(0, 0, 0);
+  await ev("game.cars[0].state={...game.cars[0].state,x:bush.x>0?-20:20,z:bush.z>0?-20:20,speed:0}");
+  await adv(61);
+  await ok("離れて60秒たつと戻って知らせが届く", "seen.includes('restored '+bush.id)&&!game.destruction.isBroken(bush.id)");
   await tap("KeyE", "e");
   await adv(2);
   await ev("game.view.pitch=1.3;game.view.distance=30;game.characters[game.active].position.set(0,0,0)");
   await adv(1.5);
   await shot("6map");
+
 }
