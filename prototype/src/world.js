@@ -1,0 +1,82 @@
+// 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
+import { distanceToLine, HALF_SIZE, networkOf, outward, PITCH, SIDES } from "./layout.js";
+import { square } from "./movement.js";
+import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
+
+// 通路に入ったときには、両端のエリアが動き始めている距離
+const WAKE_DISTANCE = 21;
+
+const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z + z }));
+
+/** 出口をふさぐ茂みを除き、通路の線を道として加える。 */
+function openGates(area, lines) {
+  const plants = lines.reduce(clearOf, area.plants);
+  return {
+    ...area, ...networkOf(area.nodes, area.roads, lines), plants,
+    obstacles: [...plants.map(({ x, z, solid }) => ({ x, z, r: solid })), ...area.solids],
+  };
+}
+
+/** エリアの中心を原点にした情報を、世界の座標へ移す。 */
+function placeArea(area, center) {
+  const move = (list) => shifted(list, center);
+  const nodes = Object.fromEntries(Object.entries(area.nodes).map(([id, p]) => [id, move([p])[0]]));
+  const roads = area.roads.map((road) => ({ ...road, points: move(road.points) }));
+  return {
+    ...area, center, ...networkOf(nodes, roads, area.passages.map(move)),
+    circuits: area.circuits.map((c) => ({ ...c, points: move(c.points) })),
+    parking: move(area.parking), ponds: move(area.ponds), landmarks: move(area.landmarks), plants: move(area.plants),
+    shop: area.shop && move([area.shop])[0],
+    obstacles: area.obstacles.map((o) => ("r" in o ? move([o])[0] : {
+      minX: o.minX + center.x, maxX: o.maxX + center.x, minZ: o.minZ + center.z, maxZ: o.maxZ + center.z,
+    })),
+    missions: area.missions.map((m) => ({
+      ...m, start: move([m.start])[0], stages: m.stages.map((s) => ({ ...s, targets: move(s.targets) })),
+    })),
+  };
+}
+
+const gapToSquare = (p, { x, z }) =>
+  Math.hypot(Math.max(0, Math.abs(p.x - x) - HALF_SIZE), Math.max(0, Math.abs(p.z - z) - HALF_SIZE));
+
+/** areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。 */
+export function createWorld(areas) {
+  const hub = areas.find((area) => !area.side);
+  const branches = areas.filter((area) => area.side);
+  const centerOf = ({ side }) => (side ? { x: SIDES[side].x * PITCH, z: SIDES[side].z * PITCH } : { x: 0, z: 0 });
+
+  const lineOf = (area) => {
+    const center = centerOf(area);
+    const [from, to] = [hub.nodes[SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
+    return Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
+  };
+  const places = [
+    { local: openGates(hub, branches.map(lineOf)), center: { x: 0, z: 0 } },
+    ...branches.map((area) => {
+      const center = centerOf(area);
+      const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
+      return { local: openGates(area, [line]), center };
+    }),
+  ].map(({ local, center }) => ({ ...placeArea(local, center), local }));
+
+  // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
+  const passages = branches.map(({ side }) => {
+    const [a, b] = [outward(side, HALF_SIZE - 3, -PASSAGE_HALF), outward(side, PITCH - HALF_SIZE + 3, PASSAGE_HALF)];
+    return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
+  });
+
+  const areaAt = (p) => places.find(({ center }) => gapToSquare(p, center) === 0);
+  return {
+    areas: places,
+    bounds: [...places.map(({ center }) => square(HALF_SIZE, center)), ...passages],
+    areaAt,
+    /** p の近くにあり、動かして細かく描くエリア。 */
+    near: (p) => places.filter(({ center }) => gapToSquare(p, center) < WAKE_DISTANCE),
+    /** 気ままに歩く仲間が、まっすぐ行けるか。通路に取り残されたら、どちらかのエリアへ向かう。 */
+    canWalk(from, to, obstacles) {
+      const area = areaAt(to);
+      if (areaAt(from)) return areaAt(from) === area && isOpenPath(area, from, to, obstacles, area.center);
+      return Boolean(area) || places[0].passages.some((line) => distanceToLine(to, line) < 1.2);
+    },
+  };
+}

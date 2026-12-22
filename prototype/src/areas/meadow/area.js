@@ -83,8 +83,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
 ])];
 
 // 丸い物は円で、細長い物は円を並べて近似する
-const obstacles = [
-  ...plants.map(({ x, z, solid }) => ({ x, z, r: solid })),
+const solids = [
   ...landmarks.filter(({ kind }) => kind !== "hut").map(({ x, z, r }) => ({ x, z, r })),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
   ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
@@ -98,5 +97,10 @@ const obstacles = [
 
 export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
-  landmarks, plants, obstacles, missions, villagers: 8, traffic: 4,
+  landmarks, plants, solids, missions, villagers: 8, traffic: 4,
+  lines: [
+    "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
+    "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",
+  ],
+  mapColor: "#c4dd9b",
 };

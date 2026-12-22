@@ -1,0 +1,135 @@
+// 登録したすべてのエリアが守る決まり。エリアを足すと、自動で対象になる。
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import * as AREAS from "../src/areas/index.js";
+import { template } from "../src/areas/_template/index.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH, SIDES } from "../src/layout.js";
+import { BODY_RADIUS } from "../src/movement.js";
+import { Traffic } from "../src/traffic.js";
+import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
+import { VILLAGER_RADIUS } from "../src/villagers.js";
+import { createWorld } from "../src/world.js";
+
+const folder = fileURLToPath(new URL("../src/areas/", import.meta.url));
+const registered = Object.values(AREAS);
+const hub = registered.find((area) => !area.side);
+// ひな型は、写した人が最初から正しい状態で始められるように、同じ決まりで調べる
+const cases = [...createWorld(registered).areas, createWorld([hub, template]).areas[1]];
+const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
+  Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
+
+for (const area of cases) {
+  const { name, center, circuits, distanceToRoad, landmarks, missions, obstacles, parking, passages, roads } = area;
+
+  test(`${name}：道と通路の上に、何も置かれていない`, () => {
+    for (const points of [...roads.map((r) => r.points), ...passages]) {
+      for (const p of points) for (const o of obstacles) assert.ok(gapTo(p, o) > ROAD_WIDTH / 2, JSON.stringify({ p, o }));
+    }
+  });
+
+  test(`${name}：道は囲いの内側にあり、どの分かれ目も2本以上の道につながる`, () => {
+    for (const { points } of roads) {
+      for (const p of points) assert.ok(Math.max(Math.abs(p.x - center.x), Math.abs(p.z - center.z)) < HALF_SIZE - 5, JSON.stringify(p));
+    }
+    for (const id of Object.keys(area.nodes)) {
+      assert.ok(roads.filter(({ from, to }) => from === id || to === id).length >= 2, id);
+    }
+  });
+
+  test(`${name}：散歩道は、道や置物から離れている`, () => {
+    circuits.forEach(({ points }, i) => points.forEach((p) => {
+      assert.ok(distanceToRoad(p) > ROAD_WIDTH / 2 + VILLAGER_RADIUS, `散歩道${i} 道 ${JSON.stringify(p)}`);
+      for (const o of obstacles) assert.ok(gapTo(p, o) > VILLAGER_RADIUS, `散歩道${i} ${JSON.stringify(o)}`);
+    }));
+  });
+
+  test(`${name}：停めてある車は、道、置物、散歩道に重ならない`, () => {
+    parking.flatMap(carCircles).forEach((c) => {
+      assert.ok(distanceToRoad(c) > ROAD_WIDTH / 2 + CAR_RADIUS - 0.3, `道 ${JSON.stringify(c)}`);
+      for (const o of obstacles) assert.ok(gapTo(c, o) > CAR_RADIUS, JSON.stringify(o));
+      for (const { points } of circuits) assert.ok(distanceToLine(c, points) > CAR_RADIUS + VILLAGER_RADIUS, JSON.stringify(c));
+    });
+  });
+
+  test(`${name}：名所どうしは重ならない`, () => {
+    landmarks.forEach((a, i) => landmarks.slice(i + 1).forEach((b) =>
+      assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r, `${a.kind} ${b.kind}`)));
+  });
+
+  test(`${name}：依頼があり、目的地はどれも物にふさがれていない`, () => {
+    assert.ok(missions.length);
+    for (const { title, start, stages } of missions) {
+      const spots = [{ ...start, radius: CAR_RADIUS },
+        ...stages.flatMap((s) => s.targets.map((t) => ({ ...t, radius: s.onFoot ? BODY_RADIUS : CAR_RADIUS })))];
+      for (const spot of spots) {
+        for (const o of obstacles) assert.ok(gapTo(spot, o) > spot.radius, `${title} ${JSON.stringify({ spot, o })}`);
+      }
+    }
+  });
+
+  test(`${name}：集めて回る依頼は、一番きつい制限時間でも間に合う`, () => {
+    for (const mission of missions.filter(({ stages }) => stages.every((s) => !s.play))) {
+      let here = mission.start;
+      let seconds = 0;
+      for (const stage of mission.stages) {
+        const left = [...stage.targets];
+        while (left.length) {
+          const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
+          left.sort((a, b) => cost(a) - cost(b));
+          seconds += cost(left[0]) / (stage.onFoot ? 1.5 : 4);
+          here = left.shift();
+        }
+      }
+      assert.ok(seconds < mission.seconds * 0.7, `${mission.title}: ${seconds.toFixed(1)}秒`);
+    }
+  });
+
+  test(`${name}：車が5分走っても、ぶつからず、詰まらず、道から出ない`, () => {
+    const traffic = new Traffic(area, area.traffic);
+    const touching = (a, b) => carCircles(a).some((p) => carCircles(b).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r - 0.02));
+    for (let t = 0; t < 300; t += 1 / 30) {
+      traffic.update(1 / 30, [], { x: 999, z: 999 });
+      traffic.cars.forEach((car, i) => {
+        assert.ok(car.stuck < 12, `${car.stuck}秒の立ち往生`);
+        assert.ok(distanceToRoad(car) < ROAD_WIDTH / 2, `道の外 ${car.x},${car.z}`);
+        for (const other of traffic.cars.slice(i + 1)) assert.ok(!touching(car, other), "衝突");
+      });
+    }
+  });
+}
+
+test("エリアの名前はフォルダーと同じで、方角は重ならない", () => {
+  const sides = registered.map((area) => area.side).filter(Boolean);
+  assert.equal(new Set(sides).size, sides.length);
+  for (const { id, side, lines, name } of registered) {
+    assert.ok(existsSync(join(folder, id, "index.js")), id);
+    assert.ok(name && lines.length && (!side || side in SIDES), id);
+  }
+});
+
+test("エリアは、ほかのエリアのファイルを読み込まない", () => {
+  for (const file of readdirSync(folder, { recursive: true }).filter((f) => /\.m?js$/.test(f) && f !== "index.js")) {
+    const own = file.split("/")[0];
+    for (const [, path] of readFileSync(join(folder, file), "utf8").matchAll(/from "(\.[^"]+)"/g)) {
+      const target = relative(folder, join(dirname(join(folder, file)), path));
+      // 操作の確認とテストでは、行き来の起点になる草原を参照してよい
+      if (basename(file).startsWith("e2e") || file.endsWith(".test.js")) continue;
+      assert.ok(target.startsWith("..") || target.split("/")[0] === own, `${file} → ${path}`);
+    }
+  }
+});
+
+test("どのエリアを外しても、残りで世界を作れる", () => {
+  for (const area of registered.filter(({ side }) => side)) {
+    const { areas, areaAt } = createWorld(registered.filter((other) => other !== area));
+    assert.equal(areas.length, registered.length - 1);
+    const { x, z } = SIDES[area.side];
+    assert.equal(areaAt({ x: x * 80, z: z * 80 }), undefined);
+    // 出口の茂みが元に戻り、通路の入口をふさぐ
+    const { gate } = SIDES[area.side];
+    assert.ok(areas[0].plants.some((p) => Math.hypot(p.x - areas[0].nodes[gate].x - x * 6.6, p.z - areas[0].nodes[gate].z - z * 6.6) < 2.6));
+  }
+});

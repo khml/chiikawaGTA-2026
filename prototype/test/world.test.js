@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { template } from "../src/areas/_template/index.js";
+import * as AREAS from "../src/areas/index.js";
+import { HALF_SIZE, PITCH, SIDES } from "../src/layout.js";
+import { windowCenter } from "../src/minimap.js";
+import { resolvePosition } from "../src/movement.js";
+import { CAR_RADIUS } from "../src/vehicle.js";
+import { createWorld } from "../src/world.js";
+
+const registered = Object.values(AREAS);
+const hub = registered.find((area) => !area.side);
+const worlds = {
+  "草原だけ": [hub],
+  "ひな型を足した世界": [hub, template],
+  "登録したすべて": registered,
+};
+const STEP = 0.5;
+
+/** 草原の中央から、体の半径を保ったまま歩いて行ける所をすべて調べる。 */
+function reachable({ areas, bounds }) {
+  const obstacles = areas.flatMap((area) => area.obstacles);
+  const stands = (x, z) => {
+    const near = obstacles.filter((o) => ("r" in o ? Math.hypot(o.x - x, o.z - z) < o.r + 1 : true));
+    const p = resolvePosition({ x, z }, near, bounds);
+    return Math.hypot(p.x - x, p.z - z) < 0.05;
+  };
+  const seen = new Set(["0,0"]);
+  const queue = [[0, 0]];
+  while (queue.length) {
+    const [i, k] = queue.pop();
+    for (const [a, b] of [[i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]]) {
+      const key = `${a},${b}`;
+      if (seen.has(key) || !stands(a * STEP, b * STEP)) continue;
+      seen.add(key);
+      queue.push([a, b]);
+    }
+  }
+  return [...seen].map((key) => key.split(",").map((v) => v * STEP));
+}
+
+for (const [name, areas] of Object.entries(worlds)) {
+  const world = createWorld(areas);
+  test(`${name}：すべてのエリアへ歩いて行け、囲いの外へは出られない`, () => {
+    const spots = reachable(world);
+    for (const { center, name: area } of world.areas) {
+      const inside = spots.filter(([x, z]) => Math.max(Math.abs(x - center.x), Math.abs(z - center.z)) < 20);
+      assert.ok(inside.length > 1500, `${area} ${inside.length}`);
+    }
+    for (const [x, z] of spots) {
+      // 囲いの外は四角のかどと、縁の細いすき間
+      const outside = world.areas.every(({ center, passages }) => {
+        const [dx, dz] = [Math.abs(x - center.x), Math.abs(z - center.z)];
+        const beyond = (dx ** 4 + dz ** 4) ** 0.25 > HALF_SIZE - 1.5;
+        return beyond && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
+      });
+      assert.ok(!outside, `(${x}, ${z})`);
+    }
+  });
+
+  test(`${name}：通路の真ん中を、車が何にも触れずに通れる`, () => {
+    const obstacles = world.areas.flatMap((area) => area.obstacles);
+    for (const p of world.areas[0].passages.flat()) {
+      const q = resolvePosition(p, obstacles, world.bounds, CAR_RADIUS);
+      assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-9, `(${p.x}, ${p.z})`);
+    }
+  });
+}
+
+test("エリアを足しても、草原の名所、道、依頼の場所は動かない", () => {
+  const [alone] = createWorld([hub]).areas;
+  const [joined] = createWorld([hub, template]).areas;
+  for (const key of ["nodes", "roads", "landmarks", "missions", "parking", "shop", "circuits"]) assert.deepEqual(joined[key], alone[key]);
+  assert.ok(joined.plants.length < alone.plants.length, "出口の茂みが空く");
+});
+
+test("通路に入ると両端のエリアが動き、奥にいる間は片方だけが動く", () => {
+  const world = createWorld([hub, template]);
+  const { x, z } = SIDES[template.side];
+  const near = (along) => world.near({ x: x * along, z: z * along }).map(({ id }) => id);
+  assert.deepEqual(near(0), ["meadow"]);
+  assert.deepEqual(near(PITCH / 2), ["meadow", template.id]);
+  assert.deepEqual(near(PITCH), [template.id]);
+});
+
+test("地図は、エリアの中では動かず、通路でなめらかに次のエリアへ移る", () => {
+  assert.equal(windowCenter(29), 0);
+  assert.equal(windowCenter(-PITCH + 29), -PITCH);
+  assert.equal(windowCenter(PITCH / 2), PITCH / 2);
+});

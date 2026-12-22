@@ -1,6 +1,6 @@
 // 画面なしのChromeでゲームを開き、実際のキーやタッチを送って確かめるための土台。
 import { spawn } from "node:child_process";
-import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -15,6 +15,32 @@ function findChrome() {
 }
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * 同じマシンで動かすブラウザの数を、別の作業場所で実行中の分も合わせて抑える。
+ * 描画をCPUで行うので、増やすと互いに遅くなり、時間切れで誤った失敗になる。
+ */
+const SLOTS = 2;
+async function takeSlot() {
+  for (;;) {
+    for (let i = 0; i < SLOTS; i++) {
+      const file = join(tmpdir(), `chiikawa-e2e-slot-${i}`);
+      try {
+        writeFileSync(file, String(process.pid), { flag: "wx" });
+        return () => rmSync(file, { force: true });
+      } catch (error) {
+        if (error.code !== "EEXIST") throw error;
+      }
+      // 途中で止められた実行が残した印は、持ち主がいなければ外す
+      try {
+        process.kill(Number(readFileSync(file, "utf8")) || process.pid, 0);
+      } catch {
+        rmSync(file, { force: true });
+      }
+    }
+    await wait(300);
+  }
+}
 
 // GPUのない環境では1コマの描画に1秒近くかかる。描画を止め、時間だけを game.advance で進める
 const PAUSABLE_RENDERING = `(() => {
@@ -37,6 +63,7 @@ const PAUSABLE_RENDERING = `(() => {
 /** ゲームを開いて suite を実行し、確認の結果を返す。phone は [幅, 高さ]。 */
 export async function runSuite(suite, { page, shots, phone }) {
   mkdirSync(shots, { recursive: true });
+  const release = await takeSlot();
   const profile = mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
   const chrome = spawn(findChrome(), [
     "--remote-debugging-port=0",
@@ -97,7 +124,8 @@ export async function runSuite(suite, { page, shots, phone }) {
         if (i === LOAD_TRIES) throw new Error("ゲームが起動しません");
         await wait(250);
       }
-      await ev("window.__render = false");
+      // 描画を止める早さによっては1コマも進んでおらず、開始地点の外にいたことが記録されていない
+      await ev("window.__render = false; game.advance(0.1)");
     };
 
     const { targetId } = await cmd("Target.createTarget", { url: "about:blank" });
@@ -161,6 +189,7 @@ export async function runSuite(suite, { page, shots, phone }) {
   } finally {
     chrome.kill();
     await closed;
+    release();
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   return results;

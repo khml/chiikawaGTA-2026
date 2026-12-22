@@ -1,12 +1,11 @@
 // 草原の見た目。
 import * as THREE from "three";
-import { backdrop } from "../../props/backdrop.js";
-import { flat, growGrass, patches, paths, pondWater } from "../../props/ground.js";
+import { forest } from "../../props/backdrop.js";
+import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
 import { arch, house, log, stall, starGeometry, table } from "../../props/things.js";
 import { place, Sculpture } from "../../style.js";
-import { meadow } from "./area.js";
 
 function pudding() {
   const s = new Sculpture();
@@ -68,13 +67,12 @@ function taiyaki() {
 }
 
 /** scene に草原を作り、キャラクターを隠したら半透明にする物を返す。 */
-export function buildMeadow(scene) {
-  flat(new THREE.CircleGeometry(150, 48).rotateX(-Math.PI / 2), "#cbe0a2", 0, scene);
+export function build(meadow, scene) {
   patches(["#bfd894", "#d8e8b4"], scene);
   paths(meadow, { trail: "#e2e6b8", parking: "#e4d0a6", edge: "#c9a679", road: "#efdcb8" }, scene);
   meadow.ponds.forEach((pond) => pondWater(pond, scene));
   growGrass(meadow, scene);
-  backdrop(scene);
+  forest(meadow, scene);
   place(log(meadow.log), scene, { x: meadow.log.x, z: meadow.log.z, turn: meadow.log.heading });
 
   const builders = { pudding, house, hut, stall, table, taiyaki };

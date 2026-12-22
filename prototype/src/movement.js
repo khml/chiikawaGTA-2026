@@ -45,8 +45,23 @@ function pushOutOfBox(p, box, radius) {
   return { x, z };
 }
 
-/** 障害物と町の端から押し戻した位置を返す。 */
-export function resolvePosition(position, obstacles, halfSize, radius = BODY_RADIUS) {
+/** 半径を持つ物を、歩ける四角のどれかに収める。 */
+function keepInside(p, bounds, radius) {
+  const inside = bounds.map(({ minX, maxX, minZ, maxZ }) => ({
+    x: Math.max(minX + radius, Math.min(maxX - radius, p.x)), z: Math.max(minZ + radius, Math.min(maxZ - radius, p.z)),
+  }));
+  const gap = (q) => Math.hypot(q.x - p.x, q.z - p.z);
+  return inside.reduce((a, b) => (gap(a) <= gap(b) ? a : b));
+}
+
+/** 中心が center で、一辺が half の2倍の四角。 */
+export const square = (half, { x, z } = { x: 0, z: 0 }) => ({ minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half });
+
+/**
+ * 障害物と、歩ける範囲の端から押し戻した位置を返す。
+ * bounds は重なり合う四角の並び。数だけを渡すと、原点を中心にした四角になる。
+ */
+export function resolvePosition(position, obstacles, bounds, radius = BODY_RADIUS) {
   let p = { x: position.x, z: position.z };
   // 1つから押し出した先が別の障害物の中になることがあるので、繰り返す
   for (let i = 0; i < 3; i++) {
@@ -54,11 +69,7 @@ export function resolvePosition(position, obstacles, halfSize, radius = BODY_RAD
       p = "r" in o ? pushOutOfCircle(p, o, radius) : pushOutOfBox(p, o, radius);
     }
   }
-  const limit = halfSize - radius;
-  return {
-    x: Math.max(-limit, Math.min(limit, p.x)),
-    z: Math.max(-limit, Math.min(limit, p.z)),
-  };
+  return keepInside(p, typeof bounds === "number" ? [square(bounds)] : bounds, radius);
 }
 
 /** 角度を、近い回り方で目標へ近づける。 */

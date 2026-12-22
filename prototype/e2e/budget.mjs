@@ -1,0 +1,36 @@
+// 容量と、描く量の上限。
+import { statSync } from "node:fs";
+
+const { PAGE = "index" } = process.env;
+const KIB_LIMIT = 850;
+// エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
+const BASELINE = 745_774;
+const GROWTH = 1.2;
+const MEADOW_VIEWS = [[0, 0, 0.5, 0.32], [-9, -3, 3.4, 0.3], [12, 0, 0, 0.3], [1, -10, 3.1, 0.25], [-10, 16, 0, 0.4], [15, 14, 0.8, 0.9]];
+
+export default async function ({ adv, check, ev, shot }) {
+  const kib = statSync(new URL(`../dist/${PAGE}.packed.html`, import.meta.url)).size / 1024;
+  check(`共有用のファイルが${KIB_LIMIT}KiB以下（${kib.toFixed(0)}KiB）`, kib <= KIB_LIMIT);
+
+  const areas = await ev(`game.areas.map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
+    const {points}=roads[Math.floor(i*roads.length/6)];return points[20]})}))`);
+  for (const { id, name, side, center, spots } of areas) {
+    const views = side
+      ? spots.map(({ x, z }, i) => [x, z, Math.atan2(x - center.x, z - center.z) + (i % 3 - 1) * 0.7, 0.3])
+      : MEADOW_VIEWS;
+    let total = 0;
+    let calls = 0;
+    for (const [i, [x, z, yaw, pitch]] of views.entries()) {
+      await ev(`game.characters[0].position.set(${x},0,${z});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:7,target:null})`);
+      await adv(0.1);
+      await shot(`${id}-${i}`);
+      const [triangles, count] = await ev("[game.drawn.triangles,game.drawn.calls]");
+      total += triangles;
+      calls = Math.max(calls, count);
+    }
+    const ratio = total / views.length / BASELINE;
+    check(`${name}で描く三角形が、元の草原の${GROWTH}倍以下（${ratio.toFixed(2)}倍、描画${calls}回）`, ratio <= GROWTH);
+    console.log(`  ${name}: ${ratio.toFixed(2)}倍、描画は最大${calls}回`);
+  }
+  console.log(`  ${PAGE}.packed.html: ${kib.toFixed(0)}KiB`);
+}

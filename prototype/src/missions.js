@@ -9,13 +9,30 @@ const MIN_TIME_SCALE = 0.7;
 
 const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
 
+/**
+ * エリアごとの依頼。stage に play を書くと、集めて回る以外の遊びを、そのエリアの中だけで足せる。
+ * play(targets) は始まるたびに呼ばれ、次を持つ物を返す。
+ *   targets            地図と光で示す場所（hidden: true の場所は、物だけを置いて案内しない）
+ *   text               省くと stage.text
+ *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
+ *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
+ */
 export class MissionBoard {
-  constructor(missions) {
+  /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
+  constructor(missions, wallet = { money: 0 }) {
+    this.wallet = wallet;
     this.missions = missions;
     this.index = 0;
     this.round = 0;
-    this.money = 0;
     this.wait();
+  }
+
+  get money() {
+    return this.wallet.money;
+  }
+
+  set money(money) {
+    this.wallet.money = money;
   }
 
   get mission() {
@@ -32,11 +49,17 @@ export class MissionBoard {
 
   /** 次に向かう場所。待機中は開始地点。 */
   get targets() {
-    return this.active ? this.remaining : [this.mission.start];
+    if (!this.active) return [this.mission.start];
+    return this.play ? this.play.targets : this.remaining;
+  }
+
+  get text() {
+    return this.play?.text ?? this.stage?.text;
   }
 
   wait() {
     this.active = false;
+    this.play = null;
     this.remaining = [];
     this.timeLeft = 0;
     // 失敗した場所が開始地点の上でも、すぐに再開しないよう、一度離れるまで待つ
@@ -45,7 +68,9 @@ export class MissionBoard {
 
   enterStage(index) {
     this.stageIndex = index;
-    this.remaining = [...this.mission.stages[index].targets];
+    const { targets, play } = this.mission.stages[index];
+    this.remaining = [...targets];
+    this.play = play?.(targets) ?? null;
   }
 
   /** 進行に変化があれば、その内容を返す。 */
@@ -62,24 +87,35 @@ export class MissionBoard {
 
     this.timeLeft -= dt;
     if (this.timeLeft <= 0) {
+      const result = this.play?.timeUp?.();
+      this.timeLeft = 0;
+      if (result) return this.finishStage(result.bonus);
       const { title } = this.mission;
       this.wait();
       return { type: "failed", title };
     }
 
     const { stage } = this;
+    if (this.play) {
+      const event = this.play.update(dt, player);
+      return event?.type === "done" ? this.finishStage(event.bonus) : event;
+    }
     if (stage.onFoot && player.driving) return null;
     const reached = this.remaining.find((t) => within(player, t, stage.radius ?? CAR_TARGET_RADIUS));
     if (!reached) return null;
     this.remaining = this.remaining.filter((t) => t !== reached);
     if (this.remaining.length) return { type: "progress", left: this.remaining.length };
+    return this.finishStage();
+  }
+
+  finishStage(bonus = 0) {
     if (this.stageIndex + 1 < this.mission.stages.length) {
       this.enterStage(this.stageIndex + 1);
       return { type: "stage" };
     }
 
     const { title, reward } = this.mission;
-    const earned = reward + Math.floor(this.timeLeft) * SECONDS_BONUS;
+    const earned = reward + Math.floor(this.timeLeft) * SECONDS_BONUS + bonus;
     this.money += earned;
     this.index = (this.index + 1) % this.missions.length;
     if (this.index === 0) this.round++;

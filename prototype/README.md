@@ -11,12 +11,37 @@
 
 ## ミッションと町の車
 
-- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は `src/missions.js` の `MISSIONS` で変えられる。
-- 町を走る車の動きは `src/traffic.js`、道や散歩道の形は `src/layout.js`、置物の場所は `src/scenery.js`、その見た目は `src/town.js`、塗りと輪郭線は `src/style.js` にある。
+- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.js` にある。
+- 町を走る車の動きは `src/traffic.js`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタンで呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
-- 町の住人の動きは `src/villagers.js`、見た目とせりふは `src/villager-view.js` にある。
+- 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
+
+## エリアの作り方
+
+世界は、草原を中心に、東西南北へエリアを1つずつつないだ形をしている。
+エリアは `src/areas/<名前>/` だけで完結し、ほかのエリアのファイルは読み込まない。
+
+1. `src/areas/_template/` を写し、フォルダー名と `id` をそろえる。`side` に草原から見た方角を書く。
+2. `area.js` に道、散歩道、置物、依頼を、`view.js` に見た目を書く。座標はエリアの中心が原点で、-Zが北。
+3. `npm run build -- <名前>` で、登録前のまま試せる `dist/<名前>.html` ができる。`dist/<名前>.html#area=<名前>` と開くと、そのエリアから始まる。
+4. `e2e.mjs` に、遊びを最後まで行う確認を書く。`PAGE=<名前> npm run test:browser -- <名前>` で、PCとスマートフォンの画面で実行される。
+5. `src/areas/index.js` に1行足すと、ゲームに入る。`npm test` の共通の決まりも、自動でそのエリアを調べる。
+
+知っておくこと:
+
+- 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
+- `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
+- `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
+- `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
+- 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
+- 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
+- 地図に海などを塗るには、エリアに `paintMap(c, disc)` を持たせる。
+- 描く量と容量の上限は `e2e/budget.mjs` が調べる（`npm run test:browser -- budget`）。
+- 共通ファイルに足りないものがあれば、エリアの側で直さず、別の変更として扱う。
+
+ブラウザは、別の作業場所で実行中の分も合わせて、同時に2つまでしか開かない。空くまで待つ。
 
 ## 主なファイル
 
@@ -30,6 +55,7 @@
 | キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.js`、`traffic.js` | `car.js` |
 | 住人 | `villagers.js` | `villager-view.js` |
+| 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
 | ミッションとお店 | `missions.js`、`shop.js` | `hud.js`、`shop-panel.js` |

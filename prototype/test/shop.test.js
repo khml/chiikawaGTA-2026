@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
+import { createWorld } from "../src/world.js";
+import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
 import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
 
+const { areas: [meadow] } = createWorld([area]);
 const { missions: MISSIONS, obstacles, shop: SHOP } = meadow;
 
 const priceOf = (id) => ITEMS.find((item) => item.id === id).price;

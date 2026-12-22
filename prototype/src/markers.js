@@ -43,8 +43,10 @@ export const TARGET_COLOR = "#ff5c8a";
 
 /** ミッションの目的地を町に表示する。 */
 export class Markers {
-  constructor(scene) {
+  /** shapes は、目的地に置く物を作る関数の表。stage か場所の kind で選ぶ。 */
+  constructor(scene, shapes) {
     this.scene = scene;
+    this.shapes = { weed, ...shapes };
     this.shown = new Map();
   }
 
@@ -61,7 +63,8 @@ export class Markers {
     }
     for (const target of targets) {
       if (this.shown.has(target)) continue;
-      const object = board.stage?.kind === "weed" ? weed() : beam(board.active ? TARGET_COLOR : START_COLOR);
+      const shape = this.shapes[target.kind ?? board.stage?.kind];
+      const object = shape?.(target) ?? beam(board.active ? TARGET_COLOR : START_COLOR);
       object.position.set(target.x, 0, target.z);
       this.scene.add(object);
       this.shown.set(target, object);

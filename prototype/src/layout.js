@@ -3,6 +3,21 @@
 
 export const HALF_SIZE = 30;
 export const ROAD_WIDTH = 3.8;
+/** エリアの中心どうしの間隔。通路の長さは PITCH - HALF_SIZE * 2 になる。 */
+export const PITCH = 80;
+/** 草原から見た方角。gate は草原の出口の分かれ目、at は通路の中心線の位置（進む向きと直角の座標）。 */
+export const SIDES = {
+  north: { x: 0, z: -1, gate: "B", at: 1 },
+  south: { x: 0, z: 1, gate: "H", at: -1 },
+  east: { x: 1, z: 0, gate: "F", at: 1 },
+  west: { x: -1, z: 0, gate: "D", at: 1 },
+};
+
+/** 中心から side の向きへ along 進み、通路の中心線から lateral ずれた点。along が負なら反対側。 */
+export const outward = (side, along, lateral = 0) => {
+  const { x, z, at } = SIDES[side];
+  return { x: x * along + Math.abs(z) * (at + lateral), z: z * along + Math.abs(x) * (at + lateral) };
+};
 
 const SAMPLES = 40;
 
@@ -58,8 +73,11 @@ export const distanceToLine = (p, points) =>
  */
 export function createNetwork(junctions, links) {
   const nodes = Object.fromEntries(Object.entries(junctions).map(([id, [x, z]]) => [id, { id, x, z }]));
-  const roads = links.map(([from, to, bend]) => ({ from, to, points: curve(nodes[from], nodes[to], bend) }));
+  return networkOf(nodes, links.map(([from, to, bend]) => ({ from, to, points: curve(nodes[from], nodes[to], bend) })));
+}
 
+/** passages は走る車が通らない、よそのエリアへの通路の線。 */
+export function networkOf(nodes, roads, passages = []) {
   /** from から to へ向かう道の点の列。 */
   const roadBetween = (from, to) => {
     const road = roads.find((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from));
@@ -75,9 +93,9 @@ export function createNetwork(junctions, links) {
   };
 
   /** 道の真ん中の線までの距離。 */
-  const distanceToRoad = (p) => Math.min(...roads.map(({ points }) => distanceToLine(p, points)));
+  const distanceToRoad = (p) => Math.min(...[...roads.map(({ points }) => points), ...passages].map((points) => distanceToLine(p, points)));
 
-  return { nodes, roads, roadBetween, roadside, distanceToRoad };
+  return { nodes, roads, passages, roadBetween, roadside, distanceToRoad };
 }
 
 /** 住人の散歩道。少しゆがんだ輪。 */

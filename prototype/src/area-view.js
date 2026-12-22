@@ -1,0 +1,96 @@
+// 1つのエリアの見た目と、そこで動く住人と車。遠くにいる間は簡略な形だけを見せる。
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { TrafficView } from "./car.js";
+import { toon } from "./style.js";
+import { Traffic } from "./traffic.js";
+import { VillagerView } from "./villager-view.js";
+import { Villagers } from "./villagers.js";
+
+const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
+
+/** 地面の色を1つの形にまとめる。どのエリアの地面も常に描くので、描く回数を減らす。 */
+function mergeGround(group) {
+  const parts = group.children.filter((o) => o.userData.ground);
+  if (!parts.length) return new THREE.Group();
+  const geometries = parts.map((mesh) => {
+    group.remove(mesh);
+    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+    geometry.deleteAttribute("uv");
+    geometry.translate(0, mesh.position.y, 0);
+    const { r, g, b } = mesh.material.color;
+    const colors = new Float32Array(geometry.attributes.position.count * 3).map((_, i) => [r, g, b][i % 3]);
+    return geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  });
+  const ground = new THREE.Mesh(mergeGeometries(geometries), toon({ vertexColors: true }));
+  ground.receiveShadow = true;
+  return ground;
+}
+
+/** 通路の先に見える、輪郭線も影もない簡略な景色。 */
+function simplify(tall) {
+  const far = new THREE.Group();
+  const blob = new THREE.IcosahedronGeometry(1, 1);
+  const pose = new THREE.Object3D();
+  for (const kind of new Set(tall.map((o) => o.userData.leaf?.kind).filter(Boolean))) {
+    const plants = tall.filter((o) => o.userData.leaf?.kind === kind);
+    const mesh = new THREE.InstancedMesh(blob, toon(plants[0].userData.leaf.color), plants.length);
+    plants.forEach(({ position, scale: { x: size } }, i) => {
+      pose.position.set(position.x, kind === "bush" ? size * 0.5 : size * 2.1, position.z);
+      pose.scale.set(size, size * 0.8, size);
+      pose.updateMatrix();
+      mesh.setMatrixAt(i, pose.matrix);
+    });
+    far.add(mesh);
+  }
+  for (const mesh of tall.filter((o) => !o.userData.leaf)) {
+    const copy = new THREE.Mesh(mesh.geometry, mesh.material);
+    copy.position.copy(mesh.position);
+    copy.quaternion.copy(mesh.quaternion);
+    copy.scale.copy(mesh.scale);
+    far.add(copy);
+  }
+  return far;
+}
+
+export class AreaView {
+  constructor(area, models, scene) {
+    this.area = area;
+    const { center: { x, z }, local } = area;
+    this.detail = new THREE.Group();
+    this.occluders = area.build(local, this.detail);
+    this.far = simplify(this.occluders);
+    const ground = mergeGround(this.detail);
+    for (const group of [this.detail, this.far, ground]) {
+      group.position.set(x, 0, z);
+      scene.add(group);
+    }
+
+    this.traffic = new Traffic(area, area.traffic);
+    this.villagers = new Villagers(area.circuits, area.villagers);
+    this.cars = this.traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i % TRAFFIC_COLORS.length]));
+    // 同じ区画の2体が同じ姿にならないよう、2周目は種類をずらす
+    this.people = this.villagers.list.map((state, i) =>
+      new VillagerView(state, models[(i + Math.floor(i / 4)) % models.length], i, area.lines));
+    this.movers = new THREE.Group();
+    this.movers.add(...[...this.cars, ...this.people].map((view) => view.object));
+    scene.add(this.movers);
+    this.awake = true;
+  }
+
+  set awake(awake) {
+    this.detail.visible = this.movers.visible = awake;
+    this.far.visible = !awake;
+  }
+
+  /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */
+  update(dt, people, drivers, player, visitor) {
+    this.time = (this.time ?? 0) + dt;
+    // 波のように動く物があるエリアは、build で scene.userData.tick に動かし方を入れておく
+    this.detail.userData.tick?.(this.time);
+    const parked = drivers.flatMap((car) => car.circles);
+    this.traffic.update(dt, [...people, ...parked, ...this.villagers.circles], player);
+    this.villagers.update(dt, people, drivers.map((car) => car.state), visitor);
+    for (const view of [...this.cars, ...this.people]) view.update(dt);
+  }
+}

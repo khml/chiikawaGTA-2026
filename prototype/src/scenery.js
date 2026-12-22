@@ -1,7 +1,10 @@
 // 描画に依存しない、植物などの置き方。
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "./layout.js";
-import { resolvePosition } from "./movement.js";
+import { distanceToLine, HALF_SIZE, outward, ROAD_WIDTH } from "./layout.js";
+import { resolvePosition, square } from "./movement.js";
 import { VILLAGER_RADIUS } from "./villagers.js";
+
+/** 通路の中心から、両側の茂みまで。 */
+export const PASSAGE_HALF = 5.2;
 
 const golden = (i) => i * 2.39996;
 const roadGap = (area, p) => area.distanceToRoad(p) - ROAD_WIDTH / 2;
@@ -41,13 +44,22 @@ export const across = (count, half) => Array.from({ length: count }, (_, i) => -
 /** ミッションで向かう場所すべて。物を置くと行けなくなる。 */
 export const missionSpots = (missions) => missions.flatMap(({ start, stages }) => [start, ...stages.flatMap((s) => s.targets)]);
 
+/** 通路の両側に並べる茂み。side は草原から見たエリアの方角。hedge とつながり、外へ抜けられない。 */
+export const passageHedge = (side) => Array.from({ length: 11 }, (_, i) => [-1, 1].map((edge) => ({
+  kind: "bush", ...outward(side, -(HALF_SIZE - 1.5 + i * 2.3), edge * PASSAGE_HALF),
+  r: 1.55 + 0.2 * Math.sin(i * 2.1 + edge), turn: golden(i * 2 + edge), solid: 1.45,
+}))).flat();
+
+/** points の線をふさぐ茂みや木を除く。 */
+export const clearOf = (plants, points) => plants.filter((p) => distanceToLine(p, points) > ROAD_WIDTH / 2 + p.r + 0.9);
+
 /** from から to へまっすぐ歩けるか。道を渡るのはよいが、道の上を行き先にはできない。 */
-export function isOpenPath(area, from, to, obstacles) {
-  if (roadGap(area, to) < 0.5 || Math.max(Math.abs(to.x), Math.abs(to.z)) > HALF_SIZE - 5) return false;
+export function isOpenPath(area, from, to, obstacles, center = { x: 0, z: 0 }) {
+  if (roadGap(area, to) < 0.5 || Math.max(Math.abs(to.x - center.x), Math.abs(to.z - center.z)) > HALF_SIZE - 5) return false;
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.25);
   return Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((t) => {
     const p = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
-    const q = resolvePosition(p, obstacles, HALF_SIZE);
+    const q = resolvePosition(p, obstacles, [square(HALF_SIZE, center)]);
     // 足元の物に触れた所からも歩き出せるよう、最初の少しは大目に見る
     return Math.hypot(p.x - q.x, p.z - q.z) < (t * steps <= 2 ? 0.3 : 0.01);
   });

@@ -3,10 +3,6 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { VILLAGER_SPEED } from "./villagers.js";
 
-const LINES = [
-  "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
-  "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",
-];
 const GREETING = "やあ！";
 const BUBBLE_HEIGHT = 0.34;
 
@@ -48,7 +44,8 @@ function createBubble() {
 
 /** 町の住人の見た目。動きは villagers.js が決める。 */
 export class VillagerView {
-  constructor(state, gltf, index) {
+  constructor(state, gltf, index, lines) {
+    this.lines = lines;
     this.state = state;
     this.index = index;
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
@@ -64,6 +61,6 @@ export class VillagerView {
     this.object.rotation.y = heading;
     this.character.speed = moving ? VILLAGER_SPEED : 0;
     this.character.animate(dt, moving);
-    this.bubble.say(dodging ? "わっ！" : talking ? LINES[(this.index + talks) % LINES.length] : greeting > 0 ? GREETING : null);
+    this.bubble.say(dodging ? "わっ！" : talking ? this.lines[(this.index + talks) % this.lines.length] : greeting > 0 ? GREETING : null);
   }
 }

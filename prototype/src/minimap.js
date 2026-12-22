@@ -1,47 +1,68 @@
-import { HALF_SIZE, ROAD_WIDTH } from "./layout.js";
+import { HALF_SIZE, PITCH, ROAD_WIDTH } from "./layout.js";
 import { SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 
-/** 上を-Z（最初に見える奥の方向）に固定した町の地図。 */
+const LAND = "#c4dd9b";
+const DETAIL = 5;
+const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", table: "#b9805a" };
+
+/** 地図の中心。エリアにいる間は動かさず、通路を進むにつれて次のエリアへ滑らせる。 */
+export const windowCenter = (v) => {
+  const t = Math.max(0, Math.min(1, (Math.abs(v) - HALF_SIZE) / (PITCH - HALF_SIZE * 2)));
+  return Math.sign(v) * t * PITCH;
+};
+
+/** 上を北に固定した地図。押すと、今いるエリアと世界全体を切り替える。 */
 export class Minimap {
-  constructor(canvas, area) {
-    this.area = area;
+  constructor(canvas, world) {
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
-    this.scale = canvas.width / (HALF_SIZE * 2);
+    this.world = world;
+    this.wide = false;
+    canvas.addEventListener("click", () => (this.wide = !this.wide));
+
+    const reach = Math.max(...world.bounds.flatMap((b) => [-b.minX, b.maxX, -b.minZ, b.maxZ]));
+    this.reach = reach + HALF_SIZE;
     this.base = document.createElement("canvas");
-    this.base.width = canvas.width;
-    this.base.height = canvas.height;
+    this.base.width = this.base.height = this.reach * 2 * DETAIL;
     const c = this.base.getContext("2d");
-    c.fillStyle = "#c4dd9b";
-    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.scale(DETAIL, DETAIL);
+    c.translate(this.reach, this.reach);
+    c.fillStyle = LAND;
+    c.fillRect(-this.reach, -this.reach, this.reach * 2, this.reach * 2);
+    c.lineCap = c.lineJoin = "round";
+    for (const area of world.areas) this.paint(c, area);
+  }
+
+  paint(c, area) {
     const disc = (x, z, rx, rz, color) => {
       c.beginPath();
-      c.ellipse(this.at(x), this.at(z), rx * this.scale, rz * this.scale, 0, 0, Math.PI * 2);
+      c.ellipse(x, z, rx, rz, 0, 0, Math.PI * 2);
       c.fillStyle = color;
       c.fill();
     };
-    c.lineCap = c.lineJoin = "round";
-    c.lineWidth = ROAD_WIDTH * this.scale;
+    const { center } = area;
+    c.fillStyle = area.mapColor;
+    c.fillRect(center.x - HALF_SIZE, center.z - HALF_SIZE, HALF_SIZE * 2, HALF_SIZE * 2);
+    c.save();
+    c.translate(center.x, center.z);
+    area.paintMap?.(c, disc);
+    c.restore();
+    c.lineWidth = ROAD_WIDTH;
     c.strokeStyle = "#f3e2c0";
-    for (const { points } of area.roads) {
+    for (const points of [...area.roads.map((r) => r.points), ...area.passages]) {
       c.beginPath();
-      points.forEach((p) => c.lineTo(this.at(p.x), this.at(p.z)));
+      points.forEach((p) => c.lineTo(p.x, p.z));
       c.stroke();
     }
     area.ponds.forEach(({ x, z, rx, rz }) => disc(x, z, rx, rz, "#8fd0e2"));
     area.plants.filter(({ kind }) => kind === "bush" || kind === "tree").forEach(({ x, z, r }) => disc(x, z, r, r, "#8dba74"));
-    const colors = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", table: "#b9805a" };
-    area.landmarks.forEach(({ kind, x, z, r, color }) => disc(x, z, r, r, color ?? colors[kind]));
-  }
-
-  at(value) {
-    return (value + HALF_SIZE) * this.scale;
+    area.landmarks.forEach(({ kind, x, z, r, color }) => disc(x, z, r, r, color ?? LANDMARK_COLORS[kind] ?? "#b9805a"));
   }
 
   dot(p, radius, color) {
     const c = this.context;
     c.beginPath();
-    c.arc(this.at(p.x), this.at(p.z), radius, 0, Math.PI * 2);
+    c.arc((p.x - this.left) * this.scale, (p.z - this.top) * this.scale, radius, 0, Math.PI * 2);
     c.fillStyle = color;
     c.fill();
     c.lineWidth = 2;
@@ -51,16 +72,22 @@ export class Minimap {
 
   draw({ player, heading, friends, parked, traffic, board }) {
     const c = this.context;
-    c.drawImage(this.base, 0, 0);
-    this.dot(this.area.shop, 10, SHOP_COLOR);
-    traffic.forEach((car) => this.dot(car, 6, "#5b5f66"));
-    parked.forEach((car) => this.dot(car.state, 8, car.color));
-    friends.forEach((friend) => this.dot(friend, 6, "#ffffff"));
-    board.targets.forEach((t) =>
-      this.dot(t, board.stage?.kind === "weed" ? 5 : 11, board.active ? TARGET_COLOR : START_COLOR));
+    const span = this.wide ? this.reach * 2 : HALF_SIZE * 2;
+    this.scale = this.canvas.width / span;
+    this.left = (this.wide ? 0 : windowCenter(player.x)) - span / 2;
+    this.top = (this.wide ? 0 : windowCenter(player.z)) - span / 2;
+    c.drawImage(this.base, (this.left + this.reach) * DETAIL, (this.top + this.reach) * DETAIL, span * DETAIL, span * DETAIL,
+      0, 0, this.canvas.width, this.canvas.height);
+    const small = this.wide ? 0.7 : 1;
+    this.world.areas.forEach(({ shop }) => shop && this.dot(shop, 10 * small, SHOP_COLOR));
+    traffic.forEach((car) => this.dot(car, 6 * small, "#5b5f66"));
+    parked.forEach((car) => this.dot(car.state, 8 * small, car.color));
+    friends.forEach((friend) => this.dot(friend, 6 * small, "#ffffff"));
+    board.targets.filter((t) => !t.hidden).forEach((t) =>
+      this.dot(t, (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
 
     c.save();
-    c.translate(this.at(player.x), this.at(player.z));
+    c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);
     c.rotate(Math.PI - heading);
     c.beginPath();
     c.moveTo(0, -17);

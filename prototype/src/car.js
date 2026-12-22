@@ -129,8 +129,8 @@ export class Car {
     return Math.min(...this.circles.map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
   }
 
-  update(dt, input, obstacles, halfSize) {
-    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, halfSize);
+  update(dt, input, obstacles, bounds) {
+    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
     this.model.wheel.rotation.z = -steer * 2.5;

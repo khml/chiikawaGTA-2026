@@ -1,0 +1,39 @@
+// 新しいエリアのひな型。フォルダーごと写して使う。
+// 座標はエリアの中心を原点にして書く。1辺60mの四角の中に収める。
+import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+
+/** 草原から見た方角。 */
+const side = "south";
+// 通路とつながる分かれ目。草原に近い側の端に置く
+const entry = outward(side, -21);
+
+const network = createNetwork({
+  entry: [entry.x, entry.z], left: [-20, 0], bottom: [0, 20], right: [20, 0],
+}, [["entry", "left", 1.5], ["left", "bottom", 1.5], ["bottom", "right", 1.5], ["right", "entry", 1.5]]);
+const { roadside } = network;
+
+const circuits = createCircuits([{ x: 0, z: 6, rx: 6, rz: 4 }]);
+const parking = [roadside("entry", "right", 0.4, -3.1)];
+const landmarks = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face: 0 }];
+
+const missions = [
+  {
+    title: "ためしのおつかい", start: { x: -5, z: -3 }, seconds: 60, reward: 100,
+    stages: [{ text: "となりの光まで行こう", targets: [{ x: 6, z: -3 }] }],
+  },
+];
+
+// いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
+const plants = [...hedge(), ...passageHedge(side), ...scatter({ ...network, circuits, landmarks }, [
+  { kind: "tree", count: 12, r: 0.95, solid: 0.32 }, { kind: "bush", count: 12, r: 1 },
+], [...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 }))])];
+
+export const template = {
+  id: "_template", name: "ひな型", side, entry: "entry", ...network,
+  circuits, parking, ponds: [], landmarks, plants, missions, villagers: 2, traffic: 2,
+  // 植物のほかに、ぶつかる物。円 {x, z, r} か 四角 {minX, maxX, minZ, maxZ}
+  solids: landmarks.map(({ x, z, r }) => ({ x, z, r })),
+  lines: ["ここはひな型だよ"],
+  mapColor: "#c4dd9b",
+};

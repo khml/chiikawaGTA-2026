@@ -1,6 +1,7 @@
 // サーバーなしで開けるよう、Three.jsとモデルをすべて1つのHTMLに埋め込む。
 // file:// で開いたページからは、別ファイルのモデルを読み込めないため。
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -8,6 +9,9 @@ import { dedup, meshopt, prune, resample, textureCompress, weld } from "@gltf-tr
 import { build } from "esbuild";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import sharp from "sharp";
+
+// npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
+const [extra] = process.argv.slice(2);
 
 const at = (path) => new URL(path, import.meta.url);
 
@@ -32,6 +36,15 @@ const compactModels = {
   },
 };
 
+const withExtraArea = {
+  name: "extra-area",
+  setup({ onLoad }) {
+    onLoad({ filter: /src\/areas\/index\.js$/ }, async ({ path }) => ({
+      contents: `${await readFile(path, "utf8")}\nexport * from "./${extra}/index.js";`, loader: "js", resolveDir: dirname(path),
+    }));
+  },
+};
+
 const result = await build({
   entryPoints: [at("src/main.js").pathname],
   bundle: true,
@@ -40,7 +53,7 @@ const result = await build({
   format: "iife",
   target: "es2022",
   charset: "utf8",
-  plugins: [compactModels],
+  plugins: [compactModels, ...(extra ? [withExtraArea] : [])],
 });
 
 const template = await readFile(at("src/index.html"), "utf8");
@@ -54,11 +67,11 @@ async function emit(name, tag) {
   console.log(`dist/${name} ${Math.ceil(Buffer.byteLength(html) / 1024)} KiB`);
 }
 
-await emit("index.html", `<script>${script}</script>`);
+await emit(`${extra ?? "index"}.html`, `<script>${script}</script>`);
 
 // 1ファイル1MiBまでの共有先に置くための版。中身は同じで、開いたときに展開する。
 const packed = gzipSync(script, { level: 9 }).toString("base64");
-await emit("index.packed.html", `<script>
+await emit(`${extra ?? "index"}.packed.html`, `<script>
 (async () => {
   const bytes = Uint8Array.from(atob("${packed}"), (c) => c.charCodeAt(0));
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
+import { createWorld } from "../src/world.js";
+import { meadow as area } from "../src/areas/meadow/index.js";
 import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 import { TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
 
+const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
 
 const DT = 1 / 30;

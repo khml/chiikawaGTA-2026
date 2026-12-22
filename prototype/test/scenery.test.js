@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
+import { createWorld } from "../src/world.js";
+import { meadow as area } from "../src/areas/meadow/index.js";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
 
+const { areas: [meadow] } = createWorld([area]);
 const { circuits: CIRCUITS, distanceToRoad, landmarks: LANDMARKS, obstacles: OBSTACLES, parking: PARKING, plants: PLANTS, roads: ROADS } = meadow;
 
 const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(

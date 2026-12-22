@@ -1,9 +1,19 @@
 // ビルド済みのゲームを、ブラウザで操作して確かめる。
 //   npm run test:browser            すべて
 //   npm run test:browser -- car     名前に car を含むものだけ
+//   PAGE=_template npm run test:browser -- world   npm run build -- _template で作った版で確かめる
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import * as AREAS from "../src/areas/index.js";
 import { runSuite } from "./browser.mjs";
+
+const { PAGE = "index" } = process.env;
+const PHONES = [
+  [390, 844],
+  [320, 568],
+  [568, 320],
+];
+const extra = PAGE === "index" ? [] : Object.values(await import(`../src/areas/${PAGE}/index.js`));
 
 const SUITES = [
   { name: "car" },
@@ -12,17 +22,22 @@ const SUITES = [
   { name: "shop" },
   { name: "villagers" },
   { name: "party" },
+  { name: "world" },
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
-  ...[
-    [390, 844],
-    [320, 568],
-    [568, 320],
-  ].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  ...PHONES.map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  { name: "budget" },
+  // エリア固有の遊びの確認は、そのエリアのフォルダーにある
+  ...[...Object.values(AREAS), ...extra]
+    .map(({ id }) => ({ id, file: `../src/areas/${id}/e2e` }))
+    .filter(({ file }) => existsSync(new URL(`${file}.mjs`, import.meta.url)))
+    .flatMap(({ id, file }) => [undefined, ...PHONES].map((phone) => ({
+      name: ["area", id, phone?.join("x")].filter(Boolean).join("-"), file, phone, hash: `#area=${id}`,
+    }))),
 ];
-// 描画をCPUで行うので、増やすと互いに遅くなり時間切れになる
+// 実際に同時に開く数は、browser.mjs がほかの作業場所の分も含めて抑える
 const PARALLEL = 2;
 
-const game = new URL("../dist/index.html", import.meta.url);
+const game = new URL(`../dist/${PAGE}.html`, import.meta.url);
 if (!existsSync(game)) throw new Error("先に npm run build を実行してください");
 
 const wanted = process.argv.slice(2);
@@ -33,10 +48,10 @@ let passed = 0;
 let failed = 0;
 async function work() {
   for (let next; (next = queue.shift());) {
-    const { name, file = name, phone } = next;
+    const { name, file = name, phone, hash = "" } = next;
     const { default: suite } = await import(`./${file}.mjs`);
     const shots = fileURLToPath(new URL(`../test-results/${name}/`, import.meta.url));
-    const results = await runSuite(suite, { page: game.href, shots, phone });
+    const results = await runSuite(suite, { page: game.href + hash, shots, phone });
     const bad = results.filter((result) => !result.passed);
     passed += results.length - bad.length;
     failed += bad.length;

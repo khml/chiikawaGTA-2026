@@ -1,6 +1,5 @@
 // 集合中の仲間が、操作中のキャラについて行く動き。
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
-import { HALF_SIZE } from "./layout.js";
 import { resolvePosition } from "./movement.js";
 import { FOLLOW_SLOTS } from "./party.js";
 
@@ -11,7 +10,7 @@ const FOLLOW_RUN = 1.4;
 export const FOLLOW_LOST = 9;
 
 /** 仲間が向かう場所。 */
-export function followSlots(leader, obstacles) {
+export function followSlots(leader, obstacles, bounds) {
   const heading = leader.object.rotation.y;
   const sin = Math.sin(heading);
   const cos = Math.cos(heading);
@@ -19,7 +18,7 @@ export function followSlots(leader, obstacles) {
   return FOLLOW_SLOTS.map(([side, back]) => resolvePosition({
     x: leader.position.x + side * cos - back * sin,
     z: leader.position.z - side * sin - back * cos,
-  }, obstacles, HALF_SIZE));
+  }, obstacles, bounds));
 }
 
 export function followDirection(follower, slot) {

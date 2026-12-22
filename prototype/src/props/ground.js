@@ -8,6 +8,7 @@ export function flat(geometry, color, y, scene) {
   const mesh = new THREE.Mesh(geometry, toon(color));
   mesh.position.y = y;
   mesh.receiveShadow = true;
+  mesh.userData.ground = true;
   scene.add(mesh);
 }
 
@@ -61,7 +62,8 @@ export function paths(area, colors, scene) {
   // 縁をすべて敷いてから道を重ねるので、分かれ目に縁の線が残らない
   for (const [extra, color, y] of [[0.17, colors.edge, 0.014], [0, colors.road, 0.02]]) {
     const half = ROAD_WIDTH / 2 + extra;
-    for (const { points } of area.roads) flat(ribbon(points, half, 0.12), color, y, scene);
+    // 通路は、草原ではない側のエリアが敷く
+    for (const points of [...area.roads.map((r) => r.points), ...(area.side ? area.passages : [])]) flat(ribbon(points, half, 0.12), color, y, scene);
     for (const { x, z } of Object.values(area.nodes)) {
       flat(new THREE.CircleGeometry(half + 0.25, 32).rotateX(-Math.PI / 2).translate(x, 0, z), color, y, scene);
     }
@@ -77,8 +79,8 @@ export function pondWater(pond, scene) {
     flat(lily.clone().translate(pond.x + x, 0, pond.z + z), "#8fbf7a", 0.03, scene));
 }
 
-/** 草と小さな花。数が多いので、まとめて1回で描く。 */
-export function growGrass(area, scene) {
+/** 草と小さな花。数が多いので、まとめて1回で描く。grows は、そこに生えるか。 */
+export function growGrass(area, scene, grows = () => true) {
   const blade = (x, lean) => [x - 0.018, 0, 0, x + 0.018, 0, 0, x + lean, 0.17, 0];
   const tuft = new THREE.BufferGeometry();
   tuft.setAttribute("position", new THREE.Float32BufferAttribute([...blade(-0.05, -0.05), ...blade(0, 0.01), ...blade(0.05, 0.06)], 3));
@@ -99,7 +101,7 @@ export function growGrass(area, scene) {
       const r = 33 * Math.sqrt((i + 1) / (count * 1.6));
       const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
       const onPond = area.ponds.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 0.5), (p.z - z) / (rz + 0.5)) < 1);
-      if (onPond || area.distanceToRoad(p) < ROAD_WIDTH / 2 + 0.3) continue;
+      if (!grows(p) || onPond || area.distanceToRoad(p) < ROAD_WIDTH / 2 + 0.3) continue;
       pose.position.set(p.x, 0.01, p.z);
       pose.rotation.y = i * 1.7;
       pose.scale.setScalar(sizes[i % sizes.length]);

@@ -51,11 +51,11 @@ export function driveCar(car, input, dt, topSpeed = MAX_SPEED) {
 }
 
 /** 障害物から押し戻す。斜めに当たったら壁に沿って滑り、正面なら止まる。 */
-export function collideCar(car, obstacles, halfSize) {
+export function collideCar(car, obstacles, bounds) {
   let { x, z, heading, speed } = car;
   for (let i = 0; i < 3; i++) {
     const [front, back] = carCircles({ x, z, heading }).map((c) => {
-      const p = resolvePosition(c, obstacles, halfSize, CAR_RADIUS);
+      const p = resolvePosition(c, obstacles, bounds, CAR_RADIUS);
       return { x: p.x - c.x, z: p.z - c.z };
     });
     const f = forwardOf(heading);

@@ -2,37 +2,32 @@ import * as THREE from "three";
 // WASMを使わない版。共有先のCSPではWASMが禁止されていることがある
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { meadow } from "./areas/meadow/area.js";
-import { buildMeadow } from "./areas/meadow/view.js";
+import * as AREAS from "./areas/index.js";
+import { AreaView } from "./area-view.js";
 import { createScene, fadeOccluders, placeCamera } from "./camera.js";
-import { Car, TrafficView } from "./car.js";
+import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
-import { HALF_SIZE } from "./layout.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
-import { isOpenPath } from "./scenery.js";
+import { createHills, createSky } from "./props/backdrop.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
+import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
-import { Traffic } from "./traffic.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
-import { VillagerView } from "./villager-view.js";
-import { isInPath, Villagers } from "./villagers.js";
+import { isInPath } from "./villagers.js";
+import { createWorld } from "./world.js";
 
-const CARS = [
-  { color: "#f7a8b8", ...meadow.parking[0] },
-  { color: "#8cc6ee", ...meadow.parking[1] },
-  { color: "#f9d977", ...meadow.parking[2] },
-];
-const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
+const CAR_COLORS = ["#f7a8b8", "#8cc6ee", "#f9d977"];
+const GROUND_SIZE = 420;
 const GOLD = "#ffc21a";
 const BOARD_DISTANCE = 1.1;
 const CAMERA_CLEARANCE = 2.6;
@@ -52,10 +47,21 @@ const speedometer = document.getElementById("speed");
 const help = document.getElementById("help");
 const snack = document.getElementById("snack");
 
+/** 作りかけのエリアを試せるよう、#areas=meadow,beach で入れるエリアを、#area=beach で始める場所を選べる。 */
+const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
+function chosenAreas() {
+  const names = chosen("areas")?.split(",");
+  return Object.values(AREAS).filter(({ id, side }) => !side || !names || names.includes(id));
+}
+
 async function start() {
   const { renderer, scene, camera, sun } = createScene();
-  const { obstacles, shop: counter } = meadow;
-  const occluders = buildMeadow(scene);
+  const world = createWorld(chosenAreas());
+  const { areas, bounds } = world;
+  const counter = areas.find((area) => area.shop).shop;
+  scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), toon("#cbe0a2")));
+  createHills(scene);
+  const sky = createSky(scene);
 
   const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });
   const load = (data) =>
@@ -66,40 +72,53 @@ async function start() {
     return new Character(name, gltf, x, z);
   }));
 
-  const cars = CARS.map(({ color, x, z, heading }) => {
-    const car = new Car(color, x, z, heading);
+  const cars = areas.flatMap((area) => area.parking).map(({ x, z, heading }, i) => {
+    const car = new Car(CAR_COLORS[i % CAR_COLORS.length], x, z, heading);
     scene.add(car.object);
     return car;
   });
 
-  const traffic = new Traffic(meadow, meadow.traffic);
-  const trafficViews = traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i]));
-  scene.add(...trafficViews.map((view) => view.object));
-
-  const villagers = new Villagers(meadow.circuits, meadow.villagers);
   const villagerModels = await Promise.all(VILLAGERS.map(load));
-  // 同じ区画の2体が同じ姿にならないよう、2周目は種類をずらす
-  const villagerViews = villagers.list.map((state, i) =>
-    new VillagerView(state, villagerModels[(i + Math.floor(i / 4)) % 4], i));
-  scene.add(...villagerViews.map((view) => view.object));
+  const views = areas.map((area) => new AreaView(area, villagerModels, scene));
+  const wallet = { money: 0 };
+  const boards = areas.map((area) => new MissionBoard(area.missions, wallet));
+  // 今いるエリア。通路にいる間は、最後にいたエリアのまま
+  let here = 0;
+  let board = boards[here];
+  let near = views;
+  const obstacles = () => near.flatMap(({ area }) => area.obstacles);
+  const movers = () => near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]);
 
-  const board = new MissionBoard(meadow.missions);
-  const markers = new Markers(scene);
+  /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
+  function visit(position) {
+    near = views.filter(({ area }) => world.near(position).includes(area));
+    views.forEach((view) => (view.awake = near.includes(view)));
+    characters.forEach((c) => (c.object.visible = near.some(({ area }) => world.near(c.position).includes(area))));
+    const now = areas.indexOf(world.areaAt(position));
+    if (now >= 0 && now !== here) {
+      here = now;
+      hud.announce({ type: "arrived", name: areas[here].name });
+    }
+    // 受けた依頼は、よそのエリアへ行っても続ける
+    if (!board.active) board = boards[here];
+  }
+
+  const markers = new Markers(scene, Object.assign({}, ...areas.map((area) => area.markers)));
   const hud = new MissionHud();
-  const minimap = new Minimap(document.getElementById("map"), meadow);
+  const minimap = new Minimap(document.getElementById("map"), world);
   const parcel = createParcel();
   scene.add(parcel);
   let time = 0;
   const view = { yaw: 0.5, pitch: 0.32, distance: 4.2, sinceDrag: 0 };
 
-  const shop = new Shop(board, CAST.length, openStorage());
+  const shop = new Shop(wallet, CAST.length, openStorage());
   const shopPanel = new ShopPanel(shop, { onChange: applyPurchases, onClose: () => shopPanel.hide() });
   scene.add(createShopfront(counter));
   function applyPurchases() {
     characters.forEach((character, i) => character.wear(shop.hats[i]));
     cars.forEach((car, i) => {
       car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
-      car.setColor(shop.isOn("gold") ? GOLD : CARS[i].color);
+      car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
   applyPurchases();
@@ -124,6 +143,12 @@ async function start() {
     if (shopPanel.open) shopPanel.show(index, CAST[index].name);
   }
   select(0);
+  const first = areas.find(({ id }) => id === chosen("area"));
+  if (first?.side) {
+    here = areas.indexOf(first);
+    const spot = first.roadside(first.entry, first.roads.find((r) => r.from === first.entry).to, 0.15);
+    characters.forEach((c, i) => c.position.set(spot.x + c.position.x * 0.5, 0, spot.z + (i ? 0.6 : 0)));
+  }
 
   const othersOf = (leader) => characters.filter((c) => c !== leader);
   const circleOf = ({ position }) => ({ x: position.x, z: position.z, r: PERSONAL_SPACE });
@@ -169,16 +194,16 @@ async function start() {
   onPress(gather, toggleTogether);
 
   function getOff() {
-    const blocked = [...obstacles, ...cars.flatMap((c) => c.circles), ...traffic.circles, ...villagers.circles, ...walkers()];
+    const blocked = [...obstacles(), ...cars.flatMap((c) => c.circles), ...movers(), ...walkers()];
     const taken = [];
     const exits = driving.exits();
     for (const character of seated()) {
       const around = [...blocked, ...taken];
       const free = exits.find((spot) => {
-        const p = resolvePosition(spot, around, HALF_SIZE);
+        const p = resolvePosition(spot, around, bounds);
         return Math.hypot(p.x - spot.x, p.z - spot.z) < 0.01;
       });
-      const spot = free ?? resolvePosition(exits[0], around, HALF_SIZE);
+      const spot = free ?? resolvePosition(exits[0], around, bounds);
       character.getOff(spot);
       taken.push({ ...spot, r: PERSONAL_SPACE });
     }
@@ -218,9 +243,9 @@ async function start() {
     const boost = shop.snackLeft > 0 ? SNACK_SPEED : 1;
     const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
     const leader = characters[active];
-    const solid = [...obstacles, ...cars.flatMap((car) => car.circles), ...traffic.circles, ...villagers.circles];
+    const solid = [...obstacles(), ...cars.flatMap((car) => car.circles), ...movers()];
     const followers = together ? othersOf(leader) : [];
-    const slots = followSlots(leader, solid);
+    const slots = followSlots(leader, solid, bounds);
     if (together) order = chooseOrder(followers.map((f) => f.position), slots, order);
     const slotOf = new Map(followers.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...followers]) {
@@ -229,7 +254,7 @@ async function start() {
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : othersOf(character).map(circleOf);
-      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...solid], HALF_SIZE);
+      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...solid], bounds);
     }
     const { x, y, z } = leader.position;
     return { focus: { x, y: y * 0.5 + 0.75, z }, distance: view.distance };
@@ -239,22 +264,23 @@ async function start() {
   function stepStrolling(dt) {
     if (together) return;
     const parked = cars.filter((car) => car !== driving).flatMap((car) => car.circles);
-    const canWalk = (from, to) => isOpenPath(meadow, from, to, [...obstacles, ...parked]);
+    const canWalk = (from, to) => world.canWalk(from, to, [...obstacles(), ...parked]);
     characters.forEach((character, i) => {
-      if (i === active || character.riding) return;
+      if (i === active || character.riding || !character.object.visible) return;
       const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
       if (driving && isInPath(character.position, driving.state)) character.jump(DODGE_JUMP);
       else if (hop) character.jump();
-      const solid = [...obstacles, ...parked, ...traffic.circles, ...villagers.circles,
+      const solid = [...obstacles(), ...parked, ...movers(),
         ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
-      character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, HALF_SIZE);
+      character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
   }
 
   function stepDriving(dt) {
-    const solid = [...obstacles, ...cars.filter((c) => c !== driving).flatMap((c) => c.circles), ...traffic.circles];
-    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, HALF_SIZE);
+    const solid = [...obstacles(), ...cars.filter((c) => c !== driving).flatMap((c) => c.circles),
+      ...near.flatMap(({ traffic }) => traffic.circles)];
+    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -282,10 +308,8 @@ async function start() {
 
   function stepTraffic(dt) {
     const people = walkers();
-    traffic.update(dt, [...people, ...cars.flatMap((car) => car.circles), ...villagers.circles], characters[active].position);
-    trafficViews.forEach((view) => view.update(dt));
-    villagers.update(dt, people, cars.map((car) => car.state), driving ? null : characters[active].position);
-    villagerViews.forEach((view) => view.update(dt));
+    const { position } = characters[active];
+    for (const view of near) view.update(dt, people, cars, position, driving ? null : position);
   }
 
   function stepMission(dt) {
@@ -312,7 +336,7 @@ async function start() {
     minimap.draw({
       player, heading: driving ? driving.state.heading : object.rotation.y,
       friends: characters.filter((c, i) => i !== active && !c.riding).map((c) => c.position),
-      parked: cars.filter((car) => car !== driving), traffic: traffic.cars, board,
+      parked: cars.filter((car) => car !== driving), traffic: near.flatMap(({ traffic }) => traffic.cars), board,
     });
   }
 
@@ -327,6 +351,7 @@ async function start() {
 
   const step = (dt) => {
     const shopping = shopPanel.open;
+    visit(characters[active].position);
     if (!shopping) {
       stepTraffic(dt);
       shop.update(dt);
@@ -339,7 +364,8 @@ async function start() {
     const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt);
     stepStrolling(dt);
     placeCamera(camera, view, focus, distance, dt);
-    fadeOccluders(occluders, camera, view, dt);
+    fadeOccluders(near.flatMap((v) => v.occluders), camera, view, dt);
+    sky.position.set(focus.x, 0, focus.z);
     sun.target.position.set(focus.x, 0, focus.z);
     sun.position.set(focus.x + 7, 13, focus.z + 6);
     stepMission(shopping ? 0 : dt);
@@ -355,7 +381,7 @@ async function start() {
     previous = now;
     step(dt);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
-    for (const { object } of trafficViews) {
+    for (const { object } of near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
     // 買い物中は、お店の画面に隠れない場所へキャラを寄せる
@@ -368,12 +394,18 @@ async function start() {
     renderer.render(scene, camera);
   });
 
+  visit(characters[active].position);
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, obstacles, traffic, board, shop, villagers, held, quality, camera, drawn: renderer.info.render,
+    characters, cars, view, views, areas, shop, held, quality, camera, drawn: renderer.info.render,
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
+    get area() { return areas[here]; },
+    get board() { return board; },
+    get obstacles() { return obstacles(); },
+    get traffic() { return views[here].traffic; },
+    get villagers() { return views[here].villagers; },
     get active() { return active; },
     get together() { return together; },
     get driving() { return cars.indexOf(driving); },

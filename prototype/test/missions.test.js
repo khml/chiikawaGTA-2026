@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
+import { createWorld } from "../src/world.js";
+import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
 
+const { areas: [meadow] } = createWorld([area]);
 const { missions: MISSIONS, obstacles } = meadow;
 
 const away = { x: 500, z: 500, driving: false };
@@ -96,4 +98,40 @@ test("一番きつい制限時間でも、道なりに回って間に合う", ()
     }
     assert.ok(seconds < mission.seconds * 0.7, `${mission.title}: ${seconds.toFixed(1)}秒`);
   }
+});
+
+test("エリア固有の遊びを、依頼に差し込める", () => {
+  let steps = 0;
+  const play = (targets) => ({
+    targets, text: "あと少し",
+    update: () => (++steps < 3 ? { type: "progress", text: `${steps}回` } : { type: "done", bonus: 30 }),
+  });
+  const mission = { title: "ためし", start: { x: 0, z: 0 }, seconds: 10, reward: 100, stages: [{ targets: [{ x: 1, z: 1 }], play }] };
+  const board = new MissionBoard([mission]);
+  board.update(0, away);
+  board.update(0, at(mission.start));
+  assert.equal(board.text, "あと少し");
+  assert.deepEqual(board.targets, [{ x: 1, z: 1 }]);
+  assert.deepEqual(board.update(0, away), { type: "progress", text: "1回" });
+  board.update(0, away);
+  assert.equal(board.update(0, away).earned, 100 + 10 * 2 + 30);
+  assert.equal(board.active, false);
+});
+
+test("時間いっぱい遊ぶ依頼は、時間切れで成果に応じた報酬がもらえる", () => {
+  const play = (targets) => ({ targets, update: () => null, timeUp: () => ({ bonus: 80 }) });
+  const mission = { title: "ためし", start: { x: 0, z: 0 }, seconds: 10, reward: 0, stages: [{ targets: [], play }] };
+  const board = new MissionBoard([mission]);
+  board.update(0, away);
+  board.update(0, at(mission.start));
+  const result = board.update(11, away);
+  assert.equal(result.type, "completed");
+  assert.equal(result.earned, 80);
+});
+
+test("別のエリアの依頼でかせいでも、お金は同じお財布に入る", () => {
+  const wallet = { money: 50 };
+  const [a, b] = [new MissionBoard(MISSIONS, wallet), new MissionBoard(MISSIONS, wallet)];
+  a.money += 100;
+  assert.equal(b.money, 150);
 });

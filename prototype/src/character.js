@@ -68,7 +68,7 @@ export class Character {
   }
 
   /** direction は長さ1以下の進行方向。 */
-  update(dt, direction, maxSpeed, obstacles, halfSize) {
+  update(dt, direction, maxSpeed, obstacles, bounds) {
     const moving = Math.hypot(direction.x, direction.z) > 0;
     this.speed = THREE.MathUtils.damp(this.speed, moving ? maxSpeed : 0, 12, dt);
 
@@ -80,7 +80,7 @@ export class Character {
     const next = resolvePosition({
       x: this.position.x + direction.x * this.speed * dt,
       z: this.position.z + direction.z * this.speed * dt,
-    }, obstacles, halfSize);
+    }, obstacles, bounds);
     this.position.x = next.x;
     this.position.z = next.z;
 

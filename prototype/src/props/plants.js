@@ -61,20 +61,26 @@ const rockGeometry = () => new Sculpture()
   .add(ball, "#d6d3cb", [0, 0.35, 0], { scale: [1, 0.72, 0.85] })
   .add(ball, "#c8c5bd", [0.7, 0.16, 0.3], { scale: [0.45, 0.35, 0.4] }).geometry();
 
+const LEAF = { bush: "#a9c889", tree: "#a3c988" };
 const SHAPES = {
   bush: () => [0, 1, 2].map(bushGeometry), tree: () => [0, 1].map(treeGeometry),
   stump: () => [stumpGeometry()], rock: () => [rockGeometry()],
 };
 
-/** 植物を植え、キャラクターを隠すほど大きい物を返す。 */
-export function plantAll(plants, scene) {
-  const made = {};
+/**
+ * 植物を植え、キャラクターを隠すほど大きい物を返す。
+ * extra はエリア固有の植物で、種類: { shapes: [形], leaf: 遠くから見た色（低い物は省く） }。
+ */
+export function plantAll(plants, scene, extra = {}) {
+  const made = Object.fromEntries(Object.entries(extra).map(([kind, { shapes }]) => [kind, shapes]));
   return plants.flatMap(({ kind, x, z, r, turn }, i) => {
     const shapes = (made[kind] ??= SHAPES[kind]());
-    const tall = kind === "bush" || kind === "tree";
+    const leaf = extra[kind]?.leaf ?? LEAF[kind];
     const mesh = place(shapes[i % shapes.length], scene, {
-      x, z, size: kind === "tree" ? r * 1.15 : r, turn, ink: tall ? "#6f8f5c" : undefined,
+      x, z, size: kind === "tree" ? r * 1.15 : r, turn, ink: leaf ? "#6f8f5c" : undefined,
     });
-    return tall ? [mesh] : [];
+    // 遠くから見るときの簡略な形に使う（area-view.js）
+    if (leaf) mesh.userData.leaf = { kind, color: leaf };
+    return leaf ? [mesh] : [];
   });
 }
