@@ -23,6 +23,7 @@ function shell() {
   const rings = new THREE.Group();
   group.add(rings);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(WALL_AT, 40).rotateX(-Math.PI / 2), paints[0]);
+  floor.name = "room-floor";
   group.add(floor);
   for (const [radius, color, y] of [[2.1, "#f6e7c1", 0.004], [1.5, "#d98c7a", 0.008], [0.9, "#f6e7c1", 0.012]]) {
     const ring = new THREE.Mesh(new THREE.CircleGeometry(radius, 32).rotateX(-Math.PI / 2), flatPaint(color));

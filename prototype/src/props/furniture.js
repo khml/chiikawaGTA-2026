@@ -93,6 +93,7 @@ export function createFurniture(parent) {
       SHAPES[id](s);
       place(s.geometry(), holder);
     }
+    holder.name = `decor-${id}`;
     holder.visible = false;
     parent.add(holder);
     return [id, holder];
