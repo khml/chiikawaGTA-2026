@@ -24,6 +24,8 @@
   #mission { border-left: 5px solid #ff5c8a; }
   #timer { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 6px; }
   #timer.urgent { color: #d02040; }
+  #quit { pointer-events: auto; margin-top: 4px; font: inherit; font-size: 12px; border: 1px solid #c9b8a6; border-radius: 6px; padding: 2px 8px; background: #fff; color: #5b4636; cursor: pointer; }
+  #quit[hidden], body.touch #quit, #menu button[hidden] { display: none; }
   #side { right: 16px; top: 16px; padding: 8px; text-align: right; font-weight: 700; font-size: 16px; }
   #map { width: 150px; height: 150px; border-radius: 8px; cursor: default; }
   #snack { font-size: 13px; color: #a85b00; }
@@ -138,6 +140,7 @@
 <div id="mission" class="panel">
   <div><b id="mission-title"></b> <span id="timer" hidden></span></div>
   <div id="mission-text"></div>
+  <button id="quit" hidden>依頼をやめる</button>
 </div>
 <div id="help" class="panel" data-mode="foot">
   <div class="foot">

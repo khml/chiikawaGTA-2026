@@ -1,7 +1,7 @@
 // 新しいエリアのひな型。フォルダーごと写して使う。
 // 座標はエリアの中心を原点にして書く。1辺60mの四角の中に収める。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { hedge, missionSpots, residentSpots, passageHedge, scatter } from "../../scenery.js";
 
 /** 草原から見た方角。 */
 const side = "south";
@@ -24,13 +24,13 @@ const missions = [
   },
 ];
 
+// 持ち場に立つ住人の例。who は villagers.js の姿の名前で、thing は持ち場に置く物（要らなければ省く）
+const residents = [{ who: "plain", x: 6, z: 3, face: 0 }];
+
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
 const plants = [...hedge(), ...passageHedge(side), ...scatter({ ...network, circuits, landmarks }, [
   { kind: "tree", count: 12, r: 0.95, solid: 0.32 }, { kind: "bush", count: 12, r: 1 },
-], [...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 }))])];
-
-// 持ち場に立つ住人の例。who は villagers.js の姿の名前で、thing は持ち場に置く物（要らなければ省く）
-const residents = [{ who: "plain", x: 6, z: 3, face: 0 }];
+], [...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })), ...residentSpots(residents)])];
 
 export const template = {
   id: "_template", name: "ひな型", side, entry: "entry", ...network,
