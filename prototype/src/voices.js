@@ -34,3 +34,7 @@ export const RESIDENT_VOICES = {
     night: "星を見れば北がわかる",
   },
 };
+
+/** 時間切れのあと、もう一度受ける方法。住人の依頼は、開始の光に入っても始まらない。 */
+export const retryHint = (from) => (RESIDENT_VOICES[from]
+  ? `${RESIDENT_VOICES[from].name}に話しかけて受け直してね` : "黄色い光に入り直すと再挑戦できるよ");

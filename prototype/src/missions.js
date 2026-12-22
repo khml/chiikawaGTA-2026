@@ -160,9 +160,9 @@ export class MissionBoard {
       const result = this.play?.timeUp?.();
       this.timeLeft = 0;
       if (result) return this.finishStage(result.bonus);
-      const { title } = this.mission;
+      const { title, from } = this.mission;
       this.wait();
-      return { type: "failed", title };
+      return { type: "failed", title, from };
     }
 
     const { stage } = this;

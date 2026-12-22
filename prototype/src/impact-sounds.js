@@ -1,11 +1,14 @@
 // ぶつかった相手と強さ、車の傷みの進みから、鳴らす音を決める。描画と音の再生に依存しない。
 
+import { MAX_SPEED } from "./vehicle.js";
+
 // これより弱い当たり（m/s）は、こすっただけとして鳴らさない
 const WEAK = 1.2;
 // ここから上は、低くて大きい音にする
 const HARD = 5;
-// 最高速
-const FULL = 8;
+
+// 壊れる速さに届かなくても、柔らかい音になる物
+const SOFT = ["bush", "hedge", "hibiscus", "toadstool"];
 
 const BROKEN = {
   bush: "rustle", hibiscus: "rustle", toadstool: "rustle", tree: "fell", palm: "fell", wood: "fell",
@@ -19,10 +22,11 @@ export function hitSounds(hits) {
   const loudest = new Map();
   for (const { target, impact, broke, point } of hits) {
     if (!broke && impact < WEAK) continue;
-    const force = Math.min(1, impact / FULL);
-    const name = broke ? BROKEN[target.kind] ?? "clatter" : impact < HARD ? "bonk" : "bang";
+    const force = Math.min(1, impact / MAX_SPEED);
+    const soft = !broke && SOFT.includes(target.kind);
+    const name = broke ? BROKEN[target.kind] ?? "clatter" : soft ? "rustle" : impact < HARD ? "bonk" : "bang";
     // 壊れた物は、ゆっくり当たっても分かるように下駄を履かせる
-    const strength = broke ? 0.6 + 0.4 * force : force;
+    const strength = broke ? 0.6 + 0.4 * force : soft ? 0.3 * force : force;
     if (!(loudest.get(name)?.strength >= strength)) loudest.set(name, { name, strength, at: point });
   }
   return [...loudest.values()];

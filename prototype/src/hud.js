@@ -1,4 +1,4 @@
-import { RESIDENT_VOICES } from "./voices.js";
+import { RESIDENT_VOICES, retryHint } from "./voices.js";
 import { popup } from "./touch-menu.js";
 
 const byId = (id) => document.getElementById(id);
@@ -16,14 +16,15 @@ const ANNOUNCEMENTS = {
   free: () => "自由行動！ みんな好きに歩くよ",
   cancelled: (e) => `「${e.title}」をやめたよ`,
   wrecked: () => "車がこわれた！",
-  failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
+  failed: (e) => `時間切れ… ${retryHint(e.from)}`,
 };
 
 /** 住人の依頼では、始めと終わりの知らせに、その住人の一言を添える。 */
 function messageFor(event) {
   const text = ANNOUNCEMENTS[event.type](event);
   const voice = RESIDENT_VOICES[event.from];
-  if (!voice) return text;
+  // 一言は始めとお礼だけなので、時間切れには添えない
+  if (!voice || event.type === "failed") return text;
   return `${text} ${voice.name}「${event.type === "started" ? voice.ask : voice.thanks}」`;
 }
 

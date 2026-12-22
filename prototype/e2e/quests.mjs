@@ -7,7 +7,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const WALK_LIMIT = 25;
 
 export default async function (tools) {
-  const { adv, check, ev, go, ok, shot } = tools;
+  const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
@@ -15,6 +15,31 @@ export default async function (tools) {
   check("住人の依頼が5つある", quests.length === 5, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
+
+  async function press(selector) {
+    const [x, y] = await middleOf(selector);
+    if (phone) {
+      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 9, x, y }] });
+      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    }
+    await adv(0.2);
+  }
+
+  /** 受けた依頼を画面の操作でやめ、開始の光を離れてから同じ依頼を受け直す。 */
+  async function quitAndRetake(start, ask) {
+    const money = await ev("game.board.money");
+    if (phone) {
+      await press("#menu-button");
+      await ev("[...document.querySelectorAll('#menu button')].find(b=>b.textContent==='依頼をやめる').id='quit-item'");
+      await press("#quit-item");
+    } else await press("#quit");
+    await ok("「依頼をやめる」を押すと、報酬なしで待機に戻る", `!game.board.active&&game.board.money===${money}`);
+    await pilot.go(start, { until: ask });
+    await pilot.use();
+    await adv(0.2);
+  }
 
   async function board() {
     const me = await pilot.state();
@@ -55,7 +80,8 @@ export default async function (tools) {
     await ev(`(()=>{game.board.offers.get(${JSON.stringify(from)}).done=${nth};game.board.wait()})()`);
     await adv(0.2);
     await go(start.x, start.z + 4);
-    await pilot.go(start, { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')" });
+    const ask = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";
+    await pilot.go(start, { until: ask });
     await ok(`「${title}」は、光に入っただけでは始まらない`, "!game.board.active");
     await pilot.use();
     await adv(0.2);
@@ -63,6 +89,7 @@ export default async function (tools) {
     check(`「${title}」が${voice.name}の前で始まり、一言話す`,
       (await ev("game.board.mission.title")) === title && began.includes(voice.ask), `${i} ${began}`);
     await shot(`${n}start`);
+    if (!n) await quitAndRetake(start, ask);
     const money = await ev("game.board.money");
     for (let left = 0; left < 20 && await ev("game.board.active"); left++) {
       const { onFoot, targets } = await ev("({onFoot:Boolean(game.board.stage.onFoot),targets:game.board.targets.map(({x,z})=>({x,z}))})");

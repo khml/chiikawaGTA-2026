@@ -31,12 +31,25 @@ export default async function ({ adv, check, down, ev, ok, tap, up, wait }) {
   };
 
   await expect("茂みが散ると、がさっと鳴る", "o=>o.kind==='bush'", 5, "rustle");
+  await expect("花が散ると、ふぁさっと鳴る", "o=>o.kind==='hibiscus'", 4, "rustle");
   await expect("木が倒れると、みしっどさっと鳴る", "o=>o.kind==='tree'||o.kind==='wood'", 7, "fell");
   await expect("木の小物が壊れると、からんと鳴る", "o=>o.kind==='table'||o.kind==='signboard'", 5, "clatter");
   await expect("風船が壊れると、ぽんと鳴る", "o=>o.kind==='balloons'", 4, "pop");
   await expect("干し草が壊れると、ばさっと鳴る", "o=>o.kind==='pile'", 5, "hay");
   await expect("壊れない物に当たると、ごつんと鳴る", "o=>o.kind==='rock'||o.kind==='stump'", 3, "bonk");
   await expect("壊れない物に強く当たると、低い音になる", "o=>o.kind==='rock'||o.kind==='stump'", 8, "bang");
+
+  // 停めてある別の車の南から走らせる
+  const parked = await ev("(({x,z})=>({x,z}))(game.cars[1].state)");
+  await ev(`(()=>{const c=game.cars[0];c.damage.repair();Object.assign(c.state,{x:${parked.x},z:${parked.z + 4.5},heading:Math.PI,speed:0})})()`);
+  await adv(0.5);
+  await heard();
+  await ev("game.cars[0].state.speed=6");
+  await down("KeyW", "w");
+  await adv(0.6);
+  await up("KeyW", "w");
+  const bumped = await heard();
+  check("停めてある車にぶつかると、ごつんと鳴る", bumped.includes("bonk") || bumped.includes("bang"), bumped.join());
 
   await adv(2);
   await heard();
@@ -47,8 +60,21 @@ export default async function ({ adv, check, down, ev, ok, tap, up, wait }) {
     check(`車が${label}と、決めた音が鳴る`, names.includes(name), names.join());
   }
 
+  // 傷みを置き換える間に車が止まって降ろされるので、乗り直してから確かめる
+  await ev(`(()=>{const c=game.cars[0];c.damage.repair();const s=c.state;s.speed=0;
+    game.characters[game.active].position.set(s.x+Math.cos(s.heading)*1.5,0,s.z-Math.sin(s.heading)*1.5)})()`);
+  await adv(0.5);
+  if (!(await ev("game.driving>=0"))) await tap("KeyE", "e");
+  await adv(0.8);
+  await ok("乗り直せる", "game.driving===0");
   await tap("KeyM", "m");
-  const muted = await crash("o=>o.kind==='rock'||o.kind==='stump'", 8);
-  check("音を消していると、ぶつかる音も鳴らない", muted?.length === 0, String(muted));
+  const broken = () => ev("game.destruction.broken.size");
+  const before = await broken();
+  const crashed = await crash("o=>o.kind==='bush'&&!game.destruction.broken.has(o.id)", 6);
+  const smashed = await broken() > before;
+  const knocked = await crash("o=>o.kind==='rock'||o.kind==='stump'", 8);
+  check("音を消していると、壊れる音もぶつかる音も鳴らない",
+    smashed && crashed?.length === 0 && knocked?.length === 0 && await ev("game.driving===0"),
+    `壊れた=${smashed} ${crashed} ${knocked}`);
   await tap("KeyM", "m");
 }

@@ -4,7 +4,7 @@ import * as AREAS from "../src/areas/index.js";
 import { MissionBoard } from "../src/missions.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
-import { RESIDENT_VOICES } from "../src/voices.js";
+import { RESIDENT_VOICES, retryHint } from "../src/voices.js";
 import { residentsIn, TALK_DISTANCE } from "../src/villagers.js";
 import { createWorld } from "../src/world.js";
 
@@ -172,6 +172,9 @@ test("依頼をやめると報酬なしで待機に戻り、同じ依頼を受�
   assert.equal(board.cancel().title, title);
   assert.ok(!board.active);
   assert.equal(board.money, 0);
+  assert.equal(board.stage, null);
+  assert.equal(board.timeLeft, 0);
+  assert.deepEqual(board.targets, [board.mission, ...board.quests].map(({ start }) => start));
   assert.equal(accept(board, "explorer").title, title);
 });
 
@@ -234,4 +237,13 @@ test("回る先のエリアを外すと、依頼の文と名前も回る先に�
   const food = without("beach").find((m) => m.from === "gourmet").stages[0].text;
   assert.ok(!food.includes(AREAS.beach.name) && food.includes(AREAS.festival.name), food);
   assert.ok(without("beach").find((m) => m.from === "explorer").title.startsWith("4つ"));
+});
+
+test("住人の依頼が時間切れになると、光でなく住人に話しかけるよう知らせる", () => {
+  const board = boardOf("forest");
+  accept(board, "cook");
+  const { type, from } = board.update(1000, nowhere);
+  assert.deepEqual([type, from], ["failed", "cook"]);
+  assert.ok(retryHint(from).includes(`${RESIDENT_VOICES.cook.name}に話しかけて`));
+  assert.ok(retryHint(undefined).includes("黄色い光"));
 });

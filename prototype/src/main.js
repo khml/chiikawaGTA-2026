@@ -268,8 +268,6 @@ async function start() {
   }
   const quitButton = document.getElementById("quit");
   onPress(quitButton, quit);
-  const quitItem = touchMenu.addItem(quit);
-  quitItem.textContent = "依頼をやめる";
 
   function use() {
     if (shopPanel.open) return shopPanel.hide();
@@ -300,6 +298,9 @@ async function start() {
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
+  // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
+  const quitItem = touchMenu.addItem(quit);
+  quitItem.textContent = "依頼をやめる";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));

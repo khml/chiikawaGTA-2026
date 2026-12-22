@@ -75,3 +75,26 @@ test("茂みを続けて10本壊しても、重なる音の大きさの合計は
   const total = played.reduce((sum, sound) => sum + loudness(sound), 0);
   assert.ok(played.length >= 1 && total < 1, `${played.length} ${total}`);
 });
+
+const still = { who: 0, position: { x: 0, y: 0, z: 0 }, speed: 0, driving: true, indoors: false, money: 0, talkers: [] };
+
+test("ごつんは、斜めに擦って当たり直しても、0.2秒は続けて鳴らない", () => {
+  const listener = new Listener();
+  const after = (seconds, name) => {
+    listener.update(seconds, still);
+    listener.emit(name);
+    return listener.update(0, still).map((sound) => sound.name);
+  };
+  assert.deepEqual(after(0, "bonk"), ["bonk"]);
+  assert.deepEqual(after(0.1, "bonk"), []);
+  assert.deepEqual(after(0.02, "bang"), []);
+  assert.deepEqual(after(0.1, "bang"), ["bang"]);
+});
+
+test("壊れる速さに届かない茂みや花は、硬い音でなく小さながさっになる", () => {
+  for (const kind of ["bush", "hibiscus", "toadstool", "hedge"]) {
+    const [sound] = hitSounds([hit(kind, 2)]);
+    assert.equal(sound.name, "rustle", kind);
+    assert.ok(loudness(sound) < loudness(hitSounds([hit(kind, 2, true)])[0]) / 3, kind);
+  }
+});

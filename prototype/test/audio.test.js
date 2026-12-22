@@ -101,3 +101,20 @@ test("エンジンの音は、速いほど高くなり、降りると消える",
   audio.engine(null);
   assert.equal(audio.engineLevel, 0);
 });
+
+test("傷んだ車のエンジンは、時刻によって大きさが下がる", () => {
+  let context;
+  class Timed extends FakeContext { constructor() { super(); context = this; } }
+  const audio = createAudio({ Context: Timed });
+  audio.start();
+  const levels = (rough) => [0, 0.1].map((time) => {
+    context.currentTime = time;
+    audio.engine(0.5, rough);
+    return audio.engineLevel;
+  });
+  const [steady, same] = levels(false);
+  assert.equal(steady, same);
+  const [full, dropped] = levels(true);
+  assert.equal(full, steady);
+  assert.ok(dropped < full);
+});
