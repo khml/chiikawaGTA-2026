@@ -3,10 +3,21 @@ import * as THREE from "three";
 import { toon } from "../style.js";
 
 const SMOKE_INTERVAL = 0.12;
+// 見えない遠くの煙が、粒の上限を使い切らないようにする
+const SMOKE_RANGE = 40;
+const DENT_SHADE = 0.78;
+const DENT_SHAPE = new THREE.SphereGeometry(1, 8, 6);
+const dentMaterials = new Map();
+
+function dentMaterial(color) {
+  const key = color.getHex();
+  if (!dentMaterials.has(key)) dentMaterials.set(key, toon({ color: color.clone().multiplyScalar(DENT_SHADE) }));
+  return dentMaterials.get(key);
+}
 // 3段階目は白、傷みきると黒っぽい煙
 const SMOKE = {
-  3: { colors: ["#ffffff", "#ece7df"], size: 0.17 },
-  4: { colors: ["#4a4540", "#6d655e"], size: 0.22 },
+  3: { colors: ["#ffffff", "#ece7df"], size: 0.11 },
+  4: { colors: ["#4a4540", "#6d655e"], size: 0.14 },
 };
 // ボンネットの中心。車から見た [左, 上, 前]
 const HOOD = [0, 0.82, 1];
@@ -25,10 +36,8 @@ export class DamageLook {
     this.model = model;
     this.stage = 0;
     this.sinceSmoke = 0;
-    const dark = toon({ color: "#5d5049" });
-    const shape = new THREE.SphereGeometry(1, 8, 6);
     this.dents = DENTS.map(([x, y, z, w, h, d]) => {
-      const dent = new THREE.Mesh(shape, dark);
+      const dent = new THREE.Mesh(DENT_SHAPE);
       dent.position.set(x, y, z);
       dent.scale.set(w, h, d);
       dent.visible = false;
@@ -47,7 +56,9 @@ export class DamageLook {
       part.position.y = y;
       part.rotation.set(0, 0, 0);
     }
-    this.dents.forEach((dent) => (dent.visible = stage >= 1));
+    // 車の色は買い物で変わるので、へこむたびに今の色から選ぶ
+    const material = dentMaterial(this.model.body.color);
+    this.dents.forEach((dent) => Object.assign(dent, { visible: stage >= 1, material }));
     if (stage >= 1) {
       hood.rotation.set(0.1, 0, 0.07);
       front.rotation.z = 0.14;
@@ -56,8 +67,8 @@ export class DamageLook {
     front.visible = stage < 2;
     if (stage >= 2) {
       // 後ろは片側だけ外れて垂れる。両方消すと、後ろから見て外れたと分からない
-      rear.rotation.z = -0.34;
-      rear.position.y -= 0.17;
+      rear.rotation.z = -0.6;
+      rear.position.y -= 0.22;
     }
     lamp.material = stage < 2 ? this.lit : this.unlit;
     const headlight = car.getObjectByName("headlight");
@@ -65,10 +76,12 @@ export class DamageLook {
   }
 
   /** pose は車の世界座標を返す local(左, 前) を持つ物。 */
-  update(dt, damage, pose, debris) {
+  update(dt, damage, pose, debris, viewer) {
     if (damage.stage !== this.stage) this.show(damage.stage);
     const smoke = SMOKE[this.stage];
     if (!smoke) return;
+    const at = pose.local(0, 0);
+    if (viewer && Math.hypot(at.x - viewer.x, at.z - viewer.z) > SMOKE_RANGE) return;
     this.sinceSmoke += dt;
     if (this.sinceSmoke < SMOKE_INTERVAL) return;
     this.sinceSmoke = 0;
