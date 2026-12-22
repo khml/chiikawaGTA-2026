@@ -24,6 +24,17 @@ test("秒速3m未満の衝突では傷まず、速いほど多く傷み、最高
   assert.equal(after(hit(8)).amount, 25);
 });
 
+test("対向車との正面衝突でも、傷みは壁への最高速の衝突まで（約25、ターボで約40）", () => {
+  for (const [top, amount] of [[MAX_SPEED, 25], [TURBO_SPEED, 40]]) {
+    const car = new Car("#f7a8b8", 0, 0, 0);
+    car.topSpeed = top;
+    car.state.speed = top;
+    const other = { x: 0, z: 2.2, r: 0.85, kind: "trafficCar", owner: {} };
+    car.update(1 / 60, { forward: true }, [other], OPEN, undefined, () => ({ impact: top + 3.4, keep: 1, circles: [] }));
+    assert.equal(car.damage.amount, amount);
+  }
+});
+
 test("木を倒すと5だけ傷み、茂みや小物を壊しても傷まない", () => {
   assert.equal(after(hit(8, { kind: "tree" }, true)).amount, 5);
   for (const kind of ["bush", "hibiscus", "toadstool"]) assert.equal(after(hit(8, { kind }, true)).amount, 0, kind);
@@ -106,11 +117,36 @@ test("見た目は段階ごとに変わり、直ると元に戻る", () => {
   };
   const fine = see(0);
   assert.deepEqual(see(25), { ...fine, dents: true, tilted: true });
-  assert.deepEqual(see(50), { ...see(50), frontBumper: false, headlight: false, lamp: false, smoke: undefined });
+  assert.deepEqual(see(50), {
+    ...fine, dents: true, tilted: true, frontBumper: false, headlight: false, lamp: false, smoke: undefined,
+  });
   const white = see(75).smoke;
   const dark = see(100).smoke;
   assert.ok(new THREE.Color(white).getHSL({}).l > 0.8 && new THREE.Color(dark).getHSL({}).l < 0.4, `${white} ${dark}`);
   assert.deepEqual(see(0), fine);
+});
+
+test("へこみは車体の色を暗くした色で、同じ色の車どうしは形と材質を使い回す", () => {
+  const [a, b] = [new Car("#f7a8b8", 0, 0, 0), new Car("#f7a8b8", 0, 0, 0)].map((car) => new DamageLook(car.model));
+  a.show(1);
+  b.show(1);
+  assert.equal(a.dents[0].material, b.dents[0].material);
+  assert.equal(a.dents[0].geometry, b.dents[0].geometry);
+  const dent = a.dents[0].material.color.getHSL({});
+  const body = a.model.body.color.getHSL({});
+  assert.ok(Math.abs(dent.h - body.h) < 0.02 && dent.l < body.l, `${dent.h} ${body.h}`);
+});
+
+test("煙は、見ている人の近くの車だけが出す", () => {
+  const car = new Car("#f7a8b8", 0, 0, 0);
+  car.damage.amount = 100;
+  const look = new DamageLook(car.model);
+  let puffs = 0;
+  const debris = { emit: () => puffs++ };
+  look.update(1, car.damage, car, debris, { x: 0, z: 200 });
+  assert.equal(puffs, 0);
+  look.update(1, car.damage, car, debris, { x: 0, z: 10 });
+  assert.equal(puffs, 1);
 });
 
 test("動く車にぶつかったときは、相対の速さで傷む", () => {
