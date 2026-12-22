@@ -1,12 +1,14 @@
 // 海辺の見た目。
 import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
+import { glowDisc, litPane } from "../../props/night.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
-import { house } from "../../props/things.js";
+import { house, houseLights } from "../../props/things.js";
 import { across } from "../../scenery.js";
 import { place, Sculpture } from "../../style.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { shoreAt } from "./area.js";
 
 const WIDE = 150;
@@ -43,7 +45,7 @@ function surf(scene) {
     new THREE.MeshBasicMaterial({ color: "#ffffff" }));
   const second = foam.clone();
   scene.add(foam, second);
-  scene.userData.tick = (time) => {
+  return (time) => {
     foam.position.set(0, 0.02, 0.35 * Math.sin(time * 0.9));
     second.position.set(1.4, 0.019, 2.1 + 0.6 * Math.sin(time * 0.9 - 1));
   };
@@ -217,6 +219,83 @@ export function shellMarker() {
   return group;
 }
 
+/** ほり出した宝箱。ふたを開けて、掘った砂の上に置く。 */
+export function treasureMarker() {
+  const group = new THREE.Group();
+  const s = new Sculpture();
+  s.add(lathe([[0.62, 0], [0.45, 0.07], [0, 0.08]], 14), "#d9b97e");
+  s.add(box(0.66, 0.34, 0.44), "#a8673a", [0, 0.23, 0]);
+  s.add(box(0.66, 0.12, 0.44), "#8a5230", [0, 0.6, -0.3], { rotate: [-1.15, 0, 0] });
+  for (const x of [-0.22, 0.22]) s.add(box(0.07, 0.36, 0.46, 0.01), "#f2c14e", [x, 0.23, 0]);
+  // 陸から歩いて来る人に中身が見えるよう、口を北へ向ける
+  place(s.geometry(), group, { size: 1.1, turn: Math.PI });
+  // 夜の砂浜でも見失わないよう、光を受けない色で輪ときらめきを足す
+  const gold = new THREE.MeshBasicMaterial({ color: "#ffe27a", side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.8, 32), gold);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  const coins = Array.from({ length: 9 }, (_, i) =>
+    new THREE.SphereGeometry(1, 8, 6).scale(0.09, 0.06, 0.09).translate(((i % 5) - 2) * 0.12, 0.46 + (i % 2) * 0.05, ((i % 3) - 1) * 0.1));
+  const sparkles = [[-0.18, 0.76, 1], [0.2, 0.92, 0.7], [0.04, 1.12, 0.5]]
+    .map(([x, y, k]) => new THREE.OctahedronGeometry(0.09 * k).scale(0.6, 1.4, 0.6).translate(x, y, 0));
+  const treasure = new THREE.Mesh(mergeGeometries([...coins.map((c) => c.toNonIndexed()), ...sparkles]), gold);
+  group.add(ring, treasure);
+  return group;
+}
+
+/** たき火の炎。根元は黄色、先は赤い舌を何枚か重ねる。 */
+function flames() {
+  const base = new THREE.Color("#ffe78a");
+  const tip = new THREE.Color("#f4511e");
+  const color = new THREE.Color();
+  const tongues = [[0, 0, 0.19, 0.95], [0.17, 0.08, 0.12, 0.6], [-0.16, 0.1, 0.11, 0.66], [0.02, -0.17, 0.12, 0.54], [-0.05, 0.19, 0.09, 0.44]]
+    .map(([x, z, r, h]) => {
+      const shape = [[0, 0], [r * 0.8, h * 0.08], [r, h * 0.25], [r * 0.6, h * 0.55], [0, h]].map(([a, b]) => new THREE.Vector2(a, b));
+      const geometry = new THREE.LatheGeometry(shape, 8);
+      const at = geometry.attributes.position;
+      const colors = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) color.copy(base).lerp(tip, Math.min(1, at.getY(i) / h * 1.25)).toArray(colors, i * 3);
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      return geometry.translate(x, 0, z);
+    });
+  const mesh = litPane(mergeGeometries(tongues), "#ffffff", "#ffffff");
+  mesh.material.vertexColors = true;
+  mesh.material.fog = false;
+  mesh.position.y = 0.2;
+  return mesh;
+}
+
+/** 海の家の、部屋の明かりと軒の提灯。海の家の mesh の子にする。 */
+function seahouseLights() {
+  const windows = mergeGeometries([
+    // 店の奥の壁の内側と、海の側の外の窓
+    new THREE.PlaneGeometry(2.3, 0.8).translate(0, 1.22, -0.98),
+    ...[-0.6, 0.6].map((x) => new THREE.PlaneGeometry(0.6, 0.5).rotateY(Math.PI).translate(x, 1.05, -1.12)),
+  ]);
+  const lanterns = mergeGeometries([-1.5, -0.5, 0.5, 1.5]
+    .map((x) => new THREE.SphereGeometry(0.15, 10, 8).scale(1, 1.3, 1).translate(x, 1.68, 1.5)));
+  const group = new THREE.Group();
+  group.add(litPane(windows), litPane(lanterns, "#ff9d5c"));
+  return group;
+}
+
+/** 海面のかすかな光。波より沖に、細い光の筋を散らす。 */
+function glimmer(scene) {
+  const streaks = Array.from({ length: 36 }, (_, i) => {
+    const x = -34 + ((i * 29) % 68);
+    return new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.3 + (i % 4) * 0.16, 1, 0.05)
+      .translate(x, 0, shoreAt(x) + 3 + ((i * 13) % 17));
+  });
+  const mesh = litPane(mergeGeometries(streaks), "#7fa9c9", "#000000");
+  Object.assign(mesh.material, { transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  mesh.position.y = 0.03;
+  scene.add(mesh);
+  return (time) => {
+    mesh.position.x = 0.5 * Math.sin(time * 0.6);
+    mesh.material.opacity = 0.75 + 0.25 * Math.sin(time * 1.7);
+  };
+}
+
 export function build(area, scene) {
   layGround(area, scene);
   // 砂浜には草むらの色を敷かない
@@ -225,7 +304,8 @@ export function build(area, scene) {
   scene.add(...meadow.children.filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
   growGrass(area, scene, ({ z }) => z < -2);
-  surf(scene);
+  const waves = surf(scene);
+  const shine = glimmer(scene);
   forest(area, scene, ({ z }) => z < 2);
 
   const { pier, bridge } = area;
@@ -234,11 +314,37 @@ export function build(area, scene) {
   place(island(), scene, { x: -24, z: 78, ink: "#4d7a6a" }).castShadow = false;
 
   const builders = { seahouse, boat, castle, parasol, campfire, house };
+  const fire = flames();
+  const placed = area.landmarks.map((mark) => {
+    const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
+    if (mark.kind === "house") mesh.add(houseLights());
+    if (mark.kind === "seahouse") mesh.add(seahouseLights());
+    if (mark.kind === "campfire" || mark.kind === "seahouse") {
+      const [r, tone] = mark.kind === "campfire" ? [3.4, "#86481c"] : [3, "#5c4020"];
+      const glow = glowDisc(r, r, tone);
+      glow.position.set(mark.x, 0.05, mark.z);
+      scene.add(glow);
+    }
+    if (mark.kind === "campfire") mesh.add(fire);
+    return mesh;
+  });
+
+  let night = 0;
+  scene.userData.night = (amount) => (night = amount);
+  scene.userData.tick = (time) => {
+    waves(time);
+    shine(time);
+    // 炎は、夜が深まるにつれて立ち上がる
+    const height = night * (1 + 0.13 * Math.sin(time * 9) + 0.08 * Math.sin(time * 14.3));
+    fire.scale.set(night * (1 + 0.05 * Math.sin(time * 11)), height, night);
+    fire.rotation.y = time * 1.3;
+  };
+
   return [
     ...plantAll(area.plants, scene, {
       palm: { shapes: [0, 1, 2].map(palmGeometry), leaf: "#8cc870" },
       hibiscus: { shapes: [0, 1].map(hibiscusGeometry) },
     }),
-    ...area.landmarks.map((mark) => place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 })),
+    ...placed,
   ];
 }
