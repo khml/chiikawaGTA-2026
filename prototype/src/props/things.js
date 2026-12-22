@@ -87,7 +87,9 @@ export function arch({ x, z, heading, half: w }, text, scene) {
     const [x, y] = [Math.cos(a) * w, 2.6 + Math.sin(a) * w * 0.62];
     s.add(ball, colors[i % 4], [x * 1.08, y + 0.3, 0], { scale: [0.27, 0.32, 0.27] });
   }
-  [[-3.3, 4.6], [-2.7, 5.4], [3.1, 4.9], [3.6, 5.8], [2.5, 6]].forEach(([x, y], i) => {
+  // 風船は柱の外側と上に飾るので、柱の位置についていく
+  [[-0.6, 4.6], [0, 5.4], [0.4, 4.9], [0.9, 5.8], [-0.2, 6]].forEach(([out, y], i) => {
+    const x = (i < 2 ? -1 : 1) * (w + out);
     s.add(ball, colors[i % 4], [x, y, 0.2], { scale: [0.3, 0.36, 0.3] });
     s.add(rod(0.008, 0.008, 1.4, 4), "#8a7a6a", [x, y - 1.05, 0.2]);
   });

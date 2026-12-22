@@ -10,7 +10,7 @@ import { distanceToLine, HALF_SIZE, ROAD_WIDTH, SIDES } from "../src/layout.js";
 import { BODY_RADIUS } from "../src/movement.js";
 import { Traffic } from "../src/traffic.js";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
-import { VILLAGER_RADIUS } from "../src/villagers.js";
+import { VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
 import { createWorld } from "../src/world.js";
 
 const folder = fileURLToPath(new URL("../src/areas/", import.meta.url));
@@ -28,6 +28,8 @@ for (const area of cases) {
     for (const points of [...roads.map((r) => r.points), ...passages]) {
       for (const p of points) for (const o of obstacles) assert.ok(gapTo(p, o) > ROAD_WIDTH / 2, JSON.stringify({ p, o }));
     }
+    // 線の点の間隔より小さい物が、点の間に入り込むのも見逃さない
+    for (const o of obstacles.filter((o) => "r" in o)) assert.ok(distanceToRoad(o) - o.r > ROAD_WIDTH / 2, JSON.stringify(o));
   });
 
   test(`${name}：道は囲いの内側にあり、どの分かれ目も2本以上の道につながる`, () => {
@@ -48,10 +50,22 @@ for (const area of cases) {
 
   test(`${name}：停めてある車は、道、置物、散歩道に重ならない`, () => {
     parking.flatMap(carCircles).forEach((c) => {
-      assert.ok(distanceToRoad(c) > ROAD_WIDTH / 2 + CAR_RADIUS - 0.3, `道 ${JSON.stringify(c)}`);
+      assert.ok(distanceToRoad(c) > ROAD_WIDTH / 2 + CAR_RADIUS, `道 ${JSON.stringify(c)}`);
       for (const o of obstacles) assert.ok(gapTo(c, o) > CAR_RADIUS, JSON.stringify(o));
       for (const { points } of circuits) assert.ok(distanceToLine(c, points) > CAR_RADIUS + VILLAGER_RADIUS, JSON.stringify(c));
     });
+  });
+
+  test(`${name}：住人は10分歩いても、車道に出ず、物にめり込まない`, () => {
+    const villagers = new Villagers(circuits, area.villagers);
+    const cars = parking.map((place) => ({ ...place, speed: 0 }));
+    for (let t = 0; t < 600; t += 1 / 30) {
+      villagers.update(1 / 30, [], cars, null);
+      for (const v of villagers.list) {
+        assert.ok(distanceToRoad(v) > ROAD_WIDTH / 2, `車道 ${v.x},${v.z}`);
+        for (const o of obstacles) assert.ok(gapTo(v, o) > 0, `物 ${JSON.stringify(o)}`);
+      }
+    }
   });
 
   test(`${name}：名所どうしは重ならない`, () => {
@@ -87,16 +101,23 @@ for (const area of cases) {
     }
   });
 
-  test(`${name}：車が5分走っても、ぶつからず、詰まらず、道から出ない`, () => {
+  test(`${name}：町の車は10分走っても、ぶつからず、詰まらず、車体が道からはみ出さない`, () => {
     const traffic = new Traffic(area, area.traffic);
     const touching = (a, b) => carCircles(a).some((p) => carCircles(b).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r - 0.02));
-    for (let t = 0; t < 300; t += 1 / 30) {
+    let last = traffic.cars.map(({ x, z }) => ({ x, z }));
+    for (let t = 0; t < 600; t += 1 / 30) {
       traffic.update(1 / 30, [], { x: 999, z: 999 });
       traffic.cars.forEach((car, i) => {
-        assert.ok(car.stuck < 12, `${car.stuck}秒の立ち往生`);
-        assert.ok(distanceToRoad(car) < ROAD_WIDTH / 2, `道の外 ${car.x},${car.z}`);
+        // 詰まった車は別の道へ移されて stuck が0に戻るので、移されたことは位置の飛びで見つける
+        const moved = Math.hypot(car.x - last[i].x, car.z - last[i].z);
+        assert.ok(moved < 0.3, `車${i}が${moved.toFixed(1)}m飛んだ（${t.toFixed(0)}秒）`);
+        // 分かれ目では車体の角が外へ振れるので、丸く広げて敷く分（props/ground.js）までを道とする
+        const turning = Object.values(area.nodes).some((n) => Math.hypot(n.x - car.x, n.z - car.z) < 5);
+        const edge = ROAD_WIDTH / 2 + (turning ? 0.25 : 0);
+        for (const c of carCircles(car)) assert.ok(distanceToRoad(c) + c.r < edge, `道の外 ${c.x},${c.z}`);
         for (const other of traffic.cars.slice(i + 1)) assert.ok(!touching(car, other), "衝突");
       });
+      last = traffic.cars.map(({ x, z }) => ({ x, z }));
     }
   });
 }
