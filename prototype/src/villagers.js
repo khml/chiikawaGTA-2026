@@ -18,6 +18,14 @@ const FALL_SPEED = 3;
 /** i 人目の姿。同じ散歩道の2人は、散歩道の本数が kinds で割り切れない限り違う姿になる。 */
 export const villagerKind = (i, kinds) => i % kinds;
 
+/** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
+export function speechOf({ dodging, talking, talks, greeting }, index, areaLines, voice) {
+  if (dodging) return "わっ！";
+  const lines = voice?.lines ?? areaLines;
+  if (talking) return lines[(index + talks) % lines.length];
+  return greeting > 0 ? (voice?.greeting ?? "やあ！") : null;
+}
+
 /** 散歩道を distance だけ進んだ点。何周しても続く。 */
 const pointOn = (circuit, distance) =>
   pointAlong(circuit, ((distance % circuit.length) + circuit.length) % circuit.length);

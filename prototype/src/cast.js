@@ -1,4 +1,5 @@
 // 登場するキャラクターと住人。
+import { ARMOR_VOICE } from "./voices.js";
 import chiikawa from "../../assets/models/chiikawa.glb";
 import hachiware from "../../assets/models/hachiware.glb";
 import momonga from "../../assets/models/momonga.glb";
@@ -20,5 +21,5 @@ export const CAST = [
 // bubbleHeight は吹き出しの高さ。丸い住人より背が高い姿だけ指定する
 export const VILLAGERS = [
   { data: villagerEars }, { data: villagerHorn }, { data: villagerPajama }, { data: villagerPlain },
-  { data: villagerArmor, bubbleHeight: 1.78 },
+  { data: villagerArmor, bubbleHeight: 1.78, voice: ARMOR_VOICE },
 ];

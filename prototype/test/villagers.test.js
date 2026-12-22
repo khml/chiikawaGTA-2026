@@ -6,7 +6,8 @@ import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 import * as AREAS from "../src/areas/index.js";
-import { TALK_DISTANCE, VILLAGER_RADIUS, villagerKind, Villagers } from "../src/villagers.js";
+import { ARMOR_VOICE } from "../src/voices.js";
+import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, villagerKind, Villagers } from "../src/villagers.js";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
@@ -108,5 +109,32 @@ test("同じ散歩道を回る2人は、違う姿になる", () => {
   for (const area of Object.values(AREAS)) {
     for (let i = area.circuits.length; i < area.villagers; i++)
       assert.notEqual(villagerKind(i, KINDS), villagerKind(i - area.circuits.length, KINDS), area.id);
+  }
+});
+
+const AREA_LINES = ["一", "二", "三"];
+const still = { dodging: false, talking: false, talks: 0, greeting: 0 };
+
+test("専用の声を持つ住人は、話しかけるたびに自分のせりふを順に話し、あいさつも自分のものになる", () => {
+  const said = [1, 2, 3].map((talks) => speechOf({ ...still, talking: true, talks }, 0, AREA_LINES, ARMOR_VOICE));
+  assert.deepEqual(said, [1, 2, 3].map((i) => ARMOR_VOICE.lines[i]));
+  assert.equal(speechOf({ ...still, greeting: 1 }, 0, AREA_LINES, ARMOR_VOICE), ARMOR_VOICE.greeting);
+});
+
+test("専用の声が無い住人は、エリアのせりふと「やあ！」を話す", () => {
+  assert.equal(speechOf({ ...still, talking: true, talks: 1 }, 0, AREA_LINES), "二");
+  assert.equal(speechOf({ ...still, greeting: 1 }, 0, AREA_LINES), "やあ！");
+});
+
+test("車をよける間は声にかかわらず「わっ！」、何もないときは黙る", () => {
+  assert.equal(speechOf({ ...still, dodging: true, talking: true }, 0, AREA_LINES, ARMOR_VOICE), "わっ！");
+  assert.equal(speechOf(still, 0, AREA_LINES, ARMOR_VOICE), null);
+});
+
+test("甲冑の住人のせりふは、吹き出しでつぶれない13文字以内で、エリアのせりふと重ならない", () => {
+  const areaLines = new Set(Object.values(AREAS).flatMap((area) => area.lines));
+  for (const line of [ARMOR_VOICE.greeting, ...ARMOR_VOICE.lines]) {
+    assert.ok([...line].length <= 13, line);
+    assert.ok(!areaLines.has(line), line);
   }
 });
