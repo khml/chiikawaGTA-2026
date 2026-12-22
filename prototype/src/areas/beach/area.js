@@ -1,6 +1,7 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import { createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { treasureHunt } from "./treasure.js";
 
 const side = "south";
 const entry = outward(side, -21);
@@ -42,6 +43,13 @@ const shells = [
   [-1.4, 14.9], [3.2, 14.3], [7.6, 10.4], [12.4, 10.2], [15.6, 14.6],
 ].map(([x, z]) => ({ x, z }));
 
+/** 宝が埋まる候補。西、中央、東の順に4つずつ（treasure.js の約束）。 */
+export const treasureSpots = [
+  [-18, 9.6], [-14, 13.8], [-13, 8.4], [-8, 13.6],
+  [-5.6, 9.4], [-5, 12.6], [-1, 13.8], [4.4, 10.4],
+  [7.6, 13.4], [8.6, 9.2], [12.8, 8], [15.4, 14],
+].map(([x, z]) => ({ x, z, hidden: true }));
+
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
@@ -55,10 +63,15 @@ const missions = [
         targets: [roadside("southwest", "northwest", 0.5, 0.8), roadside("entry", "northeast", 0.55, 0.8), roadside("middle", "southwest", 0.6, 0.8)] },
     ],
   },
+  {
+    title: "夜の宝探し", night: true, start: { x: 2.8, z: 9.2 }, seconds: 150, reward: 300,
+    stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", onFoot: true, targets: treasureSpots, play: treasureHunt }],
+  },
 ];
 
 const clear = [
-  ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.1 })),
+  ...parking.map((p) => ({ ...p, r: 2 })), // 夜の依頼の場所はよけない。よけると草木の並びが全部変わり、昼の景色まで変わる
+  ...missionSpots(missions.filter(({ night }) => !night)).map((p) => ({ ...p, r: 1.1 })),
   ...landmarks.filter(({ kind }) => kind === "parasol").map(({ x, z }) => ({ x, z, r: 1.4 })),
   ...across(5, 6).map((d) => ({ x: pier.x, z: 18 + d, r: 2.2 })),
 ];
