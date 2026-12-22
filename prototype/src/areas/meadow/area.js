@@ -74,13 +74,11 @@ const missions = [
   },
 ];
 
-// 居場所のある住人。thing は持ち場に置く物で、高さ y があるものは台の上に載る。
+// 居場所のある住人。thing は持ち場に置く物。
 // 物を前に置く住人は、物ごしに話せるように reach を広げる
 const residents = [
-  {
-    who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2,
-    thing: { kind: "dishes", x: -2.45, z: -3.88, y: 0.85, r: 0.3 },
-  },
+  // 皿と湯のみは食卓の形（props/things.js の table）に含めるので、thing は無い
+  { who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2 },
   { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.2, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
 ];
 
@@ -114,7 +112,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [
-  ...residents.filter(({ thing }) => !thing.y).map(({ thing: { x, z, r } }) => ({ x, z, r })),
+  ...residents.filter(({ thing }) => thing).map(({ thing: { x, z, r } }) => ({ x, z, r })),
   ...landmarks.filter(({ kind }) => kind !== "hut").map(({ x, z, r }) => ({ x, z, r })),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
   ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
