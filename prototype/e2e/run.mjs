@@ -26,6 +26,8 @@ const SUITES = [
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
   ...PHONES.map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  { name: "damage" },
+  ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
   ...[...Object.values(AREAS), ...extra].map(({ id }) => ({ name: `budget-${id}`, file: "budget", hash: `#to=${id}` })),
