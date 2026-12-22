@@ -46,7 +46,7 @@ function withErrand(place, places) {
     ...place,
     missions: [...place.missions, {
       title, seconds, reward, start: shifted([errand.start], place.center)[0],
-      stages: [{ text: `${item}を${goal.name}へ届けよう`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
+      stages: [{ text: `${item}を${goal.name}へ届けよう`, short: `${goal.name}へ`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
     }],
   };
 }

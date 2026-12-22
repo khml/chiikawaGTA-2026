@@ -56,13 +56,13 @@ const hay = [
 const missions = [
   {
     title: "草むしり検定", start: { x: 0, z: 12 }, seconds: 45, reward: 100,
-    stages: [{ text: "草をたくさんぬこう", onFoot: true, targets: spots, play: weeding }],
+    stages: [{ text: "草をたくさんぬこう", short: "草をぬく", onFoot: true, targets: spots, play: weeding }],
   },
   {
     title: "干し草はこび", start: roadside("entry", "west", 0.25, -0.8), seconds: 90, reward: 190,
     stages: [
-      { text: "道ばたの干し草を3たば集めよう", kind: "hay", targets: hay },
-      { text: "風車小屋へ届けよう", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
+      { text: "道ばたの干し草を3たば集めよう", short: "干し草を3たば", kind: "hay", targets: hay },
+      { text: "風車小屋へ届けよう", short: "風車小屋へ", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
     ],
   },
 ];

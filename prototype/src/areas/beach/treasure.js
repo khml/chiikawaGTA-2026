@@ -23,6 +23,7 @@ export function treasureHunt(spots, random = Math.random) {
   const buried = [0, 1, 2].map((zone) => spots[zone * size + Math.floor(random() * size)]);
   const found = [];
   let hint = "宝箱を3こ、歩いてさがそう";
+  let brief = "宝箱を3こ探す";
   let last = null;
   let still = 0;
   let admired = 0;
@@ -35,6 +36,9 @@ export function treasureHunt(spots, random = Math.random) {
     },
     get text() {
       return hint;
+    },
+    get short() {
+      return brief;
     },
     /** まだ埋まっている場所。画面には出さない。 */
     buried,
@@ -50,6 +54,7 @@ export function treasureHunt(spots, random = Math.random) {
       if (player.driving) {
         still = 0;
         hint = `車を降りて、歩いてさがそう（${rest()}）`;
+        brief = "車を降りる";
         return null;
       }
       const away = (t) => Math.hypot(t.x - player.x, t.z - player.z);
@@ -59,12 +64,14 @@ export function treasureHunt(spots, random = Math.random) {
       if (still < DIG_SECONDS) {
         const note = still ? "ほっています…" : close ? "ここで止まろう！" : rest();
         hint = `しんごう ${meter(signalAt(away(nearest)))}　${note}`;
+        brief = still ? "ほっています" : close ? "ここで止まる" : `${meter(signalAt(away(nearest)))} ${note}`;
         return null;
       }
       still = 0;
       buried.splice(buried.indexOf(nearest), 1);
       found.push({ x: nearest.x, z: nearest.z, kind: "treasure", hidden: true });
       hint = buried.length ? `宝箱を見つけた！（${rest()}）` : "ぜんぶ見つけた！";
+      brief = buried.length ? `発見！ ${rest()}` : "ぜんぶ発見！";
       return { type: "progress", text: buried.length ? `宝箱をほりだした！ ${rest()}` : "宝箱を3こ、ぜんぶほりだした！" };
     },
     // 掘り終えてから成功を待つ間に時間が切れても、失敗にしない

@@ -14,6 +14,7 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  * play(targets) は始まるたびに呼ばれ、次を持つ物を返す。
  *   targets            地図と光で示す場所（hidden: true の場所は、物だけを置いて案内しない）
  *   text               省くと stage.text
+ *   short              1行の案内用の短い文。省くと stage.short
  *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
  *
@@ -60,6 +61,11 @@ export class MissionBoard {
 
   get text() {
     return this.play?.text ?? this.stage?.text;
+  }
+
+  /** 1行の案内に出す、次にすること。短い文が無い依頼は、元の文を略して出す。 */
+  get short() {
+    return this.play?.short ?? this.stage?.short ?? this.text;
   }
 
   /** 受けている依頼は、途中で朝や夜になっても続ける。 */
