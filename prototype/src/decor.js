@@ -1,0 +1,77 @@
+// 部屋の飾り方の決まり。どこに何を置けるかと、記録の読み直しだけを扱い、形は props/furniture.js が持つ。
+
+/** fits は置ける場所の種類。height は、カメラの前をふさぐかを決めるための高さ。 */
+export const FURNITURE = [
+  { id: "vase", kind: "furniture", fits: "floor", height: 1, name: "花びん", price: 100, note: "おうちの床に飾れる" },
+  { id: "rug", kind: "furniture", fits: "rug", height: 0, name: "丸い敷物", price: 200, note: "おうちの真ん中に敷ける" },
+  { id: "painting", kind: "furniture", fits: "wall", height: 0, name: "かべの絵", price: 250, note: "おうちの壁に飾れる" },
+  { id: "lamp", kind: "furniture", fits: "floor", height: 1.5, name: "灯り", price: 350, note: "おうちの床に飾れる" },
+  { id: "bookshelf", kind: "furniture", fits: "floor", height: 1.4, name: "本棚", price: 600, note: "おうちの床に飾れる" },
+  { id: "plush", kind: "furniture", fits: "floor", height: 1.3, name: "大きなぬいぐるみ", price: 900, note: "おうちの床に飾れる" },
+  { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
+  { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
+];
+
+const DEGREE = Math.PI / 180;
+const at = (angle, radius) => ({ angle: angle * DEGREE, x: Math.sin(angle * DEGREE) * radius, z: Math.cos(angle * DEGREE) * radius });
+
+export const PAINTING_WIDTH = 0.9;
+export const FLOOR_RADIUS = 0.55;
+// 床の場所は、歩く人の体が届く所より外に置く。通り道に置くと、組み合わせによっては扉まで行けなくなる
+const FLOOR_AT = 3.95;
+
+/** angle は部屋の中心から見た向きで、扉のある +Z が 0。name は、入ったとき（奥を向く）の見え方で付ける。 */
+export const SPOTS = [
+  { id: "center", fits: "rug", name: "真ん中", angle: Math.PI, x: 0, z: 0.2 },
+  { id: "back-left", fits: "floor", name: "左の奥", ...at(-140, FLOOR_AT) },
+  { id: "back-right", fits: "floor", name: "右の奥", ...at(140, FLOOR_AT) },
+  { id: "left", fits: "floor", name: "左", ...at(-98, FLOOR_AT) },
+  { id: "right", fits: "floor", name: "右", ...at(98, FLOOR_AT) },
+  { id: "front", fits: "floor", name: "扉のそば", ...at(32, FLOOR_AT) },
+  { id: "wall-left", fits: "wall", name: "左の壁", ...at(-160, 4.54) },
+  { id: "wall-right", fits: "wall", name: "右の壁", ...at(160, 4.54) },
+];
+
+const itemOf = (id) => FURNITURE.find((item) => item.id === id);
+const spotOf = (id) => SPOTS.find((spot) => spot.id === id);
+
+export const plainRoom = () => ({ spots: {}, theme: null });
+
+/** その場所に置ける持ち物。 */
+export const choicesFor = (spotId, owned) =>
+  FURNITURE.filter(({ id, fits }) => fits === spotOf(spotId).fits && owned.has(id));
+
+export const themesIn = (owned) => FURNITURE.filter(({ id, kind }) => kind === "theme" && owned.has(id));
+
+/** 家具は1つずつしかないので、ほかの場所にあれば、そこからは外れる。itemId が null なら外す。 */
+export function arrange(room, spotId, itemId) {
+  const spots = Object.fromEntries(Object.entries(room.spots).filter(([spot, item]) => spot !== spotId && item !== itemId));
+  if (itemId) spots[spotId] = itemId;
+  return { ...room, spots };
+}
+
+/** 記録から戻す。壊れた記録や、品ぞろえを変える前の記録でも、置ける物だけを残す。 */
+export function restoreRoom(saved, owned) {
+  let room = plainRoom();
+  for (const { id } of SPOTS) {
+    const item = saved?.spots?.[id];
+    if (choicesFor(id, owned).some((choice) => choice.id === item) && !Object.values(room.spots).includes(item)) {
+      room = arrange(room, id, item);
+    }
+  }
+  if (themesIn(owned).some(({ id }) => id === saved?.theme)) room.theme = saved.theme;
+  return room;
+}
+
+const CLEARANCE = 0.25;
+
+/** 床の家具が、カメラを包むか、カメラと focus の間をふさぐか。 */
+export function blocksView(spot, itemId, camera, focus) {
+  if (spot.fits !== "floor") return false;
+  const [dx, dz] = [focus.x - camera.x, focus.z - camera.z];
+  const along = ((spot.x - camera.x) * dx + (spot.z - camera.z) * dz) / (dx * dx + dz * dz || 1);
+  const t = Math.min(1, Math.max(0, along));
+  const reach = Math.hypot(camera.x + dx * t - spot.x, camera.z + dz * t - spot.z);
+  const height = camera.y + (focus.y - camera.y) * t;
+  return reach < FLOOR_RADIUS + CLEARANCE && height < itemOf(itemId).height + CLEARANCE;
+}

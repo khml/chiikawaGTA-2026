@@ -30,7 +30,7 @@ const RULES = [
   [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
   [/^prototype\/src\/traffic\.js$/, ["car", "traffic", "villagers"]],
   [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area", "guide", "quests"]],
-  [/^prototype\/src\/(shop|shop-panel|hats)\.js$/, ["shop", "touch"]],
+  [/^prototype\/src\/(shop|shop-panel|hats|decor)\.js$/, ["shop", "touch"]],
   [/^prototype\/src\/(villagers|villager-view|voices)\.js$/, ["villagers", "traffic"]],
   [/^prototype\/src\/(party|follow)\.js$/, ["party", "room"]],
   [/^prototype\/src\/(indoors|room|props\/room)\.js$/, ["room"]],

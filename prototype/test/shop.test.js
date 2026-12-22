@@ -4,7 +4,7 @@ import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
+import { isDecor, ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
 import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
 
 const { areas: [meadow] } = createWorld([area]);
@@ -172,4 +172,56 @@ test("持ち物に修理キットがある壊れた記録でも、代金を払�
   const shop = new Shop({ money: 0 }, 3, storage);
   assert.equal(shop.choose("kit", 0), null);
   assert.equal(shop.kits, 0);
+});
+
+test("お金が足りないと、どの家具も買えず、お金が減らない", () => {
+  for (const { id, price } of ITEMS.filter(isDecor)) {
+    const wallet = { money: price - 1 };
+    const shop = new Shop(wallet, 3);
+    assert.equal(shop.choose(id, 0), null, id);
+    assert.equal(wallet.money, price - 1, id);
+    assert.ok(!shop.owned.has(id), id);
+  }
+});
+
+test("家具の代金は1回だけ減り、もう一度選んでも何も起きない", () => {
+  for (const { id, price } of ITEMS.filter(isDecor)) {
+    const wallet = { money: 5000 };
+    const shop = new Shop(wallet, 3);
+    assert.equal(shop.choose(id, 0), "bought", id);
+    assert.equal(shop.choose(id, 0), null, id);
+    assert.equal(wallet.money, 5000 - price, id);
+    assert.ok(shop.owned.has(id), id);
+  }
+});
+
+test("置いた家具と部屋の色は、開き直しても残る", () => {
+  const storage = memoryStorage();
+  const first = new Shop({ money: 5000 }, 3, storage);
+  for (const id of ["vase", "rug", "matsuri"]) first.choose(id, 0);
+  first.decorate("left", "vase");
+  first.decorate("center", "rug");
+  first.paint("matsuri");
+  const again = new Shop({ money: 0 }, 3, storage);
+  assert.deepEqual(again.room, { spots: { left: "vase", center: "rug" }, theme: "matsuri" });
+  assert.ok(["vase", "rug", "matsuri"].every((id) => again.owned.has(id)));
+});
+
+test("家具のない古い保存の記録を読んでも、お金と品物が残り、何も置いていない部屋になる", () => {
+  const storage = memoryStorage({
+    "chiikawa-town": JSON.stringify({ money: 640, owned: ["ribbon", "turbo"], enabled: ["turbo"], hats: ["ribbon", null, null], kits: 2 }),
+  });
+  const wallet = { money: 0 };
+  const shop = new Shop(wallet, 3, storage);
+  assert.equal(wallet.money, 640);
+  assert.deepEqual([...shop.owned], ["ribbon", "turbo"]);
+  assert.deepEqual([...shop.enabled], ["turbo"]);
+  assert.deepEqual(shop.hats, ["ribbon", null, null]);
+  assert.equal(shop.kits, 2);
+  assert.deepEqual(shop.room, { spots: {}, theme: null });
+});
+
+test("帽子の欄に家具がある壊れた記録では、何もかぶらない", () => {
+  const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 0, owned: ["vase"], enabled: [], hats: ["vase", null, null] }) });
+  assert.deepEqual(new Shop({ money: 0 }, 3, storage).hats, [null, null, null]);
 });

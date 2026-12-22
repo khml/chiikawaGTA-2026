@@ -1,6 +1,8 @@
 // 丸いおうちの部屋の形。独自の意匠。外側は描かないので、壁と天井は内側の面だけを持つ。
 import * as THREE from "three";
-import { ceilingAt, ROOM, ROOM_DOOR, ROOM_FURNITURE, WALK_RADIUS } from "../room.js";
+import {
+  ceilingAt, DOOR_WIDTH, ROOM, ROOM_DOOR, ROOM_FURNITURE, SHELF_WIDTH, WINDOW_ANGLES, WINDOW_WIDTH,
+} from "../room.js";
 import { mixAt } from "../daytime.js";
 import { place, Sculpture } from "../style.js";
 import { ball, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";
@@ -61,12 +63,12 @@ export function buildRoom() {
   const s = new Sculpture();
   for (const item of ROOM_FURNITURE) furniture(s, item);
   // 奥の棚
-  s.add(box(1.7, 0.1, 0.34), WOOD, [0, 1.25, -WALL_AT + 0.22]);
+  s.add(box(SHELF_WIDTH, 0.1, 0.34), WOOD, [0, 1.25, -WALL_AT + 0.22]);
   for (const [x, color] of [[-0.55, "#8fc3e6"], [0, "#c3aee6"], [0.55, "#f3a6b4"]]) {
     s.add(rod(0.13, 0.11, 0.26, 10), color, [x, 1.43, -WALL_AT + 0.22]);
   }
   // 扉。歩ける丸の端から壁までは、敷石でつなぐ
-  s.add(box(1.0, 1.55, 0.14, 0.2), "#6f9fc4", [0, 0.78, WALL_AT - 0.1]);
+  s.add(box(DOOR_WIDTH, 1.55, 0.14, 0.2), "#6f9fc4", [0, 0.78, WALL_AT - 0.1]);
   s.add(ball, "#ffd86b", [-0.3, 0.8, WALL_AT - 0.2], { scale: [0.07, 0.07, 0.07] });
   for (let z = ROOM_DOOR.z + 0.3; z < WALL_AT - 0.2; z += 0.45) {
     s.add(box(0.7, 0.03, 0.34, 0.014), "#d9c3a3", [0, 0.02, z]);
@@ -78,8 +80,8 @@ export function buildRoom() {
 
   const sky = flatPaint(SKY_OUTSIDE.day);
   const pane = new THREE.PlaneGeometry(1.1, 0.9);
-  for (const angle of [Math.PI * 0.68, -Math.PI * 0.68, Math.PI * 0.33, -Math.PI * 0.33]) {
-    const frame = onWall(new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), flatPaint(WOOD)), angle, 1.75, 0.06);
+  for (const angle of WINDOW_ANGLES) {
+    const frame = onWall(new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH, 1.1), flatPaint(WOOD)), angle, 1.75, 0.06);
     const glass = new THREE.Mesh(pane, sky);
     glass.position.z = 0.01;
     const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.9), frame.material);

@@ -14,6 +14,12 @@ export const ROOM_FURNITURE = [
   { kind: "kitchen", x: 2.45, z: -1.15, r: 0.65 },
 ];
 
+/** 壁に付いた物の向き（+Z からの角度）と幅。飾る場所は、これと重ならないように決める。 */
+export const WINDOW_ANGLES = [Math.PI * 0.68, -Math.PI * 0.68, Math.PI * 0.33, -Math.PI * 0.33];
+export const WINDOW_WIDTH = 1.3;
+export const SHELF_WIDTH = 1.7;
+export const DOOR_WIDTH = 1;
+
 /** 家具と壁から押し戻した位置。 */
 export function resolveInRoom({ x, z }) {
   let p = { x, z };
