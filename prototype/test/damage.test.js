@@ -35,8 +35,8 @@ test("対向車との正面衝突でも、傷みは壁への最高速の衝突�
   }
 });
 
-test("木を倒すと5だけ傷み、茂みや小物を壊しても傷まない", () => {
-  assert.equal(after(hit(8, { kind: "tree" }, true)).amount, 5);
+test("木を倒すと2.5だけ傷み、茂みや小物を壊しても傷まない", () => {
+  assert.equal(after(hit(8, { kind: "tree" }, true)).amount, 2.5);
   for (const kind of ["bush", "hibiscus", "toadstool"]) assert.equal(after(hit(8, { kind }, true)).amount, 0, kind);
 });
 

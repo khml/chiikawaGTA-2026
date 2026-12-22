@@ -20,7 +20,7 @@ export const HARMLESS_IMPACT_SPEED = 3;
 /** 傷まない速さを超えた分の 1 m/s ごとに増える傷み。上げるほど早く壊れる。最高速の正面衝突で12.5。 */
 export const DAMAGE_PER_IMPACT_SPEED = 2.5;
 /** 木を倒したときに増える傷み。 */
-export const TREE_BREAK_DAMAGE = 5;
+export const TREE_BREAK_DAMAGE = 2.5;
 /** 車が動かなくなる傷みの量。 */
 export const WRECKED = 100;
 /** 見た目と走りが変わる傷みの量。超えた数が段階（0〜4）になる。 */
