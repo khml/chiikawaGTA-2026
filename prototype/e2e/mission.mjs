@@ -1,0 +1,105 @@
+// ミッションの開始から報酬まで。配達は実際のキー操作で運転する。
+import { roadside } from "../src/layout.js";
+import { MISSIONS } from "../src/missions.js";
+import { door } from "./spots.mjs";
+
+export default async function ({ adv, down, ev, go, ok, put, shot, tap, together, up, wait }) {
+  await together();
+
+  await ok(
+    "起動直後は最初の依頼を案内する",
+    "document.getElementById('mission-title').textContent.includes('おにぎり配達')&&!game.board.active",
+  );
+
+  await go(0.6, 3.8);
+  await adv(0.1);
+  await ok("黄色い光に入ると始まる", "game.board.active&&!document.getElementById('timer').hidden");
+  await go(door.x, door.z);
+  await adv(0.2);
+  await tap("KeyE", "e");
+  await adv(1);
+  await ok("ミッション中に乗車できる", "game.driving===0");
+  const steer = `(tx,tz)=>{const s=game.cars[0].state;const want=Math.atan2(tx-s.x,tz-s.z);return Math.atan2(Math.sin(want-s.heading),Math.cos(want-s.heading))}`;
+  const driveTo = async (pts, limit) => {
+    let used = 0;
+    let l = 0,
+      r = 0,
+      w = 0;
+    for (const [wi, [x, zz]] of pts.entries()) {
+      while (used < limit) {
+        const [d, e, sp] = await ev(
+          `(()=>{const s=game.cars[0].state;return [Math.hypot(${x}-s.x,${zz}-s.z),(${steer})(${x},${zz}),s.speed]})()`,
+        );
+        if (d < (wi === pts.length - 1 ? 1.7 : 2.6)) break;
+        const nl = e > 0.08,
+          nr = e < -0.08,
+          nw = !(Math.abs(e) > 0.5 && sp > 3.5) && !(d < 7 && sp > 4.5);
+        if (nl != l) {
+          await (nl ? down : up)("KeyA", "a");
+          l = nl;
+        }
+        if (nr != r) {
+          await (nr ? down : up)("KeyD", "d");
+          r = nr;
+        }
+        if (nw != w) {
+          await (nw ? down : up)("KeyW", "w");
+          w = nw;
+        }
+        await adv(0.1);
+        used += 0.1;
+      }
+    }
+    await up("KeyA", "a");
+    await up("KeyD", "d");
+    await up("KeyW", "w");
+  };
+  const r0 = roadside("E", "F", 0.1);
+  const pts = (a, b, s = 0, e = 1, l = -0.0) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const p = roadside(a, b, s + ((e - s) * (i + 0.5)) / 6, l);
+      return [p.x, p.z];
+    });
+  await ev("game.traffic.cars.length=0");
+  const g1 = MISSIONS[0].stages[0].targets[0],
+    g2 = MISSIONS[0].stages[1].targets[0];
+  await put(r0.x, r0.z, r0.heading);
+  await driveTo([...pts("E", "F", 0.15, 0.42), [g1.x, g1.z]], 15);
+  await ok("運転してお店で受け取れる", "game.board.stageIndex===1");
+  await ok("荷物を運んでいる表示が出る", "document.getElementById('mission-text').textContent.includes('届けよう')");
+  await shot("3carry");
+  await driveTo(
+    [...pts("E", "F", 0.55, 0.95), ...pts("F", "C"), ...pts("C", "B"), ...pts("B", "A", 0, 0.8), [g2.x, g2.z]],
+    50,
+  );
+
+  await ok("制限時間内に届けて報酬をもらえる", "game.board.money>100&&game.board.index===1");
+  await ok("次の依頼に切り替わる", "document.getElementById('mission-title').textContent.includes('お花')");
+  await ev("game.board.index=2;game.board.wait()");
+  await down("Space", " ");
+  await adv(1);
+  await up("Space", " ");
+  await tap("KeyE", "e");
+  await adv(0.5);
+  await ok("降りられる", "game.driving===-1");
+  await go(11, 16);
+  await adv(0.1);
+  await shot("5weed");
+  const wd = MISSIONS[2].stages[0].targets.map((t) => [t.x, t.z]);
+  for (const [x, zz] of wd.slice(0, 7)) {
+    await go(x, zz);
+    await adv(0.05);
+  }
+  await ok("草を7本ぬくと残り1本", "game.board.remaining.length===1");
+  await go(...wd[7]);
+  await adv(0.05);
+  await ok("草むしり完了", "game.board.index===0&&game.board.round===1");
+  await go(0.6, 3.8);
+  await adv(0.1);
+  await go(-3, 3);
+  await adv(56);
+  await ok(
+    "時間切れで失敗する",
+    "!game.board.active&&document.getElementById('toast').textContent.includes('時間切れ')",
+  );
+}

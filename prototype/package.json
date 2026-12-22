@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node e2e/run.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

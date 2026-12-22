@@ -1,0 +1,167 @@
+// 画面なしのChromeでゲームを開き、実際のキーやタッチを送って確かめるための土台。
+import { spawn } from "node:child_process";
+import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+
+const LOAD_TRIES = 60;
+
+function findChrome() {
+  const [found] = process.env.CHROME
+    ? [process.env.CHROME]
+    : globSync(join(homedir(), ".cache/ms-playwright/*/*/{chrome-,}headless{-,_}shell"));
+  if (!found) throw new Error("Chromeが見つかりません。環境変数 CHROME に実行ファイルの場所を指定してください");
+  return found;
+}
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// GPUのない環境では1コマの描画に1秒近くかかる。描画を止め、時間だけを game.advance で進める
+const PAUSABLE_RENDERING = `(() => {
+  const request = requestAnimationFrame.bind(window);
+  let waiting = [];
+  window.__render = true;
+  window.requestAnimationFrame = (callback) => {
+    if (window.__render) return request(callback);
+    waiting.push(callback);
+    return 0;
+  };
+  window.__resume = () => {
+    window.__render = true;
+    const callbacks = waiting;
+    waiting = [];
+    callbacks.forEach(request);
+  };
+})()`;
+
+/** ゲームを開いて suite を実行し、確認の結果を返す。phone は [幅, 高さ]。 */
+export async function runSuite(suite, { page, shots, phone }) {
+  mkdirSync(shots, { recursive: true });
+  const profile = mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
+  const chrome = spawn(findChrome(), [
+    "--remote-debugging-port=0",
+    "--no-sandbox",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--window-size=800,500",
+    `--user-data-dir=${profile}`,
+    "about:blank",
+  ]);
+  // 起動できなかったときは exit が来ない
+  const closed = new Promise((resolve) => chrome.on("exit", resolve).on("error", resolve));
+  const results = [];
+  try {
+    const url = await new Promise((resolve, reject) => {
+      let log = "";
+      chrome.stderr.on("data", (data) => {
+        log += data;
+        const match = log.match(/ws:\S+/);
+        if (match) resolve(match[0]);
+      });
+      chrome.on("error", reject);
+      chrome.on("exit", () => reject(new Error(log)));
+    });
+    const socket = new WebSocket(url);
+    await new Promise((resolve) => (socket.onopen = resolve));
+
+    let id = 0;
+    let sessionId;
+    const waiting = new Map();
+    const errors = [];
+    socket.onmessage = ({ data }) => {
+      const { id: answered, result, error, method, params } = JSON.parse(data);
+      if (answered) {
+        const { resolve, reject } = waiting.get(answered);
+        waiting.delete(answered);
+        if (error) reject(new Error(error.message));
+        else resolve(result);
+      } else if (
+        method === "Runtime.exceptionThrown" ||
+        (method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(params.type)) ||
+        (method === "Log.entryAdded" && params.entry.level === "error")
+      )
+        errors.push(JSON.stringify(params).slice(0, 300));
+    };
+    const cmd = (method, params = {}) =>
+      new Promise((resolve, reject) => {
+        waiting.set(++id, { resolve, reject });
+        socket.send(JSON.stringify({ id, method, params, sessionId }));
+      });
+    const ev = async (expression) => {
+      const { result, exceptionDetails } = await cmd("Runtime.evaluate", { expression, returnByValue: true });
+      if (exceptionDetails) throw new Error(`${exceptionDetails.exception?.description}\n${expression.slice(0, 200)}`);
+      return result.value;
+    };
+    const opened = async () => {
+      for (let i = 0; !(await ev("!!window.game")); i++) {
+        if (i === LOAD_TRIES) throw new Error("ゲームが起動しません");
+        await wait(250);
+      }
+      await ev("window.__render = false");
+    };
+
+    const { targetId } = await cmd("Target.createTarget", { url: "about:blank" });
+    ({ sessionId } = await cmd("Target.attachToTarget", { targetId, flatten: true }));
+    for (const domain of ["Runtime", "Log", "Page"]) await cmd(`${domain}.enable`);
+    if (phone) {
+      const [width, height] = phone;
+      await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await cmd("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    }
+    await cmd("Page.addScriptToEvaluateOnNewDocument", { source: PAUSABLE_RENDERING });
+    await cmd("Page.navigate", { url: page });
+    await opened();
+
+    const check = (name, passed, detail = "") => results.push({ name, passed: Boolean(passed), detail });
+    const key = (type, code, text = code) => cmd("Input.dispatchKeyEvent", { type, code, key: text });
+    const down = (code, text) => key("keyDown", code, text);
+    const up = (code, text) => key("keyUp", code, text);
+    await suite({
+      cmd,
+      ev,
+      check,
+      down,
+      up,
+      phone,
+      wait,
+      ok: async (name, expression) => check(name, await ev(expression)),
+      tap: async (code, text) => {
+        await down(code, text);
+        await up(code, text);
+      },
+      /** ゲームの中の時間を進める。 */
+      adv: (seconds) => ev(`game.advance(${seconds})`),
+      /** 操作中のキャラを置く。 */
+      go: (x, z) => ev(`game.characters[game.active].position.set(${x}, 0, ${z})`),
+      /** 1台目の車を、止まった状態で置く。 */
+      put: (x, z, heading) =>
+        ev(`Object.assign(game.cars[0].state, { x: ${x}, z: ${z}, heading: ${heading}, speed: 0, steer: 0 })`),
+      together: () => ev("game.together || document.getElementById('gather').click()"),
+      reload: async () => {
+        await cmd("Page.reload");
+        await wait(1000);
+        await opened();
+      },
+      middleOf: (selector, index = 0) =>
+        ev(`(() => {
+        const box = document.querySelectorAll(${JSON.stringify(selector)})[${index}].getBoundingClientRect();
+        return [box.left + box.width / 2, box.top + box.height / 2];
+      })()`),
+      shot: async (name) => {
+        await ev("__resume()");
+        await wait(450);
+        await ev("window.__render = false");
+        const { data } = await cmd("Page.captureScreenshot");
+        writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
+      },
+    });
+    check("ブラウザのエラーや警告が出ない", errors.length === 0, errors.join("\n"));
+  } catch (error) {
+    results.push({ name: "最後まで実行できる", passed: false, detail: error.stack });
+  } finally {
+    chrome.kill();
+    await closed;
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  return results;
+}

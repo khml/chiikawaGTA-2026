@@ -1,0 +1,137 @@
+// 車の乗り降りと運転、視点の回転。
+import { NODES, roadside } from "../src/layout.js";
+import { door, inside, overlap } from "./spots.mjs";
+
+export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, shot, tap, together, up }) {
+  await together();
+  await ev("game.traffic.cars.length=0");
+  await adv(0.2);
+  await ok("離れているときは乗る案内が出ない", "document.getElementById('prompt').hidden");
+  for (const [k, g] of [
+    ["KeyQ", 1],
+    ["KeyR", -1],
+  ]) {
+    await ev("window.y0=game.view.yaw");
+    await down(k);
+    await adv(3);
+    await up(k);
+    await adv(0.5);
+    await ok(
+      k + "で歩行中に視点が1周以上回り、離すと止まる",
+      `(game.view.yaw-y0)*${g}>6.28&&(game.view.yaw-y0)*${g}<7.4`,
+    );
+  }
+  {
+    const [x, y] = await middleOf("#turn-left");
+    const M = (t) => cmd("Input.dispatchMouseEvent", { type: t, x, y, button: "left", clickCount: 1 });
+    await ev("window.y0=game.view.yaw");
+    await M("mousePressed");
+    await adv(1);
+    await M("mouseReleased");
+    await adv(0.5);
+    await ok("マウスで視点ボタンを押している間だけ回る", "Math.abs(game.view.yaw-y0-2.4)<.1");
+  }
+  await ev("game.view.yaw=.5");
+  await shot("0turn");
+  await tap("KeyE", "e");
+  await ok("離れていると乗れない", "game.driving===-1");
+  await ev(`game.characters[0].position.set(${door.x},0,${door.z})`);
+  await adv(0.5);
+  await ok(
+    "近づくと案内が出る",
+    "document.getElementById('prompt').textContent==='E：車に乗る'&&!document.getElementById('prompt').hidden",
+  );
+  await tap("KeyE", "e");
+  await adv(1);
+  await ok(
+    "乗車して全員席に着く",
+    "game.driving===0&&game.characters.every((c,i)=>c.position.distanceTo(game.cars[0].seat(i))<.01)",
+  );
+  const r1 = roadside("E", "F", 0.12);
+  await put(r1.x, r1.z, r1.heading);
+  await down("KeyW");
+  await adv(2);
+  await ok("アクセルで前進する", `game.cars[0].state.x>${r1.x}+6&&` + "game.cars[0].state.speed>7");
+  await shot("3drive");
+  await up("KeyW");
+  await down("Space", " ");
+  await adv(1);
+  await up("Space", " ");
+  await ok("急ブレーキで止まる", "game.cars[0].state.speed===0");
+  await down("KeyS", "s");
+  await adv(1);
+  await up("KeyS", "s");
+  await ok("Sでバックする", "game.cars[0].state.speed<-1");
+  const r2 = roadside("F", "I", 0.15);
+  await put(r2.x, r2.z, r2.heading);
+  await down("KeyW");
+  await adv(0.8);
+  await down("KeyA", "a");
+  await adv(0.8);
+  await ok("走りながらAで左へ曲がる", `game.cars[0].state.heading>${r2.heading}+.2`);
+  await up("KeyA", "a");
+  await up("KeyW");
+  await tap("Digit2", "2");
+  await adv(0.1);
+  await ok(
+    "交代すると運転手が替わる",
+    "game.active===1&&game.characters[1].position.distanceTo(game.cars[0].seat(0))<.01",
+  );
+  await put(r2.x, r2.z, r2.heading);
+  await down("KeyW");
+  await adv(1.5);
+  await up("KeyW");
+  await tap("KeyE", "e");
+  await adv(0.1);
+  await ok("走行中のEではすぐ降りない", "game.driving===0");
+  await adv(1.5);
+  await ok("止まってから降りる", "game.driving===-1&&game.characters.every(c=>c.position.y===0)");
+  await ok("降りた場所が障害物や車と重ならない", "!(" + inside + ")");
+  await tap("KeyE", "e");
+  await adv(1);
+  await put(-9, -1.6, Math.PI);
+  await down("KeyW");
+  await adv(3);
+  await up("KeyW");
+  await ok(
+    "巨大プリンに正面から当たると止まる",
+    "!(" + overlap + ")&&game.cars[0].state.speed<.3&&game.cars[0].state.z>-5.8",
+  );
+  await tap("KeyE", "e");
+  await adv(1);
+  await ok("プリンの前でも降りられて埋まらない", "game.driving===-1&&!(" + inside + ")");
+  await ev("game.characters[1].position.set(game.cars[0].state.x+1.6,0,game.cars[0].state.z)");
+  await adv(0.1);
+  await tap("KeyE", "e");
+  await adv(1);
+  let bad = 0,
+    lim = 0;
+  for (const [k, h] of [
+    ["KeyA", 0],
+    ["KeyD", 1],
+    ["KeyA", 2],
+    ["KeyD", 3],
+    ["KeyA", 4],
+    ["KeyD", 5],
+  ]) {
+    const nd = Object.values(NODES)[h + 1];
+    await put(nd.x, nd.z, h);
+    await down("KeyW");
+    for (let i = 0; i < 12; i++) {
+      if (i % 3 == 0) await down(k);
+      if (i % 3 == 1) await up(k);
+      await adv(0.5);
+      if (await ev(overlap)) bad++;
+      if (await ev("game.cars[0].circles.some(c=>Math.abs(c.x)>29.2||Math.abs(c.z)>29.2||!isFinite(c.x))")) lim++;
+    }
+    await up("KeyW");
+    await up(k);
+  }
+  check(`36秒の乱暴な運転でめり込まない`, !bad, bad);
+  check("町の外へ出ない", !lim, lim);
+  await tap("KeyE", "e");
+  await adv(2);
+  await ev("game.view.pitch=1.3;game.view.distance=30;game.characters[game.active].position.set(0,0,0)");
+  await adv(1.5);
+  await shot("6map");
+}

@@ -1,0 +1,183 @@
+// スマートフォンの画面と、指での操作。
+import { roadside, SHOP } from "../src/layout.js";
+import { door } from "./spots.mjs";
+
+export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, shot, together, up, wait }) {
+  await together();
+  const [W, H] = phone;
+
+  const T = async (type, pts) => {
+    await cmd("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
+    await wait(80);
+  };
+  const mid = (id) => middleOf(`#${id}`);
+  /** 重なったり、画面からはみ出したりしている部品。 */
+  const collisions = (ids) =>
+    ev(
+      `(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");for(const [b,q] of boxes)if(a<b&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`,
+    );
+  const over = await collisions(["mission", "side", "characters", "stick", "jump", "help", "turn"]);
+  await ok(
+    "スマホの画面と分かり、キーの案内が消える",
+    "document.body.classList.contains('touch')&&getComputedStyle(document.querySelector('#characters .key')).display==='none'",
+  );
+  check("部品が重ならず画面に収まる", !over, over);
+  await shot("1start");
+  await ev(
+    "game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))",
+  );
+  const [sx, sy] = await mid("stick");
+  await ev(
+    "window.p0=game.characters[0].position.clone();window.fwd=[-Math.sin(game.view.yaw),-Math.cos(game.view.yaw)]",
+  );
+  await T("touchStart", [[1, sx, sy]]);
+  await T("touchMove", [[1, sx, sy - 28]]);
+  await adv(1);
+  await ok(
+    "少し倒すと、その向きへ歩く",
+    "(()=>{const c=game.characters[0],d=(c.position.x-p0.x)*fwd[0]+(c.position.z-p0.z)*fwd[1];return c.clip==='Walk'&&d>.5&&d<1.1})()",
+  );
+  await T("touchMove", [[1, sx, sy - 90]]);
+  await adv(0.6);
+  await ok("大きく倒すと走る", "game.characters[0].clip==='Run'");
+  const [jx, jy] = await mid("jump");
+  await T("touchStart", [
+    [1, sx, sy - 90],
+    [2, jx, jy],
+  ]);
+  await adv(0.15);
+  await ok("走りながらジャンプできる", "game.characters[0].position.y>.1&&!!game.held.stick");
+  await T("touchEnd", [[1, sx, sy - 90]]);
+  const lx = W * 0.75,
+    ly = H * 0.5;
+  await ev("window.y0=game.view.yaw");
+  await T("touchStart", [
+    [1, sx, sy - 90],
+    [3, lx, ly],
+  ]);
+  await T("touchMove", [
+    [1, sx, sy - 90],
+    [3, lx - 60, ly],
+  ]);
+  await adv(0.05);
+  await ok("走りながら見回せる", "Math.abs(game.view.yaw-y0-.36)<.02&&!!game.held.stick");
+  await T("touchEnd", [[1, sx, sy - 90]]);
+  {
+    const [x, y] = await mid("turn-right");
+    await ev("window.y0=game.view.yaw");
+    await T("touchStart", [
+      [1, sx, sy - 90],
+      [8, x, y],
+    ]);
+    await adv(2.7);
+    await ok("歩きながら視点ボタンで1周以上回せる", "y0-game.view.yaw>6.28&&!!game.held.stick");
+  }
+  await T("touchEnd", []);
+  await adv(0.6);
+  await ok("指を離すと止まる", "game.held.stick===null&&game.characters[0].clip==='Idle'");
+  await ev("window.d0=game.view.distance;window.y0=game.view.yaw");
+  const cy = H * 0.5;
+  await T("touchStart", [
+    [4, W * 0.6, cy],
+    [5, W * 0.75, cy],
+  ]);
+  await T("touchMove", [
+    [4, W * 0.55, cy],
+    [5, W * 0.85, cy],
+  ]);
+  await ok("2本指を広げると近づき、向きは変わらない", "game.view.distance<d0*.7&&game.view.yaw===y0");
+  await T("touchEnd", []);
+  await ev("game.view.distance=d0");
+  const press = async (x, y, id = 7) => {
+    await T("touchStart", [[id, x, y]]);
+    await T("touchEnd", []);
+  };
+  {
+    const [x, y] = await middleOf("#characters button", 1);
+    await press(x, y);
+    await adv(0.1);
+    await ok("キャラを交代できる", "game.active===1");
+  }
+  await ev(`game.characters[1].position.set(${door.x},0,${door.z})`);
+  await adv(0.4);
+  await ok("乗る案内からキー名が消える", "document.getElementById('prompt').textContent==='車に乗る'");
+  await press(...(await mid("prompt")));
+  await adv(1);
+  await ok("案内を押すと1回だけ反応して車に乗る", "game.driving===0");
+  const o2 = await collisions(["mission", "side", "characters", "stick", "gas", "pedal", "prompt", "speed", "turn"]);
+  check("運転中も部品が重ならない", !o2, o2);
+  const rr = roadside("E", "F", 0.12);
+  await ev(
+    `(()=>{Object.assign(game.cars[0].state,{x:${rr.x},z:${rr.z},heading:${rr.heading},speed:0,steer:0});game.view.yaw=${rr.heading}+Math.PI})()`,
+  );
+  const [gx, gy] = await mid("gas"),
+    [bx, by] = await mid("pedal");
+  await T("touchStart", [[1, gx, gy]]);
+  await adv(1.2);
+  await ok("アクセルで進む", "game.cars[0].state.speed>4");
+  await shot("2drive");
+  await T("touchStart", [
+    [1, gx, gy],
+    [2, sx, sy],
+  ]);
+  await T("touchMove", [
+    [1, gx, gy],
+    [2, sx - 50, sy],
+  ]);
+  await ev("window.h0=game.cars[0].state.heading");
+  await adv(0.4);
+  await ok("アクセルを踏みながら左へ曲がる", "game.cars[0].state.heading-h0>.1");
+  await T("touchEnd", []);
+  await T("touchStart", [[3, bx, by]]);
+  await adv(2.2);
+  await ok("ブレーキで止まり、踏み続けるとバックする", "game.cars[0].state.speed<0");
+  await T("touchEnd", []);
+  await adv(1.8);
+  await T("touchStart", [[1, gx, gy]]);
+  await adv(0.3);
+  {
+    const [x, y] = await mid("prompt");
+    await T("touchStart", [
+      [1, gx, gy],
+      [2, x, y],
+    ]);
+    await adv(2);
+  }
+  await ok(
+    "アクセルを踏んだままでも降りられ、勝手に歩き出さない",
+    "game.driving===-1&&game.characters[1].clip==='Idle'",
+  );
+  await T("touchEnd", []);
+  await ok("踏みっぱなしが残らない", "!game.held.gas&&!game.held.stick");
+  await ev(`game.board.money=700;game.characters[1].position.set(${SHOP.x},0,${SHOP.z})`);
+  await adv(1);
+  await press(...(await mid("prompt")));
+  await adv(1.5);
+  await ok(
+    "お店が開き、操作ボタンが消える",
+    "!document.getElementById('shop').hidden&&!document.getElementById('jump').offsetWidth",
+  );
+  await shot("3shop");
+  {
+    const [x, y] = await middleOf("#shop-items button", 1);
+    await press(x, y);
+    await wait(300);
+  }
+  await ok("指で買い物ができる", "game.characters[1].hatId==='ribbon'&&game.board.money===550");
+  await ok(
+    "お店の商品を最後まで見られる",
+    "(()=>{const s=document.getElementById('shop');s.scrollTop=1e4;const r=document.querySelector('#shop-items li:last-child').getBoundingClientRect();s.scrollTop=0;return r.bottom<=innerHeight+1&&r.top>0})()",
+  );
+  await press(...(await mid("shop-close")));
+  await wait(300);
+  await ok(
+    "閉じると操作ボタンが戻る",
+    "document.getElementById('shop').hidden&&document.getElementById('jump').offsetWidth>0",
+  );
+  await ev("game.view.yaw=.5");
+  await adv(6);
+  await ok("操作説明は少しすると消える", "!document.getElementById('help').offsetWidth");
+  await down("KeyW", "w");
+  await up("KeyW", "w");
+  await ok("キーを押すとPC用の表示に戻る", "!document.body.classList.contains('touch')");
+}
