@@ -130,8 +130,10 @@ export class Car {
   }
 
   /** ぶつかった相手は、呼んだあとの state.hits と state.contacts にある。 */
-  update(dt, input, obstacles, bounds, fragilityOf) {
-    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds, fragilityOf);
+  update(dt, input, obstacles, bounds, fragilityOf, yields) {
+    // 押されて滑っていた車に乗ったら、運転する側の動きに切り替える
+    delete this.state.push;
+    this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds, fragilityOf, yields);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
     this.model.wheel.rotation.z = -steer * 2.5;

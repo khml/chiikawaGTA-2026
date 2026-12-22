@@ -44,11 +44,13 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 /** 走っている車が、もうすぐ v のいる所を通るか。 */
 export function isInPath(v, car) {
   const f = forwardOf(car.heading);
-  const reach = car.speed * DODGE_SECONDS;
+  // 押されて滑る車は、向いている方へは進まない
+  const motion = car.push ? { x: car.push.vx, z: car.push.vz } : { x: f.x * car.speed, z: f.z * car.speed };
+  const squared = motion.x ** 2 + motion.z ** 2;
   return carCircles(car).some((c) => {
-    const along = (v.x - c.x) * f.x + (v.z - c.z) * f.z;
-    const t = Math.max(Math.min(0, reach), Math.min(Math.max(0, reach), along));
-    return between(v, { x: c.x + f.x * t, z: c.z + f.z * t }) < c.r + VILLAGER_RADIUS;
+    const along = squared ? ((v.x - c.x) * motion.x + (v.z - c.z) * motion.z) / squared : 0;
+    const t = Math.max(0, Math.min(DODGE_SECONDS, along));
+    return between(v, { x: c.x + motion.x * t, z: c.z + motion.z * t }) < c.r + VILLAGER_RADIUS;
   });
 }
 

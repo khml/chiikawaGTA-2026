@@ -23,6 +23,7 @@ import { createHills, createSky } from "./props/backdrop.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
+import { poseOf, shove, slide } from "./shove.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
@@ -278,9 +279,11 @@ async function start() {
       if (i === active || character.riding || !character.object.visible) return;
       const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
-      if (driving && isInPath(character.position, driving.state)) character.jump(DODGE_JUMP);
+      const threats = [driving?.state, ...pushedCars()].filter((car) => car && isInPath(character.position, car));
+      if (threats.length) character.jump(DODGE_JUMP);
       else if (hop) character.jump();
-      const solid = [...obstacles(), ...parked, ...movers(),
+      // よけている車は、下を通す
+      const solid = [...obstacles(), ...[...parked, ...movers()].filter((o) => !o.owner || !threats.includes(poseOf(o.owner))),
         ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
       character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
@@ -289,7 +292,10 @@ async function start() {
   function stepDriving(dt) {
     const solid = [...obstacles(), ...cars.filter((c) => c !== driving).flatMap((c) => c.circles),
       ...near.flatMap(({ traffic }) => traffic.circles)];
-    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf);
+    const walls = obstacles();
+    const yields = (contact, speed) => contact.target.owner && shove(contact, speed, walls, bounds,
+      solid.filter((o) => o.owner && o.owner !== contact.target.owner));
+    driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
@@ -319,7 +325,19 @@ async function start() {
   function stepTraffic(dt) {
     const people = walkers();
     const { position } = characters[active];
-    for (const view of near) view.update(dt, people, cars, position, driving ? null : position);
+    const town = { walls: obstacles(), bounds };
+    for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
+  }
+
+  const parkedCars = () => cars.filter((car) => car !== driving);
+  const pushedCars = () => [...parkedCars().map((car) => car.state),
+    ...near.flatMap(({ traffic }) => traffic.cars)].filter((pose) => pose.push);
+
+  function stepShoved(dt) {
+    const owners = [...parkedCars(), ...near.flatMap(({ traffic }) => traffic.cars)];
+    if (!owners.some((owner) => poseOf(owner).push)) return;
+    slide(owners, dt, [...obstacles(), ...(driving?.circles ?? [])], bounds);
+    parkedCars().forEach((car) => car.place());
   }
 
   function stepDestruction(dt) {
@@ -398,6 +416,7 @@ async function start() {
     const shopping = shopPanel.open;
     visit(characters[active].position);
     if (!shopping) {
+      stepShoved(dt);
       stepTraffic(dt);
       shop.update(dt);
       stepDestruction(dt);
