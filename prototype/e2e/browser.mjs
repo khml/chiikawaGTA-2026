@@ -43,28 +43,44 @@ async function takeSlot() {
   }
 }
 
-// GPUのない環境では1コマの描画に1秒近くかかる。描画を止め、時間だけを game.advance で進める
+// GPUのない環境では1コマの描画に1秒近くかかる。描画を止め、時間だけを game.advance で進める。
+// __frame は1コマだけ描く。前のコマと同じ時刻を渡すのは、描くかどうかでゲームの時間がずれ、合否が変わるのを防ぐため
 const PAUSABLE_RENDERING = `(() => {
   const request = requestAnimationFrame.bind(window);
   let waiting = [];
+  let last = 0;
   window.__render = true;
   window.requestAnimationFrame = (callback) => {
-    if (window.__render) return request(callback);
-    waiting.push(callback);
-    return 0;
+    if (!window.__render) return waiting.push(callback);
+    return request((now) => {
+      // 止める前に予約されたコマも止める。描くと、ゲームの時間が余分に進む
+      if (!window.__render) return waiting.push(callback);
+      callback((last = now));
+    });
   };
+  const take = () => waiting.splice(0);
   window.__resume = () => {
     window.__render = true;
-    const callbacks = waiting;
-    waiting = [];
-    callbacks.forEach(request);
+    // 再開したコマは、届く前に止められても1回は描く。描かないと、前の画面の色を測ってしまう
+    take().forEach((callback) => request((now) => callback((last = now))));
+  };
+  window.__frame = () => {
+    const callbacks = take();
+    callbacks.forEach((callback) => callback(last));
+    return callbacks.length > 0;
   };
 })()`;
 
-/** ゲームを開いて suite を実行し、確認の結果を返す。phone は [幅, 高さ]。 */
+// 画面の切り替えの途中が写らないよう、終わりのある動きを最後まで進める
+const FINISH_TRANSITIONS = `document.getAnimations()
+  .filter((animation) => Number.isFinite(animation.effect.getComputedTiming().endTime))
+  .forEach((animation) => animation.finish())`;
+
+/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。 */
 export async function runSuite(suite, { page, shots, phone }) {
-  mkdirSync(shots, { recursive: true });
+  if (shots) mkdirSync(shots, { recursive: true });
   const release = await takeSlot();
+  const start = Date.now();
   const profile = mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
   const chrome = spawn(findChrome(), [
     "--remote-debugging-port=0",
@@ -145,6 +161,13 @@ export async function runSuite(suite, { page, shots, phone }) {
     const key = (type, code, text = code) => cmd("Input.dispatchKeyEvent", { type, code, key: text });
     const down = (code, text) => key("keyDown", code, text);
     const up = (code, text) => key("keyUp", code, text);
+    const draw = async () => {
+      // 止めた直後は、予約されたコマがまだ手元に来ていない。空振りを描いたことにすると、古い数で合格してしまう
+      for (let i = 0; !(await ev("__frame()")); i++) {
+        if (i === LOAD_TRIES) throw new Error("描画できません");
+        await wait(250);
+      }
+    };
     await suite({
       cmd,
       ev,
@@ -176,10 +199,13 @@ export async function runSuite(suite, { page, shots, phone }) {
         const box = document.querySelectorAll(${JSON.stringify(selector)})[${index}].getBoundingClientRect();
         return [box.left + box.width / 2, box.top + box.height / 2];
       })()`),
+      /** 合否に描画が要る確認のために、写真を撮らない設定でも1コマ描く。 */
+      draw,
+      /** 写真を撮らない設定では、画面上の位置の計算に使うカメラの向きだけを合わせる。 */
       shot: async (name) => {
-        await ev("__resume()");
-        await wait(450);
-        await ev("window.__render = false");
+        if (!shots) return ev("game.camera.updateMatrixWorld()");
+        await ev(FINISH_TRANSITIONS);
+        await draw();
         const { data } = await cmd("Page.captureScreenshot");
         writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
       },
@@ -193,5 +219,5 @@ export async function runSuite(suite, { page, shots, phone }) {
     release();
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
-  return results;
+  return { results, seconds: Math.round((Date.now() - start) / 1000) };
 }

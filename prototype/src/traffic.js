@@ -27,6 +27,7 @@ const YIELD_SPEED = 1;
 const YIELD_ROOM = 1.5;
 // 下がり始めと同じ距離でやめると、その境で小刻みに下がり直す
 const YIELD_SLACK = 0.5;
+const YIELD_OVERLAP = 0.15;
 // 戻った車がすぐ走り出して向きがそろうよう、一番近い点より少し先をねらう
 const REJOIN_AHEAD = 1.5;
 
@@ -244,9 +245,9 @@ export class Traffic {
   /**
    * 戻れない車の行き先をふさいでいる後ろの車は、線に沿って下がり、相手が戻るまで待つ。
    * 進めない車どうしがプレイヤーのそばで向き合うと、作り直しもされず、ずっと止まったままになる。
-   * obstacles はほかの車と、停めた車や人の円。
+   * obstacles は停めた車や人の円、cars はほかの町の車の円。
    */
-  yieldTo(car, dt, returning, obstacles) {
+  yieldTo(car, dt, returning, obstacles, cars) {
     if (!returning.length) {
       delete car.yielding;
       delete car.backing;
@@ -264,11 +265,12 @@ export class Traffic {
     this.place(back);
     // すでに触れている相手は、それより近づかなければよい
     const here = carCircles(car);
-    const clear = obstacles.every((o) => {
+    const keeps = (circles, margin) => circles.every((o) => {
       const near = Math.min(...here.map((c) => Math.hypot(o.x - c.x, o.z - c.z)));
-      return carCircles(back).every((c) => Math.hypot(o.x - c.x, o.z - c.z) > Math.min(o.r + CAR_RADIUS, near) - 0.001);
+      return carCircles(back).every((c) => Math.hypot(o.x - c.x, o.z - c.z) > Math.min(o.r + margin, near) - 0.001);
     });
-    if (clear) Object.assign(car, back);
+    // 町の車どうしは少しの重なりを許す。道が広いと押された車の脇へ鼻先が入り、許さないと下がれなくなる
+    if (keeps(obstacles, CAR_RADIUS) && keeps(cars, CAR_RADIUS - YIELD_OVERLAP)) Object.assign(car, back);
     return true;
   }
 
@@ -325,7 +327,7 @@ export class Traffic {
         continue;
       }
       const returning = this.returning(car);
-      if (this.yieldTo(car, dt, returning, [...obstacles, ...others])) continue;
+      if (this.yieldTo(car, dt, returning, obstacles, others)) continue;
       const clear = this.clearDistance(car, [...obstacles, ...others, ...returning.flatMap((r) => r.circles)]);
       const safe = Math.min(TRAFFIC_SPEED, Math.sqrt(2 * BRAKE * 0.7 * clear));
       car.speed = safe < car.speed
