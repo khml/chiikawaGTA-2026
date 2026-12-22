@@ -1,4 +1,5 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
+import { caveSolids } from "../../homes.js";
 import { createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 import { weeding } from "./weeding.js";
@@ -34,6 +35,7 @@ const circuits = createCircuits([
 const parking = [roadside("entry", "west", 0.5, -3.1), roadside("east", "entry", 0.5, -3.1)];
 
 const landmarks = [
+  { kind: "cave", x: -15, z: 19.8, r: 3.5, face: 0.5 },
   { kind: "windmill", x: -6.5, z: -22.6, r: 2, face: 0.15 },
   { kind: "shed", x: 14, z: -9.6, r: 2, face: -0.9 },
   { kind: "cart", x: -13.8, z: 6.3, r: 1.4, face: 0.6 },
@@ -83,7 +85,10 @@ export const fieldArea = {
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
   circuits, parking, ponds: [], landmarks, plants, missions, villagers: 6, traffic: 3,
-  solids: [...landmarks.map(({ x, z, r }) => ({ x, z, r })), ...flags.map((p) => ({ ...p, r: 0.15 }))],
+  solids: [
+    // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する
+    ...landmarks.flatMap((mark) => (mark.kind === "cave" ? caveSolids(mark) : [{ x: mark.x, z: mark.z, r: mark.r }])), ...flags.map((p) => ({ ...p, r: 0.15 })),
+  ],
   lines: [
     "草むしり、がんばろうね", "金色の草、見た？", "検定に受かりたいなあ",
     "風が気持ちいいね", "この根っこ、しぶとい…！", "終わったら、おにぎり食べよ",

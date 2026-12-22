@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
 import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
+import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
@@ -92,6 +93,7 @@ export function build(meadow, scene) {
   return [
     ...plantAll(meadow.plants, scene),
     ...meadow.landmarks.map((mark) => {
+      if (mark.kind === "home") return roundHome(mark, scene);
       const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
       lightUp(mark, mesh, scene);
       return mesh;
