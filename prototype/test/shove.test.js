@@ -524,3 +524,13 @@ test("道を譲る配置の向きや台数を変えても、戻れない車は30
     assert.ok(!traffic.cars[0].push, `${count} ${index} ${turn}`);
   }
 });
+
+test("道を譲っている最中に押された車は、線へ戻ると譲る前の状態で走り出す", () => {
+  const traffic = new Traffic(world.areas[0], 1);
+  const [car] = traffic.cars;
+  Object.assign(car, { yielding: true, backing: true });
+  knock(car);
+  let left;
+  drive(traffic, 10, { walls: world.areas[0].obstacles, each: () => !car.push && (left ??= Object.keys(car)) });
+  assert.ok(left && !left.includes("yielding") && !left.includes("backing"), `${left}`);
+});
