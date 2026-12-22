@@ -65,6 +65,9 @@ export default async function (tools) {
     const after = await money();
     check("時間内にやり遂げると、報酬がもらえる", !(await active()) && after >= before + reward,
       `所持金 ${before}→${after}、依頼中=${await active()}、残り${await ev("game.board.timeLeft")}秒、位置 ${quoted(await player())}`);
+    // 制限時間の調整に使えるよう、通ったときも余りを出す
+    const spare = id === "field" ? `${after - before}円` : `残り約${(after - before - reward) / 2}秒`;
+    if (after > before) console.log(`  ${id}${tools.phone ? `-${tools.phone.join("x")}` : ""}: ${spare}`);
     await shot("3goal");
   }
 

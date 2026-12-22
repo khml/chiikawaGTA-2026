@@ -203,6 +203,11 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
         arrived = true;
         break;
       }
+      // 小回りできずに通り過ぎた点を追い続けると、同じ所を回り続ける。いちばん近い点まで先へ送る
+      if (mode === "drive") {
+        const far = (i) => Math.hypot(path[i].x - s.x, path[i].z - s.z);
+        for (let i = at + 1; i < Math.min(path.length, at + 40); i++) if (far(i) < far(at)) at = i;
+      }
       while (at < path.length - 1 && Math.hypot(path[at].x - s.x, path[at].z - s.z) < ahead) at++;
       // 1.5秒進めなければ、何かに引っかかっている。少し下がって、動く物もよける道を探し直す
       if (tick % 15 === 0) {
@@ -221,7 +226,7 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
       const angle = Math.atan2(path[at].x - s.x, path[at].z - s.z);
       if (s.driving) {
         const error = turnTo(s.heading, angle);
-        const rush = Math.abs(error) < 0.35 ? 9 : 3.5;
+        const rush = Math.abs(error) < 0.35 ? 9 : Math.abs(error) < 1.2 ? 3.5 : 2;
         const pedal = s.speed < rush ? "gas" : s.speed > rush + 1.5 ? "brake" : null;
         await drive(pedal, Math.abs(error) > 0.06 ? Math.sign(error) * Math.min(1, Math.abs(error) / 0.3) : 0, s.speed);
       } else {
