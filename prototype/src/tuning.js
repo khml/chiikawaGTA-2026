@@ -34,3 +34,14 @@ export const RESTORE_DISTANCE = 20;
 export const REPAIR_SECONDS = 30;
 /** 大破した町の車が、道に残っている秒数。長いほど後ろの車が長く待つ。 */
 export const WRECKED_TRAFFIC_CLEAR_SECONDS = 20;
+
+/** 車に押された車の滑りにくさ（m/s²）。上げるほど、同じ距離を短い時間で滑る。 */
+export const PUSHED_CAR_FRICTION = 8;
+/** 押された車が滑る距離は「当たった速さ×これ − 次の値」m。上げるほど遠くまで飛ぶ。 */
+export const SLIDE_DISTANCE_PER_IMPACT_SPEED = 0.375;
+export const SLIDE_DISTANCE_REDUCTION = 0.5;
+
+/** 画面が揺れる秒数。 */
+export const SHAKE_SECONDS = 0.25;
+/** いちばん強い揺れの幅（m）。 */
+export const SHAKE_REACH = 0.12;

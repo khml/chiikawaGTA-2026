@@ -1,9 +1,10 @@
 // 強くぶつかった手応えの、画面の揺れ。描画は扱わず、毎コマのカメラのずれを返す。
 import { damageFor } from "./damage.js";
 import { hitStrength } from "./impact-sounds.js";
+import { SHAKE_REACH, SHAKE_SECONDS } from "./tuning.js";
 
-export const SHAKE_SECONDS = 0.25;
-export const SHAKE_REACH = 0.12;
+export { SHAKE_REACH, SHAKE_SECONDS };
+
 const STILL = { x: 0, y: 0 };
 
 export class Shake {
