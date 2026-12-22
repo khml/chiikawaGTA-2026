@@ -87,7 +87,10 @@
   #guide[hidden], #guide-all[hidden] { display: none; }
   /* 1行目は移動、残りは視点の説明にして、2行に収める */
   #guide span:first-child { flex-basis: 100%; }
-  body.touch #guide-all { z-index: 2; flex-direction: column; align-items: center; }
+  body.touch #guide-all { z-index: 2; display: block; }
+  #guide-all p { margin: 0; }
+  #guide-all b, #guide-all span { display: inline-block; margin: 0 4px; }
+  body.touch.reviewing #mission { visibility: hidden; }
   /* 色を付けるのは中の帯だけ。指で押せる40pxを保ちながら、景色を覆う広さを減らす */
   body.touch #mission { background: none; padding: 0; border: 0; }
   body.touch #mission-line { display: flex; align-items: center; max-width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; pointer-events: auto; cursor: pointer; }
@@ -153,11 +156,17 @@
     /* 狭い画面では、地図の左に1行を置くと依頼の名前が読めないので、地図と効き目の下へ下げる */
     body.touch:not(.shopping) #left { top: calc(var(--t) + 112px); width: calc(100vw - var(--l) - var(--r)); }
   }
+  @media (orientation: portrait) {
+    /* 地図とお金と効き目の下。依頼の1行には重ねる */
+    #guide-all { top: calc(var(--t) + 108px); }
+  }
   @media (orientation: landscape) {
-    #guide, #guide-all { top: calc(var(--t) + 62px); }
+    #guide { top: calc(var(--t) + 62px); }
+    /* 左右の丸いボタンと地図の間に収める */
+    #guide-all { top: var(--t); max-width: min(340px, calc(100vw - 280px)); }
   }
   @media (orientation: portrait) and (max-width: 360px) {
-    #guide, #guide-all { top: calc(var(--t) + 158px); }
+    #guide { top: calc(var(--t) + 158px); }
   }
 </style>
 </head>

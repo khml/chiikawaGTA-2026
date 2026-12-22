@@ -7,7 +7,7 @@ const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#j
 /** 案内と、部品や、操作中のキャラと車が映る範囲との重なり。 */
 const overlaps = (id) => `(()=>{const card=document.getElementById('${id}').getBoundingClientRect();
   const hit=(l,t,r,b)=>card.left<r&&l<card.right&&card.top<b&&t<card.bottom;
-  const bad=[...document.querySelectorAll('${PARTS}')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&hit(r.left,r.top,r.right,r.bottom)}).map(e=>e.id||'mission');
+  const bad=[...document.querySelectorAll('${PARTS}')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&getComputedStyle(e).visibility!=='hidden'&&hit(r.left,r.top,r.right,r.bottom)}).map(e=>e.id||'mission');
   const car=game.cars[game.driving],hero=game.characters[game.active].object,spots=[];
   for(const x of car?[-.8,.8]:[-.4,.4])for(const z of car?[-1.2,1.2]:[-.4,.4])for(const y of car?[0,1.5]:[0,1.2]){
     const at=car?car.local(x,z):{x:hero.position.x+x,z:hero.position.z+z};

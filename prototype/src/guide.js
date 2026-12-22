@@ -56,10 +56,17 @@ export function createGuide(canvas, addItem) {
   watchFingers(canvas, done);
   const line = (text) => Object.assign(document.createElement("span"), { textContent: text });
   for (const [mode, heading] of [["foot", "歩き"], ["car", "運転"]]) {
-    all.append(Object.assign(document.createElement("b"), { textContent: heading }), ...Object.values(TIPS[mode]).map(line));
+    const group = document.createElement("p");
+    group.append(Object.assign(document.createElement("b"), { textContent: heading }), ...Object.values(TIPS[mode]).map(line));
+    all.append(group);
   }
-  addItem(() => (all.hidden = false)).textContent = "操作の説明";
-  addEventListener("pointerdown", () => (all.hidden = true), true);
+  // 見直しは依頼の1行の場所に重ねるので、開いている間は1行を隠す
+  const review = (open) => {
+    all.hidden = !open;
+    document.body.classList.toggle("reviewing", open);
+  };
+  addItem(() => review(true)).textContent = "操作の説明";
+  addEventListener("pointerdown", () => review(false), true);
 
   let shown = "";
   return {
