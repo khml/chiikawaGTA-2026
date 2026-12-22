@@ -30,6 +30,7 @@ import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
+import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
@@ -336,6 +337,7 @@ async function start() {
       { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
+    shake.hit(driving.state.hits, driving.topSpeed ?? MAX_SPEED);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -449,6 +451,8 @@ async function start() {
   }
 
   const clock = new DayClock();
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const shake = new Shake(() => lessMotion.matches);
   const dayButton = document.getElementById("daynight");
   onPress(dayButton, () => clock.toggle());
   addEventListener("keydown", (event) => {
@@ -520,6 +524,10 @@ async function start() {
     stepStrolling(dt);
     placeCamera(camera, view, focus, distance, dt);
     fadeOccluders(near.flatMap((v) => v.occluders), camera, view, dt);
+    // view は動かさないので、視点を回す操作には響かない
+    const jolt = shake.update(dt, shopping || touchMenu.open);
+    camera.translateX(jolt.x);
+    camera.translateY(jolt.y);
     stepDaylight(dt, focus);
     stepMission(shopping ? 0 : dt);
     showStatus();

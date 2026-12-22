@@ -41,6 +41,7 @@ export const SUITES = [
   { name: "damage" },
   ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
   { name: "wreck", hash: "#area=festival" },
+  { name: "shake" },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
   { name: "camera" },

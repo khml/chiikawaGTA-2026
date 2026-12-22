@@ -41,6 +41,7 @@ const RULES = [
     ["car", "traffic", "break", "broken-play", "props", "budget"]],
   [/^prototype\/src\/(damage|props\/car-damage)\.js$/, ["car", "damage", "budget"]],
   [/^prototype\/src\/borrow(-view)?\.js$/, ["borrow", "borrow-phone", "borrow-mission", "traffic"]],
+  [/^prototype\/src\/shake\.js$/, ["car", "damage", "shake"]],
   [/^prototype\/src\/exit\.js$/, ["car", "party", "damage", "borrow"]],
   [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "share"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],

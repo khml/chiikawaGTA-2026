@@ -1,0 +1,36 @@
+// 強くぶつかると画面が短く揺れ、揺れを減らす設定の機器では揺れない。
+import { door } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const road = meadow.roadside("E", "F", 0.3);
+// カメラが、視点の指定どおりの位置からずれている距離
+const OFF = `(({yaw,pitch,distance,target},p)=>{const d=distance*1.5;return Math.hypot(
+  p.x-target.x-Math.sin(yaw)*Math.cos(pitch)*d,p.y-target.y-Math.sin(pitch)*d,p.z-target.z-Math.cos(yaw)*Math.cos(pitch)*d)})(game.view,game.camera.position)`;
+
+export default async function ({ adv, check, cmd, ev, go, ok, put, tap }) {
+  await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  await go(door.x, door.z);
+  await adv(0.2);
+  await tap("KeyE", "e");
+  await adv(1);
+  await ok("車に乗る", "game.driving===0");
+
+  /** 前に置いた車へ最高速でぶつけて、そのあと1秒の、ずれの最大と最後を返す。 */
+  const crash = async () => {
+    await put(road.x, road.z, road.heading);
+    await ev(`(()=>{const t=game.cars[1].state,h=${road.heading};
+      Object.assign(t,{x:${road.x}+Math.sin(h)*3.2,z:${road.z}+Math.cos(h)*3.2,heading:h,speed:0});delete t.push;game.cars[1].place()})()`);
+    await adv(1);
+    await ev("game.cars[0].damage.repair();game.cars[0].state.speed=8");
+    return ev(`(()=>{let most=0;for(let i=0;i<60;i++){game.advance(1/60);most=Math.max(most,${OFF})}
+      return [most,${OFF},game.cars[0].damage.amount]})()`);
+  };
+
+  const [most, after, amount] = await crash();
+  check("強くぶつかると画面が揺れる", amount > 0 && most > 0.02 && most < 0.2, `${most} 傷み${amount}`);
+  check("揺れはすぐ止まる", after < 0.001, `${after}`);
+
+  await cmd("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const [still, , again] = await crash();
+  check("揺れを減らす設定では、ぶつかっても揺れない", again > 0 && still < 0.001, `${still} 傷み${again}`);
+}

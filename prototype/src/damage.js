@@ -14,7 +14,8 @@ const SMOKING_SPEED_FACTOR = 0.7;
 
 const isTree = (o) => (o.fragility ?? PLANT_FRAGILITY[o.kind]) === "tree";
 
-function damageFor({ target, impact, broke }) {
+/** 衝突1つで増える傷み。画面の揺れの強さもこれに合わせる。 */
+export function damageFor({ target, impact, broke }) {
   if (broke) return isTree(target) ? TREE_DAMAGE : 0;
   return Math.max(0, impact - SAFE_IMPACT) * PER_SPEED;
 }
