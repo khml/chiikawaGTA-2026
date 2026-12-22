@@ -1,6 +1,6 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { createCircuits, createNetwork } from "../../layout.js";
-import { across, hedge, missionSpots, scatter } from "../../scenery.js";
+import { across, hedge, missionSpots, scatter, solidsOf } from "../../scenery.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -29,7 +29,7 @@ const arch = { ...roadside("B", "E", 0.45), half: 2.7 };
 
 const landmarks = [
   { kind: "pudding", x: -9, z: -8.8, r: 3 },
-  { kind: "table", x: -2.6, z: -3.4, r: 0.85 },
+  { kind: "table", x: -2.6, z: -3.4, r: 0.85, id: "table", breaks: "bush" },
   { kind: "stall", x: 12.6, z: -3.3, r: 1.1 },
   { kind: "taiyaki", x: 7.6, z: -14.4, r: 1.2 },
   { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0 },
@@ -85,7 +85,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [
-  ...landmarks.filter(({ kind }) => kind !== "hut").map(({ x, z, r }) => ({ x, z, r })),
+  ...solidsOf(landmarks.filter(({ kind }) => kind !== "hut")),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
   ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
   ...across(5, log.length / 2 - log.r).map((d) => ({

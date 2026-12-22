@@ -1,6 +1,6 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import { createCircuits, createNetwork, outward } from "../../layout.js";
-import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { treasureHunt } from "./treasure.js";
 
 const side = "south";
@@ -29,11 +29,11 @@ const parking = [roadside("middle", "southeast", 0.5, 3.1), roadside("northwest"
 const landmarks = [
   { kind: "seahouse", x: 18, z: 11.2, r: 2, face: Math.PI - 0.3 },
   { kind: "boat", x: -21.4, z: 11.6, r: 1.5, face: 0.7 },
-  { kind: "campfire", x: 1, z: 9.8, r: 0.6 },
-  { kind: "castle", x: 5.6, z: 12.8, r: 0.75 },
-  { kind: "parasol", x: -3.4, z: 13, r: 0.4, color: "#f28b82" },
-  { kind: "parasol", x: 13.6, z: 13.4, r: 0.4, color: "#62b8d8" },
-  { kind: "parasol", x: -17.4, z: 13.6, r: 0.4, color: "#f5c95c" },
+  { kind: "campfire", x: 1, z: 9.8, r: 0.6, id: "campfire", breaks: "small" },
+  { kind: "castle", x: 5.6, z: 12.8, r: 0.75, id: "castle", breaks: "small" },
+  { kind: "parasol", x: -3.4, z: 13, r: 0.4, color: "#f28b82", id: "parasol0", breaks: "small" },
+  { kind: "parasol", x: 13.6, z: 13.4, r: 0.4, color: "#62b8d8", id: "parasol1", breaks: "small" },
+  { kind: "parasol", x: -17.4, z: 13.6, r: 0.4, color: "#f5c95c", id: "parasol2", breaks: "small" },
   { kind: "house", x: 10, z: -7.2, r: 1.6, color: "#7fc7d9", face: 0.4 },
   { kind: "house", x: -11, z: -7.2, r: 1.6, color: "#f3a78c", face: -0.3 },
 ];
@@ -91,7 +91,7 @@ const plants = [
 ];
 
 const solids = [
-  ...landmarks.map(({ x, z, r }) => ({ x, z, r })),
+  ...solidsOf(landmarks),
   // 海の中に円を並べた壁。桟橋のところだけ空ける
   ...across(61, 30).filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + 0.9, r: 0.9 })),
   ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({
