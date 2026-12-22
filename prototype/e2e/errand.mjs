@@ -8,6 +8,7 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   const { title, start, target } = await ev("(({title,start,stages})=>({title,start,target:stages[0].targets[0]}))(game.board.mission)");
   const from = await ev("game.area.id");
   const money = await ev("game.board.money");
+  const reward = await ev("game.board.mission.reward");
 
   // 停めてある車は、このエリアのものを使う
   const car = await ev(`(()=>{const c=game.area.center;return game.cars.map((v,i)=>({i,x:v.state.x,z:v.state.z,h:v.state.heading}))
@@ -23,6 +24,8 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   await pilot.go(target, { until: "!game.board.active" });
   const left = await ev("[game.area.id,game.board.money]");
   check("時間内によそのエリアへ届けると、報酬がもらえる", left[0] !== from && left[1] > money, JSON.stringify(left));
+  // 制限時間の調整に使えるよう、余りを出す
+  if (left[1] > money) console.log(`  ${from}の配達: 残り約${(left[1] - money - reward) / 2}秒`);
   await pilot.stop();
   await shot("2goal");
   await ok("届けたあとは、着いたエリアの依頼を案内する", "game.area.missions.some(({title})=>document.getElementById('mission-title').textContent.includes(title))");

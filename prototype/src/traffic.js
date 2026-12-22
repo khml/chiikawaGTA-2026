@@ -1,11 +1,10 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
-import { headingOn, pointOn, polyline } from "./layout.js";
+import { headingOn, LANE_OFFSET, pointOn, polyline } from "./layout.js";
 import { carCircles, forwardOf, leftOf } from "./vehicle.js";
 
 export const TRAFFIC_SPEED = 3.4;
 const ACCELERATION = 2.5;
 const BRAKE = 7;
-const LANE_OFFSET = 0.95;
 const TURN_START = 3.2;
 // 交差点を待つ車の鼻先が、曲がってくる車に触れない距離
 const STOP_BEFORE_TURN = 1.8;

@@ -1,4 +1,5 @@
 // 昼と夜の移り変わり。切り替え、ボタンの置き場所、夜の画面の見分けやすさ。
+import { ROAD_WIDTH } from "../src/layout.js";
 import sharp from "sharp";
 import { DAWN_TIME, DUSK_TIME, NIGHT_TIME } from "../src/daytime.js";
 import { meadow } from "../src/areas/meadow/area.js";
@@ -95,7 +96,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   // 道のまん中と、そのすぐ脇の草
   const at = roadside("E", "F", 0.62);
-  const grass = roadside("E", "F", 0.62, 2.3);
+  const grass = roadside("E", "F", 0.62, ROAD_WIDTH / 2 + 0.4);
   const ahead = roadside("E", "F", 0.82);
   await ev(`game.characters[0].position.set(${at.x},0,${at.z});Object.assign(game.view,{yaw:${Math.atan2(at.x - ahead.x, at.z - ahead.z)},pitch:.75,distance:7,target:null})`);
   await adv(0.3);

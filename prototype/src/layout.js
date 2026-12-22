@@ -2,7 +2,13 @@
 // 座標は地面上の (x, z) で、-Z が北。
 
 export const HALF_SIZE = 30;
-export const ROAD_WIDTH = 3.8;
+export const ROAD_WIDTH = 5;
+/** 町の車が走る線の、道の中心からのずれ。左右の車線の真ん中を走る。 */
+export const LANE_OFFSET = ROAD_WIDTH / 4;
+/** 道ばたに車を停める場所の、道の中心からの距離。車体（半径0.85m）が道にかからない。 */
+export const PARKING_OFFSET = ROAD_WIDTH / 2 + 1.2;
+/** 道をまたぐアーチや門の、中心から柱まで。 */
+export const ARCH_HALF = ROAD_WIDTH / 2 + 0.8;
 /** エリアの中心どうしの間隔。通路の長さは PITCH - HALF_SIZE * 2 になる。 */
 export const PITCH = 80;
 /** 草原から見た方角。gate は草原の出口の分かれ目、at は通路の中心線の位置（進む向きと直角の座標）。 */

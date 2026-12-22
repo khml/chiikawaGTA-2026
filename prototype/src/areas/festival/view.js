@@ -5,6 +5,7 @@ import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
+import { ROAD_WIDTH } from "../../layout.js";
 import { arch, starGeometry } from "../../props/things.js";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { ferris, gate, plaza, poles } from "./area.js";
@@ -299,7 +300,7 @@ export function ferrisWheel(scene) {
 }
 
 function ringOnGround(color) {
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.9, 40), new THREE.MeshBasicMaterial({ color }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(ROAD_WIDTH / 2 - 0.4, ROAD_WIDTH / 2, 40), new THREE.MeshBasicMaterial({ color }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
   return ring;
@@ -310,13 +311,15 @@ function flagGate({ heading }, banner) {
   const group = new THREE.Group();
   group.rotation.y = heading;
   const s = new Sculpture();
+  const post = ROAD_WIDTH / 2 + 0.45;
+  const cell = (post * 2) / 12;
   for (const edge of [-1, 1]) {
-    s.add(rod(0.11, 0.14, 4, 10), CREAM, [edge * 2.35, 2, 0]);
-    s.add(box(1, 0.7, 0.08, 0.03), "#ff4f7d", [edge * 2.9, 3.55, 0]);
-    s.add(ball, YELLOW, [edge * 2.35, 4.12, 0], { scale: [0.2, 0.2, 0.2] });
+    s.add(rod(0.11, 0.14, 4, 10), CREAM, [edge * post, 2, 0]);
+    s.add(box(1, 0.7, 0.08, 0.03), "#ff4f7d", [edge * (post + 0.55), 3.55, 0]);
+    s.add(ball, YELLOW, [edge * post, 4.12, 0], { scale: [0.2, 0.2, 0.2] });
   }
   for (let i = 0; i < 12; i++) {
-    for (let row = 0; row < 2; row++) s.add(box(0.39, 0.3, 0.1, 0.02), banner[(i + row) % 2], [(i - 5.5) * 0.39, 3.25 + row * 0.3, 0]);
+    for (let row = 0; row < 2; row++) s.add(box(cell, 0.3, 0.1, 0.02), banner[(i + row) % 2], [(i - 5.5) * cell, 3.25 + row * 0.3, 0]);
   }
   s.add(starGeometry(0.5), YELLOW, [0, 4.25, -0.04]);
   place(s.geometry(), group);
@@ -333,8 +336,8 @@ export function nextFlagMarker({ heading }) {
   group.rotation.y = heading;
   const s = new Sculpture();
   for (const edge of [-1, 1]) {
-    s.add(rod(0.06, 0.07, 1.4, 8), CREAM, [edge * 2.25, 0.7, 0]);
-    s.add(box(0.55, 0.36, 0.06, 0.02), "#ffb3c6", [edge * 2.55, 1.2, 0]);
+    s.add(rod(0.06, 0.07, 1.4, 8), CREAM, [edge * (ROAD_WIDTH / 2 + 0.35), 0.7, 0]);
+    s.add(box(0.55, 0.36, 0.06, 0.02), "#ffb3c6", [edge * (ROAD_WIDTH / 2 + 0.65), 1.2, 0]);
   }
   place(s.geometry(), group);
   return group;
@@ -367,7 +370,7 @@ function layGround(area, scene) {
     const a = i * 2.39996;
     const r = 5 + 18 * Math.sqrt(i / 90);
     const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: 0.14, rz: 0.1 };
-    if (area.distanceToRoad(spot) > 2.3) flat(puddle(spot, 0, i), PASTELS[i % PASTELS.length], 0.012, scene);
+    if (area.distanceToRoad(spot) > ROAD_WIDTH / 2 + 0.4) flat(puddle(spot, 0, i), PASTELS[i % PASTELS.length], 0.012, scene);
   }
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#d29a86", road: "#f6dfc4" }, scene);
 }

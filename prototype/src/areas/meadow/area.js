@@ -1,5 +1,5 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
-import { createCircuits, createNetwork } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
 import { across, hedge, missionSpots, scatter } from "../../scenery.js";
 
 const network = createNetwork({
@@ -15,27 +15,27 @@ const { roadside } = network;
 // 道路を渡らない輪にする。住人は車をよけるが、信号のように待ちはしない
 const circuits = createCircuits([
   { x: 11, z: 10.5, rx: 4.6, rz: 4.3 },
-  { x: -10.5, z: 10.9, rx: 5.8, rz: 4.5 },
+  { x: -10.7, z: 10.9, rx: 5.6, rz: 4.2 },
   { x: -9, z: -8.6, rx: 5.4, rz: 5 },
-  { x: 12.4, z: -9.6, rx: 4.2, rz: 4 },
+  { x: 12, z: -9.6, rx: 3.8, rz: 3.7 },
 ]);
 
-const parking = [roadside("E", "B", 0.24, 3.1), roadside("H", "E", 0.42, 3.1), roadside("E", "F", 0.36, -3.1)];
+const parking = [roadside("E", "B", 0.24, PARKING_OFFSET), roadside("H", "E", 0.42, PARKING_OFFSET), roadside("E", "F", 0.36, -PARKING_OFFSET)];
 // お店の入口の前。買い物ができる場所
 const shop = { x: -6.5, z: 1.4, r: 1.2 };
 const pond = { x: -10.5, z: 10.9, rx: 4.2, rz: 2.9 };
 const log = { x: -3, z: 6.3, heading: -0.4, length: 3.4, r: 0.5 };
-const arch = { ...roadside("B", "E", 0.45), half: 2.7 };
+const arch = { ...roadside("B", "E", 0.45), half: ARCH_HALF };
 
 const landmarks = [
   { kind: "pudding", x: -9, z: -8.8, r: 3 },
   { kind: "table", x: -2.6, z: -3.4, r: 0.85 },
-  { kind: "stall", x: 12.6, z: -3.3, r: 1.1 },
+  { kind: "stall", x: 12.6, z: -4.1, r: 1.1 },
   { kind: "taiyaki", x: 7.6, z: -14.4, r: 1.2 },
   { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0 },
   { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
   ...[
-    [-15.8, -12.6, "#f3a6b4", 0.35], [16, -14.6, "#8fc3e6", 0.2], [16.6, 5, "#f5cd6b", 3.0],
+    [-15.8, -12.6, "#f3a6b4", 0.35], [15.8, -14.1, "#8fc3e6", 0.2], [16.6, 5, "#f5cd6b", 3.0],
     [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4],
   ].map(([x, z, color, face]) => ({ kind: "house", x, z, r: 1.6, color, face })),
 ];
