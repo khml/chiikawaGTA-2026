@@ -27,6 +27,7 @@ const SUITES = [
   { name: "shop" },
   { name: "villagers" },
   { name: "residents" },
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["quests", phone?.join("x")].filter(Boolean).join("-"), file: "quests", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["room", phone?.join("x")].filter(Boolean).join("-"), file: "room", phone })),
   { name: "party" },
   ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)

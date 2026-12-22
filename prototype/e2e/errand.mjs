@@ -4,11 +4,14 @@ import { createPilot } from "./pilot.mjs";
 export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   const pilot = createPilot({ adv, down, ev, up });
   // 配達の順番が来たところから始める。町の車は、待たされる時間が毎回変わるので走らせない
-  await ev("game.views.forEach(v=>v.traffic.cars.length=0);game.board.index=game.board.missions.length-1;game.board.wait()");
-  const { title, start, target } = await ev("(({title,start,stages})=>({title,start,target:stages[0].targets[0]}))(game.board.mission)");
+  await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  // 住人から受ける配達はその住人の2番目に、そうでない配達はエリアの順番の最後にある
+  await ev(`(()=>{const b=game.board,m=game.area.missions.at(-1);
+    if(m.from)b.offers.get(m.from).done=b.offers.get(m.from).list.indexOf(m);else b.index=b.missions.length-1;b.wait()})()`);
+  const { title, start, target } = await ev("(({title,start,stages})=>({title,start,target:stages[0].targets[0]}))(game.area.missions.at(-1))");
   const from = await ev("game.area.id");
   const money = await ev("game.board.money");
-  const reward = await ev("game.board.mission.reward");
+  const reward = await ev("game.area.missions.at(-1).reward");
 
   // 停めてある車は、このエリアのものを使う
   const car = await ev(`(()=>{const c=game.area.center;return game.cars.map((v,i)=>({i,x:v.state.x,z:v.state.z,h:v.state.heading}))

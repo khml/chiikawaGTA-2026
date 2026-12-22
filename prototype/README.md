@@ -18,7 +18,7 @@
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
-- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。
+- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方
 

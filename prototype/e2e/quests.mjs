@@ -1,0 +1,79 @@
+// 4人の住人の依頼を、キー（PC）かタッチ（スマートフォン）の操作で、住人の前の光から報酬まで行う。
+import { RESIDENT_VOICES } from "../src/voices.js";
+import { createPilot } from "./pilot.mjs";
+
+const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// これより遠い場所へは、歩かずに車で向かう
+const WALK_LIMIT = 25;
+
+export default async function (tools) {
+  const { adv, check, ev, go, ok, shot } = tools;
+  const pilot = createPilot(tools);
+  await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
+    .map(({title,from,start,reward,seconds})=>({i,title,from,start,reward,seconds})))`);
+  check("住人の依頼が5つある", quests.length === 5, quests.map((q) => q.title).join());
+  const toast = () => ev("document.getElementById('toast').textContent");
+  const driving = () => ev("game.driving>=0");
+
+  async function board() {
+    const me = await pilot.state();
+    const car = (await ev("game.cars.map(({state:{x,z,heading}})=>({x,z,heading}))")).sort((a, b) => gap(a, me) - gap(b, me))[0];
+    await pilot.go({ x: car.x + Math.cos(car.heading) * 1.5, z: car.z - Math.sin(car.heading) * 1.5 },
+      { until: "!document.getElementById('prompt').hidden" });
+    await pilot.use();
+    await adv(0.8);
+  }
+
+  async function getOut() {
+    await pilot.release();
+    await adv(2);
+    await pilot.use();
+    await adv(0.8);
+  }
+
+  /** target の目的地を片付ける。遠ければ車で、歩きが要る段階なら近くの駐車場から歩く。 */
+  async function visit(target, onFoot) {
+    const done = `!game.board.active||!game.board.targets.some(t=>t.x===${target.x}&&t.z===${target.z})`;
+    const far = gap(await pilot.state(), target) > WALK_LIMIT;
+    if (far && !(await driving())) await board();
+    if (onFoot && await driving()) {
+      const parking = (await ev("game.areas.flatMap(a=>a.parking)")).sort((a, b) => gap(a, target) - gap(b, target))[0];
+      if (far) await pilot.go(parking, { reach: 3, lane: true });
+      await getOut();
+    }
+    await pilot.go(target, { until: done, lane: true });
+    await pilot.release();
+  }
+
+  for (const [n, { i, title, from, start, reward }] of quests.entries()) {
+    const voice = RESIDENT_VOICES[from];
+    if (await driving()) await getOut();
+    // 料理番は2つの依頼を順に渡すので、2つ目は1つ目を終えた状態にして始める
+    const nth = quests.slice(0, n).filter((q) => q.from === from).length;
+    await ev(`(()=>{const c=game.characters[game.active];c.position.set(${start.x},0,${start.z + 4})})()`);
+    await adv(0.2);
+    await ev(`(()=>{game.board.offers.get(${JSON.stringify(from)}).done=${nth};game.board.wait()})()`);
+    await adv(0.2);
+    await go(start.x, start.z + 4);
+    await pilot.go(start, { until: "game.board.active" });
+    await adv(0.2);
+    const began = await toast();
+    check(`「${title}」が${voice.name}の前で始まり、一言話す`,
+      (await ev("game.board.mission.title")) === title && began.includes(voice.ask), `${i} ${began}`);
+    await shot(`${n}start`);
+    const money = await ev("game.board.money");
+    for (let left = 0; left < 20 && await ev("game.board.active"); left++) {
+      const { onFoot, targets } = await ev("({onFoot:Boolean(game.board.stage.onFoot),targets:game.board.targets.map(({x,z})=>({x,z}))})");
+      const me = await pilot.state();
+      await visit(targets.sort((a, b) => gap(a, me) - gap(b, me))[0], onFoot);
+    }
+    const ended = await toast();
+    const earned = (await ev("game.board.money")) - money;
+    check(`「${title}」を終えると報酬がもらえ、${voice.name}がお礼を言う`,
+      earned >= reward && ended.includes(voice.thanks), `${earned} ${ended}`);
+    console.log(`  ${title}: 残り約${(earned - reward) / 2}秒`);
+  }
+  await ok("依頼を終えると、次の依頼の案内に戻る", "!game.board.active");
+  await shot("9end");
+}
