@@ -56,6 +56,10 @@ export const SUITES = [
     name: ["budget", id, phone?.join("x")].filter(Boolean).join("-"), file: "budget", phone, hash: `#to=${id}`,
   }))),
   ...Object.values(AREAS).map(({ id }) => ({ name: `break-${id}`, file: "break", hash: `#to=${id}` })),
+  ...["meadow", "beach", "festival", "field"].map((id) => ({ name: `props-${id}`, file: "props", hash: `#to=${id}` })),
+  ...["meadow", "beach", "festival", "forest", "field"].map((id) => ({ name: `broken-play-${id}`, file: "broken-play", hash: `#area=${id}` })),
+  // 草原へ届ける配達
+  { name: "broken-errand-forest", file: "broken-errand", hash: "#area=forest" },
   ...Object.values(AREAS).filter(({ errand }) => errand)
     .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
   ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({

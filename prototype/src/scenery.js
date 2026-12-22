@@ -19,6 +19,10 @@ export const hedge = () => Array.from({ length: 66 }, (_, i) => {
   return { kind: "bush", fence: true, x: c * reach, z: s * reach, r: 1.75 + 0.35 * Math.sin(i * 2.7), turn: golden(i), solid: 1.6 };
 });
 
+/** 名所などの当たり判定。breaks（壊れやすさの名前）を書いた物だけ、見分けるための id と kind も渡す。 */
+export const solidsOf = (marks) => marks.map(({ x, z, r, id, kind, breaks }) =>
+  (breaks ? { x, z, r, id, kind, fragility: breaks } : { x, z, r }));
+
 /** 道、散歩道、名所、clear の円をふさがずに、kinds の物を散らす。 */
 export function scatter(area, kinds, clear) {
   const isFree = (p, r, taken) => roadGap(area, p) > r + 0.45

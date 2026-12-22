@@ -13,18 +13,33 @@ const GREENS = ["#a9c889", "#c3dc9f", "#8fb872"];
 const BRUSH_SPEED = 1;
 const HEDGE_LEAVES = { height: 1.1, life: 1.1 };
 
+const UP = new THREE.Vector3(0, 1, 0);
+
 export class PlantBreak {
   /** roots は plantAll で植えた先の並び。粒は debris に出す。 */
   constructor(destruction, roots, debris) {
     this.debris = debris;
-    this.plants = new Map(roots.flatMap((root) => [...(root.userData.plants ?? [])]));
+    this.plants = this.collect(roots);
     for (const plant of this.plants.values()) {
       const { mesh } = plant;
-      plant.home = { turn: mesh.quaternion.clone(), size: mesh.scale.x };
+      plant.home ??= { position: mesh.position.clone(), turn: mesh.quaternion.clone(), size: mesh.scale.x };
     }
     this.moving = new Set();
+    this.spin = new THREE.Quaternion();
     this.stumpShape = stumpGeometry();
-    destruction.register(Object.keys(BREAK_STYLES), {
+    this.listen(destruction);
+  }
+
+  get styles() {
+    return BREAK_STYLES;
+  }
+
+  collect(roots) {
+    return new Map(roots.flatMap((root) => [...(root.userData.plants ?? [])]));
+  }
+
+  listen(destruction) {
+    destruction.register(Object.keys(this.styles), {
       broke: (event) => this.broke(event), restored: ({ id }) => this.restored(id),
     });
     destruction.register(["hedge"], { hit: (event) => this.brushed(event) });
@@ -35,10 +50,11 @@ export class PlantBreak {
     if (!plant) return;
     const axis = fallAxis(direction);
     Object.assign(plant, {
-      kind, seconds: 0, growing: false, axis: new THREE.Vector3(axis.x, axis.y, axis.z).normalize(),
+      kind, seconds: 0, growing: false, direction, axis: new THREE.Vector3(axis.x, axis.y, axis.z).normalize(),
     });
     this.moving.add(plant);
     if (TRUNKS[kind]) this.stumpOf(plant, kind).visible = true;
+    for (const light of plant.lights ?? []) light.visible = false;
     this.scatter(plant, target, direction);
   }
 
@@ -47,6 +63,7 @@ export class PlantBreak {
     if (!plant) return;
     Object.assign(plant, { seconds: 0, growing: true });
     if (plant.stump) plant.stump.visible = false;
+    for (const light of plant.lights ?? []) light.visible = true;
     this.moving.add(plant);
     this.pose(plant);
   }
@@ -94,18 +111,20 @@ export class PlantBreak {
 
   pose(plant) {
     const { mesh, home, axis, kind, seconds, growing } = plant;
-    const { turn, size } = home;
+    const { position, turn, size } = home;
     if (growing) {
       const grown = growth(seconds);
       mesh.visible = true;
+      mesh.position.copy(position);
       mesh.quaternion.copy(turn);
       mesh.scale.setScalar(size * grown.size);
       return !grown.done;
     }
-    const style = BREAK_STYLES[kind];
-    const { tip, wide, high, visible } = breakPose(style, seconds);
+    const { tip, wide, high, visible, slide = 0, rise = 0, spin = 0 } = breakPose(this.styles[kind], seconds);
     mesh.visible = visible;
-    mesh.quaternion.setFromAxisAngle(axis, tip).multiply(turn);
+    const { x, z } = plant.direction;
+    mesh.position.set(position.x + x * slide, position.y + rise, position.z + z * slide);
+    mesh.quaternion.setFromAxisAngle(axis, tip).multiply(turn).premultiply(this.spin.setFromAxisAngle(UP, spin));
     mesh.scale.set(size * wide, size * high, size * wide);
     return visible;
   }

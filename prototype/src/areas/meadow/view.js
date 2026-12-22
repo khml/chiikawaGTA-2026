@@ -4,6 +4,7 @@ import { forest } from "../../props/backdrop.js";
 import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
 import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
+import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
 import { arch, house, houseLights, log, stall, starGeometry, table } from "../../props/things.js";
@@ -96,7 +97,7 @@ export function build(meadow, scene) {
       if (mark.kind === "home") return roundHome(mark, scene);
       const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
       lightUp(mark, mesh, scene);
-      return mesh;
+      return breakable(scene, mark.id, mesh);
     }),
     arch(meadow.arch, "ちいかわタウン", scene),
   ];

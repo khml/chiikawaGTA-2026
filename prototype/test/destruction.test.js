@@ -220,7 +220,7 @@ test("solids に書いた id、種類、壊れやすさで、当たり判定と�
 });
 
 test("重なって並ぶ壊れない物は、ひとまとまりの相手になる", () => {
-  const solid = all.filter((o) => !PLANT_FRAGILITY[o.kind]);
+  const solid = all.filter((o) => !(o.fragility ?? PLANT_FRAGILITY[o.kind]));
   for (const a of solid) {
     for (const b of solid) if (gapBetween(a, b) < 0) assert.equal(keyOf(a), keyOf(b), `${a.id} ${b.id}`);
   }
