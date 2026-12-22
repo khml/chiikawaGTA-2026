@@ -169,6 +169,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   const together4 = "game.characters.every(c=>c.object.parent===game.characters[game.active].object.parent)";
   const buttonLeft = () => ev("document.getElementById('menu-button').getBoundingClientRect().left");
   const outsideLeft = await buttonLeft();
+  // 混んだ機械では歩く距離がぶれ、依頼の開始地点に入ることがある。依頼の途中は、おうちに入れない
+  await ev("game.board.active&&game.board.cancel()");
   await ev(`game.view.distance=7;game.characters[game.active].position.set(${home.x},0,${home.z + home.r + 0.6})`);
   await adv(0.5);
   await press("#prompt");
