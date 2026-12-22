@@ -433,9 +433,9 @@ async function start() {
     const { position } = characters[active];
     lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera) });
     borrowView.update(dt, lending.loan, clock.night);
+  }
 
   const hearDamage = createDamageSounds((name, at) => listener.emit(name, { at }));
-  }
 
   function stepDamage(dt) {
     cars.forEach((car, i) => {
