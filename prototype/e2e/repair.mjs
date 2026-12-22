@@ -15,8 +15,8 @@ const PC_OVERLAPS = `(()=>{const boxes=['mission','help','side','characters','tu
 const BAR = "document.querySelector('#condition i').getBoundingClientRect().width";
 
 export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, tap, wait }) {
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
+  const press = async (selector, index) => {
+    const [x, y] = await middleOf(selector, index);
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
     await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await wait(80);
@@ -43,7 +43,15 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await use();
   await adv(1);
   const buy = "[...document.querySelectorAll('#shop-items button')].find(b=>b.getAttribute('aria-label').startsWith('修理キット'))";
-  for (let i = 0; i < 3; i++) await ev(`${buy}.click()`);
+  await ok("お店が開く", "document.getElementById('shop').getClientRects().length>0");
+  for (let i = 0; i < 3; i++) {
+    if (!phone) await ev(`${buy}.click()`);
+    else {
+      // 小さな画面では、商品の一覧を送らないと下の品に指が届かない
+      const index = await ev(`(()=>{const b=${buy};b.scrollIntoView({block:'center'});return [...document.querySelectorAll('#shop-items button')].indexOf(b)})()`);
+      await press("#shop-items button", index);
+    }
+  }
   await ok("修理キットは80円で、3つ買うとそれ以上は買えない", `game.shop.kits===3&&game.board.money===160&&${buy}.disabled`);
   await ev("document.getElementById('shop-close').click()");
   await adv(0.2);
@@ -90,4 +98,14 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await ev("game.cars[0].damage.amount=60");
   await adv(0.2);
   check("途中まで傷んだ車は、降りていると直せない", !(await shown()));
+
+  await stand("game.cars[0].state.x+1.4", "game.cars[0].state.z");
+  await use();
+  await adv(2);
+  await repair();
+  await adv(0.2);
+  await ok("最後のキットを使う", "game.driving===0&&game.shop.kits===0&&game.cars[0].damage.amount===0");
+  await ev("game.cars[0].damage.amount=60");
+  await adv(0.2);
+  check("キットを使い切ると、傷んだ車でも「直す」は出ない", !(await shown()));
 }

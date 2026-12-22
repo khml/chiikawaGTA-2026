@@ -159,3 +159,17 @@ test("修理キットのない古い保存の記録を読んでも、お金と�
   assert.deepEqual(shop.hats, ["ribbon", null, null]);
   assert.equal(shop.kits, 0);
 });
+
+test("修理キットの数がおかしい記録は、0から3の整数にして読む", () => {
+  for (const [saved, expected] of [[-1, 0], [99, 3], ["2", 0], [1.5, 0]]) {
+    const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 100, owned: [], enabled: [], hats: [], kits: saved }) });
+    assert.equal(new Shop({ money: 0 }, 3, storage).kits, expected, JSON.stringify(saved));
+  }
+});
+
+test("持ち物に修理キットがある壊れた記録でも、代金を払わずには増えない", () => {
+  const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 0, owned: ["kit"], enabled: [], hats: [] }) });
+  const shop = new Shop({ money: 0 }, 3, storage);
+  assert.equal(shop.choose("kit", 0), null);
+  assert.equal(shop.kits, 0);
+});

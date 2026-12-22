@@ -91,7 +91,8 @@ export class Shop {
     // 品ぞろえを変えたあとの古い記録でも起動できるよう、今ある品だけを戻す
     const known = (ids) => (Array.isArray(ids) ? ids.filter((id) => itemOf(id)) : []);
     if (Number.isSafeInteger(saved.money) && saved.money >= 0) this.wallet.money = saved.money;
-    this.owned = new Set(known(saved.owned));
+    // 使うと減る品は持ち物に数えない。壊れた記録で持っていることになると、代金を払わずに増える
+    this.owned = new Set(known(saved.owned).filter((id) => ["hat", "car"].includes(itemOf(id).kind)));
     this.enabled = new Set(known(saved.enabled).filter((id) => this.owned.has(id)));
     this.kits = Number.isInteger(saved.kits) ? Math.max(0, Math.min(KIT_MAX, saved.kits)) : 0;
     this.hats = this.hats.map((_, i) => (this.owned.has(saved.hats?.[i]) ? saved.hats[i] : null));

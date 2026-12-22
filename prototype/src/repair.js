@@ -42,6 +42,7 @@ export function createRepair({ cars, shop, reach, say, now }) {
         meter.setAttribute("aria-valuenow", left);
       }
       button.hidden = !current();
+      button.setAttribute("aria-label", `車を直す（キット残り${shop.kits}）`);
       button.firstElementChild.textContent = isTouchMode() ? `直す ×${shop.kits}` : `C：直す（残り${shop.kits}）`;
     },
   };

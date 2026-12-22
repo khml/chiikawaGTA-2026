@@ -68,6 +68,23 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
   check("隠していた間は、10秒に数えない", (await lines()) === FOOT, await lines());
 
   const distance = await ev("game.view.distance");
+  const covers = [
+    ["「☰」", () => press("#menu-button"), () => press("#menu-button")],
+    ["キャラの一覧", () => press("#who-button"), () => press("#who-button")],
+    // 指を動かさずに触れて閉じる。なぞると、視点を回したことになる
+    ["「操作の説明」", async () => { await press("#menu-button"); await press("#menu button", 2); },
+      async () => { await touch("touchStart", [[1, w * 0.6, h * 0.45]]); await touch("touchEnd", []); }],
+  ];
+  for (const [name, open, close] of covers) {
+    await open();
+    await adv(0.1);
+    check(`${name}を開いている間は、案内を隠す`, (await lines()) === "", await lines());
+    await adv(12);
+    await close();
+    await adv(0.1);
+    check(`${name}を閉じると、案内の続きが出る`, (await lines()) === FOOT, await lines());
+  }
+
   await push(0, -40);
   check("歩くと、歩き方の案内が消える", !(await lines()).includes("歩く") && (await lines()).includes("なぞる"), await lines());
   await touch("touchStart", [[1, w * 0.6, h * 0.45]]);
