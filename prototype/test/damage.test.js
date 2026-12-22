@@ -112,3 +112,13 @@ test("見た目は段階ごとに変わり、直ると元に戻る", () => {
   assert.ok(new THREE.Color(white).getHSL({}).l > 0.8 && new THREE.Color(dark).getHSL({}).l < 0.4, `${white} ${dark}`);
   assert.deepEqual(see(0), fine);
 });
+
+test("動く車にぶつかったときは、相対の速さで傷む", () => {
+  const other = { x: 0, z: 2.2, r: 0.85, kind: "trafficCar", owner: {} };
+  for (const [impact, amount] of [[0.5, 0], [8, 25]]) {
+    const car = new Car("#f7a8b8", 0, 0, 0);
+    car.state.speed = 8;
+    car.update(1 / 60, { forward: true }, [other], OPEN, undefined, () => ({ impact, keep: 1, circles: [] }));
+    assert.ok(Math.abs(car.damage.amount - amount) < 0.01, `${impact}: ${car.damage.amount}`);
+  }
+});

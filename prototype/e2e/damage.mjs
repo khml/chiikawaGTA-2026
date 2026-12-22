@@ -45,7 +45,8 @@ export default async function ({ adv, check, ev, go, ok, phone, put, shot, tap, 
     a.damage.amount=95;a.state.speed=8})()`);
   await adv(0.3);
   await ok("ぶつかると傷みきる", "game.cars[0].damage.wrecked");
-  await adv(6);
+  // 知らせは数秒で消えるので、降りた直後に調べて撮る
+  for (let i = 0; i < 40 && (await ev("game.driving>=0")); i++) await adv(0.25);
   await ok(
     "傷みきった車は止まり、全員が降りる",
     "game.driving===-1&&game.cars[0].state.speed===0&&game.characters.every(c=>!c.riding)",
@@ -59,6 +60,7 @@ export default async function ({ adv, check, ev, go, ok, phone, put, shot, tap, 
   check("壊れた案内がほかの部品と重ならない", !bad, bad);
   await shot("damage-wrecked");
 
+  await adv(1);
   await ev("game.characters[game.active].position.set(game.cars[0].state.x+1.4,0,game.cars[0].state.z)");
   await adv(0.2);
   await board();
