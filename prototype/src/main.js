@@ -3,8 +3,11 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
+import { nearest } from "./action.js";
 import { AreaView } from "./area-view.js";
 import { createAudio, listenButtons } from "./audio.js";
+import { Lending } from "./borrow.js";
+import { BorrowView } from "./borrow-view.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
@@ -33,7 +36,7 @@ import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
-import { damageSounds, hitSounds } from "./impact-sounds.js";
+import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
@@ -110,10 +113,14 @@ async function start() {
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
   const propBreak = new PropBreak(destruction, views, debris);
   const damageLooks = cars.map((car) => new DamageLook(car.model));
+  // 代わってもらった町の車。借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
+  const spare = new Car(CAR_COLORS[0], 0, 0, 0, true);
+  spare.object.add(createHeadlights());
+  damageLooks.push(new DamageLook(spare.model));
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
-  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]));
+  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]).concat(lending.circles));
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   function visit(position) {
@@ -144,12 +151,15 @@ async function start() {
     characters.forEach((character, i) => character.wear(shop.hats[i]));
     cars.forEach((car, i) => {
       car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
-      car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
+      // 代わってもらった車は、金色に塗らない
+      if (car !== spare) car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
   const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
+  const borrowView = new BorrowView(scene, views, spare, villagerModels, shop);
+  const lending = new Lending(cars, spare, views.map(({ area, traffic }) => ({ area, traffic })), borrowView);
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
   let together = false;
@@ -249,13 +259,15 @@ async function start() {
   /** 依頼を持ち、いま話しかけている住人。 */
   const talkingClient = () => (driving || board.active ? undefined
     : near.flatMap(({ villagers }) => villagers.list).find((v) => v.post && v.talking && board.questOf(v.who)));
-  /** ボタンで依頼を受ける相手。停めた車のほうが近いときは、乗れるように車を優先する。 */
-  const askable = () => {
-    const resident = talkingClient();
-    if (!resident) return undefined;
+  /** 歩いているときに行動ボタンが働く相手。停めた車、依頼のある住人、止まった町の車のうち、いちばん近いもの。 */
+  const footTarget = () => {
     const { position } = characters[active];
     const car = nearestCar(characters[active]);
-    return car && car.distanceTo(position) < Math.hypot(resident.x - position.x, resident.z - position.z) ? undefined : resident;
+    const client = talkingClient();
+    const offer = lending.offer(position);
+    return nearest(car && { car, gap: car.distanceTo(position) },
+      client && { client, gap: Math.hypot(client.x - position.x, client.z - position.z) },
+      offer && { offer, gap: offer.gap });
   };
 
   function quit() {
@@ -278,15 +290,15 @@ async function start() {
       return;
     }
     if (atShop()) return shopPanel.show(active, CAST[active].name);
-    const client = askable();
-    if (client) return board.accept(client.who);
     // 走行中に押されたら、先に止まってから降りる
     if (driving) {
       leaving = true;
       return;
     }
-    const car = nearestCar(characters[active]);
-    if (car) getIn(car);
+    const target = footTarget();
+    if (target?.client) return board.accept(target.client.who);
+    if (target?.car) return getIn(target.car);
+    if (target?.offer) lending.lend(target.offer, obstacles(), bounds, position);
   }
   onPress(prompt, use);
   const repair = createRepair({
@@ -384,11 +396,11 @@ async function start() {
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
       return;
     }
-    const canBoard = !driving && nearestCar(characters[active]);
     const atHome = !driving && indoors.nearDoor(characters[active].position);
-    const client = askable();
-    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || client || canBoard);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : client ? "依頼をきく" : "車に乗る";
+    const target = !driving && footTarget();
+    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || target);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
+      : target?.client ? "依頼をきく" : target?.offer ? "代わってもらう" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -398,9 +410,10 @@ async function start() {
   }
 
   function stepTraffic(dt) {
-    const people = walkers();
+    // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
+    const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds };
+    const town = { walls: obstacles(), bounds, debris };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -415,19 +428,22 @@ async function start() {
     parkedCars().forEach((car) => car.place());
   }
 
-  const heardStages = cars.map(() => 0);
-  /** 傷みの段階が変わった車の音。町の車の傷みを入れるときも、同じように呼ぶ。 */
-  function soundDamage(before, stage, { x, z }) {
-    for (const name of damageSounds(before, stage)) listener.emit(name, { at: { x, z } });
+  function stepLending(dt) {
+    const { position } = characters[active];
+    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position });
+    borrowView.update(dt, lending.loan, clock.night);
+
+  const hearDamage = createDamageSounds((name, at) => listener.emit(name, { at }));
   }
 
   function stepDamage(dt) {
     cars.forEach((car, i) => {
       car.damage.update(dt);
-      soundDamage(heardStages[i], car.damage.stage, car.state);
-      heardStages[i] = car.damage.stage;
+      hearDamage(car.damage, car.state);
       damageLooks[i].update(dt, car.damage, car, debris, characters[active].position);
     });
+    // 町の車は見えない所へ移すときにも直るので、直った音は鳴らさない
+    for (const { traffic } of near) for (const car of traffic.cars) hearDamage(car.damage, car, false);
   }
 
   function stepDestruction(dt) {
@@ -577,6 +593,7 @@ async function start() {
     if (!shopping) {
       stepShoved(dt);
       stepTraffic(dt);
+      stepLending(dt);
       shop.update(dt);
       stepDestruction(dt);
       stepDamage(dt);
@@ -630,7 +647,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, audio, listener, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, audio, listener, drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
 import { Traffic } from "./traffic.js";
@@ -71,6 +72,7 @@ export class AreaView {
     this.villagers = new Villagers(area.circuits, area.villagers, residentsIn(area));
     this.cars = this.traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i % TRAFFIC_COLORS.length]));
     for (const { object } of this.cars) object.add(createHeadlights());
+    this.damageLooks = this.cars.map(({ model }) => new DamageLook(model));
     this.people = this.villagers.list.map((state, i) =>
       new VillagerView(state, models[looks[i]], i, area.lines));
     this.movers = new THREE.Group();
@@ -91,14 +93,24 @@ export class AreaView {
   }
 
   /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */
-  update(dt, people, drivers, player, visitor, { walls, bounds }) {
+  update(dt, people, drivers, player, visitor, { walls, bounds, debris }) {
     this.time = (this.time ?? 0) + dt;
     // 波のように動く物があるエリアは、build で scene.userData.tick に動かし方を入れておく
     this.detail.userData.tick?.(this.time);
     const parked = drivers.flatMap((car) => car.circles);
     this.traffic.update(dt, [...people, ...parked, ...this.villagers.circles], player, walls, bounds);
+    for (const car of this.traffic.cars) {
+      if (car.jolted) this.villagers.startle(car);
+      delete car.jolted;
+    }
     const pushed = this.traffic.cars.filter((car) => car.push);
     this.villagers.update(dt, people, [...drivers.map((car) => car.state), ...pushed], visitor);
     for (const view of [...this.cars, ...this.people]) view.update(dt, this.night);
+    if (debris) {
+      this.cars.forEach((view, i) => {
+        // 代わってもらっている車は表示の組から外れている。動かすと、借りた場所に煙が残る
+        if (view.object.parent) this.damageLooks[i].update(dt, view.state.damage, view, debris, player);
+      });
+    }
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { damageSounds, hitSounds } from "../src/impact-sounds.js";
+import { createDamageSounds, damageSounds, hitSounds } from "../src/impact-sounds.js";
 import { Listener, SOUNDS } from "../src/sounds.js";
 import { collideCar } from "../src/vehicle.js";
 
@@ -49,13 +49,37 @@ test("壁に触れ続けても、ぶつかる音は1回だけ鳴る", () => {
 });
 
 test("傷みが進むと部品、煙、停止の音が順に鳴り、直ると合図が鳴る", () => {
-  assert.deepEqual(damageSounds(0, 1), []);
-  assert.deepEqual(damageSounds(1, 2), ["parts"]);
-  assert.deepEqual(damageSounds(2, 3), ["hiss"]);
-  assert.deepEqual(damageSounds(3, 4), ["stall"]);
-  assert.deepEqual(damageSounds(0, 4), ["parts", "hiss", "stall"]);
-  assert.deepEqual(damageSounds(4, 0), ["repaired"]);
-  assert.deepEqual(damageSounds(2, 2), []);
+  const at = (stage, amount = stage * 25) => ({ stage, amount });
+  const heard = (before, after) => damageSounds(at(before), at(after));
+  assert.deepEqual(heard(0, 1), []);
+  assert.deepEqual(heard(1, 2), ["parts"]);
+  assert.deepEqual(heard(2, 3), ["hiss"]);
+  assert.deepEqual(heard(3, 4), ["stall"]);
+  assert.deepEqual(heard(0, 4), ["parts", "hiss", "stall"]);
+  assert.deepEqual(heard(4, 0), ["repaired"]);
+  assert.deepEqual(heard(2, 2), []);
+  assert.deepEqual(damageSounds(at(0, 10), at(0)), ["repaired"]);
+});
+
+test("傷みの音は、どの車でも段階が変わったときに1回だけ鳴り、車を貸し借りしても鳴り直さない", () => {
+  const names = [];
+  const hear = createDamageSounds((name) => names.push(name));
+  const damage = { amount: 0, stage: 0 };
+  const [town, borrowed] = [{ x: 0, z: 0 }, { x: 1, z: 0 }];
+  hear(damage, town, false);
+  Object.assign(damage, { amount: 50, stage: 2 });
+  hear(damage, town, false);
+  hear(damage, borrowed);
+  hear(damage, town, false);
+  assert.deepEqual(names.splice(0), ["parts"]);
+  Object.assign(damage, { amount: 0, stage: 0 });
+  hear(damage, town, false);
+  assert.deepEqual(names, []);
+  Object.assign(damage, { amount: 10, stage: 0 });
+  hear(damage, borrowed);
+  Object.assign(damage, { amount: 0, stage: 0 });
+  hear(damage, borrowed);
+  assert.deepEqual(names, ["repaired"]);
 });
 
 test("ぶつかる音は、どれも依頼の合図より大きくならない", () => {

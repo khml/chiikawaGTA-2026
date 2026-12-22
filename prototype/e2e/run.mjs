@@ -40,6 +40,7 @@ export const SUITES = [
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  { name: "wreck", hash: "#area=festival" },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
   { name: "damage" },
@@ -54,6 +55,10 @@ export const SUITES = [
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
+  { name: "borrow" },
+  ...PHONES.map((phone) => ({ name: `borrow-${phone.join("x")}`, file: "borrow-phone", phone })),
+  { name: "borrow-mission-meadow", file: "borrow-mission", hash: "#area=meadow" },
+  { name: "borrow-errand-forest", file: "borrow-mission", hash: "#area=forest&do=errand" },
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
   ...[...Object.values(AREAS), ...extra].flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({

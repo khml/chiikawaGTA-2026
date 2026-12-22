@@ -1,5 +1,6 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
 import { headingOn, LANE_OFFSET, pointOn, polyline, ROAD_WIDTH } from "./layout.js";
+import { CarDamage } from "./damage.js";
 import { resolvePosition, turnToward } from "./movement.js";
 import { slidingSpeed, REST_SPEED } from "./shove.js";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
@@ -22,6 +23,12 @@ const RECOVER_AFTER = 1.5;
 const RECOVER_SPEED = 2;
 // 戻る先がふさがっているときに、毎コマ全部の線を探し直さないための間隔
 const RETRY_SECONDS = 0.5;
+// 傷みきった車が片付くまでの時間
+const WRECK_SECONDS = 20;
+// 線の中心から道の脇の停め場所までの距離。後ろの車の前方の探り（PROBE_RADIUS）に触れない
+const SHOULDER = 1.7;
+// 停める所は、走っていた所から近い順に線に沿って探す
+const SHOULDER_SHIFTS = [0, -1.5, 1.5, -3, 3, -4.5, 4.5, -6, 6];
 const YIELD_SPEED = 1;
 // 戻れない車が動き出すには、行き先だけでなく車体の周りも空いている必要がある
 const YIELD_ROOM = 1.5;
@@ -88,13 +95,17 @@ export class Traffic {
     this.neighbours = (id) => network.roads.flatMap(({ from, to }) => (from === id ? [to] : to === id ? [from] : []));
     this.lanes = Object.keys(network.nodes).flatMap((from) =>
       this.neighbours(from).map((to) => laneSegment(network, from, to)));
+    // 車が通りうる道筋のすべて。壊れた車は、ここを塞がない所に停める
+    this.paths = this.lanes.concat(this.lanes.flatMap((lane) => this.lanes
+      .filter((next) => next.from === lane.to && next.to !== lane.from)
+      .map((next) => turnSegment(lane, next))));
     this.random = seededRandom(seed);
     // 交差点ごとの到着順の行列。先頭の1台だけが入れる
     this.queues = new Map(Object.keys(network.nodes).map((id) => [id, []]));
     this.cars = [];
     const step = this.lanes.length / count;
     for (let k = 0; k < count; k++) {
-      const car = { speed: 0, stuck: 0 };
+      const car = { speed: 0, stuck: 0, damage: new CarDamage() };
       this.putOn(car, this.lanes[Math.floor(k * step)]);
       this.cars.push(car);
     }
@@ -163,27 +174,63 @@ export class Traffic {
     return { lane, travelled, ...pointOn(lane, travelled), heading: headingOn(lane, travelled) };
   }
 
+  /** from から goal まで、まっすぐ動いて壁や他の車に当たらないか。 */
+  canReach(from, goal, walls, bounds, circles) {
+    // すでに触れている相手から離れる動きまで止めると、後ろに詰まった車と向き合ったまま動けなくなる
+    const starts = carCircles(from);
+    const near = circles.map((o) => Math.min(...starts.map((c) => Math.hypot(o.x - c.x, o.z - c.z))));
+    const length = Math.hypot(goal.x - from.x, goal.z - from.z);
+    const steps = Math.ceil(length / 0.25);
+    return Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((t) => carCircles({
+      x: from.x + (goal.x - from.x) * t, z: from.z + (goal.z - from.z) * t,
+      heading: turnToward(from.heading, goal.heading, t),
+    }).every((c) => {
+      const free = resolvePosition(c, walls, bounds, CAR_RADIUS);
+      // 壁に触れて止まった車が、歩き出しの分でふさがっていると判断しないようにする
+      return Math.hypot(free.x - c.x, free.z - c.z) < (t * length < 0.5 ? 0.3 : 0.05)
+        && circles.every((o, i) => Math.hypot(o.x - c.x, o.z - c.z) > Math.min(o.r + CAR_RADIUS, near[i] - 0.01));
+    }));
+  }
+
+  /** 傷みきった車が寄る、どの線の通行も塞がない道の脇。なければ undefined。 */
+  shoulderFor(car, walls, bounds, circles) {
+    const along = this.lanes.map((lane) => this.rejoinPoint(car, lane))
+      .sort((a, b) => Math.hypot(a.x - car.x, a.z - car.z) - Math.hypot(b.x - car.x, b.z - car.z)).slice(0, 4);
+    for (const shift of SHOULDER_SHIFTS) {
+      for (const { lane, travelled } of along) {
+        const at = travelled + shift;
+        if (at < 1.5 || at > lane.length - STOP_BEFORE_TURN - 0.5) continue;
+        const heading = headingOn(lane, at);
+        const left = leftOf(heading);
+        const p = pointOn(lane, at);
+        const goal = { x: p.x + left.x * SHOULDER, z: p.z + left.z * SHOULDER, heading };
+        if (this.clearsPaths(goal) && this.canReach(car, goal, walls, bounds, circles)) return goal;
+      }
+    }
+  }
+
+  /** 直進する車も曲がる車も、pose の車の横を通れるか。 */
+  clearsPaths(pose) {
+    const body = carCircles(pose);
+    return this.paths.every((path) => path.points.every((p) => farFrom(p, body, PROBE_RADIUS)));
+  }
+
+  /** 毎コマ全部の道筋と比べ直さないように、動いていない間の結果を覚えておく。 */
+  isAside(car) {
+    const { x, z, heading } = car;
+    const last = car.push.checked;
+    if (!last || last.x !== x || last.z !== z || last.heading !== heading) {
+      car.push.checked = { x, z, heading, aside: this.clearsPaths(car) };
+    }
+    return car.push.checked.aside;
+  }
+
   /**
    * 走っていた線を先に試し、ふさがっていれば、向きの近い線を近い順に試す。
    * どこへも直接は戻れないときは、戻れるようになる所まで下がる中継点（via）を返す。
    */
   goalFor(car, walls, bounds, circles) {
-    const isClear = (from, goal) => {
-      // すでに触れている相手から離れる動きまで止めると、後ろに詰まった車と向き合ったまま動けなくなる
-      const starts = carCircles(from);
-      const near = circles.map((o) => Math.min(...starts.map((c) => Math.hypot(o.x - c.x, o.z - c.z))));
-      const length = Math.hypot(goal.x - from.x, goal.z - from.z);
-      const steps = Math.ceil(length / 0.25);
-      return Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((t) => carCircles({
-        x: from.x + (goal.x - from.x) * t, z: from.z + (goal.z - from.z) * t,
-        heading: turnToward(from.heading, goal.heading, t),
-      }).every((c) => {
-        const free = resolvePosition(c, walls, bounds, CAR_RADIUS);
-        // 壁に触れて止まった車が、歩き出しの分でふさがっていると判断しないようにする
-        return Math.hypot(free.x - c.x, free.z - c.z) < (t * length < 0.5 ? 0.3 : 0.05)
-          && circles.every((o, i) => Math.hypot(o.x - c.x, o.z - c.z) > Math.min(o.r + CAR_RADIUS, near[i] - 0.01));
-      }));
-    };
+    const isClear = (from, goal) => this.canReach(from, goal, walls, bounds, circles);
     const directFrom = (from) => {
       const original = car.route.find((segment) => segment.kind === "lane");
       const first = this.rejoinPoint(from, original);
@@ -232,6 +279,11 @@ export class Traffic {
     const backingAhead = this.cars.filter((c) => c !== car && c.yielding && !c.push && c.route[0] === segment
       && c.travelled > car.travelled).map((c) => ({ circles: [], body: carCircles(c), stranded: true }));
     return backingAhead.concat(this.cars.filter((c) => c !== car && c.push).flatMap((pushed) => {
+      // 傷みきった車は線へ戻らない。道に残っている間だけ、後ろの車に下がって場所を空けてもらう
+      if (pushed.damage.wrecked) {
+        return pushed.push.goal || pushed.push.still < RECOVER_AFTER || this.isAside(pushed)
+          ? [] : [{ circles: [], body: carCircles(pushed), stranded: true }];
+      }
       const lane = pushed.route.find((s) => s.kind === "lane");
       if (lane !== segment) return [];
       const goal = pushed.push.goal && !pushed.push.goal.via ? pushed.push.goal : this.rejoinPoint(pushed, lane);
@@ -286,6 +338,7 @@ export class Traffic {
     if (slidingSpeed(car) > REST_SPEED) return;
     car.push.still += dt;
     if (car.push.still < RECOVER_AFTER) return;
+    if (car.damage.wrecked) return this.pullOver(car, dt, walls, bounds, circles);
 
     car.push.retry = (car.push.retry ?? 0) - dt;
     const goal = car.push.retry > 0 ? null : this.goalFor(car, walls, bounds, circles);
@@ -298,14 +351,34 @@ export class Traffic {
       return;
     }
     car.stuck = 0;
+    if (!this.driveTo(car, dt, goal)) return;
+    if (!goal.via) return this.rejoin(car, goal);
+    delete car.push.goal;
+  }
+
+  /** 傷みきった車を道の脇へ寄せて、そこに停めておく。 */
+  pullOver(car, dt, walls, bounds, circles) {
+    if (this.isAside(car) && !car.push.goal) return;
+    car.push.retry = (car.push.retry ?? 0) - dt;
+    if (!car.push.goal && car.push.retry <= 0) {
+      car.push.goal = this.shoulderFor(car, walls, bounds, circles);
+      car.push.retry = RETRY_SECONDS;
+    }
+    const { goal } = car.push;
+    if (!goal) return;
+    // 寄る途中に別の車が来たら、選び直す
+    if (!this.canReach(car, goal, walls, bounds, circles)) return void delete car.push.goal;
+    if (this.driveTo(car, dt, goal)) delete car.push.goal;
+  }
+
+  /** goal へまっすぐ1コマ分進む。着いたら true。 */
+  driveTo(car, dt, goal) {
     const dx = goal.x - car.x;
     const dz = goal.z - car.z;
     const distance = Math.hypot(dx, dz);
     if (distance <= RECOVER_SPEED * dt) {
-      if (!goal.via) return this.rejoin(car, goal);
       Object.assign(car, { x: goal.x, z: goal.z });
-      delete car.push.goal;
-      return;
+      return true;
     }
     // 戻る車は向いている方へ進むとは限らないので、よける側が先を読めるように進む向きを残す
     car.push.motion = { x: (dx / distance) * RECOVER_SPEED, z: (dz / distance) * RECOVER_SPEED };
@@ -313,6 +386,7 @@ export class Traffic {
     car.z += car.push.motion.z * dt;
     car.heading = turnToward(car.heading, goal.heading, (RECOVER_SPEED * dt) / distance);
     car.speed = RECOVER_SPEED;
+    return false;
   }
 
   /**
@@ -322,6 +396,14 @@ export class Traffic {
   update(dt, obstacles, player, walls = [], bounds = Number.MAX_SAFE_INTEGER) {
     for (const car of this.cars) {
       const others = this.cars.filter((c) => c !== car).flatMap(carCircles);
+      if (car.damage.wrecked) {
+        car.wreckedFor = (car.wreckedFor ?? 0) + dt;
+        const distance = Math.hypot(car.x - player.x, car.z - player.z);
+        if (car.wreckedFor >= WRECK_SECONDS && distance > RESPAWN_DISTANCE) {
+          this.respawn(car, [...obstacles, ...others], player);
+          continue;
+        }
+      }
       if (car.push) {
         this.recover(car, dt, walls, bounds, [...obstacles, ...others], player);
         continue;
@@ -353,13 +435,19 @@ export class Traffic {
     }
   }
 
+  /** 見えにくい所の車を、傷みのない車として別の道へ移す。 */
   respawn(car, circles, player) {
+    const [from] = car.route.filter((segment) => segment.kind === "lane");
     const free = this.lanes.filter((lane) => {
+      // 同じ道の上り下りへは戻さない
+      if (car.damage.wrecked && [lane.from, lane.to].sort().join() === [from.from, from.to].sort().join()) return false;
       const p = pointOn(lane, lane.length / 2);
       return farFrom(p, circles, 4) && Math.hypot(p.x - player.x, p.z - player.z) > RESPAWN_DISTANCE;
     });
     if (!free.length) return;
     this.release(car);
+    car.damage.repair();
+    delete car.wreckedFor;
     this.putOn(car, free[Math.floor(this.random() * free.length)]);
   }
 }

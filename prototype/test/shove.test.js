@@ -305,6 +305,8 @@ test("交差点で押しのけても、ほかの車は10分の間に動けなく
           const turning = traffic.cars.find((car) => !car.push && car.route[0].kind === "turn");
           if (t > next && turning) {
             knock(turning, 4 + (knocked % 3) * 2, knocked % 2 ? 1 : -1);
+          // ここで確かめるのは押しのけた後の流れなので、傷みは残さない（壊れた車は traffic-damage.test.js）
+          turning.damage.repair();
             knocked++;
             next = t + 7;
           }

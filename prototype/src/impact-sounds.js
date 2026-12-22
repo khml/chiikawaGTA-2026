@@ -33,7 +33,23 @@ export function hitSounds(hits) {
 }
 
 /** 車の傷みの段階が before から stage へ変わったときに鳴らす音の名前。 */
-export function damageSounds(before, stage) {
-  if (stage === 0 && before > 0) return ["repaired"];
-  return STAGE_SOUNDS.filter(([at]) => before < at && stage >= at).map(([, name]) => name);
+export function damageSounds(before, after) {
+  if (after.amount === 0) return before.amount > 0 ? ["repaired"] : [];
+  return STAGE_SOUNDS.filter(([at]) => before.stage < at && after.stage >= at).map(([, name]) => name);
+}
+
+/**
+ * 傷みの変わり目を、どの車でも1回だけ音にする。車を貸し借りすると傷みの持ち主の車が変わるので、
+ * 車でなく傷みごとに覚える。返す関数を毎フレーム呼ぶ。repairs が false の車は、直っても鳴らさない。
+ */
+export function createDamageSounds(emit) {
+  const heard = new WeakMap();
+  return (damage, { x, z }, repairs = true) => {
+    const before = heard.get(damage) ?? { amount: 0, stage: 0 };
+    const after = { amount: damage.amount, stage: damage.stage };
+    heard.set(damage, after);
+    for (const name of damageSounds(before, after)) {
+      if (repairs || name !== "repaired") emit(name, { x, z });
+    }
+  };
 }
