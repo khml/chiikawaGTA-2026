@@ -1,10 +1,15 @@
-# プロジェクト名
+# ちいかわタウン
 
 ## 概要
-<!-- project-init スキルで埋める -->
+ちいかわたちを操作して草原の町を歩き、車を運転し、ミッションと買い物をするブラウザゲームの試作。
+キャラクターの権利は原作者側にあるため、外部への公開は利用者の明示の指示なしに行わない。
 
 ## 技術スタック
-<!-- project-init スキルで埋める -->
+- ゲーム: JavaScript（ES Modules）、Three.js。`prototype/` にある
+- ビルド: esbuild と glTF Transform。サーバーなしで開けるよう、1つのHTMLにすべて埋め込む
+- テスト: `node --test`（計算）と、画面なしのChrome（操作）
+- 3Dモデル: Blender（`bpy`）のPythonスクリプト
+- 制約: 共有先のレポートは1ファイル1MiBまでで、WASMとlocalStorageが使えないことがある
 
 ## 開発モデル
 - プロダクトの完成状態は `docs/product/product-<version>.md` で管理する
@@ -21,7 +26,15 @@
 - 資料間の関係は @docs/development-model.md を参照する
 
 ## コマンド
-<!-- project-init スキルで埋める -->
+```sh
+cd prototype
+npm run build                   # dist/ を作る。src や assets/models を変えたら必ず行う
+npm test                        # 計算のテスト
+npm run test:browser            # ブラウザでの操作確認（ビルド後に行う。数分かかる）
+npm run test:browser -- touch   # 名前に touch を含む確認だけ
+```
+
+- 3Dモデルの作り直し: `scripts/modeling/build_characters.py` の先頭にあるコマンド
 
 ## Git 運用
 - 状態確認（status・diff・log・show）と stage・commit・`git mv` は許可。merge、branch/worktree の変更は都度確認。push、`reset --hard`・`clean`・`checkout --`・stash・restore・rebase・amend・`branch -D` は `.claude/settings.json` で拒否しているため、必要な場合はユーザーへ実行を依頼する

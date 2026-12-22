@@ -8,6 +8,12 @@ Codex has no include/import mechanism for `AGENTS.md`, so all instruction
 content lives inline in this file. Machine settings live in `.codex/config.toml`,
 and command allow/forbid policy is enforced by Starlark rules in `.codex/rules/`.
 
+## Project
+
+- ちいかわタウン: a browser game prototype (Three.js) in `prototype/`. See `README.md` for the layout and `prototype/README.md` for the modules.
+- Build and verify from `prototype/`: `npm run build`, `npm test`, `npm run test:browser` (needs a build first).
+- The characters belong to the original rights holder; do not publish externally without the user's explicit request.
+
 ## Priority
 
 - Primary: this `AGENTS.md` (natural-language operating policy)
