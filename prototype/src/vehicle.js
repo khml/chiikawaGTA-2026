@@ -102,25 +102,59 @@ function contactsOf(car, obstacles) {
       found.set(id, contact);
       if (gap >= 0) continue;
       const speed = Math.max(0, car.speed * (f.x * direction.x + f.z * direction.z));
-      if (contact.hit && speed <= contact.hit.speed) continue;
+      const depth = Math.max(-gap, contact.hit?.depth ?? 0);
+      if (contact.hit && speed <= contact.hit.speed) {
+        contact.hit.depth = depth;
+        continue;
+      }
       const surface = gap + CAR_RADIUS;
       const point = { x: c.x + direction.x * surface, z: c.z + direction.z * surface };
-      contact.hit = { target: o, speed, direction, point };
+      contact.hit = { target: o, speed, impact: speed, direction, point, depth };
     }
   }
   return found;
 }
 
 /**
+ * 車の位置と向き pose を、障害物に重ならないように直す。pose を書き換える。
+ * onPush は押し戻しのたびに、その向きと大きさを受け取る。
+ */
+export function settleCar(pose, obstacles, bounds, onPush) {
+  for (let i = 0; i < 3; i++) {
+    const [front, back] = carCircles(pose).map((c) => {
+      const p = resolvePosition(c, obstacles, bounds, CAR_RADIUS);
+      return { x: p.x - c.x, z: p.z - c.z };
+    });
+    const f = forwardOf(pose.heading);
+    const l = leftOf(pose.heading);
+    const along = (d) => d.x * f.x + d.z * f.z;
+    const across = (d) => d.x * l.x + d.z * l.z;
+    const push = { x: front.x + back.x, z: front.z + back.z };
+    if (Math.hypot(push.x, push.z) < 1e-6) break;
+
+    const lengthwise = along(front) + along(back);
+    const sideways = (across(front) + across(back)) / 2;
+    pose.x += f.x * lengthwise + l.x * sideways;
+    pose.z += f.z * lengthwise + l.z * sideways;
+    pose.heading += (across(front) - across(back)) / (2 * CIRCLE_OFFSET);
+    onPush(push, pose.heading - (across(front) - across(back)) / (2 * CIRCLE_OFFSET));
+  }
+}
+
+/**
  * 障害物から押し戻す。斜めに当たったら壁に沿って滑り、正面なら止まる。
+ * yields(contact, car) は、押せる相手なら { impact, circles, keep } を返す（shove.js）。circles がなければ相手は動かない。
  * fragilityOf(obstacle) が {speed, drag} を返す相手は、その速さ以上で向かうと押し戻さずに壊し、速さを drag の割合だけ失う。
  *
- * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手の表面の当たった位置が point。
- * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, direction, point }。触れている間は毎コマ入る
- * - hits: このコマで起きた衝突の { target, speed, direction, point, broke }。触れ続けている相手は二度は入らない
+ * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手も動くときの相対の速さが impact
+ * （動かない相手は speed と同じ）、相手の表面の当たった位置が point。
+ * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, impact, direction, point }。触れている間は毎コマ入る
+ * - hits: このコマで起きた衝突の { target, speed, impact, direction, point, broke }。触れ続けている相手は二度は入らない
  */
-export function collideCar(car, obstacles, bounds, fragilityOf = () => null) {
-  let { x, z, heading, speed } = car;
+export function collideCar(car, obstacles, bounds, fragilityOf = () => null, yields = () => null) {
+  let { speed } = car;
+  const pose = { x: car.x, z: car.z, heading: car.heading };
+  const moved = new Map();
   const hits = [];
   const contacts = [];
   const touching = new Set();
@@ -134,7 +168,15 @@ export function collideCar(car, obstacles, bounds, fragilityOf = () => null) {
       hits.push({ ...hit, broke: true });
       continue;
     }
-    if (hit) contacts.push(hit);
+    if (hit) {
+      contacts.push(hit);
+      const result = yields(hit, car);
+      if (result) hit.impact = result.impact;
+      if (result?.circles) {
+        moved.set(id, result.circles);
+        speed *= result.keep;
+      }
+    }
     // 数えた相手は、少し離れるまで覚えておく
     if (car.touching?.has(key)) touching.add(key);
     // 速さ0で触れただけでは数えない。数えると、そこから踏み込んだ衝突が抜ける
@@ -144,28 +186,13 @@ export function collideCar(car, obstacles, bounds, fragilityOf = () => null) {
     touching.add(key);
     hits.push({ ...hit, broke: false });
   }
-  const solid = broken.size ? obstacles.filter((o) => !broken.has(idOf(o))) : obstacles;
-  for (let i = 0; i < 3; i++) {
-    const [front, back] = carCircles({ x, z, heading }).map((c) => {
-      const p = resolvePosition(c, solid, bounds, CAR_RADIUS);
-      return { x: p.x - c.x, z: p.z - c.z };
-    });
-    const f = forwardOf(heading);
-    const l = leftOf(heading);
-    const along = (d) => d.x * f.x + d.z * f.z;
-    const across = (d) => d.x * l.x + d.z * l.z;
-    const push = { x: front.x + back.x, z: front.z + back.z };
-    const size = Math.hypot(push.x, push.z);
-    if (size < 1e-6) break;
-
-    const lengthwise = along(front) + along(back);
-    const sideways = (across(front) + across(back)) / 2;
-    x += f.x * lengthwise + l.x * sideways;
-    z += f.z * lengthwise + l.z * sideways;
-    heading += (across(front) - across(back)) / (2 * CIRCLE_OFFSET);
-
-    const facing = along(push) / size;
+  const solid = broken.size || moved.size
+    ? obstacles.filter((o) => !broken.has(idOf(o)) && !moved.has(idOf(o))).concat(...moved.values())
+    : obstacles;
+  settleCar(pose, solid, bounds, (push, facingWhen) => {
+    const f = forwardOf(facingWhen);
+    const facing = (push.x * f.x + push.z * f.z) / Math.hypot(push.x, push.z);
     if (speed * facing < 0) speed *= 1 - facing ** 2;
-  }
-  return { ...car, x, z, heading, speed, hits, contacts, touching };
+  });
+  return { ...car, ...pose, speed, hits, contacts, touching };
 }

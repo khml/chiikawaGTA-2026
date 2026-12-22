@@ -6,6 +6,8 @@ import { SKY, unlitShade } from "./style.js";
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
 const MIN_HORIZONTAL_VIEW = 40;
+// 指で操作する機器は画面が小さく、PCと同じ距離では先の道が見えにくいので、引いて始める
+export const TOUCH_START_DISTANCE = 5.8;
 
 export function createScene() {
   const renderer = new THREE.WebGLRenderer({ antialias: true });

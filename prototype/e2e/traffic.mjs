@@ -1,7 +1,7 @@
 // 町を走る車と人。
 import { inside } from "./spots.mjs";
 
-export default async function ({ adv, ev, ok, shot, together }) {
+export default async function ({ adv, down, ev, ok, put, shot, tap, together, up }) {
   await together();
 
   await ev(
@@ -26,4 +26,28 @@ export default async function ({ adv, ev, ok, shot, together }) {
     "2分後も走る車どうしが重ならない",
     "game.traffic.cars.every((a,i)=>game.traffic.cars.every((b,j)=>i>=j||Math.hypot(a.x-b.x,a.z-b.z)>1.6))",
   );
+
+  // 町の車の後ろから、自分の車で突き飛ばす
+  await put(0, 0, 0);
+  await ev("game.characters[game.active].position.set(game.cars[0].state.x+1.5,0,game.cars[0].state.z)");
+  await adv(0.1);
+  await tap("KeyE", "e");
+  await adv(1);
+  await ev(
+    "(()=>{const t=game.traffic.cars.find(c=>c.route[0].kind==='lane')||game.traffic.cars[0];window.hit=t;window.from={x:t.x,z:t.z};const f={x:Math.sin(t.heading),z:Math.cos(t.heading)};Object.assign(game.cars[0].state,{x:t.x-f.x*3.2,z:t.z-f.z*3.2,heading:t.heading,speed:8,steer:0});game.view.yaw=t.heading+Math.PI})()",
+  );
+  await down("KeyW");
+  await adv(0.3);
+  await up("KeyW");
+  await ok(
+    "ぶつけた町の車は押しのけられ、自分の車は走り続ける",
+    "hit.push&&Math.hypot(hit.x-from.x,hit.z-from.z)>0.5&&game.cars[0].state.speed>3",
+  );
+  await down("Space", " ");
+  await adv(0.5);
+  await shot("7shove");
+  await up("Space", " ");
+  await ev("Object.assign(game.cars[0].state,{x:game.cars[0].state.x+25,speed:0})");
+  await adv(15);
+  await ok("押しのけた町の車は、線へ戻る", "!hit.push");
 }
