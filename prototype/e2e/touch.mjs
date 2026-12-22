@@ -137,7 +137,6 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   {
     /** 車を道の端へ戻して speed で走らせ、スティックを倒す。 */
     const tiltFrom = async (speed, dx, dy) => {
-      await T("touchEnd", []);
       await ev(`Object.assign(game.cars[0].state,{x:${rr.x},z:${rr.z},heading:${rr.heading},speed:${speed},steer:0})`);
       await T("touchStart", [[1, sx, sy]]);
       await T("touchMove", [[1, sx + dx, sy + dy]]);
@@ -153,12 +152,14 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
       await adv(0.8);
       await ok(`スティックを${name}へ倒すと、進みながら${name}へ曲がる`,
         `game.cars[0].state.speed>2&&(game.cars[0].state.heading-(${rr.heading}))*${-Math.sign(dx)}>.1`);
+      await T("touchEnd", []);
     }
     await tiltFrom(6, 0, 50);
     await adv(0.3);
     await ok("スティックを下へ倒すと減速する", "game.cars[0].state.speed>0&&game.cars[0].state.speed<4");
     await adv(1.2);
     await ok("止まったあとも下へ倒し続けると、後退する", "game.cars[0].state.speed<0");
+    await T("touchEnd", []);
     await tiltFrom(6, 0, -50);
     await T("touchStart", [
       [1, sx, sy - 50],
@@ -166,6 +167,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
     ]);
     await adv(0.3);
     await ok("スティックを前へ倒したままでも、ブレーキで減速する", "game.held.stick.y<-.5&&game.cars[0].state.speed<4");
+    await T("touchEnd", []);
     await tiltFrom(4, 0, -50);
     const [x, y] = await mid("prompt");
     await T("touchStart", [
