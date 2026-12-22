@@ -4,7 +4,7 @@ import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_re
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
 import { AreaView } from "./area-view.js";
-import { createScene, fadeOccluders, placeCamera } from "./camera.js";
+import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
@@ -246,6 +246,7 @@ async function start() {
   const jump = () => driving || shopPanel.open || characters[active].jump();
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
   createTouchControls(held, jump);
+  if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     sun.castShadow = shadows;
