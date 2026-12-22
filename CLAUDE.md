@@ -30,9 +30,17 @@
 cd prototype
 npm run build                   # dist/ を作る。src や assets/models を変えたら必ず行う
 npm test                        # 計算のテスト
-npm run test:browser            # ブラウザでの操作確認（ビルド後に行う。数分かかる）
+npm run test:browser -- --list  # 走らせずに、確認の候補、時間の目安、おすすめを見る
+npm run test:browser            # ブラウザでの操作確認のうち、変えたファイルに関わるもの（ビルド後に行う）
+npm run test:browser -- --level 全件   # 段階を選ぶ（しない、計算だけ、さっと、関係分、全件）
 npm run test:browser -- touch   # 名前に touch を含む確認だけ
+npm run test:browser -- touch --shots   # 画面写真も撮る
 ```
+
+### 確認の範囲の決め方
+- 作業の始めに `--list` で候補を出し、おすすめの段階、その理由、確かめないものを利用者に示して、範囲を選んでもらう。指定がなければ「関係分」にする
+- 走らせなかった確認は「未確認」と報告し、合格に数えない
+- 選び方の詳細は `prototype/README.md` の「ブラウザでの確認の選び方」にある
 
 - 3Dモデルの作り直し: `scripts/modeling/build_characters.py` の先頭にあるコマンド
 

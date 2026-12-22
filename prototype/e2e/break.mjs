@@ -35,7 +35,7 @@ export const approach = (filter) => `(()=>{
         }
         return best})()`;
 
-export default async function ({ adv, check, ev, ok, shot, tap }) {
+export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
   const { name, id: area, side, center, spots } = await ev(`(()=>{
     const {id,name,side,center,roads}=game.areas.find(({id})=>location.hash.endsWith('='+id));
     return{id,name,side,center,spots:[0,1,2,3,4,5].map(i=>roads[Math.floor(i*roads.length/6)].points[20])}})()`);
@@ -66,6 +66,7 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
       // 1本も壊れていないと、壊していない景色を測って通ってしまう
       check(`距離${distance}、${time}の視点(${x.toFixed(0)},${z.toFixed(0)})で植物が壊れる（${broken}本）`, broken > 0);
       await adv(0.35);
+      await draw();
       await shot(`${area}-${clock ? "night" : "day"}-budget-${distance}`);
       const triangles = await ev("game.drawn.triangles");
       total += triangles;

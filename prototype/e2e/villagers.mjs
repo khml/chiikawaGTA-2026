@@ -47,8 +47,9 @@ export default async function ({ adv, down, ev, go, ok, shot, tap, together, up 
   await ev("game.view.yaw=game.cars[0].state.heading+2.5");
   await adv(0.1);
   await shot("6car");
+  // 車がまっすぐ走れる場所に住人が来るまで待つ。その時にいるとは限らない
   await ev(
-    "(()=>{window.drop=0;window.stp=()=>{const a=game.cars[0].state.speed;game.advance(1/60);const d=a-game.cars[0].state.speed;drop=Math.max(drop,d)};const gap=(x,z)=>Math.min(...[...game.obstacles,...game.cars.slice(1).flatMap(c=>c.circles)].map(o=>'r' in o?Math.hypot(x-o.x,z-o.z)-o.r:Math.hypot(Math.max(o.minX-x,0,x-o.maxX),Math.max(o.minZ-z,0,z-o.maxZ))));let v,H;for(const q of game.villagers.list)for(let h=0;h<6.28&&!v;h+=.2){let ok=q.greeting<=0;for(let d=-5;d<=8;d+=.4)ok&&=gap(q.x+Math.sin(h)*d,q.z+Math.cos(h)*d)>1.1;if(ok){v=q;H=h}}window.hv=v;Object.assign(game.cars[0].state,{x:v.x-Math.sin(H)*4,z:v.z-Math.cos(H)*4,heading:H,speed:7,steer:0});game.view.yaw=H+2.4;game.view.sinceDrag=0;game.traffic.cars.length=0;for(let i=0;i<40&&hv.height<1.3;i++)stp()})()",
+    "(()=>{window.drop=0;window.stp=()=>{const a=game.cars[0].state.speed;game.advance(1/60);const d=a-game.cars[0].state.speed;drop=Math.max(drop,d)};const gap=(x,z)=>Math.min(...[...game.obstacles,...game.cars.slice(1).flatMap(c=>c.circles)].map(o=>'r' in o?Math.hypot(x-o.x,z-o.z)-o.r:Math.hypot(Math.max(o.minX-x,0,x-o.maxX),Math.max(o.minZ-z,0,z-o.maxZ))));let v,H;for(let t=0;t<60&&!v;t++){for(const q of game.villagers.list)for(let h=0;h<6.28&&!v;h+=.2){let ok=q.greeting<=0;for(let d=-5;d<=8;d+=.4)ok&&=gap(q.x+Math.sin(h)*d,q.z+Math.cos(h)*d)>1.1;if(ok){v=q;H=h}}if(!v)game.advance(.5)}window.hv=v;Object.assign(game.cars[0].state,{x:v.x-Math.sin(H)*4,z:v.z-Math.cos(H)*4,heading:H,speed:7,steer:0});game.view.yaw=H+2.4;game.view.sinceDrag=0;game.traffic.cars.length=0;for(let i=0;i<40&&hv.height<1.3;i++)stp()})()",
   );
   await ok("車が迫ると住人が跳んでよける", "hv.height>=1.3");
   await shot("7hop");
