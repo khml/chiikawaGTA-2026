@@ -4,6 +4,8 @@ import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_re
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
 import { AreaView } from "./area-view.js";
+import { Lending } from "./borrow.js";
+import { BorrowView } from "./borrow-view.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
@@ -103,10 +105,14 @@ async function start() {
   const debris = new Debris(scene);
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
   const damageLooks = cars.map((car) => new DamageLook(car.model));
+  // 代わってもらった町の車。借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
+  const spare = new Car(CAR_COLORS[0], 0, 0, 0, true);
+  spare.object.add(createHeadlights());
+  damageLooks.push(new DamageLook(spare.model));
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
-  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]));
+  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]).concat(lending.circles));
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   function visit(position) {
@@ -137,12 +143,15 @@ async function start() {
     characters.forEach((character, i) => character.wear(shop.hats[i]));
     cars.forEach((car, i) => {
       car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
-      car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
+      // 代わってもらった車は、金色に塗らない
+      if (car !== spare) car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
   const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
+  const borrowView = new BorrowView(scene, views, spare, villagerModels, shop);
+  const lending = new Lending(cars, spare, views.map(({ area, traffic }) => ({ area, traffic })), borrowView);
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
   let together = false;
@@ -264,7 +273,9 @@ async function start() {
       return;
     }
     const car = nearestCar(characters[active]);
-    if (car) getIn(car);
+    if (car) return getIn(car);
+    const offer = lending.offer(position);
+    if (offer) lending.lend(offer, obstacles(), bounds, position);
   }
   onPress(prompt, use);
 
@@ -352,8 +363,9 @@ async function start() {
     }
     const canBoard = !driving && nearestCar(characters[active]);
     const atHome = !driving && indoors.nearDoor(characters[active].position);
-    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || canBoard);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : "車に乗る";
+    const canAsk = !driving && !canBoard && lending.offer(characters[active].position);
+    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || canBoard || canAsk);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : canBoard ? "車に乗る" : "代わってもらう";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -380,6 +392,12 @@ async function start() {
     if (!owners.some((owner) => poseOf(owner).push)) return;
     slide(owners, dt, [...obstacles(), ...(driving?.circles ?? [])], bounds);
     parkedCars().forEach((car) => car.place());
+  }
+
+  function stepLending(dt) {
+    const { position } = characters[active];
+    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position });
+    borrowView.update(dt, lending.loan, clock.night);
   }
 
   function stepDamage(dt) {
@@ -486,6 +504,7 @@ async function start() {
     if (!shopping) {
       stepShoved(dt);
       stepTraffic(dt);
+      stepLending(dt);
       shop.update(dt);
       stepDestruction(dt);
       stepDamage(dt);
@@ -533,7 +552,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

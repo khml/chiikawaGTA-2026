@@ -108,10 +108,10 @@ export class TrafficView {
 }
 
 export class Car {
-  constructor(color, x, z, heading) {
+  constructor(color, x, z, heading, roofed) {
     this.color = color;
     this.state = { x, z, heading, speed: 0, steer: 0 };
-    this.model = buildModel(color);
+    this.model = buildModel(color, roofed);
     this.object = this.model.car;
     this.damage = new CarDamage();
     this.place();
