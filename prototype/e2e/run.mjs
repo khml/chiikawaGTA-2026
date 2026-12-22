@@ -42,6 +42,7 @@ export const SUITES = [
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },
+  { name: "shake-390x844", file: "shake", phone: PHONES[0] },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
   { name: "damage" },
@@ -71,7 +72,9 @@ export const SUITES = [
   // 草原へ届ける配達
   { name: "broken-errand-forest", file: "broken-errand", hash: "#area=forest" },
   ...Object.values(AREAS).filter(({ errand }) => errand)
-    .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
+    .flatMap(({ id }) => [undefined, PHONES[0], PHONES[2]].map((phone) => ({
+      name: ["errand", id, phone?.join("x")].filter(Boolean).join("-"), file: "errand", phone, hash: `#area=${id}`,
+    }))),
   ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
     name: ["play", id, phone?.join("x")].filter(Boolean).join("-"), file: "play", phone, hash: `#area=${id}`,
   }))),
