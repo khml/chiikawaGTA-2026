@@ -1,7 +1,7 @@
 // スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
 // PCの画面では、顔の絵を描かないことと、途中でタッチに替えた場合だけを確かめる。
 import { meadow } from "../src/areas/meadow/area.js";
-import { ROOM } from "../src/room.js";
+import { ROOM, ROOM_DOOR } from "../src/room.js";
 import { door } from "./spots.mjs";
 
 const { roadside, shop: SHOP } = meadow;
@@ -193,6 +193,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await fits("部屋の中でメニューを開いたとき");
   await press("#menu-button");
   await shot("room-night");
+  // 交代した相手は扉から離れて立つことがある。歩く確認は room.mjs にあるので、扉の前へ置く
+  await ev(`game.characters[game.active].position.set(${ROOM_DOOR.x},0,${ROOM_DOOR.z})`);
+  await adv(0.5);
   await press("#prompt");
   await adv(2);
   await ok("「外に出る」で町へ戻り、地図がまた出る",
