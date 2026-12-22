@@ -24,7 +24,7 @@ export default async function ({ adv, down, ev, go, ok, shot, tap, together, up 
   await ev("game.view.yaw+=2.4");
   await adv(0.3);
   await ev(
-    "(()=>{window.v=game.villagers.list.find(v=>v.x<0&&v.z>0);const f=[Math.sin(v.heading),Math.cos(v.heading)];game.characters[3].position.set(v.x+f[0]*.95,0,v.z+f[1]*.95);game.view.yaw=v.heading+.9})()",
+    "(()=>{window.v=game.villagers.list.find(v=>!v.post&&v.x<0&&v.z>0);const f=[Math.sin(v.heading),Math.cos(v.heading)];game.characters[3].position.set(v.x+f[0]*.95,0,v.z+f[1]*.95);game.view.yaw=v.heading+.9})()",
   );
   await adv(1);
   await ok("住人に近づくと立ち止まって話す", "v.talking&&!v.moving");

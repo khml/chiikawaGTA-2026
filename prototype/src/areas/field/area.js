@@ -79,13 +79,19 @@ const scattered = scatter({ ...network, circuits, landmarks }, [
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
 const plants = [...hedge(), ...passageHedge(side), ...scattered];
 
+// 探検家の持ち場。受付の机の隣で、地図を広げている
+const residents = [
+  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.2, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
+];
+
 export const fieldArea = {
   id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
-  circuits, parking, ponds: [], landmarks, plants, missions, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, residents, missions, villagers: 6, traffic: 3,
   solids: [
+    ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する
     ...landmarks.flatMap((mark) => (mark.kind === "cave" ? caveSolids(mark) : [{ x: mark.x, z: mark.z, r: mark.r }])), ...flags.map((p) => ({ ...p, r: 0.15 })),
   ],

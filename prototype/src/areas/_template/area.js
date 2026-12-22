@@ -29,9 +29,12 @@ const plants = [...hedge(), ...passageHedge(side), ...scatter({ ...network, circ
   { kind: "tree", count: 12, r: 0.95, solid: 0.32 }, { kind: "bush", count: 12, r: 1 },
 ], [...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 }))])];
 
+// 持ち場に立つ住人の例。who は villagers.js の姿の名前で、thing は持ち場に置く物（要らなければ省く）
+const residents = [{ who: "plain", x: 6, z: 3, face: 0 }];
+
 export const template = {
   id: "_template", name: "ひな型", side, entry: "entry", ...network,
-  circuits, parking, ponds: [], landmarks, plants, missions, villagers: 2, traffic: 2,
+  circuits, parking, ponds: [], landmarks, plants, residents, missions, villagers: 2, traffic: 2,
   // 植物のほかに、ぶつかる物。円 {x, z, r} か 四角 {minX, maxX, minZ, maxZ}
   solids: landmarks.map(({ x, z, r }) => ({ x, z, r })),
   lines: ["ここはひな型だよ"],

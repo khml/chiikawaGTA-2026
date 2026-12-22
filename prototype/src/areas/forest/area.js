@@ -130,12 +130,15 @@ const solids = [
   ...[sphinx, ramen].map(({ x, z, halfX, halfZ }) => ({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ })),
 ];
 
+// 料理番はカウンターの中で台に乗り、客の側から話しかけられる距離を広げてある
+const residents = [{ who: "cook", x: ramen.x + 0.6, z: ramen.z + 0.45, face: 0, lift: 0.55, reach: 2.3 }];
+
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
   errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", start: roadside("entry", "middle", 0.3, -0.8), seconds: 70, reward: 260 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, villagers: 5, traffic: 2,
+  circuits, parking, ponds: [], landmarks, plants, solids, residents, missions, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",
     "ラーメンのいいにおい…", "森の奥の大きな像、見た？", "こもれび、ぽかぽか",

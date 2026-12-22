@@ -6,7 +6,7 @@ import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
 import { Traffic } from "./traffic.js";
 import { VillagerView } from "./villager-view.js";
-import { Villagers } from "./villagers.js";
+import { residentsIn, Villagers } from "./villagers.js";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
@@ -68,7 +68,7 @@ export class AreaView {
     }
 
     this.traffic = new Traffic(area, area.traffic);
-    this.villagers = new Villagers(area.circuits, area.villagers);
+    this.villagers = new Villagers(area.circuits, area.villagers, residentsIn(area));
     this.cars = this.traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i % TRAFFIC_COLORS.length]));
     for (const { object } of this.cars) object.add(createHeadlights());
     this.people = this.villagers.list.map((state, i) =>
@@ -86,6 +86,7 @@ export class AreaView {
 
   /** エリアは、build で scene.userData.night に夜の飾り方を入れておける。amount は夜の深さ（0〜1）。 */
   setNight(amount) {
+    this.night = amount >= 0.5;
     this.detail.userData.night?.(amount);
   }
 
@@ -97,6 +98,6 @@ export class AreaView {
     const parked = drivers.flatMap((car) => car.circles);
     this.traffic.update(dt, [...people, ...parked, ...this.villagers.circles], player);
     this.villagers.update(dt, people, drivers.map((car) => car.state), visitor);
-    for (const view of [...this.cars, ...this.people]) view.update(dt);
+    for (const view of [...this.cars, ...this.people]) view.update(dt, this.night);
   }
 }

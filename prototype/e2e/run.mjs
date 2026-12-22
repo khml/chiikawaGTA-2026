@@ -21,6 +21,7 @@ const SUITES = [
   { name: "traffic" },
   { name: "shop" },
   { name: "villagers" },
+  { name: "residents" },
   { name: "party" },
   ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),

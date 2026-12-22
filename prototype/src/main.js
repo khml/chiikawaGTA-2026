@@ -83,7 +83,7 @@ async function start() {
 
   const villagerModels = await Promise.all(
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
-  const looks = villagerLooks(areas, villagerModels.length);
+  const looks = villagerLooks(areas);
   const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
   const wallet = { money: 0 };
   const boards = areas.map((area) => new MissionBoard(area.missions, wallet));

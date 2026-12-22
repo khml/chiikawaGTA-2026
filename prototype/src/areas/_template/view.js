@@ -2,6 +2,7 @@
 import { forest } from "../../props/backdrop.js";
 import { growGrass, patches, paths } from "../../props/ground.js";
 import { plantAll } from "../../props/plants.js";
+import { placeThings } from "../../props/residents.js";
 import { house } from "../../props/things.js";
 import { place } from "../../style.js";
 
@@ -14,5 +15,6 @@ export function build(area, scene) {
   return [
     ...plantAll(area.plants, scene),
     ...area.landmarks.map((mark) => place(house(mark), scene, { x: mark.x, z: mark.z, turn: mark.face })),
+    ...placeThings(area, scene),
   ];
 }
