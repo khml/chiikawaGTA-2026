@@ -99,19 +99,27 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
 
   const fingers = new Map();
   const centers = {};
-  const send = (type) => cmd("Input.dispatchTouchEvent", { type, touchPoints: [...fingers].map(([id, [x, y]]) => ({ id, x, y })) });
+  const send = (type, ids) => cmd("Input.dispatchTouchEvent", {
+    type, touchPoints: ids.map((id) => ({ id, x: fingers.get(id)[0], y: fingers.get(id)[1] })),
+  });
   /** 指を at へ置くか動かす。at がなければ離す。 */
   async function finger(name, at) {
     const id = FINGER[name];
     const now = fingers.get(id);
     if (!at) {
-      if (fingers.delete(id)) await send("touchEnd");
+      if (!now) return;
+      // touchEnd に並べた指が離れる。残る指を並べると、そちらが離れる
+      await send("touchEnd", [id]);
+      fingers.delete(id);
     } else if (!now) {
       fingers.set(id, at);
-      await send("touchStart");
+      await send("touchStart", [...fingers.keys()]);
     } else if (Math.hypot(at[0] - now[0], at[1] - now[1]) > 1) {
       fingers.set(id, at);
-      await send("touchMove");
+      await send("touchMove", [...fingers.keys()]);
+      // 描画を止めている間の touchMove は、次の入力が来るまで画面に届かない。少しずらしてもう一度送り、押し出す
+      fingers.set(id, [at[0] + 0.5, at[1]]);
+      await send("touchMove", [...fingers.keys()]);
     }
   }
   /** 中心からの傾き（長さ1以下、下が正）でスティックを倒す。null で離す。 */
