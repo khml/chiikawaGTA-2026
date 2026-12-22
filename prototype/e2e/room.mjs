@@ -1,6 +1,6 @@
 // 丸いおうちへの出入りと、部屋の中の操作。画面写真は部屋の見え方を確かめるもので、キャラは写さない。
 import { meadow } from "../src/areas/meadow/area.js";
-import { ceilingAt, ROOM, ROOM_DOOR, WALK_RADIUS } from "../src/room.js";
+import { ceilingAt, ROOM, ROOM_FURNITURE, WALK_RADIUS } from "../src/room.js";
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
@@ -38,11 +38,27 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     const members = await ev("game.characters.map(k=>k.object.parent===game.characters[game.active].object.parent)");
     check(`${label}：部屋のキャラが壁の外にいない`,
       people.every(([a, b], i) => !members[i] || Math.hypot(a, b) <= WALK_RADIUS + 1e-6), people);
+    check(`${label}：部屋のキャラが家具に埋まらない`,
+      people.every(([a, b], i) => !members[i] || ROOM_FURNITURE.every((o) => Math.hypot(a - o.x, b - o.z) >= o.r)), people);
   };
+  // スマホはキーではなくスティックで歩けることを確かめる
   const walk = async (code, key, seconds) => {
-    await cmd("Input.dispatchKeyEvent", { type: "keyDown", code, key });
-    await adv(seconds);
-    await cmd("Input.dispatchKeyEvent", { type: "keyUp", code, key });
+    if (phone) {
+      await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
+      await adv(0.1);
+      const [x, y] = await middleOf("#stick");
+      const [dx, dy] = { w: [0, -90], a: [-90, 0], s: [0, 90] }[key];
+      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
+      await cmd("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x: x + dx, y: y + dy }] });
+      await wait(80);
+      await adv(seconds);
+      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await wait(80);
+    } else {
+      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code, key });
+      await adv(seconds);
+      await cmd("Input.dispatchKeyEvent", { type: "keyUp", code, key });
+    }
     await adv(0.3);
   };
 
@@ -72,7 +88,10 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await ev("game.board.active=false");
   await photo("1day");
 
+  const at = () => ev("game.characters[game.active].position.z");
+  const start = await at();
   await walk("KeyW", "w", 4);
+  check("奥へ歩ける", (await at()) < start - 1, [start, await at()]);
   await sound("奥へ歩いた後");
   for (let i = 0; i < 8; i++) {
     await ev(`game.view.yaw=${(i * Math.PI) / 4}`);
@@ -101,8 +120,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await adv(1);
   await sound("解散の後");
 
-  await place(ROOM_DOOR);
-  await adv(0.5);
+  await ev("game.view.yaw=0");
+  await walk("KeyS", "s", 5);
   await ok("扉の前で、外に出る案内が出る", "document.getElementById('prompt').textContent.includes('外に出る')");
   await press();
   await adv(1);
