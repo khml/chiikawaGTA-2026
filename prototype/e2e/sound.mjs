@@ -103,6 +103,8 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   once("時間切れで鳴る", await heard(), "failed");
 
   await ev("game.board.index = 2; game.board.wait()");
+  // 開始地点の外にいたことを、先に1コマ見せないと始まらない
+  await adv(0.1);
   await go(weeding.start.x, weeding.start.z);
   await adv(0.5);
   await heard();
@@ -120,6 +122,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
 
   await go(SHOP.x, SHOP.z);
   await adv(0.5);
+  await ev("game.board.money = 3000");
   await tap("KeyE", "e");
   await adv(0.5);
   await heard();
