@@ -32,6 +32,7 @@ const landmarks = [
   { kind: "table", x: -2.6, z: -3.4, r: 0.85 },
   { kind: "stall", x: 12.6, z: -3.3, r: 1.1 },
   { kind: "taiyaki", x: 7.6, z: -14.4, r: 1.2 },
+  { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0 },
   { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
   ...[
     [-15.8, -12.6, "#f3a6b4", 0.35], [16, -14.6, "#8fc3e6", 0.2], [16.6, 5, "#f5cd6b", 3.0],

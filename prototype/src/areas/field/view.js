@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
+import { caveHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
@@ -379,6 +380,7 @@ export function build(area, scene) {
   const sails = [];
   const marks = area.landmarks.map((mark) => {
     if (mark.kind === "signboard") return signboard(mark, scene);
+    if (mark.kind === "cave") return caveHome(mark, scene);
     const shape = mark.kind === "windmill" ? tower() : builders[mark.kind](mark);
     const mesh = place(shape, scene, { x: mark.x, z: mark.z, turn: mark.face, ink: mark.kind === "pile" ? "#6f8a3c" : undefined });
     lightUp(mark, mesh, scene);
