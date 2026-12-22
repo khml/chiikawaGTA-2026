@@ -367,7 +367,7 @@ async function start() {
   function stepTraffic(dt) {
     const people = walkers();
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds };
+    const town = { walls: obstacles(), bounds, debris };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 

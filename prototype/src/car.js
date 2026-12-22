@@ -97,6 +97,11 @@ export class TrafficView {
     this.object = this.model.car;
   }
 
+  /** 車から見た位置を世界座標にする。傷みの煙を出す場所に使う。 */
+  local(left, forward) {
+    return Car.prototype.local.call(this, left, forward);
+  }
+
   update(dt) {
     const { x, z, heading, speed } = this.state;
     const turn = Math.atan2(Math.sin(heading - this.object.rotation.y), Math.cos(heading - this.object.rotation.y));
