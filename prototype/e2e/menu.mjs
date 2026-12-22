@@ -1,4 +1,5 @@
 // スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
+// PCの画面では、顔の絵を描かないことと、途中でタッチに替えた場合だけを確かめる。
 import { meadow } from "../src/areas/meadow/area.js";
 import { door } from "./spots.mjs";
 
@@ -11,6 +12,12 @@ const PRESSED = "#who-button,#menu-button,#map,#prompt,#stick,#jump,#gas,#pedal,
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
 
 export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reload, shot, together, wait }) {
+  if (!phone) {
+    await ok("PCで始まる画面では、顔の絵を描かない", "!document.querySelector('#who img')");
+    await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
+    return ok("途中でタッチに替えると、丸いボタンにキャラの名前が出る",
+      "(()=>{const b=document.getElementById('who-button');return b.getClientRects().length>0&&b.textContent==='ちいかわ'&&!b.querySelector('img')})()");
+  }
   const resize = async ([width, height]) => {
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await wait(200);
@@ -175,7 +182,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument",
       { source: `WebGL2RenderingContext.prototype.readPixels=function(){${body}}` });
     await reload();
-    await ok(`顔の読み出しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent?.isScene)");
+    await ok(`顔の読み出しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent===game.cars[0].object.parent)");
     await press("#who-button");
     await ok(`顔の読み出しが${how}ときは、一覧に名前だけを書く`,
       "!document.querySelector('#who img')&&[...document.querySelectorAll('#who-list button')].map(b=>b.textContent).join()==='ちいかわ,ハチワレ,うさぎ,モモンガ'");
