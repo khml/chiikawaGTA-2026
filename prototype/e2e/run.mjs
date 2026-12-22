@@ -31,6 +31,9 @@ const SUITES = [
   ...[...Object.values(AREAS), ...extra].map(({ id }) => ({ name: `budget-${id}`, file: "budget", hash: `#to=${id}` })),
   ...Object.values(AREAS).filter(({ errand }) => errand)
     .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
+  ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
+    name: ["play", id, phone?.join("x")].filter(Boolean).join("-"), file: "play", phone, hash: `#area=${id}`,
+  }))),
   // エリア固有の遊びの確認は、そのエリアのフォルダーにある
   ...[...Object.values(AREAS), ...extra]
     .map(({ id }) => ({ id, file: `../src/areas/${id}/e2e` }))

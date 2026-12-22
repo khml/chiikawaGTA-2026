@@ -1,8 +1,13 @@
-// キーを押すだけで、キャラや車を目的地まで動かす操縦役。位置を直接書き換えると、
+// キーかタッチの操作だけで、キャラや車を目的地まで動かす操縦役。位置を直接書き換えると、
 // 物にふさがれて行けない場所や、時間が足りない依頼を見逃すので、遊びの確認ではこれを使う。
 const CELL = 0.5;
 const BODY = { walk: 0.35, drive: 1.25 };
-const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", Space: " ", ShiftLeft: "Shift" };
+const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
+// touch.js のスティックが最大まで倒れる距離
+const STICK = 52;
+const FINGER = { stick: 1, gas: 2, pedal: 3, prompt: 4 };
+// 車の左側通行の車線は、道の線からこれだけ左にある（traffic.js）
+const LANE = 0.95;
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** 物をよけて from から to へ行く道筋。車では、道の上を選んで通る。 */
@@ -63,7 +68,20 @@ export function findPath({ bounds, obstacles, lines }, from, to, mode) {
   return null;
 }
 
-export function createPilot({ adv, down, ev, up }) {
+/** 道筋を、進む向きの左の車線へ寄せる。道の真ん中を走ると、向こうから来る車とぶつかり続ける。 */
+function keepLeft(path, { obstacles }) {
+  const clear = (p) => obstacles.every((o) => !("r" in o) || Math.hypot(p.x - o.x, p.z - o.z) > o.r + BODY.drive);
+  return path.map((p, i) => {
+    const [a, b] = [path[Math.max(0, i - 4)], path[Math.min(path.length - 1, i + 4)]];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    if (i === path.length - 1 || !length) return p;
+    const left = { x: p.x + ((b.z - a.z) / length) * LANE, z: p.z - ((b.x - a.x) / length) * LANE };
+    return clear(left) ? left : p;
+  });
+}
+
+/** phone を渡すとタッチ、省くとキーで操作する。 */
+export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
   const pressed = new Set();
   /** 押しているキーを wanted だけにする。 */
   async function hold(...wanted) {
@@ -78,49 +96,143 @@ export function createPilot({ adv, down, ev, up }) {
       pressed.add(code);
     }
   }
-  const map = () => ev(`({bounds:game.bounds,obstacles:game.areas.flatMap(a=>a.obstacles),
-    lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])})`);
-  const state = () => ev(`(()=>{const c=game.cars[game.driving]?.state;const p=c??game.characters[game.active].position;
-    return {x:p.x,z:p.z,heading:c?.heading,speed:c?.speed,yaw:game.view.yaw,driving:Boolean(c)}})()`);
 
-  /** to へ向かい、until が真になるか、半径 reach に入ったら止まる。着けなければ false。 */
-  async function go(to, { reach = 0.5, until, seconds = 120 } = {}) {
+  const fingers = new Map();
+  const centers = {};
+  const send = (type) => cmd("Input.dispatchTouchEvent", { type, touchPoints: [...fingers].map(([id, [x, y]]) => ({ id, x, y })) });
+  /** 指を at へ置くか動かす。at がなければ離す。 */
+  async function finger(name, at) {
+    const id = FINGER[name];
+    const now = fingers.get(id);
+    if (!at) {
+      if (fingers.delete(id)) await send("touchEnd");
+    } else if (!now) {
+      fingers.set(id, at);
+      await send("touchStart");
+    } else if (Math.hypot(at[0] - now[0], at[1] - now[1]) > 1) {
+      fingers.set(id, at);
+      await send("touchMove");
+    }
+  }
+  /** 中心からの傾き（長さ1以下、下が正）でスティックを倒す。null で離す。 */
+  async function stick(tilt) {
+    if (!tilt) return finger("stick");
+    if (!fingers.has(FINGER.stick)) {
+      centers.stick = await middleOf("#stick");
+      await finger("stick", centers.stick);
+    }
+    const [x, y] = centers.stick;
+    await finger("stick", [x + tilt[0] * STICK, y + tilt[1] * STICK]);
+  }
+  const button = async (name, on) => finger(name, on ? (fingers.get(FINGER[name]) ?? (await middleOf(`#${name}`))) : null);
+
+  /** 画面の向きから左へ turn だけ回った方へ走る。null で止まる。 */
+  async function walk(turn) {
+    if (phone) return stick(turn === null ? null : [-Math.sin(turn), -Math.cos(turn)]);
+    if (turn === null) return hold();
+    // キーは8方向のうち、いちばん近いものを押す
+    const eighth = Math.round(turn / (Math.PI / 4));
+    const keys = [Math.abs(eighth) < 2 && "KeyW", Math.abs(eighth) > 2 && "KeyS",
+      eighth > 0 && eighth < 4 && "KeyA", eighth < 0 && eighth > -4 && "KeyD"];
+    return hold(...keys.filter(Boolean), "ShiftLeft");
+  }
+  /** pedal は "gas" / "brake" / "back"、steer は左が正で -1〜1。 */
+  async function drive(pedal, steer = 0, speed = 0) {
+    if (!phone) {
+      const keys = [{ gas: "KeyW", brake: "Space", back: "KeyS" }[pedal], steer > 0 && "KeyA", steer < 0 && "KeyD"];
+      return hold(...keys.filter(Boolean));
+    }
+    // 急ブレーキはキーだけにある。タッチのブレーキは、止まってから押し続けるとバックする
+    await button("pedal", pedal === "back" || (pedal === "brake" && speed > 0.6));
+    await button("gas", pedal === "gas");
+    await stick(steer ? [-steer, 0] : null);
+  }
+  async function release() {
+    if (!phone) return hold();
+    for (const name of Object.keys(FINGER)) await finger(name);
+  }
+  /** 乗る、降りる、お店に入る。 */
+  async function use() {
+    if (phone) {
+      await finger("prompt", await middleOf("#prompt"));
+      await finger("prompt");
+    } else {
+      await hold("KeyE");
+      await hold();
+    }
+  }
+
+  const map = (moving) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
+    obstacles:[...game.areas.flatMap(a=>a.obstacles),
+      ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
+      ...(${moving}?[...game.traffic.circles,...(walking?game.villagers.circles:[])]:[])],
+    lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])}})()`);
+  const state = (until = "false") => ev(`(()=>{window.__watch?.();const c=game.cars[game.driving]?.state;const p=c??game.characters[game.active].position;
+    return {x:p.x,z:p.z,heading:c?.heading,speed:c?.speed,yaw:game.view.yaw,driving:Boolean(c),done:Boolean(${until})}})()`);
+
+  /**
+   * to へ向かい、until が真になるか、半径 reach に入ったら止まる。着けなければ false。
+   * lane を付けると、車は左の車線を走る。
+   */
+  async function go(to, { reach = 0.5, until, seconds = 120, lane = false } = {}) {
     const first = await state();
     const mode = first.driving ? "drive" : "walk";
-    const path = findPath(await map(), first, to, mode);
+    const plan = async (from, moving) => {
+      const world = await map(moving);
+      // 動く車や人がふさいで道がなければ、どくまで今の道を進む
+      const path = findPath(world, from, to, mode) ?? (moving && findPath(await map(false), from, to, mode));
+      return path && lane && mode === "drive" ? keepLeft(path, world) : path;
+    };
+    let path = await plan(first, false);
     if (!path) return false;
     const ahead = mode === "drive" ? 3.2 : 0.9;
     let at = 0;
     let arrived = false;
-    for (let t = 0; t < seconds && !arrived; t += 0.1) {
-      const s = await state();
-      if (Math.hypot(to.x - s.x, to.z - s.z) < reach || (until && (await ev(until)))) {
+    let mark = first;
+    for (let t = 0, tick = 1; t < seconds && !arrived; t += 0.1, tick++) {
+      let s = await state(until);
+      if (Math.hypot(to.x - s.x, to.z - s.z) < reach || s.done) {
         arrived = true;
         break;
       }
       while (at < path.length - 1 && Math.hypot(path[at].x - s.x, path[at].z - s.z) < ahead) at++;
+      // 1.5秒進めなければ、何かに引っかかっている。少し下がって、動く物もよける道を探し直す
+      if (tick % 15 === 0) {
+        if (Math.hypot(s.x - mark.x, s.z - mark.z) < (s.driving ? 0.8 : 0.5)) {
+          const error = turnTo(s.heading ?? 0, Math.atan2(path[at].x - s.x, path[at].z - s.z));
+          if (s.driving) await drive("back", -Math.sign(error));
+          else await walk(turnTo(s.yaw + Math.PI, Math.atan2(s.x - path[at].x, s.z - path[at].z) + 0.8));
+          await adv(s.driving ? 1.2 : 0.4);
+          s = await state();
+          path = (await plan(s, true)) ?? path;
+          at = 0;
+        }
+        mark = s;
+        continue;
+      }
       const angle = Math.atan2(path[at].x - s.x, path[at].z - s.z);
       if (s.driving) {
         const error = turnTo(s.heading, angle);
         const rush = Math.abs(error) < 0.35 ? 9 : 3.5;
-        const keys = [s.speed < rush ? "KeyW" : s.speed > rush + 1.5 ? "Space" : null, error > 0.06 ? "KeyA" : error < -0.06 ? "KeyD" : null];
-        await hold(...keys.filter(Boolean));
+        const pedal = s.speed < rush ? "gas" : s.speed > rush + 1.5 ? "brake" : null;
+        await drive(pedal, Math.abs(error) > 0.06 ? Math.sign(error) * Math.min(1, Math.abs(error) / 0.3) : 0, s.speed);
       } else {
-        // カメラの向きから見た8方向のうち、いちばん近いものを押す
-        const turn = Math.round(turnTo(s.yaw + Math.PI, angle) / (Math.PI / 4));
-        const keys = [Math.abs(turn) < 2 && "KeyW", Math.abs(turn) > 2 && "KeyS", turn > 0 && turn < 4 && "KeyA", turn < 0 && turn > -4 && "KeyD"];
-        await hold(...keys.filter(Boolean), "ShiftLeft");
+        await walk(turnTo(s.yaw + Math.PI, angle));
       }
       await adv(0.1);
     }
-    await hold();
+    await release();
     return arrived;
   }
 
   async function stop() {
-    await hold("Space");
-    for (let i = 0; i < 40 && Math.abs((await state()).speed ?? 0) > 0.05; i++) await adv(0.1);
-    await hold();
+    for (let i = 0; i < 60; i++) {
+      const { speed = 0 } = await state();
+      if (Math.abs(speed) <= (phone ? 0.6 : 0.05)) break;
+      await drive(speed > 0 ? "brake" : "gas", 0, speed);
+      await adv(0.05);
+    }
+    await release();
   }
-  return { go, hold, stop, state };
+  return { drive, go, release, state, stop, use };
 }
