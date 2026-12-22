@@ -104,16 +104,20 @@ for (const area of cases) {
   test(`${name}：町の車は10分走っても、ぶつからず、詰まらず、車体が道からはみ出さない`, () => {
     const traffic = new Traffic(area, area.traffic);
     const touching = (a, b) => carCircles(a).some((p) => carCircles(b).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r - 0.02));
+    let last = traffic.cars.map(({ x, z }) => ({ x, z }));
     for (let t = 0; t < 600; t += 1 / 30) {
       traffic.update(1 / 30, [], { x: 999, z: 999 });
       traffic.cars.forEach((car, i) => {
-        assert.ok(car.stuck < 12, `${car.stuck}秒の立ち往生`);
+        // 詰まった車は別の道へ移されて stuck が0に戻るので、移されたことは位置の飛びで見つける
+        const moved = Math.hypot(car.x - last[i].x, car.z - last[i].z);
+        assert.ok(moved < 0.3, `車${i}が${moved.toFixed(1)}m飛んだ（${t.toFixed(0)}秒）`);
         // 分かれ目では車体の角が外へ振れるので、丸く広げて敷く分（props/ground.js）までを道とする
         const turning = Object.values(area.nodes).some((n) => Math.hypot(n.x - car.x, n.z - car.z) < 5);
         const edge = ROAD_WIDTH / 2 + (turning ? 0.25 : 0);
         for (const c of carCircles(car)) assert.ok(distanceToRoad(c) + c.r < edge, `道の外 ${c.x},${c.z}`);
         for (const other of traffic.cars.slice(i + 1)) assert.ok(!touching(car, other), "衝突");
       });
+      last = traffic.cars.map(({ x, z }) => ({ x, z }));
     }
   });
 }
