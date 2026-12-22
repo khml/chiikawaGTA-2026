@@ -47,8 +47,8 @@ const missions = [
     seconds: 60,
     reward: 100,
     stages: [
-      { text: "おにぎり屋さんで受け取ろう", targets: [roadside("E", "F", 0.48, 0.8)] },
-      { text: "おなかをすかせた家へ届けよう", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
+      { text: "おにぎり屋さんで受け取ろう", short: "おにぎり屋へ", targets: [roadside("E", "F", 0.48, 0.8)] },
+      { text: "おなかをすかせた家へ届けよう", short: "家へ届ける", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
     ],
   },
   {
@@ -57,7 +57,7 @@ const missions = [
     seconds: 80,
     reward: 200,
     stages: [
-      { text: "3軒にお花を届けよう", carry: true,
+      { text: "3軒にお花を届けよう", short: "3軒へ花を配る", carry: true,
         targets: [roadside("B", "C", 0.8, -0.8), roadside("E", "F", 0.76, -0.8), roadside("H", "I", 0.32, 0.8)] },
     ],
   },
@@ -67,7 +67,7 @@ const missions = [
     seconds: 60,
     reward: 150,
     stages: [
-      { text: "車を降りて、草を8本ぬこう", kind: "weed", onFoot: true, radius: 0.75,
+      { text: "車を降りて、草を8本ぬこう", short: "草を8本ぬく", kind: "weed", onFoot: true, radius: 0.75,
         targets: [[9, 12.6], [11, 13.2], [13, 12.4], [13.6, 10.4], [12.6, 8.4], [10.6, 8], [8.8, 9], [10.8, 10.6]]
           .map(([x, z]) => ({ x, z })) },
     ],

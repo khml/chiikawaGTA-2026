@@ -72,6 +72,10 @@ export function flagRace(flags) {
       const lap = Math.floor(passed / flags.length) + 1;
       return `${lap}/${LAPS}周目 旗${(passed % flags.length) + 1}/${flags.length}をくぐろう`;
     },
+    get short() {
+      if (!driving) return "車に乗る";
+      return `${Math.floor(passed / flags.length) + 1}周目 旗${(passed % flags.length) + 1}/${flags.length}`;
+    },
     update(dt, player) {
       driving = player.driving;
       const flag = course[passed];
@@ -97,13 +101,13 @@ const balloonSpots = [
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
-    stages: [{ text: "車に乗って、旗を順番に回ろう", targets: flags, play: flagRace }],
+    stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace }],
   },
   {
     title: "風船あつめ", start: { x: -7.2, z: 3.6 }, seconds: 130, reward: 180,
     stages: [
-      { text: "飛んだ風船を8こ、歩いてあつめよう", onFoot: true, radius: 0.9, targets: balloonSpots },
-      { text: "風船屋さんに返そう", onFoot: true, radius: 1, targets: [{ x: -7.6, z: 1.8 }] },
+      { text: "飛んだ風船を8こ、歩いてあつめよう", short: "風船を8こ集める", onFoot: true, radius: 0.9, targets: balloonSpots },
+      { text: "風船屋さんに返そう", short: "風船屋に返す", onFoot: true, radius: 1, targets: [{ x: -7.6, z: 1.8 }] },
     ],
   },
 ];

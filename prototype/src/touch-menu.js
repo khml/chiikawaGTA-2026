@@ -4,7 +4,7 @@ import { onPress } from "./touch.js";
 const byId = (id) => document.getElementById(id);
 
 /** toggle を押すと開く一覧。add した項目は、選ぶと一覧を閉じる。 */
-function popup(toggle, panel) {
+export function popup(toggle, panel) {
   const show = (open) => {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", open);

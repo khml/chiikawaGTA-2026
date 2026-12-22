@@ -1,4 +1,5 @@
 import { RESIDENT_VOICES } from "./voices.js";
+import { popup } from "./touch-menu.js";
 
 const byId = (id) => document.getElementById(id);
 const TOAST_SECONDS = 3;
@@ -29,6 +30,7 @@ function messageFor(event) {
 export class MissionHud {
   constructor() {
     this.toastLeft = 0;
+    popup(byId("mission-line"), byId("mission-detail"));
   }
 
   announce(event) {
@@ -64,18 +66,33 @@ export class MissionHud {
   update(dt, board, player, asking) {
     this.tick(dt);
 
-    const far = (t) => Math.hypot(t.x - player.x, t.z - player.z);
     const next = board.guide(asking);
-    const targets = board.active ? board.targets.filter((t) => !t.hidden) : [next.start];
-    const distance = Math.min(...targets.map(far));
     const quest = !board.active && next.from;
+    const targets = board.active ? board.targets.filter((t) => !t.hidden) : [next.start];
+    const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
     const from = quest ? `${RESIDENT_VOICES[quest].name}の依頼` : "次の依頼";
-    byId("mission-title").textContent = board.active ? board.mission.title : `${from}：${next.title}`;
-    byId("mission-text").textContent =
-      `${board.active ? board.text : quest ? "「依頼をきく」で受けられるよ" : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
-    byId("timer").hidden = !board.active || !Number.isFinite(board.timeLeft);
-    byId("timer").textContent = `残り ${Math.ceil(board.timeLeft)}秒`;
-    byId("timer").classList.toggle("urgent", board.timeLeft < 10);
+    const title = board.active ? board.mission.title : `${from}：${next.title}`;
+    const hint = quest ? "「依頼をきく」で受けられるよ" : "黄色い光に入ると始まるよ";
+    const far = targets.length ? Math.round(distance) : null;
+    const text = `${board.active ? board.text : hint}${far === null ? "" : `（${far}m）`}`;
+    byId("mission-title").textContent = title;
+    byId("mission-text").textContent = text;
+    // タッチの画面の1行は狭いので、「次の依頼：」は付けず、行き先で待機中と分かるようにする
+    byId("mission-name").textContent = next.title;
+    byId("mission-next").textContent = board.active ? board.short : quest ? "依頼をきく" : "黄色い光へ";
+    byId("mission-far").textContent = far === null ? "" : `${far}m`;
+    const timed = board.active && Number.isFinite(board.timeLeft);
+    const seconds = Math.ceil(board.timeLeft);
+    // 読み上げが繰り返されないよう、残り時間と距離は10きざみにし、変わったときだけ書き換える
+    const tens = (n) => Math.ceil(n / 10) * 10;
+    const rough = timed ? `残りおよそ${tens(seconds)}秒。` : "";
+    const spoken = `${title}。${rough}${board.active ? board.text : hint}${far === null ? "" : `（およそ${tens(far)}m）`}`;
+    if (byId("mission-line").getAttribute("aria-label") !== spoken) byId("mission-line").setAttribute("aria-label", spoken);
+    for (const [id, label] of [["timer", `残り ${seconds}秒`], ["timer-short", `${seconds}秒`]]) {
+      byId(id).hidden = !timed;
+      byId(id).textContent = label;
+      byId(id).classList.toggle("urgent", board.timeLeft < 10);
+    }
     byId("money").textContent = `${board.money}円`;
   }
 }

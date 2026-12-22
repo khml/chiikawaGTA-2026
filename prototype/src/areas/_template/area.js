@@ -22,7 +22,7 @@ const landmarks = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face:
 const missions = [
   {
     title: "ためしのおつかい", start: { x: -5, z: -3 }, seconds: 60, reward: 100,
-    stages: [{ text: "となりの光まで行こう", targets: [{ x: 6, z: -3 }] }],
+    stages: [{ text: "となりの光まで行こう", short: "光まで行く", targets: [{ x: 6, z: -3 }] }],
   },
 ];
 

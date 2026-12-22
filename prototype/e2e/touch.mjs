@@ -18,7 +18,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
     ev(
       `(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");for(const [b,q] of boxes)if(a<b&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`,
     );
-  const over = await collisions(["mission", "side", "who-button", "menu-button", "stick", "jump", "help"]);
+  const over = await collisions(["mission", "side", "who-button", "menu-button", "stick", "jump", "guide"]);
   await ok(
     "スマホの画面と分かり、キーの案内が消える",
     "document.body.classList.contains('touch')&&getComputedStyle(document.querySelector('#characters .key')).display==='none'",
@@ -219,7 +219,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   );
   await ev("game.view.yaw=.5");
   await adv(6);
-  await ok("操作説明は少しすると消える", "!document.getElementById('help').offsetWidth");
+  await ok("操作説明は少しすると消える", "!document.getElementById('guide').offsetWidth");
   await down("KeyW", "w");
   await up("KeyW", "w");
   await ok("キーを押すとPC用の表示に戻る", "!document.body.classList.contains('touch')");

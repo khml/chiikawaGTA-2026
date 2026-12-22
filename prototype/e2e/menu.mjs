@@ -8,7 +8,7 @@ const { roadside, shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 
 /** 指で押せる部品。 */
-const PRESSED = "#who-button,#menu-button,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
+const PRESSED = "#who-button,#menu-button,#mission-line,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
 
 /** 開いた状態でも画面からはみ出してはいけない、押さない部品と枠。一覧は依頼の枠に重なってよい。 */
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
@@ -44,7 +44,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
       .filter(e=>e.getClientRects().length).map(e=>[e.id||e.textContent,e.getBoundingClientRect(),e]);const bad=[];
       for(const [i,[a,r,e]] of boxes.entries()){if(r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
         if(r.width<40||r.height<40)bad.push(a+" が40px未満");
-        for(const [b,q,f] of boxes.slice(i+1))if(!e.contains(f)&&!f.contains(e)&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)bad.push(a+" と "+b)}
+        const under=(x,y,r,q)=>x.id==='mission-line'&&y.closest('.popup')&&!!document.elementFromPoint(
+          (Math.max(r.left,q.left)+Math.min(r.right,q.right))/2,(Math.max(r.top,q.top)+Math.min(r.bottom,q.bottom))/2)?.closest('.popup');
+        for(const [b,q,f] of boxes.slice(i+1))if(!e.contains(f)&&!f.contains(e)&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5&&!under(e,f,r,q)&&!under(f,e,q,r))bad.push(a+" と "+b)}
       for(const e of document.querySelectorAll(${JSON.stringify(FRAMES)})){const r=e.getBoundingClientRect();
         if(r.width&&(r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5))bad.push(e.id+" の枠がはみ出し")}
       return bad.join("、")})()`);
@@ -52,7 +54,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   };
 
   await ev("game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))");
-  // 操作説明は最初の12秒で消える。消える前は地図や案内と別に数える
+  // 操作説明は時間がたつと消える。消える前は地図や案内と別に数える
   await adv(13);
 
   await ok("ふだんは、丸いボタンと「☰」だけが出る",

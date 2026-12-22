@@ -36,6 +36,7 @@ import { damageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
+import { createGuide } from "./guide.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { passable, threatsTo, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
@@ -49,7 +50,6 @@ const CAMERA_CLEARANCE = 2.6;
 const CAMERA_REST_SECONDS = 1.5;
 // 1周に約2.6秒
 const TURN_SPEED = 2.4;
-const TOUCH_HELP_SECONDS = 12;
 
 const PERSONAL_SPACE = 0.38;
 // これより遠いキャラへ交代するときは、カメラを滑らせずに切り替える
@@ -299,6 +299,7 @@ async function start() {
   const jump = () => driving || shopPanel.open || characters[active].jump();
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
   createTouchControls(held, jump);
+  const guide = createGuide(renderer.domElement, touchMenu.addItem);
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
@@ -390,8 +391,6 @@ async function start() {
     speedometer.hidden = !driving;
     if (driving) speedometer.textContent = `${Math.round(Math.abs(driving.state.speed) * 3.6)} km/h`;
     document.body.dataset.mode = help.dataset.mode = driving ? "car" : "foot";
-    // 小さな画面では、説明を出し続けると町が見えない
-    help.classList.toggle("seen", time > TOUCH_HELP_SECONDS);
   }
 
   function stepTraffic(dt) {
@@ -435,6 +434,7 @@ async function start() {
 
   function stepMission(dt) {
     time += dt;
+    guide.update(dt, held, driving);
     const { position, object } = characters[active];
     const place = driving ? driving.state : position;
     const player = { x: place.x, z: place.z, driving: Boolean(driving) };
@@ -560,6 +560,7 @@ async function start() {
     const event = clock.update(dt);
     if (event) hud.notice(event);
     indoors.setNight(clock.night);
+    guide.update(dt, held, null);
     showDayButton(clock.night);
     hud.tick(dt);
     showStatus();

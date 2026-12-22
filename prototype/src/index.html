@@ -23,9 +23,12 @@
   #speed { right: 16px; bottom: 16px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
   #mission { border-left: 5px solid #ff5c8a; }
   #timer { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 6px; }
-  #timer.urgent { color: #d02040; }
   #quit { pointer-events: auto; margin-top: 4px; font: inherit; font-size: 12px; border: 1px solid #c9b8a6; border-radius: 6px; padding: 2px 8px; background: #fff; color: #5b4636; cursor: pointer; }
   #quit[hidden], body.touch #quit, #menu button[hidden] { display: none; }
+  #timer.urgent, #timer-short.urgent { color: #d02040; }
+  #mission-line { display: none; }
+  /* 開閉のために付く hidden はPCでは効かせない。.panel [hidden] の !important に勝つ必要がある */
+  body:not(.touch) #mission-detail[hidden] { display: block !important; }
   #side { right: 16px; top: 16px; padding: 8px; text-align: right; font-weight: 700; font-size: 16px; }
   #map { width: 150px; height: 150px; border-radius: 8px; cursor: default; }
   #snack { font-size: 13px; color: #a85b00; }
@@ -70,8 +73,7 @@
   .popup img { width: 32px; height: 32px; border-radius: 50%; }
   body.touch #menu-button { display: block; position: absolute; right: calc(100% + 6px); top: 0; }
 
-  #stick-zone, #buttons, .fingers, body.touch .key, body.touch #help .keys,
-  body.touch #help .foot, body.touch #help .car, body.touch #help.seen { display: none; }
+  #stick-zone, #buttons, body.touch .key, body.touch #help, body:not(.touch) #guide, body:not(.touch) #guide-all, body.shopping #guide { display: none; }
   body.touch {
     --l: max(10px, env(safe-area-inset-left)); --r: max(10px, env(safe-area-inset-right));
     --t: max(10px, env(safe-area-inset-top)); --b: max(12px, env(safe-area-inset-bottom));
@@ -80,15 +82,34 @@
   }
   body.touch > * { touch-action: none; }
   body.touch .panel { padding: 7px 10px; }
-  body.touch .fingers { display: block; }
-  body.touch #left { left: var(--l); top: calc(var(--t) + 52px); width: min(270px, calc(100vw - var(--l) - var(--r) - 122px)); font-size: 13px; line-height: 1.45; }
-  body.touch #help { font-size: 12px; }
-  body.touch #side { right: var(--r); top: var(--t); padding: 6px; font-size: 14px; line-height: 1.4; max-width: 100px; }
-  body.touch #map { width: 96px; height: 96px; display: block; }
+  body.touch #left { left: var(--l); top: calc(var(--t) + 52px); width: min(270px, calc(100vw - var(--l) - var(--r) - 82px)); font-size: 13px; line-height: 1.45; }
+  /* キャラと車は画面の中央に映るので、依頼の1行との間の空いた所に出す */
+  #guide, #guide-all { position: fixed; left: 50%; top: calc(var(--t) + 112px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; display: flex; flex-flow: row wrap; justify-content: center; column-gap: 10px; font-size: 12px; line-height: 1.5; text-align: center; }
+  #guide { pointer-events: none; }
+  /* 歩きでは1行目を移動、残りを視点の説明にして、2行に収める */
+  #guide span:first-child { flex-basis: 100%; }
+  body.touch #guide-all { z-index: 2; display: block; }
+  #guide-all p { margin: 0; }
+  #guide-all b, #guide-all span { display: inline-block; margin: 0 4px; }
+  body.touch.reviewing #mission { visibility: hidden; }
+  /* 色を付けるのは中の帯だけ。指で押せる40pxを保ちながら、景色を覆う広さを減らす */
+  body.touch #mission { background: none; padding: 0; border: 0; }
+  body.touch #mission-line { display: flex; align-items: center; max-width: 100%; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; pointer-events: auto; cursor: pointer; }
+  #mission-line > span { display: flex; gap: 6px; min-width: 0; box-sizing: border-box; padding: 3px 8px; font-size: 12px; line-height: 16px; border-left: 5px solid #ff5c8a; border-radius: 8px; background: rgba(255, 255, 255, .88); white-space: nowrap; }
+  #mission-line b, #mission-line span span { overflow: hidden; text-overflow: ellipsis; }
+  /* 狭いときは、次にすることより先に依頼の名前を略す */
+  #mission-name { flex: 0 100 auto; min-width: 2em; }
+  #mission-next { flex: 0 1 auto; min-width: 0; }
+  #mission-far, #timer-short { flex: none; font-variant-numeric: tabular-nums; }
+  body.touch #mission-detail { padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, .96); pointer-events: auto; }
+  body.touch #side { right: var(--r); top: var(--t); width: 76px; padding: 0; background: none; font-size: 12px; line-height: 1.4; }
+  body.touch #map { width: 76px; height: 76px; display: block; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+  body.touch #money { position: relative; width: max-content; margin: -8px auto 0; padding: 0 8px; border-radius: 9px; background: rgba(255, 255, 255, .92); }
   /* 部屋の中は地図を出さないので、空の枠を残さない。幅を保つのは、「☰」の位置を町と同じにするため */
   body.touch.indoors #map { display: none; }
-  body.touch.indoors #side { min-width: 96px; }
-  body.touch #snack { font-size: 11px; }
+  body.touch.indoors #money { margin-top: 0; }
+  /* 帯を敷かず縁取りで読ませて、覆う広さを約束の内に収める */
+  body.touch #snack { position: absolute; right: 0; top: 92px; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
   body.touch #gather, body.touch #turn, body.touch:not(.shopping) #characters { display: none; }
   body.touch .popup { display: grid; gap: 4px; position: absolute; top: 52px; width: max-content; padding: 6px; background: rgba(255, 255, 255, .96); }
   body.touch #who-list { left: 0; }
@@ -98,49 +119,68 @@
   body.touch #characters { bottom: var(--b); padding: 5px; gap: 4px; }
   body.touch #characters button { font-size: 13px; padding: 0 8px; min-height: 40px; }
   body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
-  body.touch #prompt { z-index: 2; bottom: calc(var(--b) + 64px); min-height: 48px; padding: 0 22px; font-size: 16px; background: #fff3b8; }
-  body.touch #speed { right: calc(var(--r) + 110px); bottom: calc(var(--b) + 104px); font-size: 17px; pointer-events: none; }
+  /* 画面の中央はキャラと車がいるので、右下の運転のボタンの上に出す。その上は空けておく */
+  body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
+  body.touch #speed { right: calc(var(--r) + 96px); bottom: calc(var(--b) + 90px); padding: 2px 8px; font-size: 15px; pointer-events: none; }
   body.touch #stick-zone { display: block; position: fixed; left: 0; bottom: 0; width: 42%; height: 62%; }
   #stick { position: absolute; left: calc(var(--l) + 66px); top: calc(100% - var(--b) - 66px); width: 104px; height: 104px; margin: -54px; border-radius: 50%; border: 2px solid rgba(91, 70, 54, .55); background: rgba(255, 255, 255, .4); }
   #stick.held { background: rgba(255, 255, 255, .6); }
   #stick.run { border-color: #e8788a; }
   #knob { position: absolute; left: 26px; top: 26px; width: 52px; height: 52px; border-radius: 50%; background: #fffaf0; border: 2px solid #5b4636; box-sizing: border-box; }
   body.touch #buttons { display: flex; align-items: flex-end; gap: 12px; position: fixed; right: var(--r); bottom: var(--b); }
-  #buttons button { width: 84px; height: 84px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; user-select: none; -webkit-user-select: none; }
-  #buttons small { display: block; font-size: 11px; font-weight: 400; }
-  #buttons #pedal { width: 72px; height: 72px; font-size: 13px; }
+  #buttons button { width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.3; user-select: none; -webkit-user-select: none; }
+  #buttons small { display: block; font-size: 10px; font-weight: 400; }
+  #buttons #pedal { width: 60px; height: 60px; font-size: 11px; line-height: 1.2; }
   #buttons button.held, #buttons button:active { background: #ffe0a3; }
   body[data-mode="foot"] #buttons .car, body[data-mode="car"] #buttons .foot,
   body.shopping #buttons, body.shopping #stick-zone { display: none; }
   body.touch #shop { right: var(--r); touch-action: pan-y; overscroll-behavior: contain; max-height: calc(100% - 20px); }
   body.touch #shop button { min-height: 40px; }
   @media (orientation: landscape) {
-    body.touch #map { width: 78px; height: 78px; margin: auto; }
-    body.touch.indoors #side { min-width: 78px; }
+    body.touch #side { width: 68px; }
+    body.touch #map { width: 68px; height: 68px; }
     body.touch #left { left: calc(var(--l) + 52px); top: var(--t); }
     /* 背が低いので、項目を2列にして、下のスティックや案内にかからないようにする */
     body.touch .popup { grid-template-columns: 1fr 1fr; }
-    body.touch #snack { position: absolute; right: calc(100% + 6px); top: 52px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 255, 255, .88); white-space: nowrap; }
+    body.touch #snack { right: calc(100% + 6px); top: 52px; }
   }
   @media (orientation: landscape) and (max-width: 640px) {
     /* お店の画面の左の空きが狭く、4体を横1列に並べると画面からはみ出す */
     body.touch #characters { display: grid; grid-template-columns: 1fr 1fr; }
   }
   @media (orientation: portrait) {
-    body.touch #speed { right: var(--r); bottom: calc(var(--b) + 152px); }
-    body.touch #prompt { bottom: calc(var(--b) + 200px); }
     body.touch #stick-zone { width: 50%; height: 45%; }
     body.touch.shopping #characters { left: 50%; top: calc(var(--t) + 74px); bottom: auto; }
     body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
+  }
+  @media (orientation: portrait) and (max-width: 360px) {
+    /* 狭い画面では、地図の左に1行を置くと依頼の名前が読めないので、地図と効き目の下へ下げる */
+    body.touch:not(.shopping) #left { top: calc(var(--t) + 112px); width: calc(100vw - var(--l) - var(--r)); }
+  }
+  @media (orientation: portrait) {
+    /* 地図とお金と効き目の下。依頼の1行には重ねる */
+    #guide-all { top: calc(var(--t) + 108px); }
+  }
+  @media (orientation: landscape) {
+    /* 右の効き目の残りと横に重ならない幅にする */
+    #guide { top: calc(var(--t) + 62px); max-width: 300px; }
+    /* 左右の丸いボタンと地図の間に収める */
+    #guide-all { top: var(--t); max-width: min(340px, calc(100vw - 280px)); }
+  }
+  @media (orientation: portrait) and (max-width: 360px) {
+    #guide { top: calc(var(--t) + 158px); }
   }
 </style>
 </head>
 <body>
 <div id="left">
 <div id="mission" class="panel">
-  <div><b id="mission-title"></b> <span id="timer" hidden></span></div>
-  <div id="mission-text"></div>
-  <button id="quit" hidden>依頼をやめる</button>
+  <button id="mission-line" aria-controls="mission-detail"><span><b id="mission-name"></b><span id="mission-next"></span><span id="mission-far"></span><b id="timer-short" hidden></b></span></button>
+  <div id="mission-detail">
+    <div><b id="mission-title"></b> <span id="timer" hidden></span></div>
+    <div id="mission-text"></div>
+    <button id="quit" hidden>依頼をやめる</button>
+  </div>
 </div>
 <div id="help" class="panel" data-mode="foot">
   <div class="foot">
@@ -158,15 +198,14 @@
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
   ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>：音<br>
   <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
-  <div class="fingers">左の輪：歩く（大きく倒すと走る）・車で進む<br>
-  車は下でブレーキとバック<br>
-  なぞる：視点・2本指：拡大</div>
 </div>
 </div>
 <div id="who">
   <button id="who-button" class="round" aria-controls="who-list"></button>
   <div id="who-list" class="panel popup" role="group" aria-label="キャラの一覧" hidden></div>
 </div>
+<div id="guide" class="panel" role="status" hidden></div>
+<div id="guide-all" class="panel" hidden></div>
 <div id="side" class="panel">
   <canvas id="map" width="300" height="300" role="img" aria-label="町の地図"></canvas>
   <div id="money"></div>
