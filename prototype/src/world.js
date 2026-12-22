@@ -20,15 +20,16 @@ const overlaps = (a, b) => {
 /**
  * 重なって並ぶ壊れない物（囲いの茂み、海岸線、池など）に同じ group を付ける。
  * エリアごとに手で印を付けると、並べ方を足したときに付け忘れる。
+ * 通路の茂みは隣のエリアの茂みと重なるので、世界の座標に移した全エリアをまとめて渡す。
  */
-function grouped(obstacles, areaId) {
+function grouped(obstacles) {
   const solid = obstacles.filter((o) => !(o.fragility ?? PLANT_FRAGILITY[o.kind]));
   const parent = new Map(solid.map((o) => [o, o]));
   const rootOf = (o) => (parent.get(o) === o ? o : rootOf(parent.get(o)));
   solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
     if (overlaps(a, b)) parent.set(rootOf(a), rootOf(b));
   }));
-  return obstacles.map((o) => (parent.has(o) ? { ...o, group: `${areaId}:g${rootOf(o).id}` } : o));
+  return obstacles.map((o) => (parent.has(o) ? { ...o, group: `group:${rootOf(o).id}` } : o));
 }
 
 /** 出口をふさぐ茂みを除き、通路の線を道として加える。 */
@@ -40,10 +41,10 @@ function openGates(area, lines) {
   const solids = area.solids.map((o, i) => ({ ...o, id: `${area.id}:${o.id ?? `s${i}`}` }));
   return {
     ...area, ...networkOf(area.nodes, area.roads, lines), plants, solids,
-    obstacles: grouped([
+    obstacles: [
       ...plants.map(({ x, z, solid, kind, fence, id }) => ({ x, z, r: solid, kind: fence ? "hedge" : kind, id })),
       ...solids,
-    ], area.id),
+    ],
   };
 }
 
@@ -103,6 +104,9 @@ export function createWorld(areas) {
       return { local: openGates(area, [line]), center };
     }),
   ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withErrand(place, all));
+
+  const solid = grouped(places.flatMap((place) => place.obstacles));
+  for (const place of places) place.obstacles = solid.splice(0, place.obstacles.length);
 
   // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
   const passages = branches.map(({ side }) => {
