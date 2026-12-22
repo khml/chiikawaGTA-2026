@@ -41,6 +41,6 @@ export async function borrowCar({ adv, check, cmd, ev, ok, phone, shot = async (
   await adv(1);
   await ok("待っている住人は、話しかけると応える", "game.lending.loan.resident.talking");
   await shot("3waiting");
-  await ok("住人は、車道の外へよけて待つ", "game.area.distanceToRoad(game.lending.loan.resident)>2");
+  await ok("住人は、車道の外へよけて待つ", "game.area.distanceToRoad(game.lending.loan.resident)>2.86");
   return count;
 }

@@ -20,8 +20,11 @@ export default async function (tools) {
   check("借りた車を運転できる", moved > 1, `${moved}`);
   await tap("KeyE", "e");
   await adv(3);
-  await ok("降りた4人は、物に埋まらない", `game.driving<0&&game.characters.every(c=>!c.riding&&game.obstacles.every(o=>
-    'r' in o?Math.hypot(c.position.x-o.x,c.position.z-o.z)>o.r:!(c.position.x>o.minX&&c.position.x<o.maxX&&c.position.z>o.minZ&&c.position.z<o.maxZ)))`);
+  await ok("降りた4人は、物、車、住人に埋まらない", `(()=>{const body=0.35;
+    const solids=[...game.obstacles,...game.cars.flatMap(c=>c.circles),...game.lending.circles,
+      ...game.traffic.circles,...game.villagers.circles];
+    const gap=(p,o)=>'r' in o?Math.hypot(p.x-o.x,p.z-o.z)-o.r:Math.hypot(Math.max(o.minX-p.x,0,p.x-o.maxX),Math.max(o.minZ-p.z,0,p.z-o.maxZ));
+    return game.driving<0&&game.characters.every(c=>!c.riding&&solids.every(o=>gap(c.position,o)>body))})()`);
   await shot("5off");
   await ev("(()=>{const s=game.lending.spare.state;game.characters[game.active].position.set(s.x>game.area.center.x?s.x-25:s.x+25,0,s.z)})()");
   await adv(1);
