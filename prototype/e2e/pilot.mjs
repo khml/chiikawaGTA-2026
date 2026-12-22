@@ -60,8 +60,10 @@ export function findPath({ bounds, obstacles, lines }, from, to, mode) {
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const [ni, nk] = [i + di, k + dk];
         const near = Math.hypot(ni - start[0], nk - start[1]) < 4 || far(ni, nk) < 3;
-        if (!near && !free(ni, nk)) continue;
-        push(cost + Math.hypot(di, dk) * (mode === "drive" && !road.has(key(ni, nk)) ? 3 : 1), ni, nk, node);
+        const clear = free(ni, nk);
+        if (!near && !clear) continue;
+        // 物に触れた所からも出られるよう通すが、同じ値段にすると、触れている相手へ押し続ける
+        push(cost + Math.hypot(di, dk) * (clear ? 1 : 8) * (mode === "drive" && !road.has(key(ni, nk)) ? 3 : 1), ni, nk, node);
       }
     }
   }
@@ -179,7 +181,7 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     return {x:p.x,z:p.z,heading:c?.heading,speed:c?.speed,yaw:game.view.yaw,driving:Boolean(c),done:Boolean(${until})}})()`);
 
   /**
-   * to へ向かい、until が真になるか、半径 reach に入ったら止まる。着けなければ false。
+   * to へ向かい、until が真になったら止まる。until がなければ半径 reach で止まる。着けなければ false。
    * lane を付けると、車は左の車線を走る。
    */
   async function go(to, { reach = 0.5, until, seconds = 120, lane = false } = {}) {
@@ -200,7 +202,7 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     let turning = false;
     for (let t = 0, tick = 1; t < seconds && !arrived; t += 0.1, tick++) {
       let s = await state(until);
-      if (Math.hypot(to.x - s.x, to.z - s.z) < reach || s.done) {
+      if (until ? s.done : Math.hypot(to.x - s.x, to.z - s.z) < reach) {
         arrived = true;
         break;
       }
