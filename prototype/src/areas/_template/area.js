@@ -1,6 +1,6 @@
 // 新しいエリアのひな型。フォルダーごと写して使う。
 // 座標はエリアの中心を原点にして書く。1辺60mの四角の中に収める。
-import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 
 /** 草原から見た方角。 */
@@ -14,7 +14,7 @@ const network = createNetwork({
 const { roadside } = network;
 
 const circuits = createCircuits([{ x: 0, z: 6, rx: 6, rz: 4 }]);
-const parking = [roadside("entry", "right", 0.4, -3.1)];
+const parking = [roadside("entry", "right", 0.4, -PARKING_OFFSET)];
 const landmarks = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face: 0 }];
 
 const missions = [

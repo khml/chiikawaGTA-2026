@@ -1,6 +1,6 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
 import { caveSolids } from "../../homes.js";
-import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 import { weeding } from "./weeding.js";
 
@@ -30,9 +30,9 @@ export const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
 });
 
 const circuits = createCircuits([
-  { x: -14.6, z: 0, rx: 1.5, rz: 4.2 }, { x: 15, z: 2.4, rx: 1.8, rz: 4 }, { x: -1, z: -13, rx: 6, rz: 1.3 },
+  { x: -14.6, z: 0, rx: 1.5, rz: 4.2 }, { x: 15, z: 2.4, rx: 1.8, rz: 4 }, { x: -1, z: -12.4, rx: 6, rz: 1.3 },
 ]);
-const parking = [roadside("entry", "west", 0.5, -3.1), roadside("east", "entry", 0.5, -3.1)];
+const parking = [roadside("entry", "west", 0.5, -PARKING_OFFSET), roadside("east", "entry", 0.5, -PARKING_OFFSET)];
 
 const landmarks = [
   { kind: "cave", x: -15, z: 19.8, r: 3.5, face: 0.5 },

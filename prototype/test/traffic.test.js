@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { ROAD_WIDTH } from "../src/layout.js";
+import * as AREAS from "../src/areas/index.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 
@@ -19,6 +20,25 @@ function run(traffic, seconds, obstacles, eachStep = () => {}, player = nowhere)
 
 const touching = (a, b, slack = 0.02) => carCircles(a).some((p) =>
   carCircles(b).some((q) => Math.hypot(p.x - q.x, p.z - q.z) < p.r + q.r - slack));
+
+test("道と通路の幅は5.0m", () => {
+  assert.equal(ROAD_WIDTH, 5);
+});
+
+test("向かい合う町の車の間は、どのエリアのどの道でも0.7m以上ある", () => {
+  for (const place of createWorld(Object.values(AREAS)).areas) {
+    const { lanes } = new Traffic(place, 1);
+    for (const lane of lanes) {
+      const oncoming = lanes.find((l) => l.from === lane.to && l.to === lane.from);
+      // 端の点は、相手の車線が先に終わっていて、横に並ばない
+      for (const p of lane.points.slice(2, -2)) {
+        const [body] = carCircles({ ...p, heading: 0 });
+        const between = distanceToLine(p, oncoming.points) - body.r * 2;
+        assert.ok(between >= 0.7, `${place.name} ${lane.from}-${lane.to} ${between.toFixed(2)}m`);
+      }
+    }
+  }
+});
 
 for (const seed of [1, 7, 42]) {
   test(`10分走っても、ぶつからず、詰まらず、道路から出ない（種${seed}）`, () => {

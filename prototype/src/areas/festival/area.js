@@ -1,5 +1,5 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
-import { createCircuits, createNetwork, outward, SIDES } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 
 const side = "east";
@@ -16,13 +16,13 @@ const { roadside } = network;
 
 export const plaza = { x: 0.5, z: -0.5, r: 9.6 };
 export const ferris = { x: 23.5, z: 0, radius: 6, hub: 7.7, gondolas: 8 };
-/** 通路の上に立てる入口の門。 */
-export const gate = { ...outward(side, -28), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: 2.7 };
+/** 通路の上に立てる入口の門。柱が茂みに食い込まないよう、通路の茂みどうしの間に立てる。 */
+export const gate = { ...outward(side, -32.2), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
 
 const circuits = createCircuits([
   { x: -9.5, z: 9, rx: 3.4, rz: 3 }, { x: 10, z: 8, rx: 2.8, rz: 3.4 }, { x: -8.8, z: -10.6, rx: 2.8, rz: 1.8 },
 ]);
-const parking = [roadside("entry", "northwest", 0.3, -3.1), roadside("south", "southwest", 0.45, -3.1)];
+const parking = [roadside("entry", "northwest", 0.3, -PARKING_OFFSET), roadside("south", "southwest", 0.45, -PARKING_OFFSET)];
 
 const facingPlaza = (x, z) => Math.atan2(plaza.x - x, plaza.z - z);
 const stalls = [
@@ -51,7 +51,7 @@ export const poles = [20, 65, 115, 160, 228, 292, 338].map((degrees) => {
 
 export const LAPS = 2;
 /** 道の幅いっぱいを通れば、旗をくぐったことになる半径。 */
-const FLAG_RADIUS = 2.6;
+const FLAG_RADIUS = ROAD_WIDTH / 2 + 0.7;
 
 /** 旗めぐりレース。flags を順に LAPS 周する。車に乗っている間だけ旗が進む。 */
 export function flagRace(flags) {

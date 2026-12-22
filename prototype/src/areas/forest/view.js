@@ -1,7 +1,7 @@
 // 大きな森の見た目。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { distanceToLine } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { forest as farWoods } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -242,7 +242,7 @@ function glowingSprouts(area, scene) {
   const caps = [];
   const pools = [];
   const base = glowDisc(1, 1, "#163c34");
-  undergrowth.filter((p) => p.kind === "sprout" && area.distanceToRoad(p) < 4.5).forEach(({ x, z, r, turn }) => {
+  undergrowth.filter((p) => p.kind === "sprout" && area.distanceToRoad(p) < ROAD_WIDTH / 2 + 2.6).forEach(({ x, z, r, turn }) => {
     const s = new Sculpture();
     for (const [dx, dz, size] of [[0, 0, r * 0.55], [r * 0.75, r * 0.3, r * 0.34]]) {
       // かさの形（mushroom）をひと回り大きくして重ねる
@@ -483,7 +483,7 @@ export function build(area, scene) {
   return [
     ...plantAll(area.plants, scene, {
       wood: { shapes: [0, 1, 2].map(woodGeometry), leaf: "#8fc073" },
-      toadstool: { shapes: [0, 1, 2].map(toadstoolGeometry), leaf: "#e8a07a" },
+      toadstool: { shapes: [0, 1, 2].map(toadstoolGeometry), leaf: "#e8a07a", burst: ["#ee7565", "#f5b84f", "#c79bd6"] },
       mossrock: { shapes: [mossRockGeometry()] },
     }),
     ...tall,

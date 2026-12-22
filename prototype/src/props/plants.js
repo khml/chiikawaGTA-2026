@@ -1,7 +1,11 @@
 // 木、茂み、切り株、岩。
 import * as THREE from "three";
 import { place, Sculpture } from "../style.js";
-import { ball, bead, lathe, rod, WOOD } from "./shapes.js";
+import { ball, lathe, rod, WOOD } from "./shapes.js";
+
+// 茂みは町でいちばん数が多く、描く量の4割を占める。根元のかたまりと、数センチの花びらは粗くしても見分けがつかない
+const lowPuff = new THREE.SphereGeometry(1, 9, 6);
+const petal = new THREE.OctahedronGeometry(1);
 
 /** もこもこの茂み。半径1で作り、置くときに拡大する。 */
 function bushGeometry(seed) {
@@ -10,7 +14,7 @@ function bushGeometry(seed) {
   bush.add(ball, leaf, [0, 0.3, 0], { scale: [0.78, 0.72, 0.78] });
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + seed;
-    bush.add(ball, leaf, [Math.cos(a) * 0.68, 0.24, Math.sin(a) * 0.68], { scale: [0.34, 0.36, 0.34] });
+    bush.add(lowPuff, leaf, [Math.cos(a) * 0.68, 0.24, Math.sin(a) * 0.68], { scale: [0.34, 0.36, 0.34] });
   }
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + seed * 2 + 0.4;
@@ -22,7 +26,7 @@ function bushGeometry(seed) {
     const [reach, y] = i % 2 ? [0.99, 0.32] : [0.72, 0.86];
     const color = (i + seed) % 3 ? "#f5a35c" : "#a78bd0";
     for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      bush.add(bead, color, [
+      bush.add(petal, color, [
         Math.cos(a) * reach - Math.sin(a) * u * 0.035, y + v * 0.035, Math.sin(a) * reach + Math.cos(a) * u * 0.035,
       ], { scale: [0.035, 0.035, 0.035] });
     }
@@ -69,16 +73,19 @@ const SHAPES = {
 
 /**
  * 植物を植え、キャラクターを隠すほど大きい物を返す。
- * extra はエリア固有の植物で、種類: { shapes: [形], leaf: 遠くから見た色（低い物は省く） }。
+ * extra はエリア固有の植物で、種類: { shapes: [形], leaf: 遠くから見た色（低い物は省く）, burst: 壊れたとき散る色 }。
+ * 壊れる見た目が1本ずつ動かせるよう、scene.userData.plants に id で引ける表を残す。
  */
 export function plantAll(plants, scene, extra = {}) {
   const made = Object.fromEntries(Object.entries(extra).map(([kind, { shapes }]) => [kind, shapes]));
-  return plants.flatMap(({ kind, x, z, r, turn }, i) => {
+  const planted = (scene.userData.plants ??= new Map());
+  return plants.flatMap(({ id, kind, x, z, r, turn }, i) => {
     const shapes = (made[kind] ??= SHAPES[kind]());
     const leaf = extra[kind]?.leaf ?? LEAF[kind];
     const mesh = place(shapes[i % shapes.length], scene, {
       x, z, size: kind === "tree" ? r * 1.15 : r, turn, ink: leaf ? "#6f8f5c" : undefined,
     });
+    planted.set(id, { mesh, variant: i % shapes.length, burst: extra[kind]?.burst });
     // 遠くから見るときの簡略な形に使う（area-view.js）
     if (leaf) mesh.userData.leaf = { kind, color: leaf };
     return leaf ? [mesh] : [];

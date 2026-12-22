@@ -15,7 +15,8 @@ export const hedge = () => Array.from({ length: 66 }, (_, i) => {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   const reach = (HALF_SIZE - 2.4) / (Math.abs(c) ** 4 + Math.abs(s) ** 4) ** 0.25;
-  return { kind: "bush", x: c * reach, z: s * reach, r: 1.75 + 0.35 * Math.sin(i * 2.7), turn: golden(i), solid: 1.6 };
+  // 形は茂みと同じだが、壊れるとエリアの外へ出られるので、当たり判定では区別する
+  return { kind: "bush", fence: true, x: c * reach, z: s * reach, r: 1.75 + 0.35 * Math.sin(i * 2.7), turn: golden(i), solid: 1.6 };
 });
 
 /** 道、散歩道、名所、clear の円をふさがずに、kinds の物を散らす。 */
@@ -46,7 +47,7 @@ export const missionSpots = (missions) => missions.flatMap(({ start, stages }) =
 
 /** 通路の両側に並べる茂み。side は草原から見たエリアの方角。hedge とつながり、外へ抜けられない。 */
 export const passageHedge = (side) => Array.from({ length: 11 }, (_, i) => [-1, 1].map((edge) => ({
-  kind: "bush", ...outward(side, -(HALF_SIZE - 1.5 + i * 2.3), edge * PASSAGE_HALF),
+  kind: "bush", fence: true, ...outward(side, -(HALF_SIZE - 1.5 + i * 2.3), edge * PASSAGE_HALF),
   r: 1.55 + 0.2 * Math.sin(i * 2.1 + edge), turn: golden(i * 2 + edge), solid: 1.45,
 }))).flat();
 
