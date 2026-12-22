@@ -69,16 +69,19 @@ const SHAPES = {
 
 /**
  * 植物を植え、キャラクターを隠すほど大きい物を返す。
- * extra はエリア固有の植物で、種類: { shapes: [形], leaf: 遠くから見た色（低い物は省く） }。
+ * extra はエリア固有の植物で、種類: { shapes: [形], leaf: 遠くから見た色（低い物は省く）, burst: 壊れたとき散る色 }。
+ * 壊れる見た目が1本ずつ動かせるよう、scene.userData.plants に id で引ける表を残す。
  */
 export function plantAll(plants, scene, extra = {}) {
   const made = Object.fromEntries(Object.entries(extra).map(([kind, { shapes }]) => [kind, shapes]));
-  return plants.flatMap(({ kind, x, z, r, turn }, i) => {
+  const planted = (scene.userData.plants ??= new Map());
+  return plants.flatMap(({ id, kind, x, z, r, turn }, i) => {
     const shapes = (made[kind] ??= SHAPES[kind]());
     const leaf = extra[kind]?.leaf ?? LEAF[kind];
     const mesh = place(shapes[i % shapes.length], scene, {
       x, z, size: kind === "tree" ? r * 1.15 : r, turn, ink: leaf ? "#6f8f5c" : undefined,
     });
+    planted.set(id, { mesh, variant: i % shapes.length, burst: extra[kind]?.burst });
     // 遠くから見るときの簡略な形に使う（area-view.js）
     if (leaf) mesh.userData.leaf = { kind, color: leaf };
     return leaf ? [mesh] : [];
