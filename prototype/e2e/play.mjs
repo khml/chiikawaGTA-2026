@@ -8,14 +8,15 @@ import { createPilot } from "./pilot.mjs";
  */
 const WATCH = `(()=>{window.__bad=new Set();window.__seen=new Set();window.__gas=0;
   document.getElementById("gas").addEventListener("pointerdown",()=>window.__gas++);
-  const ids=["mission","help","side","characters","prompt","speed","daynight","turn-left","turn-right","stick","jump","gas","pedal"];
+  const ids=["mission","help","side","characters","prompt","speed","daynight","turn-left","turn-right","who-button","menu-button","stick","jump","gas","pedal"];
   window.__watch=()=>{
     const driving=game.driving>=0,touch=document.body.classList.contains("touch");
     const scene=(driving?"運転中":"歩き")+(game.board.active?"の依頼中":"");
     window.__seen.add(scene);
     const boxes=ids.map(i=>[i,document.getElementById(i)]).filter(([,e])=>e.getClientRects().length).map(([i,e])=>[i,e.getBoundingClientRect()]);
-    const must=["mission","side","characters","daynight","turn-left","turn-right",...(driving?["speed"]:[]),
-      ...(touch?["stick",...(driving?["gas","pedal"]:["jump"])]:[])];
+    const must=["mission","side",...(driving?["speed"]:[]),
+      ...(touch?["who-button","menu-button","stick",...(driving?["gas","pedal"]:["jump"])]:["characters","daynight","turn-left","turn-right"])];
+    if(touch)for(const [a] of boxes)if(["characters","daynight","turn-left","turn-right"].includes(a))window.__bad.add(scene+"："+a+" が出ている");
     for(const i of must)if(!boxes.some(([a])=>a===i))window.__bad.add(scene+"：" +i+" が出ていない");
     for(const [a,r] of boxes){
       if(r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5)window.__bad.add(scene+"："+a+" はみ出し");

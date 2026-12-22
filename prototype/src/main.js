@@ -10,6 +10,7 @@ import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
+import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
@@ -24,6 +25,7 @@ import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
+import { createTouchMenu } from "./touch-menu.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { isInPath, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
@@ -135,6 +137,8 @@ async function start() {
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
+  const touchMenu = createTouchMenu(CAST, drawFaces(renderer, characters),
+    { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
@@ -145,6 +149,7 @@ async function start() {
     strolls[active].stop();
     active = index;
     showActive(index);
+    touchMenu.showActive(index);
     if (shopPanel.open) shopPanel.show(index, CAST[index].name);
   }
   select(0);
@@ -178,6 +183,7 @@ async function start() {
     key.className = "key";
     key.textContent = "（F）";
     gather.replaceChildren(together ? "解散する" : "みんなを呼ぶ", key);
+    touchMenu.showTogether(together);
   }
   function toggleTogether() {
     if (shopPanel.open) return;
@@ -378,6 +384,7 @@ async function start() {
     const to = amount < 0.5 ? "よる" : "ひる";
     if (dayButton.textContent !== to) {
       dayButton.textContent = to;
+      touchMenu.showNightToggle(to);
       dayButton.setAttribute("aria-label", `${to}にする（N）`);
       dayButton.title = `${to}にする（N）`;
     }

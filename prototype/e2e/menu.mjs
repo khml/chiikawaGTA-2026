@@ -1,0 +1,148 @@
+// スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
+import { meadow } from "../src/areas/meadow/area.js";
+import { door } from "./spots.mjs";
+
+const { roadside, shop: SHOP } = meadow;
+
+/** 指で押せる部品。 */
+const PRESSED = "#who-button,#menu-button,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
+
+export default async function ({ adv, check, cmd, ev, middleOf, ok, shot, together, wait }) {
+  const touch = async (type, points) => {
+    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+    await wait(80);
+  };
+  const press = async (selector, index) => {
+    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
+    await touch("touchEnd", []);
+  };
+  const shown = (selector) =>
+    ev(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e=>e.getClientRects().length>0)`);
+  const text = (selector, index = 0) => ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].textContent`);
+
+  /** はみ出しと、押す部品の小ささ、押す部品どうしの重なり。 */
+  const fits = async (name) => {
+    const bad = await ev(`(()=>{const boxes=[...document.querySelectorAll(${JSON.stringify(PRESSED)})]
+      .filter(e=>e.getClientRects().length).map(e=>[e.id||e.textContent,e.getBoundingClientRect(),e]);const bad=[];
+      for(const [i,[a,r,e]] of boxes.entries()){if(r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
+        if(r.width<40||r.height<40)bad.push(a+" が40px未満");
+        for(const [b,q,f] of boxes.slice(i+1))if(!e.contains(f)&&!f.contains(e)&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)bad.push(a+" と "+b)}
+      return bad.join("、")})()`);
+    check(`${name}：押す部品が40px以上で、重ならず画面に収まる`, !bad, bad);
+  };
+
+  await ev("game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))");
+  // 操作説明は最初の12秒で消える。消える前は地図や案内と別に数える
+  await adv(13);
+
+  await ok("ふだんは、丸いボタンと「☰」だけが出る",
+    `['#who-button','#menu-button'].every(s=>document.querySelector(s).getClientRects().length)&&
+     ['#characters','#gather','#daynight','#turn-left','#turn-right','#who-list','#menu'].every(s=>!document.querySelector(s).getClientRects().length)`);
+  await ok("丸いボタンは46pxで、顔の絵がある",
+    "(()=>{const b=document.getElementById('who-button').getBoundingClientRect(),i=document.querySelector('#who-button img');return b.width===46&&b.height===46&&i.naturalWidth>0})()");
+  await fits("閉じているとき");
+  await shot("1closed");
+
+  await press("#who-button");
+  await ok("丸いボタンを押すと、4体の一覧が開く",
+    "[...document.querySelectorAll('#who-list button')].filter(b=>b.getClientRects().length).map(b=>b.textContent).join()==='ちいかわ,ハチワレ,うさぎ,モモンガ'");
+  await fits("一覧を開いたとき");
+  await shot("2who");
+  await press("#who-list button", 1);
+  await adv(0.1);
+  await ok("一覧から選ぶと交代する", "game.active===1");
+  check("選ぶと一覧が閉じる", !(await shown("#who-list")));
+  await ok("丸いボタンは、交代した先のキャラを示す",
+    "document.getElementById('who-button').getAttribute('aria-label').startsWith('ハチワレ')");
+
+  for (const [name, button, list] of [["一覧", "#who-button", "#who-list"], ["メニュー", "#menu-button", "#menu"]]) {
+    await press(button);
+    check(`${name}は、押すと開く`, await shown(list));
+    await press(button);
+    check(`${name}は、もう一度押すと閉じる`, !(await shown(list)));
+    await press(button);
+    const [w, h] = await ev("[innerWidth,innerHeight]");
+    await touch("touchStart", [[7, w * 0.7, h * 0.5]]);
+    await touch("touchEnd", []);
+    check(`${name}は、外側に触れると閉じる`, !(await shown(list)));
+  }
+
+  await ok("自由行動中は、丸いボタンに印が無い",
+    "!game.together&&getComputedStyle(document.getElementById('who-button'),'::after').content==='none'");
+  await press("#menu-button");
+  check("メニューに、呼ぶと昼夜の切り替えが出る",
+    (await text("#menu button", 0)) === "みんなを呼ぶ" && (await text("#menu button", 1)) === "よるにする",
+    `${await text("#menu button", 0)} / ${await text("#menu button", 1)}`);
+  await fits("メニューを開いたとき");
+  await shot("3menu");
+  await press("#menu button", 0);
+  await ok("メニューから、みんなを呼べる", "game.together");
+  check("選ぶとメニューが閉じる", !(await shown("#menu")));
+  await ok("集合中は、丸いボタンに印が付く",
+    "getComputedStyle(document.getElementById('who-button'),'::after').content!=='none'");
+  await shot("4together");
+  await press("#menu-button");
+  check("集合中は、解散の項目になる", (await text("#menu button", 0)) === "解散する");
+  await press("#menu button", 0);
+  await ok("メニューから解散でき、印が消える",
+    "!game.together&&getComputedStyle(document.getElementById('who-button'),'::after').content==='none'");
+
+  await press("#menu-button");
+  await press("#menu button", 1);
+  await adv(2);
+  await ok("メニューから夜にできる", "game.night===1");
+  await press("#menu-button");
+  check("夜は、昼にする項目になる", (await text("#menu button", 1)) === "ひるにする");
+  await press("#menu button", 1);
+  await adv(2);
+  await ok("メニューから昼に戻せる", "game.night===0");
+
+  await press("#menu-button");
+  await ev("window.p0=game.characters[game.active].position.clone()");
+  const [sx, sy] = await middleOf("#stick");
+  await touch("touchStart", [[1, sx, sy]]);
+  await touch("touchMove", [[1, sx, sy - 60]]);
+  await adv(0.6);
+  await ok("メニューを開いたまま歩ける", "game.characters[game.active].position.distanceTo(p0)>.5");
+  check("歩いてもメニューは開いたまま", await shown("#menu"));
+  await touch("touchEnd", []);
+
+  await ev(`game.characters[game.active].position.set(${door.x},0,${door.z})`);
+  await adv(0.4);
+  await press("#prompt");
+  await adv(1);
+  const road = roadside("E", "F", 0.12);
+  await ev(`(()=>{Object.assign(game.cars[0].state,{x:${road.x},z:${road.z},heading:${road.heading},speed:0,steer:0});game.view.yaw=${road.heading}+Math.PI})()`);
+  await adv(0.5);
+  await press("#menu-button");
+  await fits("運転中にメニューを開いたとき");
+  await touch("touchStart", [[1, ...(await middleOf("#gas"))]]);
+  await adv(1);
+  await ok("メニューを開いたまま運転できる", "game.driving===0&&game.cars[0].state.speed>3");
+  check("運転してもメニューは開いたまま", await shown("#menu"));
+  await shot("5drive");
+  await touch("touchEnd", []);
+  await press("#menu-button");
+  await press("#who-button");
+  await fits("運転中に一覧を開いたとき");
+  await press("#who-button");
+  await press("#prompt");
+  await adv(5);
+  await ok("降りられる", "game.driving===-1");
+
+  await together();
+  await ev(`game.board.money=700;game.characters[game.active].position.set(${SHOP.x},0,${SHOP.z})`);
+  await adv(1);
+  await press("#prompt");
+  await adv(1.5);
+  await ok("お店では、4体のボタンが出て、丸いボタンと「☰」は消える",
+    "document.querySelector('#characters button').getClientRects().length>0&&!document.getElementById('who-button').getClientRects().length&&!document.getElementById('menu-button').getClientRects().length");
+  await fits("お店");
+  await press("#characters button", 2);
+  await adv(1.5);
+  await ok("お店でお客さんを選べる", "game.active===2&&document.getElementById('shop-character').textContent==='うさぎ'");
+  await shot("6shop");
+  await press("#shop-items button", 1);
+  await wait(300);
+  await ok("選んだお客さんが買い物できる", "game.characters[2].hatId==='ribbon'&&game.board.money===550");
+}
