@@ -178,7 +178,7 @@ test("食いしん坊は食卓、本屋は道ばた、探検家は受付の机�
 
 test("持ち場の住人と置いた物に、植物が重ならない", () => {
   for (const { area, resident } of everyone.filter(({ resident: r }) => r.who !== "cook")) {
-    for (const spot of [{ ...resident, r: VILLAGER_RADIUS }, resident.thing]) {
+    for (const spot of [{ ...resident, r: VILLAGER_RADIUS }, resident.thing].filter(Boolean)) {
       for (const plant of area.plants) assert.ok(gap(spot, plant) > spot.r + plant.r, `${resident.who} ${plant.kind} ${gap(spot, plant)}`);
     }
   }

@@ -45,7 +45,7 @@ export const across = (count, half) => Array.from({ length: count }, (_, i) => -
 export const missionSpots = (missions) => missions.flatMap(({ start, stages }) => [start, ...stages.flatMap((s) => s.targets)]);
 
 /** 住人の持ち場と、そこに置く物の場所。植物が重ならないように空ける。 */
-export const residentSpots = (residents) => residents.flatMap(({ x, z, thing }) => [{ x, z, r: 0.6 }, thing]);
+export const residentSpots = (residents) => residents.flatMap(({ x, z, thing }) => [{ x, z, r: 0.6 }, ...(thing ? [thing] : [])]);
 
 /** 通路の両側に並べる茂み。side は草原から見たエリアの方角。hedge とつながり、外へ抜けられない。 */
 export const passageHedge = (side) => Array.from({ length: 11 }, (_, i) => [-1, 1].map((edge) => ({

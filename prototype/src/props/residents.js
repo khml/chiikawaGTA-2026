@@ -1,17 +1,6 @@
 // 居場所のある住人の持ち場に置く物。三角形の上限に余裕を残すため、分割は粗くする。
-import * as THREE from "three";
 import { place, Sculpture } from "../style.js";
 import { box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
-
-const bun = new THREE.IcosahedronGeometry(1, 1);
-
-/** 切り株の食卓に載せる、皿と湯のみ。 */
-function dishes(s) {
-  s.add(rod(0.24, 0.19, 0.04, 14), "#ffffff", [0, 0.02, 0]);
-  for (const x of [-0.08, 0.09]) s.add(bun, "#fffdf2", [x, 0.1, 0], { scale: [0.09, 0.08, 0.07] });
-  s.add(rod(0.07, 0.06, 0.16, 10), "#7fb0d8", [-0.36, 0.08, 0]);
-  s.add(rod(0.055, 0.055, 0.02, 10), "#a9c36a", [-0.36, 0.165, 0]);
-}
 
 /** 敷物に本を積んだ露店。住人が隠れないよう、低く積む。 */
 function bookstall(s) {
@@ -44,13 +33,13 @@ function step(s, { height }) {
   s.add(box(0.62, height, 0.42, 0.03), DARK_WOOD, [0, height / 2, 0]);
 }
 
-const BUILDERS = { dishes, bookstall, mapdesk, step };
+const BUILDERS = { bookstall, mapdesk, step };
 
 /** エリアの持ち場の物を scene に置き、キャラクターを隠したら半透明にする物を返す。 */
 export function placeThings({ residents = [] }, scene) {
   return residents.filter(({ thing }) => thing).map(({ thing }) => {
     const s = new Sculpture();
     BUILDERS[thing.kind](s, thing);
-    return place(s.geometry(), scene, { x: thing.x, y: thing.y, z: thing.z, turn: thing.face ?? 0 });
+    return place(s.geometry(), scene, { x: thing.x, z: thing.z, turn: thing.face ?? 0 });
   });
 }
