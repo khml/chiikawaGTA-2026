@@ -6,14 +6,14 @@ import { door } from "./spots.mjs";
 const BASE_WIDTHS = [390, 750];
 
 /** 同時に出る部品。お金だけは地図に重ねて出す。 */
-const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack";
+const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack,#guide";
 
 /**
  * 画面のうち、背景色のある部品と地図が重なる割合。丸い部品は円で数える。
  * 12秒で消える操作説明、開いた一覧と依頼の文、数秒の知らせは除く。
  */
 const COVERED = `(()=>{const shapes=[...document.querySelectorAll('body *')].filter(e=>{
-    if(e.closest('#help,.popup,#mission-detail,#toast,#message')||e.parentElement===document.body&&e.tagName==='CANVAS')return false;
+    if(e.closest('#help,#guide,#guide-all,.popup,#mission-detail,#toast,#message')||e.parentElement===document.body&&e.tagName==='CANVAS')return false;
     const s=getComputedStyle(e);return e.getClientRects().length&&s.visibility!=='hidden'&&s.opacity!=='0'&&(e.id==='map'||s.backgroundColor!=='rgba(0, 0, 0, 0)')})
     .map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e).borderTopLeftRadius;
       return {r,round:c.endsWith('%')?parseFloat(c)>=50:parseFloat(c)>=Math.min(r.width,r.height)/2&&Math.abs(r.width-r.height)<1}});

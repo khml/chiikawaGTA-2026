@@ -1,0 +1,96 @@
+// スマートフォンの操作の案内。出る場面、操作と時間で消えること、「☰」からの見直し、部品との重なり。
+import { door } from "./spots.mjs";
+
+/** 案内が重なってはいけない部品。開いた一覧と数秒の知らせは別に扱う。 */
+const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack";
+
+/** 案内と、部品や、操作中のキャラと車が映る範囲との重なり。 */
+const overlaps = (id) => `(()=>{const card=document.getElementById('${id}').getBoundingClientRect();
+  const hit=(l,t,r,b)=>card.left<r&&l<card.right&&card.top<b&&t<card.bottom;
+  const bad=[...document.querySelectorAll('${PARTS}')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&hit(r.left,r.top,r.right,r.bottom)}).map(e=>e.id||'mission');
+  const car=game.cars[game.driving],hero=game.characters[game.active].object,spots=[];
+  for(const x of car?[-.8,.8]:[-.4,.4])for(const z of car?[-1.2,1.2]:[-.4,.4])for(const y of car?[0,1.5]:[0,1.2]){
+    const at=car?car.local(x,z):{x:hero.position.x+x,z:hero.position.z+z};
+    const p=hero.position.clone().set(at.x,y,at.z).project(game.camera);spots.push([(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight])}
+  const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]);
+  if(hit(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)))bad.push(car?'車':'キャラ');
+  if(card.left<0||card.top<0||card.right>innerWidth+.5||card.bottom>innerHeight+.5)bad.push('はみ出し');
+  return bad.join('、')})()`;
+
+export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot, wait }) {
+  const touch = async (type, points) => {
+    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+    await wait(80);
+  };
+  const press = async (selector, index) => {
+    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
+    await touch("touchEnd", []);
+  };
+  const lines = () => ev("[...document.querySelectorAll('#guide span')].filter(()=>document.getElementById('guide').getClientRects().length).map(e=>e.textContent).join('/')");
+  const clear = async (id, name) => {
+    const bad = await ev(overlaps(id));
+    check(`${name}：部品、キャラ、車に重ならない`, !bad, bad);
+  };
+  const quiet = () => ev("game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))");
+  const board = async () => {
+    await ev(`game.characters[game.active].position.set(${door.x},0,${door.z})`);
+    await adv(0.3);
+    await press("#prompt");
+    await adv(2);
+  };
+
+  await quiet();
+  await adv(0.5);
+  check("始めると、歩き方と視点の案内が出る", (await lines()) === "左のスティックで歩く/画面をなぞると視点が回る/2本指で近づける", await lines());
+  await clear("guide", "始めの案内");
+  await shot("1start");
+
+  const [sx, sy] = await middleOf("#stick");
+  await touch("touchStart", [[1, sx, sy]]);
+  await touch("touchMove", [[1, sx, sy - 40]]);
+  await adv(0.2);
+  await touch("touchEnd", []);
+  check("歩くと、歩き方の案内が消える", !(await lines()).includes("歩く") && (await lines()).includes("なぞる"), await lines());
+  const [w, h] = await ev("[innerWidth,innerHeight]");
+  await touch("touchStart", [[1, w * 0.6, h * 0.45]]);
+  await touch("touchMove", [[1, w * 0.6 + 60, h * 0.45]]);
+  await touch("touchEnd", []);
+  await adv(0.2);
+  check("画面をなぞると、視点の案内が消える", (await lines()) === "2本指で近づける", await lines());
+  await adv(10);
+  check("10秒たつと消える", (await lines()) === "", await lines());
+
+  await board();
+  check("初めて車に乗ると、運転の案内が出る", (await lines()) === "スティックを倒した方へ進む/下でブレーキとバック", await lines());
+  await clear("guide", "運転の案内");
+  await shot("2car");
+  await touch("touchStart", [[1, ...(await middleOf("#gas"))]]);
+  await adv(0.3);
+  await touch("touchEnd", []);
+  check("進むと、進み方の案内が消える", (await lines()) === "下でブレーキとバック", await lines());
+  await adv(10);
+  check("運転の案内も、10秒たつと消える", (await lines()) === "", await lines());
+  await press("#prompt");
+  await adv(5);
+  await board();
+  check("乗り直しても、同じ案内は繰り返さない", (await ev("game.driving>=0")) && (await lines()) === "", await lines());
+
+  await press("#menu-button");
+  await press("#menu button", 2);
+  const text = await ev("document.getElementById('guide-all').textContent");
+  check("「☰」の「操作の説明」で、歩きと運転の両方を見直せる",
+    (await ev("document.getElementById('guide-all').getClientRects().length>0")) && text.includes("左のスティックで歩く") && text.includes("下でブレーキとバック"), text);
+  await clear("guide-all", "見直しの説明（運転中）");
+  await shot("3all");
+  await touch("touchStart", [[1, w * 0.6, h * 0.45]]);
+  await touch("touchEnd", []);
+  await ok("画面に触れると、見直しの説明が閉じる", "!document.getElementById('guide-all').getClientRects().length");
+
+  await reload();
+  await quiet();
+  await adv(0.5);
+  check("開き直すと、始めの案内がまた出る", (await lines()).includes("左のスティックで歩く"), await lines());
+  await press("#menu-button");
+  await press("#menu button", 2);
+  await clear("guide-all", "見直しの説明（歩き）");
+}
