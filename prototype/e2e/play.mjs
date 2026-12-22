@@ -45,7 +45,8 @@ export default async function (tools) {
     const me = await player();
     const car = (await ev("game.cars.map(({state:{x,z,heading}})=>({x,z,heading}))")).sort((a, b) => gap(a, me) - gap(b, me))[0];
     await pilot.go({ x: car.x + Math.cos(car.heading) * 1.5, z: car.z - Math.sin(car.heading) * 1.5 },
-      { until: "!document.getElementById('prompt').hidden" });
+      // 途中で出会う住人の「依頼をきく」や、町の車の「代わってもらう」では止まらない
+      { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('車に乗る')" });
     await watch();
     await pilot.use();
     await adv(0.8);
