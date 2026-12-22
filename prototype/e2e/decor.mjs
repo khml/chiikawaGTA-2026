@@ -33,7 +33,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     await asPhone();
     return touch(...await middleOf("#prompt"));
   };
-  const buttonOf = (panel, name) => `[...document.querySelectorAll('${panel} button')].find(b=>(b.getAttribute('aria-label')??b.firstElementChild?.textContent??b.textContent).startsWith('${name}'))`;
+// もようがえの項目は太字が名前。「左」と「左の奥」を取り違えないよう、全体で比べる
+  const buttonOf = (panel, name) => `[...document.querySelectorAll('${panel} button')].find(b=>{const t=b.querySelector('b');
+    return t?t.textContent==='${name}':(b.getAttribute('aria-label')??b.textContent).startsWith('${name}')})`;
   /** 見えて指が届く所にあるボタンだけを押す。送れば届くときは、送ってから押す。 */
   const push = async (panel, name) => {
     const at = await ev(`(()=>{const b=${buttonOf(panel, name)};if(!b||b.disabled)return null;b.scrollIntoView({block:'nearest'});
@@ -138,14 +140,14 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await push("#decor", "場所へもどる");
 
   const plain = await floor();
-  check("部屋の色を、お祭りふうに替えられる", await put("壁と床の色", "お祭りふう"));
+  check("部屋の色を、お祭りふうに替えられる", await put("壁と床の色", "お祭りふうの部屋"));
   const festive = await floor();
-  await put("壁と床の色", "洞穴ふう");
+  await put("壁と床の色", "洞穴ふうの部屋");
   const cave = await floor();
   await put("壁と床の色", "元の色");
   check("2種類の部屋の色は互いに違い、元の色にも戻せる",
     new Set([plain, festive, cave]).size === 3 && (await floor()) === plain, [plain, festive, cave]);
-  await put("壁と床の色", "お祭りふう");
+  await put("壁と床の色", "お祭りふうの部屋");
 
   const still = await ev("JSON.stringify(game.characters.map(c=>c.position.toArray()))");
   for (const [code, key] of [["KeyW", "w"], ["Space", " "]]) {
