@@ -37,6 +37,10 @@ const SUITES = [
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
+  { name: "borrow" },
+  ...PHONES.map((phone) => ({ name: `borrow-${phone.join("x")}`, file: "borrow-phone", phone })),
+  { name: "borrow-mission-meadow", file: "borrow-mission", hash: "#area=meadow" },
+  { name: "borrow-errand-forest", file: "borrow-mission", hash: "#area=forest&do=errand" },
   { name: "damage" },
   ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
   { name: "night" },
