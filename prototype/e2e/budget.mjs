@@ -1,5 +1,6 @@
 // 容量と、描く量の上限。測るエリアは #to= で受け取る。
 import { statSync } from "node:fs";
+import { LEVELS } from "../src/quality.js";
 
 const { PAGE = "index" } = process.env;
 const KIB_LIMIT = 850;
@@ -17,6 +18,8 @@ export default async function ({ adv, check, ev, phone, shot }) {
 
   const areas = await ev(`game.areas.filter(({id})=>location.hash.endsWith('='+id)).map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
     const {points}=roads[Math.floor(i*roads.length/6)];return points[20]})}))`);
+  // 混んだ機械では描画が遅いと影が切られ、影の分だけ少なく数えて通ってしまうので、影を付けたまま固定する
+  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(LEVELS[0])})`);
   for (const { id, name, side, center, spots } of areas) {
     const views = side
       ? spots.map(({ x, z }, i) => [x, z, Math.atan2(x - center.x, z - center.z) + (i % 3 - 1) * 0.7, 0.3])
