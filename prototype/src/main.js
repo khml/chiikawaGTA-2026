@@ -25,7 +25,7 @@ import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
-import { isInPath } from "./villagers.js";
+import { isInPath, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
 
 const CAR_COLORS = ["#f7a8b8", "#8cc6ee", "#f9d977"];
@@ -83,7 +83,8 @@ async function start() {
 
   const villagerModels = await Promise.all(
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
-  const views = areas.map((area) => new AreaView(area, villagerModels, scene));
+  const looks = villagerLooks(areas, villagerModels.length);
+  const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
   const wallet = { money: 0 };
   const boards = areas.map((area) => new MissionBoard(area.missions, wallet));
   // 今いるエリア。通路にいる間は、最後にいたエリアのまま

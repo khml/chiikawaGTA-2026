@@ -6,7 +6,7 @@ import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
 import { Traffic } from "./traffic.js";
 import { VillagerView } from "./villager-view.js";
-import { villagerKind, Villagers } from "./villagers.js";
+import { Villagers } from "./villagers.js";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
@@ -55,7 +55,7 @@ function simplify(tall) {
 }
 
 export class AreaView {
-  constructor(area, models, scene) {
+  constructor(area, models, looks, scene) {
     this.area = area;
     const { center: { x, z }, local } = area;
     this.detail = new THREE.Group();
@@ -72,7 +72,7 @@ export class AreaView {
     this.cars = this.traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i % TRAFFIC_COLORS.length]));
     for (const { object } of this.cars) object.add(createHeadlights());
     this.people = this.villagers.list.map((state, i) =>
-      new VillagerView(state, models[villagerKind(i, models.length)], i, area.lines));
+      new VillagerView(state, models[looks[i]], i, area.lines));
     this.movers = new THREE.Group();
     this.movers.add(...[...this.cars, ...this.people].map((view) => view.object));
     scene.add(this.movers);

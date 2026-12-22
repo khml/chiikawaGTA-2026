@@ -15,8 +15,16 @@ const DODGE_HEIGHT = 1.45;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
 
-/** i 人目の姿。同じ散歩道の2人は、散歩道の本数が kinds で割り切れない限り違う姿になる。 */
-export const villagerKind = (i, kinds) => i % kinds;
+/**
+ * エリアごとの住人の姿の番号。姿の数が1エリアの人数より多いので、町全体で順に配る。
+ * 草原（side を持たないエリア）から配り、最初に出会える姿を先頭の番号で決められるようにする。
+ */
+export function villagerLooks(areas, kinds) {
+  let next = 0;
+  const looks = new Map([...areas].sort((a, b) => Boolean(a.side) - Boolean(b.side))
+    .map((area) => [area, Array.from({ length: area.villagers }, () => next++ % kinds)]));
+  return areas.map((area) => looks.get(area));
+}
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
 export function speechOf({ dodging, talking, talks, greeting }, index, areaLines, voice) {
