@@ -26,12 +26,20 @@ export class MissionHud {
     this.toastLeft = TOAST_SECONDS;
   }
 
+  /** 決まった種類に当てはまらない、その場だけの知らせ。 */
+  say(text) {
+    byId("toast").textContent = text;
+    byId("toast").dataset.type = "say";
+    this.toastLeft = TOAST_SECONDS;
+  }
+
   /** 急がない知らせ。出ている案内を上書きせず、消えてから出す。 */
   notice(type) {
     this.waiting = type;
   }
 
-  update(dt, board, player) {
+  /** 知らせの表示時間だけを進める。依頼を止めている間に使う。 */
+  tick(dt) {
     this.toastLeft -= dt;
     const shown = byId("toast").dataset.type;
     if (this.waiting && (this.toastLeft <= 0 || shown === "nightfall" || shown === "daybreak")) {
@@ -39,6 +47,10 @@ export class MissionHud {
       this.waiting = null;
     }
     byId("toast").hidden = this.toastLeft <= 0;
+  }
+
+  update(dt, board, player) {
+    this.tick(dt);
 
     const targets = board.targets.filter((t) => !t.hidden);
     const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));

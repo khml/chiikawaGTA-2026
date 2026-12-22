@@ -1,5 +1,5 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
-import { headingOn, pointOn, polyline } from "./layout.js";
+import { headingOn, LANE_OFFSET, pointOn, polyline, ROAD_WIDTH } from "./layout.js";
 import { resolvePosition, turnToward } from "./movement.js";
 import { slidingSpeed, REST_SPEED } from "./shove.js";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
@@ -7,10 +7,10 @@ import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehic
 export const TRAFFIC_SPEED = 3.4;
 const ACCELERATION = 2.5;
 const BRAKE = 7;
-const LANE_OFFSET = 0.95;
 const TURN_START = 3.2;
-// 交差点を待つ車の鼻先が、曲がってくる車に触れない距離
-const STOP_BEFORE_TURN = 1.8;
+// 交差点を待つ車の鼻先が、曲がってくる車に触れない距離。道が広いほど曲がりが外へふくらむので、道幅に比例させる。
+// 短くすると、曲がる車と待つ車が向き合ったまま動けなくなる
+const STOP_BEFORE_TURN = ROAD_WIDTH * 0.6;
 const RESERVE_DISTANCE = 5;
 const FRONT = 1.4;
 const GAP = 0.5;

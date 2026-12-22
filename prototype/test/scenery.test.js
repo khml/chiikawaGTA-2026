@@ -31,7 +31,7 @@ test("散歩道は、道路や置物から離れている", () => {
 
 test("停めてある車は、道にはみ出さず、置物や散歩道にも重ならない", () => {
   PARKING.flatMap(carCircles).forEach((c, i) => {
-    assert.ok(distanceToRoad(c) > ROAD_WIDTH / 2 + CAR_RADIUS - 0.3, `車${i >> 1} 道路`);
+    assert.ok(distanceToRoad(c) > ROAD_WIDTH / 2 + CAR_RADIUS, `車${i >> 1} 道路`);
     for (const o of OBSTACLES) assert.ok(gapTo(c, o) > CAR_RADIUS, `車${i >> 1} ${JSON.stringify(o)}`);
     CIRCUITS.forEach(({ points }, k) => assert.ok(distanceToLine(c, points) > CAR_RADIUS + 0.36, `車${i >> 1} 散歩道${k}`));
   });

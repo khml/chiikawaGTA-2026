@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
+import { beach } from "../src/areas/beach/area.js";
+import { forest } from "../src/areas/forest/area.js";
 import { meadow } from "../src/areas/meadow/area.js";
 import { fadeOccluders } from "../src/camera.js";
 import { DebrisPool } from "../src/debris.js";
@@ -150,6 +152,78 @@ test("粒は地面より下へ落ちず、寿命が来ると消える", () => {
   }
   for (let i = 0; i < 60; i++) pool.step(1 / 60);
   assert.equal(pool.alive.length, 0);
+});
+
+/** エリアの見た目は画面がないと作れないので、固有の植物は仮の形で植える。 */
+function grove(area) {
+  const world = createWorld([meadow, area]);
+  const place = world.areas[1];
+  const scene = new THREE.Scene();
+  const root = new THREE.Group();
+  scene.add(root);
+  const shape = new THREE.BoxGeometry();
+  plantAll(place.local.plants, root, {
+    palm: { shapes: [shape], leaf: "#8cc870" },
+    hibiscus: { shapes: [shape, shape], burst: ["#f0604d", "#ff9a5c"] },
+    wood: { shapes: [shape], leaf: "#8fc073" },
+    toadstool: { shapes: [shape], leaf: "#e8a07a", burst: ["#ee7565"] },
+    mossrock: { shapes: [shape] },
+  });
+  const destruction = new Destruction();
+  const debris = new Debris(scene);
+  const breaking = new PlantBreak(destruction, [root], debris);
+  const run = (seconds) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      breaking.update(1 / 60);
+      debris.update(1 / 60);
+    }
+  };
+  const crash = (target) => destruction.apply(
+    [{ target, speed: 8, direction: DIRECTIONS[0], point: target, broke: true }], place.obstacles);
+  return { root, destruction, debris, run, crash, of: (kind) => place.obstacles.filter((o) => o.kind === kind) };
+}
+
+for (const [area, kind, shape, name] of [
+  [beach, "hibiscus", "flake", "ハイビスカス"], [forest, "toadstool", "cap", "きのこ"],
+  [beach, "palm", "flake", "ヤシ"], [forest, "wood", "flake", "森の木"],
+]) {
+  test(`${name}は、ぶつかると散って本体が消え、生え直すと元の姿に戻る`, () => {
+    const all = grove(area);
+    const { root, debris, run, crash, of } = all;
+    const [target] = of(kind);
+    const mesh = meshOf(root, target);
+    const look = lookOf(mesh);
+    crash(target);
+    run(0.1);
+    assert.ok(debris.count(shape) > 0);
+    run(3);
+    assert.equal(mesh.visible, false);
+    restore(all);
+    run(3);
+    assert.deepEqual(lookOf(mesh), look);
+  });
+}
+
+test("きのこを続けて壊しても、飛ぶかさは12個を超えない", () => {
+  const { debris, run, crash, of } = grove(forest);
+  const toadstools = of("toadstool").slice(0, 6);
+  assert.equal(toadstools.length, 6);
+  for (const toadstool of toadstools) {
+    crash(toadstool);
+    run(1 / 30);
+    assert.ok(debris.count("cap") <= 12);
+  }
+  assert.equal(debris.count("cap"), 12);
+});
+
+test("半透明のまま壊れて消えた植物は、不透明に戻る", () => {
+  const plant = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2 }));
+  plant.geometry.computeBoundingSphere();
+  plant.userData.opacity = 0.2;
+  plant.visible = false;
+  const camera = new THREE.PerspectiveCamera();
+  fadeOccluders([plant], camera, { target: new THREE.Vector3(0, 0, -3) }, 0.1);
+  assert.deepEqual([plant.userData.opacity, plant.material.opacity, plant.material.transparent], [1, 1, false]);
 });
 
 test("カメラは、壊れて見えない植物を透かす対象にしない", () => {

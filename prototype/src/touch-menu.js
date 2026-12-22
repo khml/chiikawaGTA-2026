@@ -1,0 +1,72 @@
+// タッチ画面で景色を広く見せるため、たまに使う操作を、キャラの丸いボタンと「☰」にしまう。
+import { onPress } from "./touch.js";
+
+const byId = (id) => document.getElementById(id);
+
+/** toggle を押すと開く一覧。add した項目は、選ぶと一覧を閉じる。 */
+function popup(toggle, panel) {
+  const show = (open) => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", open);
+  };
+  onPress(toggle, () => show(panel.hidden));
+  // スティックと運転のボタンは外側に数えない。開いたまま歩いたり運転したりできるようにするため。
+  // 捕捉の段階で受けるのは、途中で伝わりを止める部品に触れても閉じるため
+  addEventListener("pointerdown", (event) => {
+    if (!event.target.closest?.(`#${toggle.id}, #${panel.id}, #stick-zone, #buttons`)) show(false);
+  }, true);
+  show(false);
+  return (action) => {
+    const item = document.createElement("button");
+    onPress(item, () => {
+      show(false);
+      action();
+    });
+    panel.append(item);
+    return item;
+  };
+}
+
+/**
+ * faces は cast の並びと同じ順。絵が無いキャラは、名前を書く。
+ * 返り値の addItem(action) は「☰」に項目を足してボタンを返すので、呼ぶ側が文字を入れる。
+ */
+export function createTouchMenu(cast, faces, { select, gather, toggleNight }) {
+  const who = byId("who-button");
+  const picture = (i) => Object.assign(new Image(), { src: faces[i], alt: "" });
+  let active = 0;
+  let gathered = false;
+  const describe = () =>
+    who.setAttribute("aria-label", `${cast[active].name}を操作中${gathered ? "（集合中）" : ""}。交代する`);
+  const addCharacter = popup(who, byId("who-list"));
+  const characters = cast.map(({ name }, i) => {
+    const item = addCharacter(() => select(i));
+    if (faces[i]) item.append(picture(i));
+    item.append(name);
+    return item;
+  });
+
+  const addItem = popup(byId("menu-button"), byId("menu"));
+  const gatherItem = addItem(gather);
+  const nightItem = addItem(toggleNight);
+
+  return {
+    addItem,
+    showActive(index) {
+      active = index;
+      who.replaceChildren(faces[index] ? picture(index) : cast[index].name);
+      describe();
+      characters.forEach((item, i) => item.setAttribute("aria-pressed", i === index));
+    },
+    showTogether(together) {
+      gatherItem.textContent = together ? "解散する" : "みんなを呼ぶ";
+      who.classList.toggle("together", together);
+      gathered = together;
+      describe();
+    },
+    /** 押すとどうなるかを書く。 */
+    showNightToggle(label) {
+      nightItem.textContent = `${label}にする`;
+    },
+  };
+}
