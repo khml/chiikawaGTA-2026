@@ -30,7 +30,7 @@ export const OVERLAPS = `(()=>{const boxes=[...document.querySelectorAll('${PART
   return bad.join('、')})()`;
 
 /** 運転中の車が映る範囲と重なる部品。 */
-const OVER_CAR = `(()=>{const car=game.cars[0],o=car.object,at=[];
+const OVER_CAR = `(()=>{game.camera.updateMatrixWorld();const car=game.cars[0],o=car.object,at=[];
   for(const x of [-.8,.8])for(const z of [-1.2,1.2])for(const y of [0,1.5]){
     const spot=car.local(x,z),p=o.position.clone().set(spot.x,y,spot.z).project(game.camera);
     at.push([(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight])}

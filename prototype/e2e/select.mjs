@@ -42,6 +42,8 @@ const RULES = [
   [/^prototype\/src\/(damage|props\/car-damage)\.js$/, ["car", "damage", "budget"]],
   [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "share"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
+  [/^prototype\/src\/repair\.js$/, ["repair", "shop", "damage"]],
+  [/^prototype\/src\/exit\.js$/, ["car", "damage", "party"]],
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "budget"]],
   [/^prototype\/src\/(minimap|markers)\.js$/, ["mission", "world", "car"]],
