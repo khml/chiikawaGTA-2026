@@ -1,8 +1,10 @@
 // 大きな森の見た目。
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { distanceToLine } from "../../layout.js";
 import { forest as farWoods } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
+import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture } from "../../style.js";
@@ -174,6 +176,86 @@ function boulder({ r }) {
   s.add(puff, "#b6b5a8", [-r * 0.5, r * 1.05, -r * 0.2], { scale: [r * 0.6, r * 0.55, r * 0.55] });
   s.add(puff, MOSS, [-r * 0.5, r * 1.45, -r * 0.2], { scale: [r * 0.52, r * 0.24, r * 0.48] });
   return s.geometry();
+}
+
+/** 漂うほたる。数がいくつでも1回で描けるよう、点の集まりにする。昼は描かない。 */
+function fireflies(spots) {
+  const size = 16;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.hypot((i % size) - 7.5, Math.floor(i / size) - 7.5) / 7.5;
+    pixels.set([255, 255, 255, 255 * Math.max(0, 1 - d) ** 1.5], i * 4);
+  }
+  const map = new THREE.DataTexture(pixels, size, size);
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(spots.length * 3), 3));
+  const material = new THREE.PointsMaterial({
+    color: "#e4ff8a", map, size: 0.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.visible = false;
+  // 点が動くので、最初の外接球で描くかどうかを決めさせない
+  points.frustumCulled = false;
+  const drift = (time) => {
+    const { position } = geometry.attributes;
+    spots.forEach(([x, y, z], i) => position.setXYZ(i,
+      x + Math.sin(time * 0.5 + i * 1.7) * 0.7, y + Math.sin(time * 0.9 + i * 2.9) * 0.3, z + Math.cos(time * 0.4 + i * 2.3) * 0.7));
+    position.needsUpdate = true;
+  };
+  const night = (amount) => {
+    material.opacity = Math.max(0, amount * 2 - 1);
+    points.visible = material.opacity > 0;
+  };
+  drift(0);
+  return { points, drift, night };
+}
+
+// 灯りが出っ張った分まで視線をさえぎる物に数えると、昼の半透明化の起き方が変わる
+function lamp(mesh, shapes, night, day) {
+  const pane = litPane(mergeGeometries(shapes), night, day);
+  pane.raycast = () => {};
+  mesh.add(pane);
+}
+
+function pool(scene, x, z, r, tone) {
+  const disc = glowDisc(r, r, tone);
+  disc.position.set(x, 0.05, z);
+  scene.add(disc);
+}
+
+function houseLights(mesh, scene, { x, z, face }) {
+  lamp(mesh, [0.8, -0.8].map((a) =>
+    new THREE.CircleGeometry(0.25, 18).rotateY(a).translate(Math.sin(a) * 1.69, 1.2, Math.cos(a) * 1.69)), "#ffd57a", "#ffe7a0");
+  pool(scene, x + Math.sin(face) * 2.4, z + Math.cos(face) * 2.4, 2, "#6b4a1c");
+}
+
+/** ラーメン屋の店の中と、ちょうちん。 */
+function ramenLights(mesh, scene, { x, z, face }) {
+  lamp(mesh, [new THREE.PlaneGeometry(3.9, 1.2).translate(0, 1.5, 0.41)], "#ffc66a", "#fff0cf");
+  lamp(mesh, [-2.4, 2.4].map((px) => new THREE.SphereGeometry(1, 12, 8).scale(0.32, 0.44, 0.32).translate(px, 1.75, 1.55)), "#ff8a45", "#f0604d");
+  pool(scene, x + Math.sin(face) * 2.4, z + Math.cos(face) * 2.4, 3.2, "#70421c");
+}
+
+/** 道ばたの小さいきのこのかさと、足元の明かり。 */
+function glowingSprouts(area, scene) {
+  const caps = [];
+  const pools = [];
+  const base = glowDisc(1, 1, "#163c34");
+  undergrowth.filter((p) => p.kind === "sprout" && area.distanceToRoad(p) < 4.5).forEach(({ x, z, r, turn }) => {
+    const s = new Sculpture();
+    for (const [dx, dz, size] of [[0, 0, r * 0.55], [r * 0.75, r * 0.3, r * 0.34]]) {
+      // かさの形（mushroom）をひと回り大きくして重ねる
+      s.add(lathe([[1.42, 1.44], [1.5, 1.62], [1.25, 2.12], [0.72, 2.48], [0, 2.62]], 7), "#ffffff", [x + dx, 0, z + dz],
+        { rotate: [0, turn, 0], scale: [size, size, size] });
+      pools.push(base.geometry.clone().scale(size * 4, 1, size * 4).translate(x + dx, 0.05, z + dz));
+    }
+    caps.push(s.geometry());
+  });
+  base.geometry = mergeGeometries(pools);
+  const glow = litPane(mergeGeometries(caps), "#8ff0d0", "#b0a890");
+  glow.raycast = () => {};
+  scene.add(glow, base);
 }
 
 /** シダ、小さいきのこ、花。当たり判定のない物はまとめて1つにし、描く回数を増やさない。 */
@@ -370,6 +452,16 @@ export function build(area, scene) {
   farWoods(area, scene);
   outerTrunks(area, scene);
   greenery(scene);
+  glowingSprouts(area, scene);
+  // 道のそばと木立の間に、まばらに飛ばす
+  const fly = fireflies(Array.from({ length: 36 }, (_, i) => {
+    const a = i * 2.39996;
+    const r = 24 * Math.sqrt((i + 0.5) / 36);
+    return [Math.cos(a) * r, 0.7 + (i % 5) * 0.35, Math.sin(a) * r];
+  }));
+  scene.add(fly.points);
+  scene.userData.tick = fly.drift;
+  scene.userData.night = fly.night;
 
   const builders = { sphinx: sphinxStatue, ramen: ramenShop, mushhouse: mushHouse, bigshroom: bigShroom, boulder };
   const tall = area.landmarks.flatMap((mark) => {
@@ -381,7 +473,11 @@ export function build(area, scene) {
       return [trunk, top];
     }
     const mesh = place(builders[mark.kind](mark), scene, at);
-    if (mark.kind === "ramen") addSigns(mesh);
+    if (mark.kind === "ramen") {
+      addSigns(mesh);
+      ramenLights(mesh, scene, mark);
+    }
+    if (mark.kind === "mushhouse") houseLights(mesh, scene, mark);
     return [mesh];
   });
   return [
