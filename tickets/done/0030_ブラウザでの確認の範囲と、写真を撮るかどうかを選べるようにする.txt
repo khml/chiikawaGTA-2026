@@ -1,7 +1,7 @@
 ---
 id: "0030"
 title: "ブラウザでの確認の範囲と、写真を撮るかどうかを選べるようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["foundation", "test"]
 depends_on: ["0010", "0017"]
@@ -59,18 +59,18 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 5つの段階のそれぞれで、決めた確認だけが走ることを、テストで確認できる
-- [ ] 変えたファイルから選ばれる確認が決まりどおりで、結び付かないファイルがあれば名前が出ることを、計算のテストで確認できる
-- [ ] 確認の種類と画面の札で、走らせるものを絞れる
-- [ ] 走らせる前に、候補、時間の目安、おすすめ、確かめないものが表示される
-- [ ] 既製の道具で足りるかを調べた結果と、選んだ理由が残っている
-- [ ] いまある確認の項目が、全件の段階ですべて走る
-- [ ] 段階を指定しないと「関係分」になり、名前での絞り込みもこれまでどおり使える
-- [ ] 写真を撮らない設定と撮る設定で、確認の件数と合否が同じである
-- [ ] 同じ確認の、変更の前と後の所要時間を同じ機械で測った表があり、短くなっている
-- [ ] 1コマだけ描いて撮った写真で、キャラクター、画面の部品、夜の明かりが、これまでと同じように写っている
-- [ ] 走らせなかった確認の名前が、結果に出る
-- [ ] 段階の選び方と、利用者が選ぶ決まりが、`prototype/README.md`と`CLAUDE.md`に書かれている
+- [x] 5つの段階のそれぞれで、決めた確認だけが走ることを、テストで確認できる
+- [x] 変えたファイルから選ばれる確認が決まりどおりで、結び付かないファイルがあれば名前が出ることを、計算のテストで確認できる
+- [x] 確認の種類と画面の札で、走らせるものを絞れる
+- [x] 走らせる前に、候補、時間の目安、おすすめ、確かめないものが表示される
+- [x] 既製の道具で足りるかを調べた結果と、選んだ理由が残っている
+- [x] いまある確認の項目が、全件の段階ですべて走る
+- [x] 段階を指定しないと「関係分」になり、名前での絞り込みもこれまでどおり使える
+- [x] 写真を撮らない設定と撮る設定で、確認の件数と合否が同じである
+- [x] 同じ確認の、変更の前と後の所要時間を同じ機械で測った表があり、短くなっている
+- [x] 1コマだけ描いて撮った写真で、キャラクター、画面の部品、夜の明かりが、これまでと同じように写っている
+- [x] 走らせなかった確認の名前が、結果に出る
+- [x] 段階の選び方と、利用者が選ぶ決まりが、`prototype/README.md`と`CLAUDE.md`に書かれている
 
 ## 優先度
 
@@ -85,4 +85,32 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 866b4b9（`main`に取り込み済み）。行番号もこの版のもの
+- 検証: `npm test`（551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（02a1358、145本と計算のテストで2593件、不合格0、exit 0。1.0の全件として計画担当が実施）
+- 新旧の比較: be6e84bと4fa000fの49本で、変更前、写真なし、写真ありの件数と合否が同じ
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 5つの段階で、決めた確認だけが走る | `prototype/e2e/select.mjs:3` | `prototype/test/select.test.js:12` | `prototype/README.md:75` | 6da072d | pass |
+| 2 変えたファイルから決まりどおりに選ばれ、結び付かない物は名前が出る | `prototype/e2e/select.mjs:72` | `prototype/test/select.test.js:66` | `prototype/README.md:82` | 6da072d | pass |
+| 3 種類と画面の札で絞れる | `prototype/e2e/select.mjs:66` | `prototype/test/select.test.js:91` | `prototype/README.md:70` | 6da072d | pass |
+| 4 走らせる前に、候補、時間、おすすめ、確かめない物が出る | `prototype/e2e/select.mjs:153` | `prototype/test/select.test.js:115` | `prototype/README.md:66` | 6da072d | pass |
+| 5 既製の道具を調べた結果と理由が残っている | `prototype/e2e/select.mjs:111` | `prototype/test/select.test.js:101` | `prototype/README.md:108` | ef62e74 | pass |
+| 6 いまある確認が、全件ですべて走る | `prototype/e2e/run.mjs:29` | `prototype/test/select.test.js:30` | `prototype/README.md:79` | 6da072d | pass |
+| 7 指定がなければ関係分。名前でも絞れる | `prototype/e2e/select.mjs:140` | `prototype/test/select.test.js:80` | `prototype/README.md:78` | 6da072d | pass |
+| 8 写真の有無で件数と合否が同じ | `prototype/e2e/browser.mjs:206` | `prototype/test/select.test.js:35` | `prototype/README.md:102` | 4fa000f | pass |
+| 9 同じ機械で測った前後の時間の表があり、短い | `prototype/e2e/run.mjs:169` | `prototype/test/select.test.js:115` | `prototype/README.md:102` | 866b4b9 | pass |
+| 10 1コマの写真が、これまでと同じように写っている | `prototype/e2e/browser.mjs:164` | `prototype/e2e/mission.mjs:90` | `prototype/README.md:106` | 013d05c | pass |
+| 11 走らせなかった確認の名前が出る | `prototype/e2e/run.mjs:178` | `prototype/test/select.test.js:96` | `prototype/README.md:85` | 6da072d | pass |
+| 12 選び方と決まりが文書にある | `prototype/e2e/select.mjs:101` | `prototype/test/select.test.js:108` | `CLAUDE.md:41` | d3f66e9 | pass |
+
+- 基準8〜10は、VMで走らせた記録と写真の見比べで確かめた。基準10では、新旧の写真202組のうち1枚にキャラが写っておらず、撮る時機を直した
+- 基準9の時間は、一部をほかの確認と同時に測ったので目安
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md`へ向かう作業で、変更のたびの確認の待ち時間を減らした。遊びは増えない
