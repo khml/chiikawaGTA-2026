@@ -125,12 +125,15 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
       });
     },
 
-    /** speed は最高速度に対する割合。乗っていないときは null。 */
-    engine(speed) {
+    /** speed は最高速度に対する割合。乗っていないときは null。rough は傷んだ車のがたつき。 */
+    engine(speed, rough = false) {
       if (!context || (speed === null && !engine)) return;
       safely(() => {
         engine ??= buildEngine();
-        const level = speed === null || !audible() ? 0 : ENGINE_VOLUME;
+        // 傷んだ車は、大きさを細かく落としてがたつかせる
+        const stutter = rough && Math.floor(context.currentTime * 11) % 2 ? 0.45 : 1;
+        const level = speed === null || !audible() ? 0 : ENGINE_VOLUME * stutter;
+        this.engineRough = rough;
         engine.gain.gain.setTargetAtTime(level, context.currentTime, 0.05);
         if (speed !== null) engine.tone.frequency.setTargetAtTime(ENGINE_IDLE + ENGINE_RANGE * speed, context.currentTime, 0.08);
         this.engineLevel = level;

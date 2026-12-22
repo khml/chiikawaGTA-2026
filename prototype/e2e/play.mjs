@@ -8,7 +8,7 @@ import { createPilot } from "./pilot.mjs";
  */
 const WATCH = `(()=>{window.__bad=new Set();window.__seen=new Set();window.__gas=0;
   document.getElementById("gas").addEventListener("pointerdown",()=>window.__gas++);
-  const ids=["mission","help","side","characters","prompt","speed","daynight","turn-left","turn-right","who-button","menu-button","menu","stick","jump","gas","pedal"];
+  const ids=["mission","help","guide","side","characters","prompt","speed","daynight","turn-left","turn-right","who-button","menu-button","menu","stick","jump","gas","pedal"];
   window.__watch=()=>{
     const driving=game.driving>=0,touch=document.body.classList.contains("touch");
     const scene=(driving?"運転中":"歩き")+(game.board.active?"の依頼中":"");
@@ -45,7 +45,8 @@ export default async function (tools) {
     const me = await player();
     const car = (await ev("game.cars.map(({state:{x,z,heading}})=>({x,z,heading}))")).sort((a, b) => gap(a, me) - gap(b, me))[0];
     await pilot.go({ x: car.x + Math.cos(car.heading) * 1.5, z: car.z - Math.sin(car.heading) * 1.5 },
-      { until: "!document.getElementById('prompt').hidden" });
+      // 途中で出会う住人の「依頼をきく」や、町の車の「代わってもらう」では止まらない
+      { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('車に乗る')" });
     await watch();
     await pilot.use();
     await adv(0.8);

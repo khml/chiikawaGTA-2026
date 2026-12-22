@@ -13,24 +13,42 @@ const LOOK_AHEAD = 0.3;
 const PATIENCE = 1.5;
 const DODGE_SECONDS = 0.35;
 const DODGE_HEIGHT = 1.45;
+const STARTLE_DISTANCE = 7;
+const STARTLE_SECONDS = 2.5;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
+// 居場所の住人が、話せる距離のどれだけ手前から声をかけるか
+const HAIL_MARGIN = 1.5;
+
+/** 住人の姿の名前。番号はこの並び順。 */
+export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain"];
+
+/** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
+export function residentsIn({ residents = [], center = { x: 0, z: 0 } }) {
+  const move = (p) => ({ ...p, x: p.x + center.x, z: p.z + center.z });
+  return residents.map((r) => ({ ...move(r), thing: r.thing && move(r.thing) }));
+}
 
 /**
- * エリアごとの住人の姿の番号。姿の数が1エリアの人数より多いので、町全体で順に配る。
- * 草原（side を持たないエリア）から配り、最初に出会える姿を先頭の番号で決められるようにする。
+ * エリアごとの住人の姿の番号。歩く住人、居場所のある住人の順に並ぶ。
+ * 歩く住人には、持ち場のない姿を、草原（side を持たないエリア）から順に繰り返し配る。
+ * 持ち場のある姿は、同じ子が2か所にいないように、そのエリアの持ち場にだけ出る。
  */
-export function villagerLooks(areas, kinds) {
+export function villagerLooks(areas) {
+  const posted = areas.map(({ residents = [] }) => residents.map(({ who }) => VILLAGER_LOOKS.indexOf(who)));
+  const free = VILLAGER_LOOKS.map((_, i) => i).filter((i) => !posted.flat().includes(i));
   let next = 0;
-  const looks = new Map([...areas].sort((a, b) => Boolean(a.side) - Boolean(b.side))
-    .map((area) => [area, Array.from({ length: area.villagers }, () => next++ % kinds)]));
-  return areas.map((area) => looks.get(area));
+  const walkers = new Map([...areas].sort((a, b) => Boolean(a.side) - Boolean(b.side))
+    .map((area) => [area, Array.from({ length: area.villagers - (area.residents?.length ?? 0) }, () => free[next++ % free.length])]));
+  return areas.map((area, i) => [...walkers.get(area), ...posted[i]]);
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, talking, talks, greeting }, index, areaLines, voice) {
+export function speechOf({ dodging, startled, talking, talks, greeting }, index, areaLines, voice, night) {
   if (dodging) return "わっ！";
-  const lines = voice?.lines ?? areaLines;
+  if (startled > 0) return "びっくりした！";
+  const own = voice?.lines ?? areaLines;
+  const lines = night && voice?.night ? [...own, voice.night] : own;
   if (talking) return lines[(index + talks) % lines.length];
   return greeting > 0 ? (voice?.greeting ?? "やあ！") : null;
 }
@@ -68,8 +86,9 @@ export const threatsTo = (position, cars) =>
 export const passable = (circles, threats) => circles.filter((o) => !o.owner || !threats.includes(poseOf(o.owner)));
 
 export class Villagers {
-  constructor(circuits, count) {
-    this.list = Array.from({ length: count }, (_, i) => {
+  /** count は、residents（居場所のある住人）を含めたエリアの人数。 */
+  constructor(circuits, count, residents = []) {
+    this.list = Array.from({ length: count - residents.length }, (_, i) => {
       const circuit = circuits[i % circuits.length];
       const lap = Math.floor(i / circuits.length);
       const distance = circuit.length * (0.12 + (i % circuits.length) * 0.2 + lap * 0.45);
@@ -79,10 +98,19 @@ export class Villagers {
       villager.heading = headingTo(villager, pointOn(circuit, distance + way * LOOK_AHEAD));
       return villager;
     });
+    this.list.push(...residents.map(({ who, x, z, face, lift = 0, reach = TALK_DISTANCE, hop = DODGE_HEIGHT }) => ({
+      who, x, z, lift, reach, hop, heading: face, post: { face },
+      moving: false, talking: false, talks: 0, greeting: 0, height: 0, hailed: false,
+    })));
   }
 
   get circles() {
     return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
+  }
+
+  /** 壊れた物の復帰を待たせる円。持ち場の住人（post を持つ）は立ち去らないので、数えると物が戻らなくなる。 */
+  get passingCircles() {
+    return this.circles.filter((_, i) => !this.list[i].post);
   }
 
   /**
@@ -93,21 +121,38 @@ export class Villagers {
     const obstacles = [...people, ...cars.flatMap(carCircles)];
     for (const v of this.list) {
       v.moving = false;
+      if (v.startled > 0) v.startled -= dt;
       // 壁のように車を止めると運転の邪魔になるので、跳び上がって下を通す
       v.dodging = cars.some((car) => isInPath(v, car));
       v.height = v.dodging
-        ? Math.min(DODGE_HEIGHT, v.height + RISE_SPEED * dt)
+        ? Math.min(v.hop ?? DODGE_HEIGHT, v.height + RISE_SPEED * dt)
         : Math.max(0, v.height - FALL_SPEED * dt);
-      const talking = Boolean(visitor) && between(v, visitor) < TALK_DISTANCE;
+      const talking = Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
       if (talking && !v.talking) v.talks++;
       v.talking = talking;
-      if (talking) this.face(v, visitor, dt);
+      if (v.post) this.tend(v, visitor, dt);
+      else if (talking) this.face(v, visitor, dt);
       else if (v.greeting > 0) {
         this.face(v, v.friend, dt);
         v.greeting -= dt;
         if (v.greeting <= 0) v.way *= -1;
       } else this.walk(v, obstacles, dt);
     }
+  }
+
+  /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */
+  tend(v, visitor, dt) {
+    const near = Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
+    if (near && !v.hailed) v.greeting = GREET_SECONDS;
+    v.hailed = near;
+    v.greeting = near ? v.greeting - dt : 0;
+    if (v.talking || v.greeting > 0) this.face(v, visitor, dt);
+    else v.heading = turnToward(v.heading, v.post.face, dt * 4);
+  }
+
+  /** at の近くで大きな音がしたとき、そばの住人が驚く。 */
+  startle(at) {
+    for (const v of this.list) if (between(v, at) < STARTLE_DISTANCE) v.startled = STARTLE_SECONDS;
   }
 
   face(v, target, dt) {
@@ -118,7 +163,7 @@ export class Villagers {
     const ahead = pointOn(v.circuit, v.distance + v.way * LOOK_AHEAD);
     // 近づく向きだけを止める。離れる向きまで止めると、触れた相手から動けなくなる
     const closing = (o) => between(ahead, o) < between(v, o);
-    const friend = this.list.find((o) => o !== v && !o.talking && o.greeting <= 0
+    const friend = this.list.find((o) => o !== v && !o.post && !o.talking && o.greeting <= 0
       && between(ahead, o) < GREET_DISTANCE && closing(o));
     if (friend) {
       for (const [a, b] of [[v, friend], [friend, v]]) Object.assign(a, { greeting: GREET_SECONDS, friend: b, waiting: 0 });

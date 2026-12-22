@@ -35,7 +35,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   await ok("昼から始まる", "game.night===0");
   const buttons = phone ? ["menu-button", "who-button"] : ["daynight", "characters", "turn-left", "turn-right"];
-  const boxes = [...buttons, "mission", "side", "help", ...(phone ? ["stick", "jump"] : [])];
+  const boxes = [...buttons, "mission", "side", ...(phone ? ["stick", "jump"] : ["help"])];
   const over = await collisions(boxes);
   check("切り替えボタンが、ほかの部品と重ならず画面に収まる", !over, over);
   await shot("1day");

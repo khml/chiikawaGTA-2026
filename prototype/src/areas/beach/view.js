@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
+import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
@@ -319,14 +320,16 @@ export function build(area, scene) {
     const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
     if (mark.kind === "house") mesh.add(houseLights());
     if (mark.kind === "seahouse") mesh.add(seahouseLights());
+    const lights = [];
     if (mark.kind === "campfire" || mark.kind === "seahouse") {
       const [r, tone] = mark.kind === "campfire" ? [3.4, "#86481c"] : [3, "#5c4020"];
       const glow = glowDisc(r, r, tone);
       glow.position.set(mark.x, 0.05, mark.z);
       scene.add(glow);
+      lights.push(glow);
     }
     if (mark.kind === "campfire") mesh.add(fire);
-    return mesh;
+    return breakable(scene, mark.id, mesh, { lights });
   });
 
   let night = 0;

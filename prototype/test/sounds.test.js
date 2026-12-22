@@ -139,3 +139,17 @@ test("遠い音ほど小さく、画面の右の音は右から聞こえる", ()
   assert.ok(heardAt({ x: 5, z: 0 }, here, Math.PI).pan < -0.5);
   assert.deepEqual(heardAt(undefined, here, 1), { volume: 1, pan: 0 });
 });
+
+test("あとから現れた住人の話し声も鳴り、入れ替わった住人の回数は引き継がない", () => {
+  const listener = new Listener();
+  const townsfolk = { x: 0, z: 0, talks: 0 };
+  const lender = (x) => ({ x, z: 0, talks: 0 });
+  const [first, second] = [lender(1), lender(2)];
+  const talk = (...talkers) => listener.update(1, { ...still, talkers }).map(({ at }) => at.x);
+  talk(townsfolk);
+  talk(townsfolk, first);
+  first.talks = 3;
+  assert.deepEqual(talk(townsfolk, first), [1]);
+  second.talks = 1;
+  assert.deepEqual(talk(townsfolk, second), [2]);
+});

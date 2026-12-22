@@ -1,5 +1,6 @@
 // 登場するキャラクターと住人。
-import { ARMOR_VOICE } from "./voices.js";
+import { VILLAGER_LOOKS } from "./villagers.js";
+import { ARMOR_VOICE, RESIDENT_VOICES } from "./voices.js";
 import chiikawa from "../../assets/models/chiikawa.glb";
 import hachiware from "../../assets/models/hachiware.glb";
 import momonga from "../../assets/models/momonga.glb";
@@ -22,16 +23,17 @@ export const CAST = [
   { name: "モモンガ", data: momonga, x: -2.1, z: -0.6, top: 1.4, mood: { rest: 3, run: 0.5, hop: 0.25 } },
 ];
 
-// 並び順は villagers.js の villagerLooks が使う。先頭の8つが草原に出る。
 // bubbleHeight は吹き出しの高さ。丸い住人より背が高い姿だけ指定する
-export const VILLAGERS = [
-  { data: villagerEars },
-  { data: villagerGourmet },
-  { data: villagerArmor, bubbleHeight: 1.78, voice: ARMOR_VOICE },
-  { data: villagerCook, bubbleHeight: 1.55 },
-  { data: villagerHorn },
-  { data: villagerExplorer },
-  { data: villagerPajama },
-  { data: villagerBookseller, bubbleHeight: 1.5 },
-  { data: villagerPlain },
-];
+const LOOKS = {
+  ears: { data: villagerEars },
+  gourmet: { data: villagerGourmet, voice: RESIDENT_VOICES.gourmet },
+  armor: { data: villagerArmor, bubbleHeight: 1.78, voice: ARMOR_VOICE },
+  cook: { data: villagerCook, bubbleHeight: 1.55, voice: RESIDENT_VOICES.cook },
+  horn: { data: villagerHorn },
+  explorer: { data: villagerExplorer, voice: RESIDENT_VOICES.explorer },
+  pajama: { data: villagerPajama },
+  bookseller: { data: villagerBookseller, bubbleHeight: 1.5, voice: RESIDENT_VOICES.bookseller },
+  plain: { data: villagerPlain },
+};
+
+export const VILLAGERS = VILLAGER_LOOKS.map((name) => LOOKS[name]);

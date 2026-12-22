@@ -1,5 +1,6 @@
 import { HALF_SIZE, PITCH, ROAD_WIDTH } from "./layout.js";
 import { SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
+import { isTouchMode } from "./touch.js";
 
 const LAND = "#c4dd9b";
 const DETAIL = 5;
@@ -11,7 +12,7 @@ export const windowCenter = (v) => {
   return Math.sign(v) * t * PITCH;
 };
 
-/** 上を北に固定した地図。押すと、今いるエリアと世界全体を切り替える。 */
+/** 上を北に固定した地図。ふだんはPCが今いるエリア、タッチが自分の周りを出し、押すと世界全体に切り替える。 */
 export class Minimap {
   constructor(canvas, world) {
     this.canvas = canvas;
@@ -72,13 +73,20 @@ export class Minimap {
 
   draw({ player, heading, friends, parked, traffic, board }) {
     const c = this.context;
-    const span = this.wide ? this.reach * 2 : HALF_SIZE * 2;
+    // タッチの画面の地図は丸く切り抜くので四隅が見えない。世界全体は円に収まるまで引き、
+    // ふだんは自分を中心にする（エリアを中心にしたままだと、隅にいる自分が消える）
+    const round = isTouchMode();
+    const span = this.wide ? this.reach * 2 * (round ? Math.SQRT2 : 1) : HALF_SIZE * 2;
+    const center = round ? player : { x: windowCenter(player.x), z: windowCenter(player.z) };
     this.scale = this.canvas.width / span;
-    this.left = (this.wide ? 0 : windowCenter(player.x)) - span / 2;
-    this.top = (this.wide ? 0 : windowCenter(player.z)) - span / 2;
+    this.left = (this.wide ? 0 : center.x) - span / 2;
+    this.top = (this.wide ? 0 : center.z) - span / 2;
+    c.fillStyle = LAND;
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
     c.drawImage(this.base, (this.left + this.reach) * DETAIL, (this.top + this.reach) * DETAIL, span * DETAIL, span * DETAIL,
       0, 0, this.canvas.width, this.canvas.height);
-    const small = this.wide ? 0.7 : 1;
+    // 丸い地図は小さく表示するので、点を大きく描く
+    const small = (this.wide ? 0.7 : 1) * (round ? 1.3 : 1);
     this.world.areas.forEach(({ shop }) => shop && this.dot(shop, 10 * small, SHOP_COLOR));
     traffic.forEach((car) => this.dot(car, 6 * small, "#5b5f66"));
     parked.forEach((car) => this.dot(car.state, 8 * small, car.color));
@@ -86,8 +94,15 @@ export class Minimap {
     // 地図の外にある目的地は、向かう方角が分かるよう端に寄せて描く
     const inset = 13 / this.scale;
     const inside = (v, from) => Math.max(from + inset, Math.min(from + span - inset, v));
+    const middle = { x: this.left + span / 2, z: this.top + span / 2 };
+    const edge = (t) => {
+      if (!round) return { x: inside(t.x, this.left), z: inside(t.z, this.top) };
+      const [dx, dz] = [t.x - middle.x, t.z - middle.z];
+      const k = Math.min(1, (span / 2 - inset) / Math.hypot(dx, dz));
+      return { x: middle.x + dx * k, z: middle.z + dz * k };
+    };
     board.targets.filter((t) => !t.hidden).forEach((t) =>
-      this.dot({ x: inside(t.x, this.left), z: inside(t.z, this.top) }, (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
+      this.dot(edge(t), (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
 
     c.save();
     c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);

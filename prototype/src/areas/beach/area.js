@@ -1,6 +1,6 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { treasureHunt } from "./treasure.js";
 
 const side = "south";
@@ -29,11 +29,11 @@ const parking = [roadside("middle", "southeast", 0.5, PARKING_OFFSET), roadside(
 const landmarks = [
   { kind: "seahouse", x: 18, z: 11.2, r: 2, face: Math.PI - 0.3 },
   { kind: "boat", x: -21.4, z: 11.6, r: 1.5, face: 0.7 },
-  { kind: "campfire", x: 1, z: 9.8, r: 0.6 },
-  { kind: "castle", x: 5.6, z: 12.8, r: 0.75 },
-  { kind: "parasol", x: -3.4, z: 13, r: 0.4, color: "#f28b82" },
-  { kind: "parasol", x: 13.6, z: 13.4, r: 0.4, color: "#62b8d8" },
-  { kind: "parasol", x: -17.4, z: 13.6, r: 0.4, color: "#f5c95c" },
+  { kind: "campfire", x: 1, z: 9.8, r: 0.6, id: "campfire", breaks: "small" },
+  { kind: "castle", x: 5.6, z: 12.8, r: 0.75, id: "castle", breaks: "small" },
+  { kind: "parasol", x: -3.4, z: 13, r: 0.4, color: "#f28b82", id: "parasol0", breaks: "small" },
+  { kind: "parasol", x: 13.6, z: 13.4, r: 0.4, color: "#62b8d8", id: "parasol1", breaks: "small" },
+  { kind: "parasol", x: -17.4, z: 13.6, r: 0.4, color: "#f5c95c", id: "parasol2", breaks: "small" },
   { kind: "house", x: 10, z: -7.2, r: 1.6, color: "#7fc7d9", face: 0.4 },
   { kind: "house", x: -11, z: -7.2, r: 1.6, color: "#f3a78c", face: -0.3 },
 ];
@@ -53,19 +53,19 @@ export const treasureSpots = [
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
-    stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
+    stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", short: "貝を10こひろう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
   },
   {
     title: "うきわのお届け", start: roadside("middle", "southeast", 0.2, 0.8), seconds: 70, reward: 180,
     stages: [
-      { text: "海の家でうきわを受け取ろう", targets: [roadside("middle", "southeast", 0.86, -0.8)] },
-      { text: "およぎたい3人に届けよう", carry: true,
+      { text: "海の家でうきわを受け取ろう", short: "海の家へ", targets: [roadside("middle", "southeast", 0.86, -0.8)] },
+      { text: "およぎたい3人に届けよう", short: "3人に届ける", carry: true,
         targets: [roadside("southwest", "northwest", 0.5, 0.8), roadside("entry", "northeast", 0.55, 0.8), roadside("middle", "southwest", 0.6, 0.8)] },
     ],
   },
   {
     title: "夜の宝探し", night: true, start: { x: 3.2, z: 8.6 }, seconds: 150, reward: 300,
-    stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", onFoot: true, targets: treasureSpots, play: treasureHunt }],
+    stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", short: "宝箱を3こ探す", onFoot: true, targets: treasureSpots, play: treasureHunt }],
   },
 ];
 
@@ -91,7 +91,7 @@ const plants = [
 ];
 
 const solids = [
-  ...landmarks.map(({ x, z, r }) => ({ x, z, r })),
+  ...solidsOf(landmarks),
   // 海の中に円を並べた壁。桟橋のところだけ空ける
   ...across(61, 30).filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + 0.9, r: 0.9 })),
   ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({

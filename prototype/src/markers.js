@@ -37,6 +37,31 @@ function weed() {
   return group;
 }
 
+/** 旗めぐりの旗。遠くからも見つけられるように、光の柱に立てる。 */
+function tourflag() {
+  const group = beam(TARGET_COLOR);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 8), new THREE.MeshStandardMaterial({ color: "#8a6242" }));
+  pole.position.y = 1;
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.04), new THREE.MeshStandardMaterial({ color: "#f08a62" }));
+  cloth.position.set(0.38, 1.75, 0);
+  group.add(pole, cloth);
+  return group;
+}
+
+/** 落ちている本。 */
+function book() {
+  const group = new THREE.Group();
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.1, 0.32), new THREE.MeshStandardMaterial({ color: "#5d8fd0" }));
+  const pages = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.34), new THREE.MeshStandardMaterial({ color: "#fffaf0" }));
+  cover.position.y = pages.position.y = 0.09;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.34, 0.42, 28), new THREE.MeshBasicMaterial({ color: "#fff27a", side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  group.add(cover, pages, ring);
+  return group;
+}
+
 export const SHOP_COLOR = "#2fb8c9";
 export const START_COLOR = "#ffc93c";
 export const TARGET_COLOR = "#ff5c8a";
@@ -46,7 +71,7 @@ export class Markers {
   /** shapes は、目的地に置く物を作る関数の表。stage か場所の kind で選ぶ。 */
   constructor(scene, shapes) {
     this.scene = scene;
-    this.shapes = { weed, ...shapes };
+    this.shapes = { weed, book, tourflag, ...shapes };
     this.shown = new Map();
   }
 

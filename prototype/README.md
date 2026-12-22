@@ -4,6 +4,7 @@
 
 - 遊ぶ: `dist/index.html` をブラウザで開く（サーバー不要。モデルもThree.jsも埋め込み済み）
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。キャラの交代は左上の丸いボタン、集合と昼夜の切り替えは地図の隣の「☰」（`src/touch-menu.js`。項目は `addItem` で足す。顔の絵は `src/faces.js` がモデルから描く）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
+- スマートフォンの依頼の案内は左上の1行で、押すと元の文が開く（`src/hud.js`）。1行に出すのは依頼の `stages` の `short`（遊びを足す `play` は `short` を返す）で、10文字まで。地図は右上の丸で、自分を中心にする（`src/minimap.js`）
 - 作り直す: `npm install && npm run build`
 - テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
@@ -14,12 +15,14 @@
 - 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.js` にある。
 - 町を走る車の動きは `src/traffic.js`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
+- 傷んだ車は「修理キット」（お店で80円、3つまで）で直せる。C キー、タッチ画面は「直す」のボタン。運転中は速度の下の棒が車の残りの具合（`src/repair.js`）。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
 - 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.js` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
+- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方
 
@@ -37,6 +40,7 @@
 - 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
 - `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
+- 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.js` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
 - 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
 - 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。

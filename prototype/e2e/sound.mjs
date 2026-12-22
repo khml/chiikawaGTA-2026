@@ -154,8 +154,9 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await heard();
   await tap("KeyE", "e");
   await adv(1);
-  const left = await heard();
-  check("降りると、扉の音だけが鳴り、エンジンの音は消える",
+  // 降りた所に住人がいると、話しかけられて声が鳴る
+  const left = (await heard()).filter((name) => name !== "talk");
+  check("降りると、扉の音が1回だけ鳴り、エンジンの音は消える",
     left.join() === "door" && await ev("game.audio.engineLevel === 0"), left.join());
 
   await go(home.x, home.z + home.r + 0.6);

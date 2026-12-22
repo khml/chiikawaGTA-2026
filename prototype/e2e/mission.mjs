@@ -76,7 +76,8 @@ export default async function ({ adv, down, ev, go, ok, put, shot, tap, together
 
   await ok("制限時間内に届けて報酬をもらえる", "game.board.money>100&&game.board.index===1");
   await ok("次の依頼に切り替わる", "document.getElementById('mission-title').textContent.includes('お花')");
-  await ev("game.board.index=2;game.board.wait()");
+  // 周は終えた数で決まるので、飛ばした依頼も終えたことにする
+  await ev("game.board.index=2;game.board.done=2;game.board.wait()");
   await down("Space", " ");
   await adv(1);
   await up("Space", " ");

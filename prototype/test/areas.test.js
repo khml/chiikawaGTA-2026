@@ -10,7 +10,7 @@ import { distanceToLine, HALF_SIZE, ROAD_WIDTH, SIDES } from "../src/layout.js";
 import { BODY_RADIUS } from "../src/movement.js";
 import { Traffic } from "../src/traffic.js";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
-import { VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
+import { residentsIn, VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
 import { createWorld } from "../src/world.js";
 
 const folder = fileURLToPath(new URL("../src/areas/", import.meta.url));
@@ -57,11 +57,12 @@ for (const area of cases) {
   });
 
   test(`${name}：住人は10分歩いても、車道に出ず、物にめり込まない`, () => {
-    const villagers = new Villagers(circuits, area.villagers);
+    const villagers = new Villagers(circuits, area.villagers, residentsIn(area));
     const cars = parking.map((place) => ({ ...place, speed: 0 }));
     for (let t = 0; t < 600; t += 1 / 30) {
       villagers.update(1 / 30, [], cars, null);
-      for (const v of villagers.list) {
+      // 持ち場の住人の場所は residents.test.js で調べる
+      for (const v of villagers.list.filter((o) => !o.post)) {
         assert.ok(distanceToRoad(v) > ROAD_WIDTH / 2, `車道 ${v.x},${v.z}`);
         for (const o of obstacles) assert.ok(gapTo(v, o) > 0, `物 ${JSON.stringify(o)}`);
       }
@@ -85,7 +86,8 @@ for (const area of cases) {
   });
 
   test(`${name}：集めて回る依頼は、一番きつい制限時間でも間に合う`, () => {
-    for (const mission of missions.filter(({ stages }) => stages.every((s) => !s.play))) {
+    // 時間制限のない依頼は、間に合わないことがない
+    for (const mission of missions.filter(({ seconds, stages }) => seconds && stages.every((s) => !s.play))) {
       let here = mission.start;
       let seconds = 0;
       for (const stage of mission.stages) {

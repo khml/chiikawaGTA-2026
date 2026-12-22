@@ -22,6 +22,18 @@ export const SOUNDS = {
   coin: { volume: 0.16, notes: [{ wave: "square", from: 1319, to: 1319, seconds: 0.06 }, { wave: "square", from: 1760, to: 1760, at: 0.06, seconds: 0.2 }] },
   talk: { volume: 0.18, notes: [300, 380, 330].map((hertz, i) => ({ wave: "sine", from: hertz, to: hertz * 1.25, at: i * 0.08, seconds: 0.06 })) },
   tap: { volume: 0.14, notes: [{ wave: "sine", from: 720, to: 540, seconds: 0.04 }] },
+  rustle: { volume: 0.2, notes: [{ wave: "noise", from: 2600, to: 1200, seconds: 0.14 }, { wave: "noise", from: 1800, to: 3000, at: 0.08, seconds: 0.16 }] },
+  fell: { volume: 0.24, notes: [{ wave: "sawtooth", from: 240, to: 90, seconds: 0.2 }, { wave: "noise", from: 380, to: 90, at: 0.26, seconds: 0.22 }] },
+  clatter: { volume: 0.22, notes: [620, 430, 520].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz * 0.7, at: i * 0.07, seconds: 0.07 })) },
+  pop: { volume: 0.22, notes: [{ wave: "sine", from: 900, to: 180, seconds: 0.07 }, { wave: "noise", from: 2400, to: 1800, seconds: 0.04 }] },
+  hay: { volume: 0.2, notes: [{ wave: "noise", from: 1100, to: 350, seconds: 0.26 }] },
+  // 斜めに擦ると離れてはまた当たるので、続けては鳴らさない
+  bonk: { volume: 0.24, group: "crash", gap: 0.2, notes: [{ wave: "sine", from: 190, to: 110, seconds: 0.1 }] },
+  bang: { volume: 0.26, group: "crash", gap: 0.2, notes: [{ wave: "sine", from: 120, to: 55, seconds: 0.18 }, { wave: "noise", from: 320, to: 120, seconds: 0.09 }] },
+  parts: { volume: 0.18, notes: [880, 660, 990, 700].map((hertz, i) => ({ wave: "square", from: hertz, to: hertz * 0.9, at: i * 0.09, seconds: 0.05 })) },
+  hiss: { volume: 0.16, notes: [{ wave: "noise", from: 4200, to: 2600, seconds: 0.7 }] },
+  stall: { volume: 0.22, notes: [{ wave: "noise", from: 700, to: 200, seconds: 0.18 }, { wave: "sine", from: 140, to: 50, at: 0.2, seconds: 0.25 }] },
+  repaired: { volume: 0.22, notes: [659, 988].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz, at: i * 0.09, seconds: 0.18 })) },
 };
 
 export const secondsOf = (name) => Math.max(...SOUNDS[name].notes.map(({ at = 0, seconds }) => at + seconds));
@@ -67,6 +79,7 @@ export class Listener {
   constructor() {
     this.waiting = [];
     this.playing = [];
+    this.resting = {};
     this.stride = 0;
     this.quiet = 0;
   }
@@ -87,11 +100,13 @@ export class Listener {
    */
   update(dt, now) {
     const { who, position: { x, y, z }, driving, indoors, money, talkers, event, picked } = now;
-    const talks = talkers.map((v) => v.talks);
+    // 借りた車の住人は入れ替わるので、並びの番号でなく住人ごとに覚える
+    const talks = new Map(talkers.map((v) => [v, v.talks]));
     const last = this.last ?? { who, driving, indoors, money, talks, x, y, z };
     this.last = { who, driving, indoors, money, talks, x, y, z };
     this.playing.forEach((sound) => (sound.left -= dt));
     this.playing = this.playing.filter(({ left }) => left > 0);
+    for (const group of Object.keys(this.resting)) this.resting[group] -= dt;
 
     if (indoors !== last.indoors) this.quiet = SWITCH_SECONDS;
     if (driving !== last.driving) this.emit("door");
@@ -101,7 +116,7 @@ export class Listener {
     if (picked) this.emit(picked);
     if (EVENTS[event?.type]) this.emit(EVENTS[event.type]);
     if (money !== last.money) this.emit("coin");
-    talkers.forEach((v, i) => v.talks > (last.talks[i] ?? v.talks) && this.emit("talk", { at: { x: v.x, z: v.z } }));
+    talkers.forEach((v) => v.talks > (last.talks.get(v) ?? 0) && this.emit("talk", { at: { x: v.x, z: v.z } }));
 
     const sounds = this.waiting.splice(0);
     const silent = this.quiet > 0;
@@ -122,9 +137,12 @@ export class Listener {
 
   /** 重なりすぎて大きくならないよう、上限を超えた音は鳴らさない。 */
   take(name) {
+    const { group, gap } = SOUNDS[name];
+    if (this.resting[group] > 0) return false;
     if (this.playing.length >= MAX_SOUNDS) return false;
     if (this.playing.filter((sound) => sound.name === name).length >= MAX_SAME) return false;
     this.playing.push({ name, left: secondsOf(name) });
+    if (gap) this.resting[group] = gap;
     return true;
   }
 }
