@@ -11,7 +11,9 @@ import { createWorld } from "../src/world.js";
 const registered = Object.values(AREAS);
 const hub = registered.find((area) => !area.side);
 const worlds = [["全エリア", registered], ...registered.filter((area) => area !== hub)
-  .map((out) => [`${out.name}なし`, registered.filter((area) => area !== out)])];
+  .map((out) => [`${out.name}なし`, registered.filter((area) => area !== out)]),
+  // 食いしん坊が回る2つのエリアが両方無いときは、中心のエリアで受け取る
+  ["海辺とお祭り広場なし", registered.filter((area) => !["beach", "festival"].includes(area.id))]];
 const questsOf = (world) => world.areas.flatMap((area) => area.missions.filter((m) => m.from).map((mission) => ({ area, mission })));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const onFoot = ({ x, z }) => ({ x, z, driving: false });
