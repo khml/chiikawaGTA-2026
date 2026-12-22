@@ -33,6 +33,7 @@ import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
+import { sightOf } from "./sight.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
@@ -413,7 +414,7 @@ async function start() {
     // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
     const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds, debris };
+    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera) };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -430,7 +431,7 @@ async function start() {
 
   function stepLending(dt) {
     const { position } = characters[active];
-    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position });
+    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera) });
     borrowView.update(dt, lending.loan, clock.night);
 
   const hearDamage = createDamageSounds((name, at) => listener.emit(name, { at }));

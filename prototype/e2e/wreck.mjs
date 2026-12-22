@@ -28,7 +28,7 @@ export default async function ({ adv, check, ev, go, ok, phone, shot, tap, toget
   await ev(`Object.assign(game.cars[game.driving].state,{x:game.cars[game.driving].state.x-Math.sin(window.victim.heading)*2,
     z:game.cars[game.driving].state.z-Math.cos(window.victim.heading)*2,speed:0})`);
   await adv(8);
-  await ok("傷みきった町の車は道の脇に止まる", "window.victim.speed===0&&window.victim.damage.wrecked");
+  await ok("傷みきった町の車は道の脇に止まる", "window.victim.speed===0&&window.victim.damage.wrecked&&game.traffic.clearsPaths(window.victim)");
   if (!phone) {
     // 壊れた車が画面に入るように、すぐ後ろへ寄せて見る
     await ev(`(()=>{const v=window.victim,c=game.cars[game.driving].state;
@@ -38,7 +38,8 @@ export default async function ({ adv, check, ev, go, ok, phone, shot, tap, toget
     await shot("wreck-town-car");
   }
 
+  const money = await ev("game.board.money");
   for (const flag of laps.slice(3)) await driveTo(flag);
-  await ok("町の車を壊しても、レースをゴールまで終えられる", "!game.board.active&&window.victim.damage.wrecked");
+  await ok("町の車を壊しても、レースをゴールまで終えられる", `!game.board.active&&game.board.money>${money}&&window.victim.damage.wrecked`);
   check("町の車の台数は変わらない", await ev("game.traffic.cars.length===game.area.traffic"));
 }

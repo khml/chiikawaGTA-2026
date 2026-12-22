@@ -77,7 +77,7 @@ function stepResident(v, dt, car, cars, visitor) {
  */
 export class Lending {
   constructor(cars, spare, towns, hooks = {}) {
-    Object.assign(this, { cars, spare, towns, hooks, loan: null, returning: [] });
+    Object.assign(this, { cars, spare, towns, hooks, loan: null, returning: [], seen: () => false });
   }
 
   /** position のそばで止まっていて、代わってもらえる町の車。なければ null。 */
@@ -138,7 +138,7 @@ export class Lending {
     // Traffic.respawn は傷みを直すので使わない。持ち帰った傷みは、返したあとも残す
     const free = traffic.lanes.filter((lane) => {
       const p = pointOn(lane, lane.length / 2);
-      return between(p, player) > UNSEEN_DISTANCE && circles.every((c) => between(p, c) > c.r + LANE_ROOM);
+      return between(p, player) > UNSEEN_DISTANCE && !this.seen(p) && circles.every((c) => between(p, c) > c.r + LANE_ROOM);
     });
     if (!free.length) return false;
     // 傷みきった車は線の上で止まり続けて後ろが詰まるので、見えない所へ移すここで直す
@@ -153,8 +153,10 @@ export class Lending {
   /**
    * player はプレイヤー（車に乗っていれば車）の位置、driving は借りた車を運転中か。
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
+   * seen は、その場所の車が画面に映るか。町の車の片付けと同じく、見えている所では車を消さず、出さない。
    */
-  update(dt, { player, driving, visitor }) {
+  update(dt, { player, driving, visitor, seen = () => false }) {
+    this.seen = seen;
     this.returning = this.returning.filter((waiting) => !this.place(waiting, player));
     const { loan } = this;
     if (!loan) return;
@@ -168,6 +170,6 @@ export class Lending {
     loan.away += dt;
     const distance = between(player, this.spare.state);
     loan.returned ||= loan.away >= AWAY_SECONDS || distance >= AWAY_DISTANCE;
-    if (loan.returned && distance >= UNSEEN_DISTANCE) this.giveBack(player);
+    if (loan.returned && distance >= UNSEEN_DISTANCE && !seen(this.spare.state)) this.giveBack(player);
   }
 }
