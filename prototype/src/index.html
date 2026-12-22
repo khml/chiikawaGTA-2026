@@ -87,6 +87,8 @@
   body.touch > * { touch-action: none; }
   body.touch .panel { padding: 7px 10px; }
   body.touch #left { left: var(--l); top: calc(var(--t) + 52px); width: min(270px, calc(100vw - var(--l) - var(--r) - 82px)); font-size: 13px; line-height: 1.45; }
+  /* 列を中身の幅に広げさせない。広がると、狭い画面で依頼の名前が略されず、1行がはみ出す */
+  body.touch #left { grid-template-columns: minmax(0, 1fr); }
   /* キャラと車は画面の中央に映るので、依頼の1行との間の空いた所に出す */
   #guide, #guide-all { position: fixed; left: 50%; top: calc(var(--t) + 112px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; display: flex; flex-flow: row wrap; justify-content: center; column-gap: 10px; font-size: 12px; line-height: 1.5; text-align: center; }
   #guide { pointer-events: none; }
@@ -152,7 +154,7 @@
     body.touch #left { left: calc(var(--l) + 52px); top: var(--t); }
     /* 背が低いので、項目を2列にして、下のスティックや案内にかからないようにする */
     body.touch .popup { grid-template-columns: 1fr 1fr; }
-    body.touch #snack { right: calc(100% + 6px); top: 52px; }
+    body.touch #snack { top: 84px; }
   }
   @media (orientation: landscape) and (max-width: 640px) {
     /* お店の画面の左の空きが狭く、4体を横1列に並べると画面からはみ出す */

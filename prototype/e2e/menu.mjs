@@ -90,8 +90,10 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     await press(button);
     check(`${name}は、もう一度押すと閉じる`, !(await shown(list)));
     await press(button);
-    const [w, h] = await ev("[innerWidth,innerHeight]");
-    await touch("touchStart", [[7, w * 0.7, h * 0.5]]);
+    // 場所を決め打ちすると、項目が増えて一覧が伸びたときに、内側へ触れてしまう
+    const outside = await ev(`(()=>{for(let y=.5;y<1;y+=.1)for(let x=.7;x>.3;x-=.1){const p=[innerWidth*x,innerHeight*y];
+      if(document.elementFromPoint(...p)?.matches("body>canvas"))return p}})()`);
+    await touch("touchStart", [[7, ...outside]]);
     await touch("touchEnd", []);
     check(`${name}は、外側に触れると閉じる`, !(await shown(list)));
   }
@@ -103,6 +105,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     (await text("#menu button", 0)) === "みんなを呼ぶ" && (await text("#menu button", 1)) === "よるにする",
     `${await text("#menu button", 0)} / ${await text("#menu button", 1)}`);
   await fits("メニューを開いたとき");
+  await ok("メニューの全部の項目に、指が届く",
+    "[...document.querySelectorAll('#menu button')].every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})");
   await shot("3menu");
   await press("#menu button", 0);
   await ok("メニューから、みんなを呼べる", "game.together");
