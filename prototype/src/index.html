@@ -45,13 +45,28 @@
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
+  /* お店では丸いボタンが消えるので、空けていた分を詰める。詰めないと4体のボタンが依頼の枠に重なる */
+  body.touch.shopping #left { left: var(--l); top: var(--t); }
 
   #turn { position: fixed; right: 16px; bottom: 84px; display: flex; gap: 8px; touch-action: none; }
   #turn button { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; }
   #turn button.held { background: #ffe0a3; }
   body.shopping #turn { display: none; }
   #turn #daynight { font-size: 13px; }
-  body.touch #turn { right: var(--r); bottom: calc(var(--b) + 98px); }
+
+  #who, #menu-button, body:not(.touch) #menu { display: none; }
+  body.touch:not(.shopping) #who { display: block; position: fixed; left: var(--l); top: var(--t); z-index: 3; }
+  .round { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: #fffaf0; color: #333; font: 700 22px/1 system-ui, sans-serif; cursor: pointer; }
+  .round[aria-expanded="true"] { background: #ffe0a3; }
+  /* 絵が無いときの名前が、4文字でも丸に収まる大きさ */
+  #who-button { position: relative; font-size: 10px; white-space: nowrap; }
+  #who-button img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  /* 集合中の印 */
+  #who-button.together::after { content: ""; position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #e8485f; }
+  .popup button { display: flex; align-items: center; gap: 6px; min-width: 112px; min-height: 44px; padding: 0 10px 0 6px; border: 2px solid transparent; border-radius: 8px; background: #f1f1f1; color: #333; font: 700 14px/1.3 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; white-space: nowrap; cursor: pointer; }
+  .popup button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; }
+  .popup img { width: 32px; height: 32px; border-radius: 50%; }
+  body.touch #menu-button { display: block; position: absolute; right: calc(100% + 6px); top: 0; }
 
   #stick-zone, #buttons, .fingers, body.touch .key, body.touch #help .keys,
   body.touch #help .foot, body.touch #help .car, body.touch #help.seen { display: none; }
@@ -64,12 +79,20 @@
   body.touch > * { touch-action: none; }
   body.touch .panel { padding: 7px 10px; }
   body.touch .fingers { display: block; }
-  body.touch #left { left: var(--l); top: var(--t); width: min(270px, calc(100vw - var(--l) - var(--r) - 122px)); font-size: 13px; line-height: 1.45; }
+  body.touch #left { left: var(--l); top: calc(var(--t) + 52px); width: min(270px, calc(100vw - var(--l) - var(--r) - 122px)); font-size: 13px; line-height: 1.45; }
   body.touch #help { font-size: 12px; }
   body.touch #side { right: var(--r); top: var(--t); padding: 6px; font-size: 14px; line-height: 1.4; max-width: 100px; }
   body.touch #map { width: 96px; height: 96px; display: block; }
+  /* 部屋の中は地図を出さないので、空の枠を残さない。幅を保つのは、「☰」の位置を町と同じにするため */
+  body.touch.indoors #map { display: none; }
+  body.touch.indoors #side { min-width: 96px; }
   body.touch #snack { font-size: 11px; }
-  body.touch #gather { font-size: 12px; min-height: 34px; }
+  body.touch #gather, body.touch #turn, body.touch:not(.shopping) #characters { display: none; }
+  body.touch .popup { display: grid; gap: 4px; position: absolute; top: 52px; width: max-content; padding: 6px; background: rgba(255, 255, 255, .96); }
+  body.touch #who-list { left: 0; }
+  body.touch #menu { right: calc(100% + 6px); }
+  /* 地図は「☰」と一覧を中に持つ。後ろに書いた案内より手前に出す */
+  body.touch #side { z-index: 3; }
   body.touch #characters { bottom: var(--b); padding: 5px; gap: 4px; }
   body.touch #characters button { font-size: 13px; padding: 0 8px; min-height: 40px; }
   body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
@@ -91,20 +114,21 @@
   body.touch #shop button { min-height: 40px; }
   @media (orientation: landscape) {
     body.touch #map { width: 78px; height: 78px; margin: auto; }
-    /* 右下は速度と案内で詰まるので、地図の左へ置く */
-    body.touch #turn #daynight { position: fixed; top: var(--t); right: calc(var(--r) + 112px); }
+    body.touch.indoors #side { min-width: 78px; }
+    body.touch #left { left: calc(var(--l) + 52px); top: var(--t); }
+    /* 背が低いので、項目を2列にして、下のスティックや案内にかからないようにする */
+    body.touch .popup { grid-template-columns: 1fr 1fr; }
     body.touch #snack { position: absolute; right: calc(100% + 6px); top: 52px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 255, 255, .88); white-space: nowrap; }
   }
   @media (orientation: landscape) and (max-width: 640px) {
-    body.touch #characters { left: calc(var(--l) + 124px); transform: none; }
-    body.touch #characters button { font-size: 11px; padding: 0 5px; }
+    /* お店の画面の左の空きが狭く、4体を横1列に並べると画面からはみ出す */
+    body.touch #characters { display: grid; grid-template-columns: 1fr 1fr; }
   }
   @media (orientation: portrait) {
-    body.touch #characters { top: calc(var(--t) + 190px); bottom: auto; }
     body.touch #speed { right: var(--r); bottom: calc(var(--b) + 152px); }
     body.touch #prompt { bottom: calc(var(--b) + 200px); }
     body.touch #stick-zone { width: 50%; height: 45%; }
-    body.touch.shopping #characters { left: 50%; top: calc(var(--t) + 74px); }
+    body.touch.shopping #characters { left: 50%; top: calc(var(--t) + 74px); bottom: auto; }
     body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
   }
 </style>
@@ -136,11 +160,17 @@
   なぞる：視点・2本指：拡大</div>
 </div>
 </div>
+<div id="who">
+  <button id="who-button" class="round" aria-controls="who-list"></button>
+  <div id="who-list" class="panel popup" role="group" aria-label="キャラの一覧" hidden></div>
+</div>
 <div id="side" class="panel">
   <canvas id="map" width="300" height="300" role="img" aria-label="町の地図"></canvas>
   <div id="money"></div>
   <div id="snack" hidden></div>
   <button id="gather"></button>
+  <button id="menu-button" class="round" aria-label="メニュー" aria-controls="menu">☰</button>
+  <div id="menu" class="panel popup" role="group" aria-label="メニュー" hidden></div>
 </div>
 <section id="shop" class="panel" aria-label="お店" hidden>
   <header><b>おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>

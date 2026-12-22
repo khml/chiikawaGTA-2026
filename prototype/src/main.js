@@ -4,12 +4,13 @@ import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_re
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
 import { AreaView } from "./area-view.js";
-import { createScene, fadeOccluders, placeCamera } from "./camera.js";
+import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
+import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
@@ -24,7 +25,8 @@ import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { toon } from "./style.js";
-import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
+import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
+import { createTouchMenu } from "./touch-menu.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { isInPath, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
@@ -127,6 +129,8 @@ async function start() {
       car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
+  // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
+  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
@@ -137,6 +141,8 @@ async function start() {
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
+  const touchMenu = createTouchMenu(CAST, faces,
+    { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
@@ -148,6 +154,7 @@ async function start() {
     if (indoors?.active) indoors.invite([characters[index]]);
     active = index;
     showActive(index);
+    touchMenu.showActive(index);
     if (shopPanel.open) shopPanel.show(index, CAST[index].name);
   }
   select(0);
@@ -181,6 +188,7 @@ async function start() {
     key.className = "key";
     key.textContent = "（F）";
     gather.replaceChildren(together ? "解散する" : "みんなを呼ぶ", key);
+    touchMenu.showTogether(together);
   }
   function toggleTogether() {
     if (shopPanel.open) return;
@@ -252,6 +260,7 @@ async function start() {
   const jump = () => driving || shopPanel.open || characters[active].jump();
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide());
   createTouchControls(held, jump);
+  if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     sun.castShadow = shadows;
@@ -315,6 +324,7 @@ async function start() {
   function showStatus() {
     document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
     document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
+    document.body.classList.toggle("indoors", indoors.active);
     if (indoors.active) {
       prompt.hidden = !indoors.atExit(characters[active].position);
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
@@ -405,6 +415,7 @@ async function start() {
     const to = amount < 0.5 ? "よる" : "ひる";
     if (dayButton.textContent !== to) {
       dayButton.textContent = to;
+      touchMenu.showNightToggle(to);
       dayButton.setAttribute("aria-label", `${to}にする（N）`);
       dayButton.title = `${to}にする（N）`;
     }
