@@ -43,7 +43,8 @@ export function createScene() {
 // offset は、照らす先から見た太陽（夜は月）の位置。夜もキャラの顔が暗くならないよう、手前側に置く
 const SKIES = {
   day: { sky: SKY, hemi: "#ffffff", ground: "#fbf6ea", hemiPower: 2.35, sun: "#fff6e6", sunPower: 1.0, offset: [7, 13, 6] },
-  dusk: { sky: "#f7b79a", hemi: "#ffd9cf", ground: "#d9a9a0", hemiPower: 1.9, sun: "#ff9d55", sunPower: 1.25, offset: [11, 6, 3] },
+  // 空と光を別の色味にする。どちらも橙にすると、地面と空が溶けて平らに見える
+  dusk: { sky: "#e6b0cd", hemi: "#d6cdf2", ground: "#c9b09a", hemiPower: 1.85, sun: "#ffa050", sunPower: 1.35, offset: [11, 6, 3] },
   night: { sky: "#1c2956", hemi: "#8ea6f2", ground: "#66709f", hemiPower: 1.5, sun: "#b4c8ff", sunPower: 0.7, offset: [-4, 12, 8] },
 };
 
