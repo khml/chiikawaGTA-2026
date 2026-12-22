@@ -22,6 +22,17 @@ export const SOUNDS = {
   coin: { volume: 0.16, notes: [{ wave: "square", from: 1319, to: 1319, seconds: 0.06 }, { wave: "square", from: 1760, to: 1760, at: 0.06, seconds: 0.2 }] },
   talk: { volume: 0.18, notes: [300, 380, 330].map((hertz, i) => ({ wave: "sine", from: hertz, to: hertz * 1.25, at: i * 0.08, seconds: 0.06 })) },
   tap: { volume: 0.14, notes: [{ wave: "sine", from: 720, to: 540, seconds: 0.04 }] },
+  rustle: { volume: 0.2, notes: [{ wave: "noise", from: 2600, to: 1200, seconds: 0.14 }, { wave: "noise", from: 1800, to: 3000, at: 0.08, seconds: 0.16 }] },
+  fell: { volume: 0.24, notes: [{ wave: "sawtooth", from: 240, to: 90, seconds: 0.2 }, { wave: "noise", from: 380, to: 90, at: 0.26, seconds: 0.22 }] },
+  clatter: { volume: 0.22, notes: [620, 430, 520].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz * 0.7, at: i * 0.07, seconds: 0.07 })) },
+  pop: { volume: 0.22, notes: [{ wave: "sine", from: 900, to: 180, seconds: 0.07 }, { wave: "noise", from: 2400, to: 1800, seconds: 0.04 }] },
+  hay: { volume: 0.2, notes: [{ wave: "noise", from: 1100, to: 350, seconds: 0.26 }] },
+  bonk: { volume: 0.24, notes: [{ wave: "sine", from: 190, to: 110, seconds: 0.1 }] },
+  bang: { volume: 0.26, notes: [{ wave: "sine", from: 120, to: 55, seconds: 0.18 }, { wave: "noise", from: 320, to: 120, seconds: 0.09 }] },
+  parts: { volume: 0.18, notes: [880, 660, 990, 700].map((hertz, i) => ({ wave: "square", from: hertz, to: hertz * 0.9, at: i * 0.09, seconds: 0.05 })) },
+  hiss: { volume: 0.16, notes: [{ wave: "noise", from: 4200, to: 2600, seconds: 0.7 }] },
+  stall: { volume: 0.22, notes: [{ wave: "noise", from: 700, to: 200, seconds: 0.18 }, { wave: "sine", from: 140, to: 50, at: 0.2, seconds: 0.25 }] },
+  repaired: { volume: 0.22, notes: [659, 988].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz, at: i * 0.09, seconds: 0.18 })) },
 };
 
 export const secondsOf = (name) => Math.max(...SOUNDS[name].notes.map(({ at = 0, seconds }) => at + seconds));

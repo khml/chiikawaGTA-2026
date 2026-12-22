@@ -1,0 +1,35 @@
+// ぶつかった相手と強さ、車の傷みの進みから、鳴らす音を決める。描画と音の再生に依存しない。
+
+// これより弱い当たり（m/s）は、こすっただけとして鳴らさない
+const WEAK = 1.2;
+// ここから上は、低くて大きい音にする
+const HARD = 5;
+// 最高速
+const FULL = 8;
+
+const BROKEN = {
+  bush: "rustle", hibiscus: "rustle", toadstool: "rustle", tree: "fell", palm: "fell", wood: "fell",
+  balloons: "pop", pile: "hay", castle: "hay",
+};
+// 車の傷みの段階ごとに、そこへ進んだときの音
+const STAGE_SOUNDS = [[2, "parts"], [3, "hiss"], [4, "stall"]];
+
+/** collideCar の hits（1コマ分）で鳴らす音。壊れた物で書いていない種類は、木の物として扱う。 */
+export function hitSounds(hits) {
+  const loudest = new Map();
+  for (const { target, impact, broke, point } of hits) {
+    if (!broke && impact < WEAK) continue;
+    const force = Math.min(1, impact / FULL);
+    const name = broke ? BROKEN[target.kind] ?? "clatter" : impact < HARD ? "bonk" : "bang";
+    // 壊れた物は、ゆっくり当たっても分かるように下駄を履かせる
+    const strength = broke ? 0.6 + 0.4 * force : force;
+    if (!(loudest.get(name)?.strength >= strength)) loudest.set(name, { name, strength, at: point });
+  }
+  return [...loudest.values()];
+}
+
+/** 車の傷みの段階が before から stage へ変わったときに鳴らす音の名前。 */
+export function damageSounds(before, stage) {
+  if (stage === 0 && before > 0) return ["repaired"];
+  return STAGE_SOUNDS.filter(([at]) => before < at && stage >= at).map(([, name]) => name);
+}

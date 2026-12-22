@@ -32,6 +32,7 @@ import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
+import { damageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
@@ -355,6 +356,7 @@ async function start() {
       { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
+    for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -410,9 +412,17 @@ async function start() {
     parkedCars().forEach((car) => car.place());
   }
 
+  const heardStages = cars.map(() => 0);
+  /** 傷みの段階が変わった車の音。町の車の傷みを入れるときも、同じように呼ぶ。 */
+  function soundDamage(before, stage, { x, z }) {
+    for (const name of damageSounds(before, stage)) listener.emit(name, { at: { x, z } });
+  }
+
   function stepDamage(dt) {
     cars.forEach((car, i) => {
       car.damage.update(dt);
+      soundDamage(heardStages[i], car.damage.stage, car.state);
+      heardStages[i] = car.damage.stage;
       damageLooks[i].update(dt, car.damage, car, debris);
     });
   }
@@ -539,7 +549,7 @@ async function start() {
       const { volume, pan } = heardAt(at, position, view.yaw);
       audio.play(name, { volume: volume * strength, pan });
     }
-    audio.engine(driving ? Math.abs(driving.state.speed) / MAX_SPEED : null);
+    audio.engine(driving ? Math.abs(driving.state.speed) / MAX_SPEED : null, driving?.damage.stage > 0);
   }
 
   /** 部屋の中では、町の車、住人、仲間の散歩、依頼の時間を止める。 */
