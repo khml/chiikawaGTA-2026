@@ -100,7 +100,8 @@ export class Listener {
    */
   update(dt, now) {
     const { who, position: { x, y, z }, driving, indoors, money, talkers, event, picked } = now;
-    const talks = talkers.map((v) => v.talks);
+    // 借りた車の住人は入れ替わるので、並びの番号でなく住人ごとに覚える
+    const talks = new Map(talkers.map((v) => [v, v.talks]));
     const last = this.last ?? { who, driving, indoors, money, talks, x, y, z };
     this.last = { who, driving, indoors, money, talks, x, y, z };
     this.playing.forEach((sound) => (sound.left -= dt));
@@ -115,7 +116,7 @@ export class Listener {
     if (picked) this.emit(picked);
     if (EVENTS[event?.type]) this.emit(EVENTS[event.type]);
     if (money !== last.money) this.emit("coin");
-    talkers.forEach((v, i) => v.talks > (last.talks[i] ?? v.talks) && this.emit("talk", { at: { x: v.x, z: v.z } }));
+    talkers.forEach((v) => v.talks > (last.talks.get(v) ?? 0) && this.emit("talk", { at: { x: v.x, z: v.z } }));
 
     const sounds = this.waiting.splice(0);
     const silent = this.quiet > 0;

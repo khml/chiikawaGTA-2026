@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
-import { nearest } from "./action.js";
+import { footTargetOf } from "./action.js";
 import { AreaView } from "./area-view.js";
 import { createAudio, listenButtons } from "./audio.js";
 import { Lending } from "./borrow.js";
@@ -264,13 +264,11 @@ async function start() {
   /** 歩いているときに行動ボタンが働く相手。停めた車、依頼のある住人、止まった町の車のうち、いちばん近いもの。 */
   const footTarget = () => {
     const { position } = characters[active];
-    const car = nearestCar(characters[active]);
-    const client = talkingClient();
-    const offer = lending.offer(position);
-    return nearest(car && { car, gap: car.distanceTo(position) },
-      client && { client, gap: Math.hypot(client.x - position.x, client.z - position.z) },
-      offer && { offer, gap: offer.gap });
+    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position) });
   };
+  /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
+  const askingClient = () => (driving || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
+    ? undefined : footTarget()?.client);
 
   function quit() {
     const event = board.cancel();
@@ -454,7 +452,7 @@ async function start() {
   function stepDestruction(dt) {
     if (!destruction.hasBroken) return;
     destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
-      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.passingCircles])]);
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.passingCircles]), ...lending.circles]);
   }
 
   function stepMission(dt) {
@@ -468,7 +466,7 @@ async function start() {
     happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
     if (event?.type === "completed") shop.save();
-    hud.update(dt, board, player, talkingClient()?.who);
+    hud.update(dt, board, player, askingClient()?.who);
     quitButton.hidden = quitItem.hidden = !board.active;
     markers.update(board, time);
 
@@ -569,7 +567,9 @@ async function start() {
   function hear(dt) {
     const { position, speed } = characters[active];
     const sounds = listener.update(dt, {
-      who: active, position, speed, driving: Boolean(driving), indoors: indoors.active, money: wallet.money, talkers, ...happened,
+      who: active, position, speed, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
+      // 車を貸して待つ住人は、借りている間だけいる
+      talkers: lending.loan ? [...talkers, lending.loan.resident] : talkers, ...happened,
     });
     happened = {};
     for (const { name, at, strength } of sounds) {

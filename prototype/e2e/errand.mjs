@@ -1,11 +1,14 @@
 // エリアをまたぐ配達を、車のキー操作だけで、開始から報酬まで行う。
 import { createPilot, watchDamage } from "./pilot.mjs";
 
-export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
+/** takeCar を渡すと、依頼を受けたあと、車へ向かう前に呼ぶ。 */
+export default async function ({ adv, check, down, ev, ok, shot, tap, takeCar, up }) {
   const pilot = createPilot({ adv, down, ev, up });
   const judgeDamage = await watchDamage({ check, ev });
-  // 配達の順番が来たところから始める。町の車は、待たされる時間が毎回変わるので走らせない
-  await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  // 町の車は、待たされる時間が毎回変わるので走らせない
+  const clearTraffic = () => ev("game.views.forEach(v=>v.traffic.cars.length=0)");
+  if (!takeCar) await clearTraffic();
+  // 配達の順番が来たところから始める
   // 住人から受ける配達はその住人の2番目に、そうでない配達はエリアの順番の最後にある
   await ev(`(()=>{const b=game.board,m=game.area.missions.at(-1);
     if(m.from)b.offers.get(m.from).done=b.offers.get(m.from).list.indexOf(m);else b.index=b.missions.length-1;b.wait()})()`);
@@ -20,6 +23,11 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     await pilot.go(start, { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')" });
     await pilot.use();
     await adv(0.3);
+  }
+
+  if (takeCar) {
+    await takeCar();
+    await clearTraffic();
   }
 
   // 停めてある車は、このエリアのものを使う

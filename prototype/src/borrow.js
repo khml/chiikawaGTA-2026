@@ -95,6 +95,8 @@ export class Lending {
   }
 
   lend({ town, car }, walls, bounds, player) {
+    // 続けて別の車を借りるときだけは、前の車が画面に映っていても、ここから姿を消す。
+    // 映る間は借りるボタンを出さないやり方は、遊ぶ人に理由が分からず迷わせるので採らない
     if (this.loan && !this.giveBack(player)) {
       // spare は次の車に使うので、前の車は空きができるまで町のどこにも置かない
       this.returning.push(this.release());

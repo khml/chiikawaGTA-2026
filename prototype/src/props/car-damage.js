@@ -51,6 +51,7 @@ export class DamageLook {
 
   show(stage) {
     this.stage = stage;
+    this.color = this.model.body.color.getHex();
     const { hood, bumpers: [front, rear], lamp, car } = this.model;
     for (const { part, y } of this.rest) {
       part.position.y = y;
@@ -77,7 +78,7 @@ export class DamageLook {
 
   /** pose は車の世界座標を返す local(左, 前) を持つ物。 */
   update(dt, damage, pose, debris, viewer) {
-    if (damage.stage !== this.stage) this.show(damage.stage);
+    if (damage.stage !== this.stage || this.model.body.color.getHex() !== this.color) this.show(damage.stage);
     const smoke = SMOKE[this.stage];
     if (!smoke) return;
     const at = pose.local(0, 0);

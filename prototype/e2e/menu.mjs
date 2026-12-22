@@ -105,8 +105,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     (await text("#menu button", 0)) === "みんなを呼ぶ" && (await text("#menu button", 1)) === "よるにする",
     `${await text("#menu button", 0)} / ${await text("#menu button", 1)}`);
   await fits("メニューを開いたとき");
-  await ok("メニューの全部の項目に、指が届く",
-    "[...document.querySelectorAll('#menu button')].every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})");
+  // 「依頼をやめる」は依頼の途中だけ出る
+  await ok("メニューに出ている全部の項目に、指が届く",
+    "[...document.querySelectorAll('#menu button')].filter(b=>b.getClientRects().length).every(b=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})");
   await shot("3menu");
   await press("#menu button", 0);
   await ok("メニューから、みんなを呼べる", "game.together");
