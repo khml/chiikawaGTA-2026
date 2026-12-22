@@ -3,4 +3,5 @@
 export { beach } from "./beach/index.js";
 export { festival } from "./festival/index.js";
 export { field } from "./field/index.js";
+export { forest } from "./forest/index.js";
 export { meadow } from "./meadow/index.js";
