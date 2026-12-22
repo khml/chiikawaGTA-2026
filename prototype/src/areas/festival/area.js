@@ -1,6 +1,6 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
-import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 
 const side = "east";
 const entry = outward(side, -21);
@@ -39,7 +39,7 @@ const tents = [
 const landmarks = [
   { kind: "circus", x: plaza.x, z: plaza.z, r: 4.6, face: -Math.PI / 2 },
   { kind: "ferris", x: ferris.x, z: ferris.z, r: 4, color: "#f48fb1" },
-  { kind: "cart", x: -9, z: 2.6, r: 0.9, face: -0.9, color: "#ffd166" },
+  { kind: "cart", x: -9, z: 2.6, r: 0.9, face: -0.9, color: "#ffd166", id: "cart", breaks: "bush" },
   ...stalls, ...tents,
 ];
 
@@ -130,7 +130,7 @@ const plants = [...hedge(), ...passageHedge(side), ...outer, ...trimmings];
 
 const solids = [
   // 観覧車は細長いので、円を並べて囲む
-  ...landmarks.filter(({ kind }) => kind !== "ferris").map(({ x, z, r }) => ({ x, z, r })),
+  ...solidsOf(landmarks.filter(({ kind }) => kind !== "ferris")),
   ...across(5, 3).map((d) => ({ x: ferris.x, z: ferris.z + d, r: 1.6 })),
   ...poles.map((p) => ({ ...p, r: 0.16 })),
   ...[-1, 1].map((edge) => ({

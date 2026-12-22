@@ -17,6 +17,10 @@ function createBubble() {
   let shown;
   return {
     sprite,
+    /** いま出している言葉。出していなければ null。 */
+    get text() {
+      return sprite.visible ? shown : null;
+    },
     say(text) {
       sprite.visible = Boolean(text);
       if (!text || text === shown) return;
@@ -55,12 +59,12 @@ export class VillagerView {
     this.object.add(this.bubble.sprite);
   }
 
-  update(dt) {
-    const { x, z, heading, moving, height } = this.state;
-    this.object.position.set(x, height, z);
+  update(dt, night) {
+    const { x, z, heading, moving, height, lift = 0 } = this.state;
+    this.object.position.set(x, lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? VILLAGER_SPEED : 0;
     this.character.animate(dt, moving);
-    this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice));
+    this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
   }
 }

@@ -158,3 +158,14 @@ test("動く車にぶつかったときは、相対の速さで傷む", () => {
     assert.ok(Math.abs(car.damage.amount - amount) < 0.01, `${impact}: ${car.damage.amount}`);
   }
 });
+
+test("傷んだまま車体の色が変わると、へこみも新しい色を暗くした色になる", () => {
+  const car = new Car("#f7a8b8", 0, 0, 0);
+  const look = new DamageLook(car.model);
+  car.damage.amount = 25;
+  look.update(1, car.damage, car, { emit() {} });
+  const before = look.dents[0].material.color.getHex();
+  car.setColor("#3a6fd8");
+  look.update(1, car.damage, car, { emit() {} });
+  assert.notEqual(look.dents[0].material.color.getHex(), before);
+});

@@ -23,6 +23,8 @@
   #speed { right: 16px; bottom: 16px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
   #mission { border-left: 5px solid #ff5c8a; }
   #timer { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 6px; }
+  #quit { pointer-events: auto; margin-top: 4px; font: inherit; font-size: 12px; border: 1px solid #c9b8a6; border-radius: 6px; padding: 2px 8px; background: #fff; color: #5b4636; cursor: pointer; }
+  #quit[hidden], body.touch #quit, #menu button[hidden] { display: none; }
   #timer.urgent, #timer-short.urgent { color: #d02040; }
   #mission-line { display: none; }
   /* 開閉のために付く hidden はPCでは効かせない。.panel [hidden] の !important に勝つ必要がある */
@@ -71,7 +73,7 @@
   #turn button { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; }
   #turn button.held { background: #ffe0a3; }
   body.shopping #turn { display: none; }
-  #turn #daynight { font-size: 13px; }
+  #turn #daynight, #turn #sound { font-size: 13px; }
 
   #who, #menu-button, body:not(.touch) #menu { display: none; }
   body.touch:not(.shopping) #who { display: block; position: fixed; left: var(--l); top: var(--t); z-index: 3; }
@@ -134,6 +136,8 @@
   body.touch #side { z-index: 3; }
   body.touch #characters { bottom: var(--b); padding: 5px; gap: 4px; }
   body.touch #characters button { font-size: 13px; padding: 0 8px; min-height: 40px; }
+  /* 小さい画面では、はじめの操作説明と知らせが同じ高さに出る。知らせは数秒で消えるので、その間は説明を引っ込める */
+  body.touch:has(#toast:not([hidden])) #help { visibility: hidden; }
   body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
   /* 画面の中央はキャラと車がいるので、右下の運転のボタンの上に出す。その上は空けておく */
   body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
@@ -203,6 +207,7 @@
   <div id="mission-detail">
     <div><b id="mission-title"></b> <span id="timer" hidden></span></div>
     <div id="mission-text"></div>
+    <button id="quit" hidden>依頼をやめる</button>
   </div>
 </div>
 <div id="help" class="panel" data-mode="foot">
@@ -221,7 +226,7 @@
   <div class="keys"><kbd>C</kbd>：修理キットで車を直す<br>
   <kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
-  ホイール：ズーム　<kbd>N</kbd>：昼と夜<br>
+  ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>：音<br>
   <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
 </div>
 </div>
@@ -258,6 +263,7 @@
 <div id="stick-zone" aria-hidden="true"><div id="stick"><div id="knob"></div></div></div>
 <div id="turn">
   <button id="daynight"></button>
+  <button id="sound"></button>
   <button id="turn-left" aria-label="視点を左へ回す" title="視点を左へ回す（Q）">↶</button>
   <button id="turn-right" aria-label="視点を右へ回す" title="視点を右へ回す（R）">↷</button>
 </div>

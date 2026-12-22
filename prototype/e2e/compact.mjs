@@ -73,18 +73,18 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   const allMissions = async (state) => {
     await press("#mission-line");
     const [bad, count] = await ev(`(()=>{const bad=[],board=game.board,byId=i=>document.getElementById(i);
-      const saved={special:board.special,active:board.active,stage:board.stageIndex,left:board.timeLeft};
+      const saved={special:board.special,current:board.current,active:board.active,stage:board.stageIndex,left:board.timeLeft};
       const missions=game.areas.flatMap(a=>a.missions),line=byId('mission-next'),detail=byId('mission-detail');
       const check=(name,text)=>{byId('mission-far').textContent='999m';byId('timer-short').textContent='999秒';byId('timer').textContent='残り 999秒';
         line.textContent=text;const r=detail.getBoundingClientRect(),row=byId('mission-line').getBoundingClientRect();
         if(!text||line.scrollWidth>line.clientWidth||row.right>innerWidth+.5)bad.push(name+'「'+text+'」が略される');
         if(!r.width||r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||detail.scrollWidth>detail.clientWidth+1)bad.push(name+' の開いた文が読めない')};
       for(const m of missions)for(let s=0;s<m.stages.length;s++){
-        board.special=m;board.active=true;board.enterStage(s);board.timeLeft=100;game.advance(1/60);
+        board.special=m;board.current=m;board.active=true;board.enterStage(s);board.timeLeft=100;game.advance(1/60);
         if(!byId('mission-text').textContent.includes(board.text))bad.push(m.title+' の元の文が無い');
         check(m.title,board.short)}
       for(const text of ['かなり近い あと5人','さがす ●●●●●','お祭り広場へ'])check('長い文',text);
-      board.special=saved.special;board.active=saved.active;board.enterStage(saved.stage);board.timeLeft=saved.left;game.advance(1/60);
+      board.special=saved.special;board.current=saved.current;board.active=saved.active;board.enterStage(saved.stage);board.timeLeft=saved.left;game.advance(1/60);
       return [[...new Set(bad)].join('、'),missions.length]})()`);
     check(`${state}：${count}個の依頼の全段階で、次にすることが略されず、開いた文を読める`, !bad, bad);
     await press("#mission-line");

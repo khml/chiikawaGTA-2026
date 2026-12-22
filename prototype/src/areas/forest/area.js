@@ -106,9 +106,8 @@ const missions = [
     stages: [{ text: "かくれた5人を、歩いてさがそう", short: "5人をさがす", onFoot: true, targets: hiders, play: hideAndSeek }],
   },
   {
-    title: "森のラーメン出前", start: { x: 13.2, z: -2.4 }, seconds: 80, reward: 200,
+    title: "森のラーメン出前", from: "cook", cycled: true, start: counter, seconds: 80, reward: 200,
     stages: [
-      { text: "ラーメン屋のカウンターで受け取ろう", short: "ラーメン屋へ", targets: [counter] },
       { text: "きのこの家3軒に届けよう", short: "3軒へ出前", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
     ],
   },
@@ -137,12 +136,20 @@ const solids = [
   ...[sphinx, ramen].map(({ x, z, halfX, halfZ }) => ({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ })),
 ];
 
+// 料理番はカウンターの中で踏み台に乗り、客の側（依頼の光の中）から話しかけられる距離を広げてある。
+// hop は屋根（高さ2.3m）に頭が届かない高さ
+const cook = { x: ramen.x + 0.6, z: ramen.z + 0.45 };
+const residents = [{
+  who: "cook", ...cook, face: 0, lift: 0.55, reach: 3.1, hop: 0.35,
+  thing: { kind: "step", ...cook, height: 0.55, r: 0.35 },
+}];
+
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
-  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", start: roadside("entry", "middle", 0.3, -0.8), seconds: 70, reward: 260 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, villagers: 5, traffic: 2,
+  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 70, reward: 260 },
+  circuits, parking, ponds: [], landmarks, plants, solids, residents, missions, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",
     "ラーメンのいいにおい…", "森の奥の大きな像、見た？", "こもれび、ぽかぽか",

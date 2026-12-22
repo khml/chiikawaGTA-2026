@@ -3,7 +3,11 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
+import { footTargetOf } from "./action.js";
 import { AreaView } from "./area-view.js";
+import { createAudio, listenButtons } from "./audio.js";
+import { Lending } from "./borrow.js";
+import { BorrowView } from "./borrow-view.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
@@ -27,10 +31,14 @@ import { createHills, createSky } from "./props/backdrop.js";
 import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
+import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
+import { sightOf } from "./sight.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
+import { heardAt, Listener, watchPicks } from "./sounds.js";
+import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
@@ -94,7 +102,7 @@ async function start() {
 
   const villagerModels = await Promise.all(
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
-  const looks = villagerLooks(areas, villagerModels.length);
+  const looks = villagerLooks(areas);
   const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
   const wallet = { money: 0 };
   const boards = areas.map((area) => new MissionBoard(area.missions, wallet));
@@ -105,11 +113,16 @@ async function start() {
   const destruction = new Destruction();
   const debris = new Debris(scene);
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
+  const propBreak = new PropBreak(destruction, views, debris);
   const damageLooks = cars.map((car) => new DamageLook(car.model));
+  // 代わってもらった町の車。借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
+  const spare = new Car(CAR_COLORS[0], 0, 0, 0, true);
+  spare.object.add(createHeadlights());
+  damageLooks.push(new DamageLook(spare.model));
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
-  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]));
+  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]).concat(lending.circles));
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   function visit(position) {
@@ -140,12 +153,15 @@ async function start() {
     characters.forEach((character, i) => character.wear(shop.hats[i]));
     cars.forEach((car, i) => {
       car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
-      car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
+      // 代わってもらった車は、金色に塗らない
+      if (car !== spare) car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
     });
   }
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
   const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   applyPurchases();
+  const borrowView = new BorrowView(scene, views, spare, villagerModels, shop);
+  const lending = new Lending(cars, spare, views.map(({ area, traffic }) => ({ area, traffic })), borrowView);
 
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
   let together = false;
@@ -244,6 +260,25 @@ async function start() {
     return !driving && Math.hypot(x - counter.x, z - counter.z) < counter.r;
   };
 
+  /** 依頼を持ち、いま話しかけている住人。 */
+  const talkingClient = () => (driving || board.active ? undefined
+    : near.flatMap(({ villagers }) => villagers.list).find((v) => v.post && v.talking && board.questOf(v.who)));
+  /** 歩いているときに行動ボタンが働く相手。停めた車、依頼のある住人、止まった町の車のうち、いちばん近いもの。 */
+  const footTarget = () => {
+    const { position } = characters[active];
+    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position) });
+  };
+  /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
+  const askingClient = () => (driving || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
+    ? undefined : footTarget()?.client);
+
+  function quit() {
+    const event = board.cancel();
+    if (event) hud.announce(event);
+  }
+  const quitButton = document.getElementById("quit");
+  onPress(quitButton, quit);
+
   function use() {
     if (shopPanel.open) return shopPanel.hide();
     if (decorPanel.open) return decorPanel.hide();
@@ -263,8 +298,10 @@ async function start() {
       leaving = true;
       return;
     }
-    const car = nearestCar(characters[active]);
-    if (car) getIn(car);
+    const target = footTarget();
+    if (target?.client) return board.accept(target.client.who);
+    if (target?.car) return getIn(target.car);
+    if (target?.offer) lending.lend(target.offer, obstacles(), bounds, position);
   }
   onPress(prompt, use);
   const repair = createRepair({
@@ -289,6 +326,9 @@ async function start() {
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate);
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
+  // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
+  const quitItem = touchMenu.addItem(quit);
+  quitItem.textContent = "依頼をやめる";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
@@ -369,6 +409,7 @@ async function start() {
       { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
+    for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
 
     const { x, z, heading, speed } = driving.state;
@@ -394,10 +435,11 @@ async function start() {
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
       return;
     }
-    const canBoard = !driving && nearestCar(characters[active]);
     const atHome = !driving && indoors.nearDoor(characters[active].position);
-    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || canBoard);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る" : "車に乗る";
+    const target = !driving && footTarget();
+    prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || target);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
+      : target?.client ? "依頼をきく" : target?.offer ? "代わってもらう" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -407,9 +449,10 @@ async function start() {
   }
 
   function stepTraffic(dt) {
-    const people = walkers();
+    // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
+    const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds };
+    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera) };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -424,17 +467,28 @@ async function start() {
     parkedCars().forEach((car) => car.place());
   }
 
+  function stepLending(dt) {
+    const { position } = characters[active];
+    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera) });
+    borrowView.update(dt, lending.loan, clock.night);
+  }
+
+  const hearDamage = createDamageSounds((name, at) => listener.emit(name, { at }));
+
   function stepDamage(dt) {
     cars.forEach((car, i) => {
       car.damage.update(dt);
+      hearDamage(car.damage, car.state);
       damageLooks[i].update(dt, car.damage, car, debris, characters[active].position);
     });
+    // 町の車は見えない所へ移すときにも直るので、直った音は鳴らさない
+    for (const { traffic } of near) for (const car of traffic.cars) hearDamage(car.damage, car, false);
   }
 
   function stepDestruction(dt) {
     if (!destruction.hasBroken) return;
     destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
-      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.passingCircles]), ...lending.circles]);
   }
 
   function stepMission(dt) {
@@ -443,10 +497,13 @@ async function start() {
     const { position, object } = characters[active];
     const place = driving ? driving.state : position;
     const player = { x: place.x, z: place.z, driving: Boolean(driving) };
+    const pickedBy = watchPicks(board);
     const event = board.update(dt, player);
+    happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
     if (event?.type === "completed") shop.save();
-    hud.update(dt, board, player);
+    hud.update(dt, board, player, askingClient()?.who);
+    quitButton.hidden = quitItem.hidden = !board.active;
     markers.update(board, time);
 
     parcel.visible = Boolean(board.stage?.carry);
@@ -509,6 +566,53 @@ async function start() {
     }
   }
 
+  const audio = createAudio({
+    Context: window.AudioContext, storage: openStorage(), isHidden: () => document.hidden,
+  });
+  const listener = new Listener();
+  const talkers = views.flatMap(({ villagers }) => villagers.list);
+  let happened = {};
+  // 指を置いただけでは操作と認めないブラウザがある。認められる前に始めると警告が出るので、離したときにも試す
+  const startSound = () => navigator.userActivation?.hasBeenActive !== false && audio.start();
+  for (const type of ["pointerdown", "pointerup", "keydown", "click"]) addEventListener(type, startSound, true);
+  document.addEventListener("visibilitychange", audio.showHidden);
+  listenButtons(() => listener.emit("tap"));
+
+  const soundButton = document.getElementById("sound");
+  const soundItem = touchMenu.addItem(toggleSound);
+  function showSound() {
+    // 押すとどうなるかを書く
+    const to = audio.on ? "音を消す" : "音を鳴らす";
+    soundItem.textContent = to;
+    soundButton.textContent = audio.on ? "消音" : "鳴らす";
+    soundButton.setAttribute("aria-label", `${to}（M）`);
+    soundButton.title = `${to}（M）`;
+  }
+  function toggleSound() {
+    audio.toggle();
+    showSound();
+  }
+  showSound();
+  onPress(soundButton, toggleSound);
+  addEventListener("keydown", (event) => {
+    if (event.code === "KeyM" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey)) toggleSound();
+  });
+
+  function hear(dt) {
+    const { position, speed } = characters[active];
+    const sounds = listener.update(dt, {
+      who: active, position, speed, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
+      // 車を貸して待つ住人は、借りている間だけいる
+      talkers: lending.loan ? [...talkers, lending.loan.resident] : talkers, ...happened,
+    });
+    happened = {};
+    for (const { name, at, strength } of sounds) {
+      const { volume, pan } = heardAt(at, position, view.yaw);
+      audio.play(name, { volume: volume * strength, pan });
+    }
+    audio.engine(driving ? Math.abs(driving.state.speed) / MAX_SPEED : null, driving?.damage.stage > 0);
+  }
+
   /** 部屋の中では、町の車、住人、仲間の散歩、依頼の時間を止める。 */
   function stepIndoors(dt) {
     const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
@@ -525,17 +629,19 @@ async function start() {
     showStatus();
   }
 
-  const step = (dt) => {
+  const stepWorld = (dt) => {
     if (indoors.active) return stepIndoors(dt);
     const shopping = shopPanel.open;
     visit(characters[active].position);
     if (!shopping) {
       stepShoved(dt);
       stepTraffic(dt);
+      stepLending(dt);
       shop.update(dt);
       stepDestruction(dt);
       stepDamage(dt);
       plantBreak.update(dt);
+      propBreak.update(dt);
       debris.update(dt);
       const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
       if (turn) {
@@ -551,6 +657,11 @@ async function start() {
     stepDaylight(dt, focus);
     stepMission(shopping ? 0 : dt);
     showStatus();
+  };
+
+  const step = (dt) => {
+    stepWorld(dt);
+    hear(dt);
   };
 
   let previous;
@@ -580,7 +691,8 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, audio, listener,
+    drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

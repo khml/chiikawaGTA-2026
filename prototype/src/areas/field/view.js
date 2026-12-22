@@ -5,7 +5,9 @@ import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { caveHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
+import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
+import { placeThings } from "../../props/residents.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { starGeometry } from "../../props/things.js";
 import { PASSAGE_HALF } from "../../scenery.js";
@@ -77,6 +79,7 @@ function meadowGrass(area, scene) {
   };
 
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
+    ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])
       .map((p) => ({ ...p, r: 1.2 }))];
   const open = (p) => (Math.abs(p.x) > field.halfX + 0.6 || Math.abs(p.z) > field.halfZ + 0.6)
@@ -258,6 +261,7 @@ function pool(scene, x, z, r, tone) {
   const disc = glowDisc(r, r, tone);
   disc.position.set(x, 0.05, z);
   scene.add(disc);
+  return disc;
 }
 
 const LIGHTS = {
@@ -275,12 +279,12 @@ const LIGHTS = {
 };
 const POOLS = { windmill: [2.6, 2.2], shed: [2.2, 2], desk: [0, 1.7] };
 
-/** 窓とランプの明かり。静かな夜にするので、建物の足元にだけこぼす。 */
+/** 窓とランプの明かり。静かな夜にするので、建物の足元にだけこぼす。足元の明かりを返す。 */
 function lightUp(mark, mesh, scene) {
-  if (!LIGHTS[mark.kind]) return;
+  if (!LIGHTS[mark.kind]) return [];
   LIGHTS[mark.kind](mesh);
   const [forward, r] = POOLS[mark.kind];
-  pool(scene, mark.x + Math.sin(mark.face) * forward, mark.z + Math.cos(mark.face) * forward, r, "#5c4420");
+  return [pool(scene, mark.x + Math.sin(mark.face) * forward, mark.z + Math.cos(mark.face) * forward, r, "#5c4420")];
 }
 
 const HUB = 4.3;
@@ -374,16 +378,16 @@ export function build(area, scene) {
   growGrass(area, scene, (p) => Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55);
   const wind = meadowGrass(area, scene);
   forest(area, scene);
-  for (const { x, z } of flags) place(flagGeometry(), scene, { x, z });
+  for (const { id, x, z } of flags) breakable(scene, id, place(flagGeometry(), scene, { x, z }), { straw: true });
 
   const builders = { shed, cart, desk, pile };
   const sails = [];
   const marks = area.landmarks.map((mark) => {
-    if (mark.kind === "signboard") return signboard(mark, scene);
+    if (mark.kind === "signboard") return breakable(scene, mark.id, signboard(mark, scene), { straw: true });
     if (mark.kind === "cave") return caveHome(mark, scene);
     const shape = mark.kind === "windmill" ? tower() : builders[mark.kind](mark);
     const mesh = place(shape, scene, { x: mark.x, z: mark.z, turn: mark.face, ink: mark.kind === "pile" ? "#6f8a3c" : undefined });
-    lightUp(mark, mesh, scene);
+    breakable(scene, mark.id, mesh, { lights: lightUp(mark, mesh, scene), straw: true });
     if (mark.kind === "windmill") {
       const sail = place(blades(), scene, {
         x: mark.x + Math.sin(mark.face) * 1.7, y: HUB, z: mark.z + Math.cos(mark.face) * 1.7, ink: "#8a6a4c",
@@ -406,5 +410,5 @@ export function build(area, scene) {
     wind.value = time;
     for (const sail of sails) sail.rotation.z = time * 0.55;
   };
-  return [...plantAll(area.plants, scene), ...marks, ...sails];
+  return [...plantAll(area.plants, scene), ...marks, ...sails, ...placeThings(area, scene)];
 }

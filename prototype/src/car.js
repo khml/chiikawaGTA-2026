@@ -98,6 +98,11 @@ export class TrafficView {
     this.object = this.model.car;
   }
 
+  /** 車から見た位置を世界座標にする。傷みの煙を出す場所に使う。 */
+  local(left, forward) {
+    return Car.prototype.local.call(this, left, forward);
+  }
+
   update(dt) {
     const { x, z, heading, speed } = this.state;
     const turn = Math.atan2(Math.sin(heading - this.object.rotation.y), Math.cos(heading - this.object.rotation.y));
@@ -109,10 +114,10 @@ export class TrafficView {
 }
 
 export class Car {
-  constructor(color, x, z, heading) {
+  constructor(color, x, z, heading, roofed) {
     this.color = color;
     this.state = { x, z, heading, speed: 0, steer: 0 };
-    this.model = buildModel(color);
+    this.model = buildModel(color, roofed);
     this.object = this.model.car;
     this.damage = new CarDamage();
     this.place();

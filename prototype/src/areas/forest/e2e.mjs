@@ -52,14 +52,16 @@ export default async function ({ adv, ev, go, ok, put, shot, tap }) {
   await spot(hidden[4]);
   await ok("5人目を見つけると成功して、報酬がもらえる", "game.board.money>=250&&!game.board.active");
 
-  await ok("次はラーメンの出前", "document.getElementById('mission-title').textContent.includes('出前')");
   await spot(delivery.start);
-  await spot(delivery.stages[0][0]);
-  await ok("カウンターでラーメンを受け取れる", "game.board.stageIndex===1");
+  await adv(0.3);
+  await tap("KeyE", "e");
+  await adv(0.3);
+  await ok("料理番の前のカウンターで、ラーメンの出前を受け取れる",
+    "game.board.active&&document.getElementById('mission-title').textContent.includes('ラーメン出前')");
   await look(9, 2.2, { yaw: 0.65, pitch: 0.25, distance: 4 });
   await shot("3ramen");
   const before = await ev("game.board.money");
-  for (const house of delivery.stages[1]) await spot(house);
+  for (const house of delivery.stages[0]) await spot(house);
   await ok("3軒に届けると報酬がもらえる", `game.board.money>=${before}+200`);
 
   await look(-11, 1, { yaw: 1.57, pitch: 0.1, distance: 5 });

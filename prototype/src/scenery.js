@@ -19,6 +19,10 @@ export const hedge = () => Array.from({ length: 66 }, (_, i) => {
   return { kind: "bush", fence: true, x: c * reach, z: s * reach, r: 1.75 + 0.35 * Math.sin(i * 2.7), turn: golden(i), solid: 1.6 };
 });
 
+/** 名所などの当たり判定。breaks（壊れやすさの名前）を書いた物だけ、見分けるための id と kind も渡す。 */
+export const solidsOf = (marks) => marks.map(({ x, z, r, id, kind, breaks }) =>
+  (breaks ? { x, z, r, id, kind, fragility: breaks } : { x, z, r }));
+
 /** 道、散歩道、名所、clear の円をふさがずに、kinds の物を散らす。 */
 export function scatter(area, kinds, clear) {
   const isFree = (p, r, taken) => roadGap(area, p) > r + 0.45
@@ -44,6 +48,9 @@ export const across = (count, half) => Array.from({ length: count }, (_, i) => -
 
 /** ミッションで向かう場所すべて。物を置くと行けなくなる。 */
 export const missionSpots = (missions) => missions.flatMap(({ start, stages }) => [start, ...stages.flatMap((s) => s.targets)]);
+
+/** 住人の持ち場と、そこに置く物の場所。植物が重ならないように空ける。 */
+export const residentSpots = (residents) => residents.flatMap(({ x, z, thing }) => [{ x, z, r: 0.6 }, ...(thing ? [thing] : [])]);
 
 /** 通路の両側に並べる茂み。side は草原から見たエリアの方角。hedge とつながり、外へ抜けられない。 */
 export const passageHedge = (side) => Array.from({ length: 11 }, (_, i) => [-1, 1].map((edge) => ({

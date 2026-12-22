@@ -32,6 +32,8 @@ export const SUITES = [
   { name: "traffic" },
   { name: "shop" },
   { name: "villagers" },
+  { name: "residents" },
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["quests", phone?.join("x")].filter(Boolean).join("-"), file: "quests", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["room", phone?.join("x")].filter(Boolean).join("-"), file: "room", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["decor", phone?.join("x")].filter(Boolean).join("-"), file: "decor", phone })),
   { name: "party" },
@@ -39,8 +41,14 @@ export const SUITES = [
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  { name: "wreck", hash: "#area=festival" },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
+  { name: "damage" },
+  ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
+  { name: "sound" },
+  { name: "impact-sound" },
+  ...PHONES.slice(0, 1).map((phone) => ({ name: `sound-${phone.join("x")}`, file: "sound", phone })),
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `compact-${phone.join("x")}`, file: "compact", phone })),
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `guide-${phone.join("x")}`, file: "guide", phone })),
   { name: "compact-pc", file: "compact" },
@@ -48,14 +56,20 @@ export const SUITES = [
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
-  { name: "damage" },
-  ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
+  { name: "borrow" },
+  ...PHONES.map((phone) => ({ name: `borrow-${phone.join("x")}`, file: "borrow-phone", phone })),
+  { name: "borrow-mission-meadow", file: "borrow-mission", hash: "#area=meadow" },
+  { name: "borrow-errand-forest", file: "borrow-mission", hash: "#area=forest&do=errand" },
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
   ...[...Object.values(AREAS), ...extra].flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({
     name: ["budget", id, phone?.join("x")].filter(Boolean).join("-"), file: "budget", phone, hash: `#to=${id}`,
   }))),
   ...Object.values(AREAS).map(({ id }) => ({ name: `break-${id}`, file: "break", hash: `#to=${id}` })),
+  ...["meadow", "beach", "festival", "field"].map((id) => ({ name: `props-${id}`, file: "props", hash: `#to=${id}` })),
+  ...["meadow", "beach", "festival", "forest", "field"].map((id) => ({ name: `broken-play-${id}`, file: "broken-play", hash: `#area=${id}` })),
+  // 草原へ届ける配達
+  { name: "broken-errand-forest", file: "broken-errand", hash: "#area=forest" },
   ...Object.values(AREAS).filter(({ errand }) => errand)
     .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
   ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
