@@ -1,3 +1,5 @@
+import { popup } from "./touch-menu.js";
+
 const byId = (id) => document.getElementById(id);
 const TOAST_SECONDS = 3;
 
@@ -17,6 +19,7 @@ const ANNOUNCEMENTS = {
 export class MissionHud {
   constructor() {
     this.toastLeft = 0;
+    popup(byId("mission-line"), byId("mission-detail"));
   }
 
   announce(event) {
@@ -53,12 +56,22 @@ export class MissionHud {
 
     const targets = board.targets.filter((t) => !t.hidden);
     const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
-    byId("mission-title").textContent = board.active ? board.mission.title : `次の依頼：${board.mission.title}`;
-    byId("mission-text").textContent =
-      `${board.active ? board.text : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
-    byId("timer").hidden = !board.active;
-    byId("timer").textContent = `残り ${Math.ceil(board.timeLeft)}秒`;
-    byId("timer").classList.toggle("urgent", board.timeLeft < 10);
+    const title = board.active ? board.mission.title : `次の依頼：${board.mission.title}`;
+    const far = targets.length ? Math.round(distance) : null;
+    const text = `${board.active ? board.text : "黄色い光に入ると始まるよ"}${far === null ? "" : `（${far}m）`}`;
+    byId("mission-title").textContent = title;
+    byId("mission-text").textContent = text;
+    // タッチの画面の1行は狭いので、「次の依頼：」は付けず、行き先で待機中と分かるようにする
+    byId("mission-name").textContent = board.mission.title;
+    byId("mission-next").textContent = board.active ? board.short : "黄色い光へ";
+    byId("mission-far").textContent = far === null ? "" : `${far}m`;
+    byId("mission-line").setAttribute("aria-label", `${title}。${text}`);
+    const seconds = Math.ceil(board.timeLeft);
+    for (const [id, label] of [["timer", `残り ${seconds}秒`], ["timer-short", `${seconds}秒`]]) {
+      byId(id).hidden = !board.active;
+      byId(id).textContent = label;
+      byId(id).classList.toggle("urgent", board.timeLeft < 10);
+    }
     byId("money").textContent = `${board.money}円`;
   }
 }

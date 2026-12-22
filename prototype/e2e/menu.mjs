@@ -8,7 +8,7 @@ const { roadside, shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 
 /** 指で押せる部品。 */
-const PRESSED = "#who-button,#menu-button,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
+const PRESSED = "#who-button,#menu-button,#mission-line,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
 
 /** 開いた状態でも画面からはみ出してはいけない、押さない部品と枠。一覧は依頼の枠に重なってよい。 */
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
