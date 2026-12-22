@@ -792,7 +792,7 @@ def round_body(base, paint, add_features, face_uv=head_uv):
 
 def build_character(name, texture, shape, bones, clips=CLIPS):
     global detail
-    detail = VILLAGER_DETAIL if name.startswith("villager_") else (1.0, 1.0)
+    detail = VILLAGER_DETAIL if name.startswith(("villager_", "creature_", "item_")) else (1.0, 1.0)
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
     texture_path = OUT_DIR / f"{name}.png"
@@ -837,7 +837,8 @@ def build_character(name, texture, shape, bones, clips=CLIPS):
     bpy.ops.object.mode_set(mode="OBJECT")
     body.parent = rig
     body.modifiers.new("Armature", "ARMATURE").object = rig
-    add_clips(rig, bones["Leg.L"][1].z - bones["Leg.L"][2].z, clips)
+    if clips:
+        add_clips(rig, Vector(bones["Leg.L"][1]).z - Vector(bones["Leg.L"][2]).z, clips)
 
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT_DIR / f"{name}.blend"))
@@ -872,7 +873,9 @@ def render_preview(name, out_dir):
     camera = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     height = max(v.co.z for o in scene.objects if o.type == "MESH" and o.vertex_groups
                  for v in o.data.vertices)
-    camera.data.type, camera.data.ortho_scale = "ORTHO", height * 1.2
+    width = 2 * max(max(abs(v.co.x), abs(v.co.y)) for o in scene.objects if o.type == "MESH" and o.vertex_groups
+                    for v in o.data.vertices)
+    camera.data.type, camera.data.ortho_scale = "ORTHO", max(height, width) * 1.2
     scene.collection.objects.link(camera)
     scene.camera = camera
 
@@ -886,7 +889,9 @@ def render_preview(name, out_dir):
         if posed:
             for bone, angle in (("Arm.L", 70), ("Arm.R", -70), ("Leg.L", -35),
                                 ("Leg.R", 35), ("Head", 0)):
-                pose = rig.pose.bones[bone]
+                pose = rig.pose.bones.get(bone)
+                if not pose:
+                    continue
                 axis = pose.bone.matrix_local.to_3x3().inverted() @ Vector((1, 0, 0))
                 pose.rotation_mode = "QUATERNION"
                 pose.rotation_quaternion = Matrix.Rotation(
@@ -907,6 +912,164 @@ def render_preview(name, out_dir):
 ARMOR_CLIPS = {**CLIPS, "Walk": (partial(walk, stride=24, arm=24), 56)}
 
 
+# ---------- 町の外の生き物と道具 ----------
+# 住人と同じ骨の名前を使う。四つ足では Arm が前脚になる。
+
+CREATURE_COLORS = {
+    "plum": (132, 108, 156), "moss": (122, 150, 92), "sand": (232, 194, 120), "navy": (58, 74, 112),
+    "orange": (226, 132, 70), "fur": (244, 240, 230), "shade": (214, 206, 196), "dark": (40, 32, 36),
+    "white": (250, 250, 248), "wood": (170, 120, 80), "teal": (70, 156, 160),
+}
+creature_paint = partial(paint_of, colors=CREATURE_COLORS)
+
+
+def quadruped_bones(front, back, head, tail):
+    """前脚と後脚の付け根(左側)から、骨を左右対称に作る。"""
+    bones = {
+        "Root": (None, (0, 0, 0), (0, 0, 0.1)),
+        "Body": ("Root", (0, 0, front[2]), (0, 0, front[2] + 0.2)),
+        "Head": ("Body", head, (head[0], head[1], head[2] + 0.2)),
+        "Tail": ("Body", tail, (tail[0], tail[1] + 0.2, tail[2] + 0.1)),
+    }
+    for tag, side in (("L", 1), ("R", -1)):
+        for name, parent, (x, y, z) in (("Arm", "Body", front), ("Leg", "Root", back)):
+            bones[f"{name}.{tag}"] = (parent, (side * x, y, z), (side * x, y, 0.04))
+    return bones
+
+
+def creature_gait(phase, leg_length, stride, hop=0.0):
+    swing = stride * wave(phase, 0.25)
+    side = wave(phase)
+    height = grounded_height(swing, leg_length) + hop * abs(wave(phase, 0.25))
+    return {
+        "Root": (0, 0, 0, (0, 0, height)),
+        "Head": (3 * wave(phase * 2), 0, 3 * side, (0, 0, 0)),
+        # 対角の脚を同時に出すと、四つ足が転ばずに歩いて見える
+        "Arm.L": (swing, 0, 0, (0, 0, 0)), "Arm.R": (-swing, 0, 0, (0, 0, 0)),
+        "Leg.L": (-swing, 0, 0, (0, 0, 0)), "Leg.R": (swing, 0, 0, (0, 0, 0)),
+        "Tail": (0, 0, 14 * side, (0, 0, 0)),
+    }
+
+
+CREATURE_CLIPS = {
+    "Idle": (idle, 60),
+    "Walk": (partial(creature_gait, stride=24), 32),
+    "Run": (partial(creature_gait, stride=38, hop=0.06), 20),
+}
+
+
+def legs(b, paint, bones, radius, color, foot):
+    for bone, (_, head, tail) in bones.items():
+        if not bone.startswith(("Arm", "Leg")):
+            continue
+        x, y, _ = tail
+        b.add(bone, limb(head, (x, y, radius), radius, radius * 0.8), paint(color))
+        b.add(bone, blob((x, y - radius * 0.4, foot * 0.55), (foot, foot * 1.2, foot * 0.55), 16, 8, bottom=3.5),
+              paint("dark"))
+
+
+def eyes(b, paint, center, apart, size):
+    x, y, z = center
+    for side in (-1, 1):
+        b.add("Head", blob((x + side * apart, y, z), (size, size * 0.6, size), 14, 10), paint("white"))
+        b.add("Head", blob((x + side * apart, y - size * 0.55, z), (size * 0.5, size * 0.25, size * 0.55), 12, 8),
+              paint("dark"))
+
+
+SNOUT_BONES = quadruped_bones((0.20, -0.14, 0.30), (0.22, 0.20, 0.30), (0, -0.28, 0.46), (0, 0.42, 0.45))
+
+
+def snout_mesh():
+    """鼻の長い虫。紫の丸い甲羅に水玉、先が玉になった鼻。"""
+    b, paint = MeshBuilder(), creature_paint
+    b.add("Body", blob((0, 0.08, 0.50), (0.34, 0.40, 0.28), 32, 18, bottom=3.0), paint("plum"))
+    for x, y, z in ((0, 0.02, 0.775), (0.19, 0.22, 0.700), (-0.19, 0.22, 0.700), (0.25, -0.05, 0.670),
+                    (-0.25, -0.05, 0.670), (0, 0.34, 0.690)):
+        b.add("Body", blob((x, y, z), (0.060, 0.060, 0.030), 14, 8), paint("sand"))
+    b.add("Head", blob((0, -0.36, 0.48), (0.19, 0.17, 0.17), 24, 14), paint("moss"))
+    eyes(b, paint, (0, -0.49, 0.56), 0.085, 0.055)
+    # 下へ垂れてから前で巻き上がる
+    trunk = [(0, -0.50, 0.44), (0, -0.66, 0.34), (0, -0.80, 0.29), (0, -0.91, 0.35), (0, -0.93, 0.47)]
+    for i, (a, c) in enumerate(zip(trunk, trunk[1:])):
+        b.add("Head", limb(a, c, 0.062 - i * 0.008, 0.054 - i * 0.008, segments=12, cap=3), paint("moss"))
+    b.add("Head", blob(trunk[-1], (0.060,) * 3, 14, 10), paint("sand"))
+    b.add("Tail", blob((0, 0.47, 0.46), (0.075, 0.095, 0.060), 14, 10, top=1.4, bottom=1.4), paint("moss"))
+    legs(b, paint, SNOUT_BONES, 0.055, "moss", 0.075)
+    return b
+
+
+STRIPES_BONES = quadruped_bones((0.15, -0.20, 0.26), (0.15, 0.26, 0.26), (0, -0.34, 0.50), (0, 0.48, 0.34))
+
+
+def striped_mesh():
+    """しましまの虫。紺と橙の節が前後に連なり、葉の形の触角を持つ。"""
+    b, paint = MeshBuilder(), creature_paint
+    for i, (y, z, r) in enumerate(((-0.14, 0.40, 0.24), (0.07, 0.37, 0.22), (0.27, 0.34, 0.19), (0.44, 0.32, 0.15))):
+        b.add("Body", blob((0, y, z), (r, r * 0.72, r), 24, 14), paint("orange" if i % 2 else "navy"))
+    b.add("Head", blob((0, -0.40, 0.55), (0.23, 0.20, 0.22), 28, 16), paint("orange"))
+    eyes(b, paint, (0, -0.575, 0.585), 0.090, 0.060)
+    b.add("Head", blob((0, -0.585, 0.475), (0.045, 0.020, 0.028), 12, 8), paint("dark"))
+    for side in (1, -1):
+        root, tip = (side * 0.10, -0.40, 0.73), (side * 0.22, -0.46, 0.93)
+        b.add("Head", limb(root, tip, 0.016, 0.014, segments=8, cap=2), paint("navy"))
+        b.add("Head", blob(tip, (0.055, 0.028, 0.100), 14, 10, top=1.3, bottom=1.3,
+                           rotation=Matrix.Rotation(math.radians(side * 40), 4, "Y")), paint("moss"))
+    b.add("Tail", blob((0, 0.57, 0.33), (0.075, 0.095, 0.075), 14, 10, top=1.3), paint("orange"))
+    legs(b, paint, STRIPES_BONES, 0.045, "navy", 0.065)
+    return b
+
+
+CHIMERA_BONES = quadruped_bones((0.52, -0.45, 1.00), (0.55, 0.62, 1.00), (0, -0.80, 1.55), (0, 1.15, 1.30))
+
+
+def chimera_mesh():
+    """大きな合成生物。白い毛の体に、ふくろうのような顔、葉のたてがみ、扇の尾。"""
+    b, paint = MeshBuilder(), creature_paint
+    b.add("Body", blob((0, 0.12, 1.22), (0.74, 0.98, 0.64), 40, 22), paint("fur"))
+    # 毛の房。輪郭を丸くでこぼこにする
+    for y, ring_r, z, count in ((-0.35, 0.60, 1.30, 7), (0.25, 0.68, 1.25, 8), (0.80, 0.52, 1.28, 7)):
+        for i in range(count):
+            a = math.pi * (i / (count - 1) * 1.3 - 0.15)
+            b.add("Body", blob((ring_r * math.cos(a), y, z + ring_r * 0.82 * math.sin(a)), (0.22,) * 3, 14, 10),
+                  paint("fur"))
+    b.add("Head", blob((0, -1.05, 1.78), (0.52, 0.42, 0.48), 36, 20), paint("fur"))
+    for side in (1, -1):
+        b.add("Head", blob((side * 0.21, -1.41, 1.84), (0.20, 0.07, 0.21), 24, 14), paint("shade"))
+    eyes(b, paint, (0, -1.47, 1.86), 0.21, 0.125)
+    b.add("Head", blob((0, -1.50, 1.64), (0.085, 0.085, 0.120), 16, 10, bottom=1.1), paint("orange"))
+    for i, x in enumerate((-0.30, -0.15, 0, 0.15, 0.30)):
+        tip = (x * 1.5, -0.88, 2.42 - abs(x) * 0.7)
+        b.add("Head", blob(tip, (0.085, 0.045, 0.210), 14, 10, top=1.3, bottom=1.3,
+                           rotation=Matrix.Rotation(math.radians(x * 110), 4, "Y")),
+              paint("moss" if i % 2 == 0 else "teal"))
+    for i, angle in enumerate((-48, -24, 0, 24, 48)):
+        a = math.radians(angle)
+        b.add("Tail", blob((0.55 * math.sin(a), 1.36, 1.38 + 0.55 * math.cos(a)), (0.15, 0.09, 0.44), 16, 12,
+                           rotation=Matrix.Rotation(a, 4, "Y") @ Matrix.Rotation(math.radians(-28), 4, "X")),
+              paint("teal" if i % 2 else "moss"))
+    legs(b, paint, CHIMERA_BONES, 0.17, "shade", 0.23)
+    return b
+
+
+def fork_mesh():
+    """さすまた。木の柄の先に、両端を丸めたU字の受け。"""
+    b, paint = MeshBuilder(), creature_paint
+    b.add("Root", limb((0, 0, 0.02), (0, 0, 0.86), 0.022, 0.022, segments=12, cap=3), paint("wood"))
+    b.add("Root", limb((0, 0, 0.02), (0, 0, 0.18), 0.030, 0.030, segments=12, cap=3), paint("teal"))
+    arc = [(0.17 * math.cos(a), 0, 1.04 + 0.17 * math.sin(a))
+           for a in (math.pi * (1 + i / 8) for i in range(9))]
+    tips = [(-0.19, 0, 1.22), *arc, (0.19, 0, 1.22)]
+    for a, c in zip(tips, tips[1:]):
+        b.add("Root", limb(a, c, 0.030, 0.030, segments=12, cap=3), paint("teal"))
+    for tip in (tips[0], tips[-1]):
+        b.add("Root", blob(tip, (0.048,) * 3, 14, 10), paint("sand"))
+    return b
+
+
+def creature(shape, bones, clips=CREATURE_CLIPS):
+    return partial(stripes, CREATURE_COLORS), shape, bones, clips
+
+
 CHARACTERS = {
     "chiikawa": round_body(WHITE, paint_chiikawa, chiikawa_features),
     "hachiware": round_body(WHITE, paint_hachiware, hachiware_features),
@@ -921,6 +1084,10 @@ CHARACTERS = {
     "villager_cook": egg_resident((146, 186, 214), cook_gear),
     "villager_explorer": egg_resident((176, 108, 88), explorer_gear),
     "villager_bookseller": egg_resident((152, 136, 182), bookseller_gear),
+    "creature_snout": creature(snout_mesh, SNOUT_BONES),
+    "creature_stripes": creature(striped_mesh, STRIPES_BONES),
+    "creature_chimera": creature(chimera_mesh, CHIMERA_BONES),
+    "item_fork": creature(fork_mesh, {"Root": (None, (0, 0, 0), (0, 0, 0.1))}, {}),
 }
 
 
