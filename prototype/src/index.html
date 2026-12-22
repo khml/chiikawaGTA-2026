@@ -84,8 +84,7 @@
   /* キャラと車は画面の中央に映るので、依頼の1行との間の空いた所に出す */
   #guide, #guide-all { position: fixed; left: 50%; top: calc(var(--t) + 112px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 20px); box-sizing: border-box; display: flex; flex-flow: row wrap; justify-content: center; column-gap: 10px; font-size: 12px; line-height: 1.5; text-align: center; }
   #guide { pointer-events: none; }
-  #guide[hidden], #guide-all[hidden] { display: none; }
-  /* 1行目は移動、残りは視点の説明にして、2行に収める */
+  /* 歩きでは1行目を移動、残りを視点の説明にして、2行に収める */
   #guide span:first-child { flex-basis: 100%; }
   body.touch #guide-all { z-index: 2; display: block; }
   #guide-all p { margin: 0; }
@@ -161,7 +160,8 @@
     #guide-all { top: calc(var(--t) + 108px); }
   }
   @media (orientation: landscape) {
-    #guide { top: calc(var(--t) + 62px); }
+    /* 右の効き目の残りと横に重ならない幅にする */
+    #guide { top: calc(var(--t) + 62px); max-width: 300px; }
     /* 左右の丸いボタンと地図の間に収める */
     #guide-all { top: var(--t); max-width: min(340px, calc(100vw - 280px)); }
   }

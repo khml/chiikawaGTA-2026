@@ -18,6 +18,8 @@ const overlaps = (id) => `(()=>{const card=document.getElementById('${id}').getB
   return bad.join('、')})()`;
 
 export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot, wait }) {
+  const FOOT = "左のスティックで歩く/画面をなぞると視点が回る/2本指で近づける";
+  const CAR = "スティックを倒した方へ進む/下でブレーキとバック";
   const touch = async (type, points) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
     await wait(80);
@@ -28,6 +30,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
   };
   const lines = () => ev("[...document.querySelectorAll('#guide span')].filter(()=>document.getElementById('guide').getClientRects().length).map(e=>e.textContent).join('/')");
   const clear = async (id, name) => {
+    check(`${name}：表示されている`, await ev(`document.getElementById('${id}').getClientRects().length>0`));
     const bad = await ev(overlaps(id));
     check(`${name}：部品、キャラ、車に重ならない`, !bad, bad);
   };
@@ -39,37 +42,57 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
     await adv(2);
   };
 
+  /** スティックを (dx, dy) へ倒したまま、少し時間を進める。 */
+  const push = async (dx, dy) => {
+    const [x, y] = await middleOf("#stick");
+    await touch("touchStart", [[1, x, y]]);
+    await touch("touchMove", [[1, x + dx, y + dy]]);
+    await adv(0.3);
+    await touch("touchEnd", []);
+  };
+  const [w, h] = await ev("[innerWidth,innerHeight]");
+
   await quiet();
   await adv(0.5);
-  check("始めると、歩き方と視点の案内が出る", (await lines()) === "左のスティックで歩く/画面をなぞると視点が回る/2本指で近づける", await lines());
+  check("始めると、歩き方と視点の案内が出る", (await lines()) === FOOT, await lines());
   await clear("guide", "始めの案内");
   await shot("1start");
 
-  const [sx, sy] = await middleOf("#stick");
-  await touch("touchStart", [[1, sx, sy]]);
-  await touch("touchMove", [[1, sx, sy - 40]]);
-  await adv(0.2);
-  await touch("touchEnd", []);
+  await press("#mission-line");
+  await adv(0.1);
+  check("依頼の文を開いている間は、案内を隠す",
+    (await ev("document.getElementById('mission-detail').getClientRects().length>0")) && (await lines()) === "", await lines());
+  await adv(12);
+  await press("#mission-line");
+  await adv(0.1);
+  check("隠していた間は、10秒に数えない", (await lines()) === FOOT, await lines());
+
+  const distance = await ev("game.view.distance");
+  await push(0, -40);
   check("歩くと、歩き方の案内が消える", !(await lines()).includes("歩く") && (await lines()).includes("なぞる"), await lines());
-  const [w, h] = await ev("[innerWidth,innerHeight]");
   await touch("touchStart", [[1, w * 0.6, h * 0.45]]);
   await touch("touchMove", [[1, w * 0.6 + 60, h * 0.45]]);
   await touch("touchEnd", []);
   await adv(0.2);
   check("画面をなぞると、視点の案内が消える", (await lines()) === "2本指で近づける", await lines());
-  await adv(10);
-  check("10秒たつと消える", (await lines()) === "", await lines());
+  await touch("touchStart", [[1, w * 0.5, h * 0.45], [2, w * 0.65, h * 0.45]]);
+  await touch("touchMove", [[1, w * 0.4, h * 0.45], [2, w * 0.75, h * 0.45]]);
+  await touch("touchEnd", []);
+  await adv(0.2);
+  check("2本指で広げると、近づける案内が消える", (await lines()) === "", await lines());
+  // 重なりは、始めのカメラの距離で見る。近づけたままだと、車が画面いっぱいに映る
+  await ev(`game.view.distance=${distance}`);
 
   await board();
-  check("初めて車に乗ると、運転の案内が出る", (await lines()) === "スティックを倒した方へ進む/下でブレーキとバック", await lines());
-  await clear("guide", "運転の案内");
+  check("初めて車に乗ると、運転の案内が出る", (await lines()) === CAR, await lines());
+  await ev("game.shop.snackLeft=60;game.board.active=true;game.board.enterStage(0);game.board.timeLeft=90");
+  await adv(0.2);
+  await clear("guide", "運転の案内（依頼中、食べ物の効き目あり）");
   await shot("2car");
-  await touch("touchStart", [[1, ...(await middleOf("#gas"))]]);
-  await adv(0.3);
-  await touch("touchEnd", []);
-  check("進むと、進み方の案内が消える", (await lines()) === "下でブレーキとバック", await lines());
-  await adv(10);
-  check("運転の案内も、10秒たつと消える", (await lines()) === "", await lines());
+  await push(0, -40);
+  check("スティックで進むと、進み方の案内が消える", (await lines()) === "下でブレーキとバック", await lines());
+  await push(0, 45);
+  check("スティックを下へ倒すと、ブレーキとバックの案内が消える", (await lines()) === "", await lines());
   await press("#prompt");
   await adv(5);
   await board();
@@ -89,8 +112,30 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
   await reload();
   await quiet();
   await adv(0.5);
-  check("開き直すと、始めの案内がまた出る", (await lines()).includes("左のスティックで歩く"), await lines());
+  check("開き直すと、始めの案内がまた出る", (await lines()) === FOOT, await lines());
+  await ev("game.shop.snackLeft=60;game.board.active=true;game.board.enterStage(0);game.board.timeLeft=90");
+  await adv(0.2);
+  await clear("guide", "始めの案内（依頼中、食べ物の効き目あり）");
   await press("#menu-button");
   await press("#menu button", 2);
   await clear("guide-all", "見直しの説明（歩き）");
+  await touch("touchStart", [[1, w * 0.6, h * 0.45]]);
+  await touch("touchEnd", []);
+
+  await press("#menu-button");
+  await press("#menu button", 1);
+  // 知らせは、空が暗くなり始めてから出る
+  await adv(1.5);
+  check("知らせが出ている間は、案内を隠す", (await ev("!document.getElementById('toast').hidden")) && (await lines()) === "", await lines());
+  await push(0, -40);
+  await adv(3.5);
+  check("知らせが出ている間に歩いても、歩き方の案内は消える", (await lines()) !== "" && !(await lines()).includes("歩く"), await lines());
+
+  await board();
+  check("10秒たつ前に車に乗ると、運転の案内が出る", (await lines()) === CAR, await lines());
+  await press("#prompt");
+  await adv(1);
+  check("降りると、歩きの案内の続きが出る", (await lines()).includes("2本指で近づける"), await lines());
+  await adv(10);
+  check("10秒たつと消える", (await lines()) === "", await lines());
 }

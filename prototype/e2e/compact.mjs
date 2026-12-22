@@ -10,7 +10,7 @@ const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#j
 
 /**
  * 画面のうち、背景色のある部品と地図が重なる割合。丸い部品は円で数える。
- * 12秒で消える操作説明、開いた一覧と依頼の文、数秒の知らせは除く。
+ * 時間がたつと消える操作説明、開いた一覧と依頼の文、数秒の知らせは除く。
  */
 const COVERED = `(()=>{const shapes=[...document.querySelectorAll('body *')].filter(e=>{
     if(e.closest('#help,#guide,#guide-all,.popup,#mission-detail,#toast,#message')||e.parentElement===document.body&&e.tagName==='CANVAS')return false;
@@ -102,6 +102,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await ev("game.shop.snackLeft=60;game.board.active=true;game.board.enterStage(0);game.board.timeLeft=90");
   await adv(0.3);
   await visible(["timer-short", "money", "snack"]);
+  await ok("読み上げの文は、残り時間と距離を10きざみで伝える",
+    "/残りおよそ90秒。.*（およそ\\d*0m）/.test(document.getElementById('mission-line').getAttribute('aria-label'))");
   await scene("依頼中の歩き（食べ物の効き目あり）", 12);
   await shot("2mission");
   await ev("game.shop.snackLeft=0");
