@@ -2,7 +2,7 @@
 import { roadside } from "../src/layout.js";
 import { door, inside } from "./spots.mjs";
 
-export default async function ({ adv, down, ev, ok, shot, tap, together, up }) {
+export default async function ({ adv, down, ev, ok, shot, tap, up }) {
   await ok(
     "最初は自由行動で、呼ぶボタンが出ている",
     "!game.together&&document.getElementById('gather').textContent==='みんなを呼ぶ（F）'",

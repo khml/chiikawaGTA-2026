@@ -3,7 +3,7 @@ import { roadside } from "../src/layout.js";
 import { MISSIONS } from "../src/missions.js";
 import { door } from "./spots.mjs";
 
-export default async function ({ adv, down, ev, go, ok, put, shot, tap, together, up, wait }) {
+export default async function ({ adv, down, ev, go, ok, put, shot, tap, together, up }) {
   await together();
 
   await ok(

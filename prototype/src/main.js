@@ -2,16 +2,12 @@ import * as THREE from "three";
 // WASMを使わない版。共有先のCSPではWASMが禁止されていることがある
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import chiikawa from "../../assets/models/chiikawa.glb";
-import hachiware from "../../assets/models/hachiware.glb";
-import momonga from "../../assets/models/momonga.glb";
-import usagi from "../../assets/models/usagi.glb";
-import villagerEars from "../../assets/models/villager_ears.glb";
-import villagerHorn from "../../assets/models/villager_horn.glb";
-import villagerPajama from "../../assets/models/villager_pajama.glb";
-import villagerPlain from "../../assets/models/villager_plain.glb";
+import { createScene, fadeOccluders, placeCamera } from "./camera.js";
 import { Car, TrafficView } from "./car.js";
+import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
+import { createInput, createSelector } from "./controls.js";
+import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
 import { HALF_SIZE, PARKING, SHOP } from "./layout.js";
@@ -19,36 +15,18 @@ import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
-import { chooseOrder, FOLLOW_SLOTS, Stroll } from "./party.js";
+import { chooseOrder, Stroll } from "./party.js";
 import { isOpenPath } from "./scenery.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
-import { createTown, SKY } from "./town.js";
+import { createTown } from "./town.js";
 import { Traffic } from "./traffic.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { VillagerView } from "./villager-view.js";
 import { isInPath, Villagers } from "./villagers.js";
 
-const CAST = [
-  { name: "ちいかわ", data: chiikawa, x: 0, z: 0, top: 1.25, mood: { rest: 5, run: 0.1, hop: 0.05 } },
-  { name: "ハチワレ", data: hachiware, x: -1.1, z: -0.3, top: 1.25, mood: { rest: 3.5, run: 0.3, hop: 0.12 } },
-  { name: "うさぎ", data: usagi, x: 1.1, z: -0.3, top: 1.55, mood: { rest: 1.5, run: 0.8, hop: 0.6 } },
-  { name: "モモンガ", data: momonga, x: -2.1, z: -0.6, top: 1.4, mood: { rest: 3, run: 0.5, hop: 0.25 } },
-];
-
-const VILLAGERS = [villagerEars, villagerHorn, villagerPajama, villagerPlain];
 const VILLAGER_COUNT = 8;
-
-const KEYS = {
-  KeyW: "forward", ArrowUp: "forward",
-  KeyS: "back", ArrowDown: "back",
-  KeyA: "left", ArrowLeft: "left",
-  KeyD: "right", ArrowRight: "right",
-  ShiftLeft: "run", ShiftRight: "run",
-  Space: "brake",
-  KeyQ: "turnLeft", KeyR: "turnRight",
-};
 
 const CARS = [
   { color: "#f7a8b8", ...PARKING[0] },
@@ -63,15 +41,8 @@ const CAMERA_CLEARANCE = 2.6;
 const CAMERA_REST_SECONDS = 1.5;
 // 1周に約2.6秒
 const TURN_SPEED = 2.4;
-const FIELD_OF_VIEW = 50;
-// 縦長の画面でも、この幅だけは左右が見えるようにする
-const MIN_HORIZONTAL_VIEW = 40;
 const TOUCH_HELP_SECONDS = 12;
 
-const FOLLOW_START = 0.6;
-const FOLLOW_STOP = 0.12;
-const FOLLOW_RUN = 1.4;
-const FOLLOW_LOST = 9;
 const PERSONAL_SPACE = 0.38;
 // これより遠いキャラへ交代するときは、カメラを滑らせずに切り替える
 const CAMERA_CUT_DISTANCE = 5;
@@ -81,175 +52,6 @@ const prompt = document.getElementById("prompt");
 const speedometer = document.getElementById("speed");
 const help = document.getElementById("help");
 const snack = document.getElementById("snack");
-
-function createScene() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.shadowMap.enabled = true;
-  document.body.prepend(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 34, 120);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#fbf6ea", 2.35));
-
-  const sun = new THREE.DirectionalLight("#fff6e6", 1.0);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 40 });
-  scene.add(sun, sun.target);
-
-  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 220);
-  const resize = () => {
-    renderer.setSize(innerWidth, innerHeight);
-    camera.aspect = innerWidth / innerHeight;
-    const half = Math.tan(THREE.MathUtils.degToRad(MIN_HORIZONTAL_VIEW / 2)) / camera.aspect;
-    camera.fov = Math.max(FIELD_OF_VIEW, THREE.MathUtils.radToDeg(Math.atan(half)) * 2);
-    camera.updateProjectionMatrix();
-  };
-  addEventListener("resize", resize);
-  resize();
-  return { renderer, scene, camera, sun };
-}
-
-function createInput(canvas, view, onJump, onSelect, onUse, onGather, onCancel) {
-  const held = {};
-  addEventListener("keydown", (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    // ボタンにフォーカスがある間は、Spaceをボタン操作として使えるようにする
-    if (event.code === "Space" && event.target.closest?.("#shop")) return;
-    if (KEYS[event.code]) held[KEYS[event.code]] = true;
-    if (event.code === "Space") onJump();
-    else if (KEYS[event.code]);
-    // 押し続けで、乗った直後に降りてしまうのを防ぐ
-    else if (event.code === "KeyE") event.repeat || onUse();
-    else if (event.code === "KeyF") event.repeat || onGather();
-    else if (event.code === "Escape") onCancel();
-    else if (/^Digit[1-4]$/.test(event.code)) onSelect(Number(event.code.at(-1)) - 1);
-    else return;
-    event.preventDefault();
-  });
-  addEventListener("keyup", (event) => {
-    if (KEYS[event.code]) held[KEYS[event.code]] = false;
-  });
-  // 別ウィンドウへ移るとkeyupが届かず、歩き続けてしまう
-  addEventListener("blur", () => Object.keys(held).forEach((key) => (held[key] = false)));
-
-  const zoom = (ratio) => (view.distance = THREE.MathUtils.clamp(view.distance * ratio, 1.8, 9));
-  const pointers = new Map();
-  const spread = () => {
-    const [a, b] = [...pointers.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  };
-  canvas.addEventListener("pointerdown", (event) => {
-    canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  });
-  canvas.addEventListener("pointermove", (event) => {
-    const last = pointers.get(event.pointerId);
-    if (!last) return;
-    const before = pointers.size === 2 && spread();
-    // movementX は、タッチ操作だとブラウザによって単位が違ったり0だったりする
-    const dx = event.clientX - last.x;
-    const dy = event.clientY - last.y;
-    Object.assign(last, { x: event.clientX, y: event.clientY });
-    view.sinceDrag = 0;
-    if (before) return zoom(before / Math.max(1, spread()));
-    view.yaw -= dx * 0.006;
-    view.pitch = THREE.MathUtils.clamp(view.pitch + dy * 0.005, 0.05, 1.3);
-  });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    canvas.addEventListener(type, (event) => pointers.delete(event.pointerId));
-  }
-  canvas.addEventListener("wheel", (event) => {
-    event.preventDefault();
-    zoom(Math.exp(event.deltaY * 0.001));
-  }, { passive: false });
-  return held;
-}
-
-function createSelector(cast, onSelect) {
-  const buttons = cast.map(({ name }, index) => {
-    const button = document.createElement("button");
-    const key = document.createElement("span");
-    key.className = "key";
-    key.textContent = `${index + 1} `;
-    button.append(key, name);
-    onPress(button, () => onSelect(index));
-    return button;
-  });
-  document.getElementById("characters").append(...buttons);
-  return (active) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === active));
-}
-
-/** 仲間が向かう場所。 */
-function followSlots(leader, obstacles) {
-  const heading = leader.object.rotation.y;
-  const sin = Math.sin(heading);
-  const cos = Math.cos(heading);
-  // 家の中を目標にすると壁に向かって歩き続けるので、立てる場所へずらす
-  return FOLLOW_SLOTS.map(([side, back]) => resolvePosition({
-    x: leader.position.x + side * cos - back * sin,
-    z: leader.position.z - side * sin - back * cos,
-  }, obstacles, HALF_SIZE));
-}
-
-function followDirection(follower, slot) {
-  const dx = slot.x - follower.position.x;
-  const dz = slot.z - follower.position.z;
-  const distance = Math.hypot(dx, dz);
-  // 経路探索はしないので、家の裏で引っかかってはぐれたら呼び戻す
-  if (distance > FOLLOW_LOST) {
-    follower.position.x = slot.x;
-    follower.position.z = slot.z;
-    return { direction: { x: 0, z: 0 }, speed: 0 };
-  }
-  // 開始と停止の距離を分けないと、境目で小刻みに動き続ける
-  follower.following = distance > (follower.following ? FOLLOW_STOP : FOLLOW_START);
-  return {
-    direction: follower.following ? { x: dx / distance, z: dz / distance } : { x: 0, z: 0 },
-    speed: distance > FOLLOW_RUN ? RUN_SPEED * 1.1 : WALK_SPEED * 1.1,
-  };
-}
-
-function placeCamera(camera, view, focus, distance, dt) {
-  const target = new THREE.Vector3(focus.x, focus.y, focus.z);
-  view.target ??= target.clone();
-  view.target.lerp(target, 1 - Math.exp(-10 * dt));
-  camera.position.set(
-    Math.sin(view.yaw) * Math.cos(view.pitch),
-    Math.sin(view.pitch),
-    Math.cos(view.yaw) * Math.cos(view.pitch),
-  ).multiplyScalar(distance).add(view.target);
-  camera.lookAt(view.target);
-}
-
-const raycaster = new THREE.Raycaster();
-const near = new THREE.Vector3();
-
-/** カメラを寄せると壁際で画面がキャラで埋まるため、遮る物の方を透かす。 */
-function fadeOccluders(occluders, camera, view, dt) {
-  const direction = camera.position.clone().sub(view.target).normalize();
-  raycaster.set(view.target, direction);
-  raycaster.far = camera.position.distanceTo(view.target);
-  for (const group of occluders) {
-    // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
-    const { center, radius } = group.geometry.boundingSphere;
-    const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;
-    const hidden = nearby || raycaster.intersectObject(group, true).length > 0;
-    const opacity = THREE.MathUtils.damp(group.userData.opacity ?? 1, hidden ? 0.2 : 1, 12, dt);
-    group.userData.opacity = opacity > 0.99 ? 1 : opacity;
-    group.traverse((o) => {
-      if (!o.isMesh) return;
-      const transparent = group.userData.opacity < 1;
-      if (o.material.transparent !== transparent) {
-        o.material.transparent = transparent;
-        o.material.needsUpdate = true;
-      }
-      o.material.opacity = group.userData.opacity;
-    });
-  }
-}
 
 async function start() {
   const { renderer, scene, camera, sun } = createScene();
