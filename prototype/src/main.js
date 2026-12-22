@@ -383,7 +383,7 @@ async function start() {
   function stepDestruction(dt) {
     if (!destruction.hasBroken) return;
     destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
-      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.passingCircles])]);
   }
 
   function stepMission(dt) {

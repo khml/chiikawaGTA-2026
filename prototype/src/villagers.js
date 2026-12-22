@@ -85,6 +85,11 @@ export class Villagers {
     return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
   }
 
+  /** 壊れた物の復帰を待たせる円。持ち場の住人（post を持つ）は立ち去らないので、数えると物が戻らなくなる。 */
+  get passingCircles() {
+    return this.circles.filter((_, i) => !this.list[i].post);
+  }
+
   /**
    * people は人の円、cars はプレイヤーの車すべての状態。
    * visitor は話しかけられる相手（車に乗っている間は null）。
