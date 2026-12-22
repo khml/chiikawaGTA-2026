@@ -50,7 +50,10 @@
   /* 色に頼らず、残りの長さで具合が分かる棒 */
   #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }
   #condition i { display: block; height: 100%; background: #5b4636; }
-  #repair { left: 50%; bottom: 140px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  #repair { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  /* 上下に積むと後ろから見た車に重なるので、降りるなどの札と横に並べる */
+  body:not(.touch) #repair:has(~ #prompt:not([hidden])) { left: auto; right: calc(50% + 6px); transform: none; }
+  body:not(.touch) #repair:not([hidden]) ~ #prompt { left: calc(50% + 6px); transform: none; }
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
