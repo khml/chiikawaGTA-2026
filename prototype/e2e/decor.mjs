@@ -14,10 +14,10 @@ const sorted = (json) => {
   return JSON.stringify([Object.entries(spots).sort(), theme]);
 };
 
-/** 表示中の部品のうち、画面からはみ出すか、もようがえの画面に重なる物。 */
-const CROWDED = `(()=>{const d=document.getElementById('decor').getBoundingClientRect();const bad=[];
-  if(d.left<-.5||d.top<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)bad.push('もようがえ はみ出し');
-  for(const id of ['prompt','decorate','stick-zone','buttons','side','help','turn','guide','guide-all','who-button','menu-button','characters','mission','daynight','gather']){
+/** 部品 id が画面からはみ出すか、表示中のほかの部品に重なるか。 */
+const crowding = (target) => `(()=>{const d=document.getElementById('${target}').getBoundingClientRect();const bad=[];
+  if(d.left<-.5||d.top<-.5||d.right>innerWidth+.5||d.bottom>innerHeight+.5)bad.push('はみ出し');
+  for(const id of ['prompt','decorate','stick-zone','buttons','side','help','turn','guide','guide-all','who-button','menu-button','characters','mission','daynight','gather'].filter(id=>id!=='${target}')){
     const e=document.getElementById(id);if(!e||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')continue;const r=e.getBoundingClientRect();
     if(r.left<d.right-.5&&d.left<r.right-.5&&r.top<d.bottom-.5&&d.top<r.bottom-.5)bad.push(id+' と重なる')}
   return bad.join('、')})()`;
@@ -89,6 +89,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await ev("game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))");
   await enter();
   await ok("部屋の中では、もようがえのボタンが出る", "game.indoors&&document.getElementById('decorate').getClientRects().length>0");
+  await asPhone();
+  check("もようがえのボタンは、画面に収まり、ほかの部品と重ならない", !(await ev(crowding("decorate"))), await ev(crowding("decorate")));
+  await shot("0button");
   await open();
   await ok("何も持っていないときは、お店で買えると分かる", "document.getElementById('decor-guide').textContent.includes('お店で家具を買える')");
   await push("#decor", "閉じる");
@@ -114,7 +117,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await enter();
   await open();
   await ok("もようがえの画面に、8か所と壁と床の色が並ぶ", "document.querySelectorAll('#decor-items button').length===9");
-  check("もようがえの画面は、画面に収まり、ほかの部品と重ならない", !(await ev(CROWDED)), await ev(CROWDED));
+  check("もようがえの画面は、画面に収まり、ほかの部品と重ならない", !(await ev(crowding("decor"))), await ev(crowding("decor")));
   await shot("2places");
   check("本棚を左の奥に置ける", await put("左の奥", "本棚"));
   check("花びんを右の奥に置ける", await put("右の奥", "花びん"));
@@ -134,7 +137,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     game.camera.updateMatrixWorld();p.project(game.camera);
     const x=(p.x+1)/2*innerWidth,y=(1-p.y)/2*innerHeight;return p.z<1&&document.elementFromPoint(x,y)?.matches('body>canvas')})()`);
   await ok("ほかの場所にある物には、今の場所が書いてある", `${buttonOf("#decor-items", "花びん")}.textContent.includes('いまは右の奥')`);
-  check("選べる物の画面も、画面に収まり、ほかの部品と重ならない", !(await ev(CROWDED)), await ev(CROWDED));
+  check("選べる物の画面も、画面に収まり、ほかの部品と重ならない", !(await ev(crowding("decor"))), await ev(crowding("decor")));
   await shot("3choices");
   await push("#decor-items", "花びん");
   await adv(0.1);
