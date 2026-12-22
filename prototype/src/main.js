@@ -11,8 +11,9 @@ import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
 import { Destruction } from "./destruction.js";
+import { exitSpots } from "./exit.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
-import { inputDirection, resolvePosition, turnToward } from "./movement.js";
+import { inputDirection, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
@@ -210,19 +211,11 @@ async function start() {
   onPress(gather, toggleTogether);
 
   function getOff() {
-    const blocked = [...obstacles(), ...cars.flatMap((c) => c.circles), ...movers(), ...walkers()];
-    const taken = [];
-    const exits = driving.exits();
-    for (const character of seated()) {
-      const around = [...blocked, ...taken];
-      const free = exits.find((spot) => {
-        const p = resolvePosition(spot, around, bounds);
-        return Math.hypot(p.x - spot.x, p.z - spot.z) < 0.01;
-      });
-      const spot = free ?? resolvePosition(exits[0], around, bounds);
-      character.getOff(spot);
-      taken.push({ ...spot, r: PERSONAL_SPACE });
-    }
+    const riding = seated();
+    const spots = exitSpots(driving, riding.length, {
+      walls: obstacles(), others: [...cars.flatMap((c) => c.circles), ...movers(), ...walkers()], bounds, space: PERSONAL_SPACE,
+    });
+    riding.forEach((character, i) => character.getOff(spots[i]));
     driving = null;
     riders = [];
     leaving = false;
