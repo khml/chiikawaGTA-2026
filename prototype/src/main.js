@@ -371,6 +371,7 @@ async function start() {
     sky.userData.night(amount);
     setLamps(amount);
     views.forEach((v) => v.setNight(amount));
+    characters.forEach((c) => c.setNight(amount));
     // 押すとどうなるかを書く
     const to = amount < 0.5 ? "よる" : "ひる";
     if (dayButton.textContent !== to) {

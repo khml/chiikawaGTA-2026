@@ -24,10 +24,13 @@ export class Character {
     this.object = gltf.scene;
     this.object.position.set(x, 0, z);
     const meshes = [];
+    this.skins = [];
     this.object.traverse((o) => {
       if (!o.isMesh) return;
       meshes.push(o);
-      o.material = toon({ map: o.material.map });
+      // 夜は体の色が道の色に近づき、小さい画面で見失う。体の模様のまま、うっすら光らせて浮かせる
+      o.material = toon({ map: o.material.map, emissiveMap: o.material.map, emissive: "#ffffff", emissiveIntensity: 0 });
+      this.skins.push(o.material);
       o.castShadow = true;
       // 当たり範囲が初期姿勢のままなので、動くと画面端で消えることがある
       o.frustumCulled = false;
@@ -46,6 +49,10 @@ export class Character {
       gltf.animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
     this.clip = "Idle";
     this.actions.Idle.play();
+  }
+
+  setNight(amount) {
+    this.skins.forEach((skin) => (skin.emissiveIntensity = amount * 0.06));
   }
 
   wear(id) {
