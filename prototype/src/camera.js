@@ -100,6 +100,8 @@ export function fadeOccluders(occluders, camera, view, dt) {
   raycaster.set(view.target, direction);
   raycaster.far = camera.position.distanceTo(view.target);
   for (const group of occluders) {
+    // raycaster は見えない物にも当たる。壊れて消えた物を透かす対象にしない
+    if (!group.visible) continue;
     // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
     const { center, radius } = group.geometry.boundingSphere;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;

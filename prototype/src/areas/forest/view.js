@@ -483,7 +483,7 @@ export function build(area, scene) {
   return [
     ...plantAll(area.plants, scene, {
       wood: { shapes: [0, 1, 2].map(woodGeometry), leaf: "#8fc073" },
-      toadstool: { shapes: [0, 1, 2].map(toadstoolGeometry), leaf: "#e8a07a" },
+      toadstool: { shapes: [0, 1, 2].map(toadstoolGeometry), leaf: "#e8a07a", burst: ["#ee7565", "#f5b84f", "#c79bd6"] },
       mossrock: { shapes: [mossRockGeometry()] },
     }),
     ...tall,

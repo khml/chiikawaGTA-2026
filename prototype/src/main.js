@@ -22,6 +22,8 @@ import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createHills, createSky } from "./props/backdrop.js";
+import { Debris } from "./props/debris.js";
+import { PlantBreak } from "./props/plant-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
@@ -97,6 +99,8 @@ async function start() {
   let board = boards[here];
   let near = views;
   const destruction = new Destruction();
+  const debris = new Debris(scene);
+  const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
@@ -473,6 +477,8 @@ async function start() {
       stepTraffic(dt);
       shop.update(dt);
       stepDestruction(dt);
+      plantBreak.update(dt);
+      debris.update(dt);
       const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
       if (turn) {
         view.yaw += turn * TURN_SPEED * dt;
@@ -515,7 +521,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, destruction, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
