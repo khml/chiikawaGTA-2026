@@ -22,7 +22,7 @@ const crowding = (target) => `(()=>{const d=document.getElementById('${target}')
     if(r.left<d.right-.5&&d.left<r.right-.5&&r.top<d.bottom-.5&&d.top<r.bottom-.5)bad.push(id+' と重なる')}
   return bad.join('、')})()`;
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
+export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
   const touch = async (x, y) => {
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
     await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -133,6 +133,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
 
   await push("#decor", "左の奥");
   await adv(1.5);
+  // 一覧に隠れない所へ景色をずらすのは、描くとき
+  await draw();
   await ok("選んだ場所が、画面に映る", `(()=>{const p=${inRoom}.getObjectByName('decor-bookshelf').position.clone();p.y=.7;
     game.camera.updateMatrixWorld();p.project(game.camera);
     const x=(p.x+1)/2*innerWidth,y=(1-p.y)/2*innerHeight;return p.z<1&&document.elementFromPoint(x,y)?.matches('body>canvas')})()`);
