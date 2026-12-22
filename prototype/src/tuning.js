@@ -17,8 +17,8 @@ export const SMOKING_CAR_TOP_SPEED_RATIO = 0.7;
 
 /** これより遅い衝突（m/s）では傷まない。 */
 export const HARMLESS_IMPACT_SPEED = 3;
-/** 傷まない速さを超えた分の 1 m/s ごとに増える傷み。上げるほど早く壊れる。最高速の正面衝突で25。 */
-export const DAMAGE_PER_IMPACT_SPEED = 5;
+/** 傷まない速さを超えた分の 1 m/s ごとに増える傷み。上げるほど早く壊れる。最高速の正面衝突で12.5。 */
+export const DAMAGE_PER_IMPACT_SPEED = 2.5;
 /** 木を倒したときに増える傷み。 */
 export const TREE_BREAK_DAMAGE = 5;
 /** 車が動かなくなる傷みの量。 */

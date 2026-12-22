@@ -20,7 +20,7 @@ export default async function ({ adv, check, ev, go, ok, phone, shot, tap, toget
   for (const flag of laps.slice(0, 3)) await driveTo(flag);
 
   // 町の車の後ろから、最高速でぶつかる
-  await ev(`(()=>{const t=game.traffic.cars[0];window.victim=t;t.damage.amount=95;
+  await ev(`(()=>{const t=game.traffic.cars[0];window.victim=t;t.damage.amount=99;
     const f={x:Math.sin(t.heading),z:Math.cos(t.heading)};
     Object.assign(game.cars[game.driving].state,{x:t.x-f.x*3,z:t.z-f.z*3,heading:t.heading,speed:8,steer:0})})()`);
   await adv(0.3);
