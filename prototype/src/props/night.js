@@ -55,6 +55,8 @@ export function createHeadlights() {
     lens.position.set(side * 0.52, 0.55, 1.3);
     const tail = new THREE.Mesh(lights.tailShape, lights.tail);
     tail.position.set(side * 0.58, 0.55, -1.31);
+    // 傷んだ車は片方が消える
+    if (side > 0) lens.name = "headlight";
     group.add(lens, tail);
   }
   const pool = lights.pool.clone();
