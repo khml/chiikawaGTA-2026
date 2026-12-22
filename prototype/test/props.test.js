@@ -6,8 +6,8 @@ import { Destruction, PLANT_FRAGILITY } from "../src/destruction.js";
 import { PROP_STYLES } from "../src/breaking.js";
 import { breakable } from "../src/props/breakable.js";
 import { Debris } from "../src/props/debris.js";
-import { PropBreak } from "../src/props/prop-break.js";
-import { collideCar, TURBO_SPEED } from "../src/vehicle.js";
+import { BURSTS, PropBreak } from "../src/props/prop-break.js";
+import { carCircles, collideCar, TURBO_SPEED } from "../src/vehicle.js";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));
@@ -114,5 +114,40 @@ test("風船の束は空へ飛び、パラソルはぶつかった向きへ飛�
   const breaking = new PropBreak(destruction, [{ area: festival.place, detail }], festival.debris);
   destruction.apply([{ target: plant, speed: 3, direction: DIRECTION, point: plant, broke: true }], festival.place.obstacles);
   for (let i = 0; i < 60; i++) breaking.update(1 / 60);
-  assert.ok(bunch.visible && bunch.position.y > 2, `${bunch.position.y}`);
+  assert.ok(bunch.visible && bunch.position.y > 0.5, `${bunch.position.y}`);
+});
+
+test("花の桶は、壊れると消え、戻ると元のとおりになる", () => {
+  const { place, debris } = town("festival");
+  const tub = place.obstacles.find((o) => o.kind === "tub");
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry());
+  const detail = new THREE.Group();
+  detail.add(mesh);
+  detail.userData.plants = new Map([[tub.id, { mesh, variant: 0 }]]);
+  const destruction = new Destruction();
+  const breaking = new PropBreak(destruction, [{ area: place, detail }], debris);
+  const run = () => { for (let i = 0; i < 180; i++) breaking.update(1 / 60); };
+  const look = () => [mesh.visible, mesh.position.toArray(), mesh.scale.toArray()];
+  const before = look();
+
+  destruction.apply([{ target: tub, speed: 3, direction: DIRECTION, point: tub, broke: true }], place.obstacles);
+  run();
+  assert.equal(mesh.visible, false);
+  destruction.update(61, FAR, []);
+  run();
+  assert.deepEqual(look(), before);
+});
+
+test("壊れ方を持つ種類と、飛ぶ粒を持つ種類は同じ", () => {
+  assert.deepEqual(Object.keys(BURSTS).sort(), Object.keys(PROP_STYLES).sort());
+});
+
+test("停めてある車は、置いた時点で小物に触れない", () => {
+  for (const { id, obstacles, parking } of world.areas) {
+    for (const circle of parking.flatMap(carCircles)) {
+      for (const prop of obstacles.filter((o) => o.fragility || o.kind === "tub" || o.kind === "balloons")) {
+        assert.ok(Math.hypot(circle.x - prop.x, circle.z - prop.z) - prop.r > 0.86, `${id} ${prop.id}`);
+      }
+    }
+  }
 });

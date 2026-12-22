@@ -1,4 +1,4 @@
-// 植物の壊れ方と生え直し方の、時間ごとの姿。描画は扱わない。
+// 植物と町の小物の、壊れ方と生え直し方の、時間ごとの姿。描画は扱わない。
 
 export const BREAK_STYLES = {
   bush: "squash",
@@ -37,7 +37,7 @@ const POSES = {
   },
   // slide は壊した向きへ、rise は上へ動いた長さ
   fly: (t) => fading(t, 0.9, 1.4, { tip: 2.2 * t, spin: 7 * t, slide: 5 * t, rise: Math.max(0, 6 * t - 4 * t * t) }),
-  rise: (t) => fading(t, 1.6, 2.4, { rise: 2.6 * t * t }),
+  rise: (t) => fading(t, 1.6, 2.4, { rise: 0.7 * t * t }),
   pop: (t) => {
     const press = unit(t / 0.1);
     return fading(t, 0.1, 0.3, { wide: 1 + 0.2 * press, high: 1 - 0.4 * press });

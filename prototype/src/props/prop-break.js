@@ -7,7 +7,7 @@ const WOODS = ["#c58f5e", "#a06f47"];
 const STRAW = { colors: ["#e8c96a", "#d9b44e", "#f3dc93"], stretch: [2, 0.35, 1], size: 0.14 };
 
 // 種類ごとに飛ばす粒。高さと、Debris の emit の指定
-const BURSTS = {
+export const BURSTS = {
   table: [[1, { shape: "chunk", colors: ["#f6a83f", "#ffffff", "#f3a6b4"], count: 6, size: 0.14, speed: 3 }]],
   parasol: [[1.8, { colors: ["#fffaf0", "#f28b82"], count: 8 }]],
   castle: [[0.5, { shape: "chunk", colors: ["#f4dca8", "#ecd099"], count: 18, size: 0.11, up: 3, life: 1.3 }]],
@@ -47,7 +47,7 @@ export class PropBreak extends PlantBreak {
   scatter({ kind, straw }, { x, z }, direction) {
     const push = { x: direction.x * 2, z: direction.z * 2 };
     const emit = (height, options) => this.debris.emit({ x, y: height, z }, { push, ...options });
-    for (const [height, options] of BURSTS[kind]) emit(height, options);
+    for (const [height, options] of BURSTS[kind] ?? []) emit(height, options);
     if (straw && kind !== "pile") emit(0.5, { ...STRAW, count: 8 });
   }
 }
