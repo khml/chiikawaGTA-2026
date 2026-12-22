@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
+import { breakable } from "../../props/breakable.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { ROAD_WIDTH } from "../../layout.js";
@@ -423,7 +424,7 @@ export function build(area, scene) {
       balloons: { shapes: [0, 1, 2].map(balloonsGeometry) },
       tub: { shapes: [0, 1, 2].map(tubGeometry) },
     }),
-    ...area.landmarks.filter(({ kind }) => builders[kind]).map((mark) => builders[mark.kind](mark, mark.face)),
+    ...area.landmarks.filter(({ kind }) => builders[kind]).map((mark) => breakable(scene, mark.id, builders[mark.kind](mark, mark.face))),
     gateArch(scene),
     ...wheel.meshes,
   ];

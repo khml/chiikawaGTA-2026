@@ -24,6 +24,7 @@ import { chooseOrder, Stroll } from "./party.js";
 import { createHills, createSky } from "./props/backdrop.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
+import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
@@ -101,6 +102,7 @@ async function start() {
   const destruction = new Destruction();
   const debris = new Debris(scene);
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
+  const propBreak = new PropBreak(destruction, views, debris);
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
   let crowd;
   // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
@@ -405,7 +407,7 @@ async function start() {
   function stepDestruction(dt) {
     if (!destruction.hasBroken) return;
     destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
-      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
+      ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.passingCircles])]);
   }
 
   function stepMission(dt) {
@@ -503,6 +505,7 @@ async function start() {
       shop.update(dt);
       stepDestruction(dt);
       plantBreak.update(dt);
+      propBreak.update(dt);
       debris.update(dt);
       const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
       if (turn) {

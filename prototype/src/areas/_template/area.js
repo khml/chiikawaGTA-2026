@@ -1,7 +1,7 @@
 // 新しいエリアのひな型。フォルダーごと写して使う。
 // 座標はエリアの中心を原点にして書く。1辺60mの四角の中に収める。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, residentSpots, passageHedge, scatter } from "../../scenery.js";
+import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 
 /** 草原から見た方角。 */
 const side = "south";
@@ -15,6 +15,8 @@ const { roadside } = network;
 
 const circuits = createCircuits([{ x: 0, z: 6, rx: 6, rz: 4 }]);
 const parking = [roadside("entry", "right", 0.4, -PARKING_OFFSET)];
+// 車で壊れる小物には、エリア内で重ならない id と、breaks（"small" か "bush" か "tree"）を書く。
+// 壊れ方は props/prop-break.js が kind ごとに持ち、view.js は breakable に形を渡す
 const landmarks = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face: 0 }];
 
 const missions = [
@@ -36,7 +38,7 @@ export const template = {
   id: "_template", name: "ひな型", side, entry: "entry", ...network,
   circuits, parking, ponds: [], landmarks, plants, residents, missions, villagers: 2, traffic: 2,
   // 植物のほかに、ぶつかる物。円 {x, z, r} か 四角 {minX, maxX, minZ, maxZ}
-  solids: landmarks.map(({ x, z, r }) => ({ x, z, r })),
+  solids: solidsOf(landmarks),
   lines: ["ここはひな型だよ"],
   mapColor: "#c4dd9b",
 };
