@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
 import { Traffic } from "./traffic.js";
 import { VillagerView } from "./villager-view.js";
@@ -69,6 +70,7 @@ export class AreaView {
     this.traffic = new Traffic(area, area.traffic);
     this.villagers = new Villagers(area.circuits, area.villagers);
     this.cars = this.traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i % TRAFFIC_COLORS.length]));
+    for (const { object } of this.cars) object.add(createHeadlights());
     // 同じ区画の2体が同じ姿にならないよう、2周目は種類をずらす
     this.people = this.villagers.list.map((state, i) =>
       new VillagerView(state, models[(i + Math.floor(i / 4)) % models.length], i, area.lines));
@@ -81,6 +83,11 @@ export class AreaView {
   set awake(awake) {
     this.detail.visible = this.movers.visible = awake;
     this.far.visible = !awake;
+  }
+
+  /** エリアは、build で scene.userData.night に夜の飾り方を入れておける。amount は夜の深さ（0〜1）。 */
+  setNight(amount) {
+    this.detail.userData.night?.(amount);
   }
 
   /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */

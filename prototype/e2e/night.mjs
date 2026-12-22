@@ -1,0 +1,140 @@
+// 昼と夜の移り変わり。切り替え、ボタンの置き場所、夜の画面の見分けやすさ。
+import sharp from "sharp";
+import { DAWN_TIME, DUSK_TIME, NIGHT_TIME } from "../src/daytime.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { door } from "./spots.mjs";
+
+const { roadside } = meadow;
+
+export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, tap, together, wait }) {
+  const night = () => ev("game.night");
+  const toast = () => ev("document.getElementById('toast').textContent");
+  /** 重なったり、画面からはみ出したりしている部品。 */
+  const collisions = (ids) => ev(`(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);
+    const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
+    for(const [b,q] of boxes)if(a!==b&&a==="daynight"&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`);
+  const press = async () => {
+    const [x, y] = await middleOf("#daynight");
+    if (phone) {
+      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
+      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } else {
+      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    }
+    await wait(80);
+  };
+
+  await ok("昼から始まる", "game.night===0");
+  const boxes = ["daynight", "mission", "side", "characters", "turn-left", "turn-right", "help",
+    ...(phone ? ["stick", "jump"] : [])];
+  const over = await collisions(boxes);
+  check("切り替えボタンが、ほかの部品と重ならず画面に収まる", !over, over);
+  await shot("1day");
+
+  await press();
+  await adv(0.3);
+  const early = await night();
+  check("ボタンを押すと、急に変わらず夜へ向かう", early > 0 && early < 0.5, early);
+  await adv(1.4);
+  check("ボタンを押すと、2秒以内に夜になる", (await night()) === 1, await night());
+  check("夜になったことを知らせる", (await toast()) === "夜になったよ", await toast());
+  await ok("ボタンは、次に押すと昼になることを示す", "document.getElementById('daynight').textContent==='ひる'");
+  await tap("KeyN", "n");
+  await adv(1.7);
+  check("Nキーで昼に戻る", (await night()) === 0, await night());
+  check("朝になったことを知らせる", (await toast()) === "朝になったよ", await toast());
+
+  // 夜の深さが半分を超える直前に、ほかの案内を出す
+  await ev(`game.clock.set(${(DUSK_TIME + NIGHT_TIME) / 2 - 0.2})`);
+  await tap("KeyF", "f");
+  const busy = await toast();
+  await adv(0.5);
+  check("自動で夜になる知らせは、出ている案内を上書きしない", (await toast()) === busy, await toast());
+  await adv(3);
+  check("ほかの案内が消えてから、夜になったことを知らせる", (await toast()) === "夜になったよ", await toast());
+  await tap("KeyF", "f");
+  await ev("game.clock.set(0)");
+  await adv(3.5);
+
+  await ev(`game.clock.set(${DUSK_TIME - 1})`);
+  await adv(60);
+  check("放っておくと夜になる", (await night()) === 1, await night());
+  await ev(`game.clock.set(${DAWN_TIME - 1})`);
+  await adv(60);
+  check("放っておくと朝になる", (await night()) < 0.01, await night());
+
+  await ev("game.views[0].detail.userData.night=(amount)=>{window.seenNight=amount}");
+  await tap("KeyN", "n");
+  await adv(2);
+  await ok("エリアが用意した夜の飾りに、夜の深さが渡る", "window.seenNight===1&&game.night===1");
+
+  // 見分けやすさは、部品を隠した夜の画面の色を測る
+  await together();
+  await ev("game.views.forEach(v=>v.movers.scale.setScalar(0));game.characters.slice(1).forEach(c=>c.object.scale.setScalar(0))");
+  const ui = (visibility) => ev(`document.querySelectorAll('body>*:not(canvas)').forEach(e=>e.style.visibility='${visibility}')`);
+  const capture = async () => {
+    await ev("__resume()");
+    await wait(450);
+    await ev("window.__render=false");
+    const { data } = await cmd("Page.captureScreenshot");
+    const { data: pixels, info } = await sharp(Buffer.from(data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    return ([px, py], half = 4) => {
+      const sum = [0, 0, 0];
+      let count = 0;
+      for (let y = Math.round(py) - half; y <= py + half; y++) {
+        for (let x = Math.round(px) - half; x <= px + half; x++, count++) {
+          sum.forEach((_, i) => (sum[i] += pixels[(y * info.width + x) * info.channels + i]));
+        }
+      }
+      return sum.map((v) => v / count);
+    };
+  };
+  const apart = (a, b) => Math.round(Math.hypot(...a.map((v, i) => v - b[i])));
+  const onScreen = (x, y, z) => ev(`(()=>{const p=game.camera.position.clone().set(${x},${y},${z}).project(game.camera);
+    return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]})()`);
+
+  // 道のまん中と、そのすぐ脇の草
+  const at = roadside("E", "F", 0.62);
+  const grass = roadside("E", "F", 0.62, 2.3);
+  const ahead = roadside("E", "F", 0.82);
+  await ev(`game.characters[0].position.set(${at.x},0,${at.z});Object.assign(game.view,{yaw:${Math.atan2(at.x - ahead.x, at.z - ahead.z)},pitch:.75,distance:7,target:null})`);
+  await adv(0.3);
+  await ui("hidden");
+  let read = await capture();
+  const roadColor = read(await onScreen((at.x + ahead.x) / 2, 0.02, (at.z + ahead.z) / 2));
+  const grassColor = read(await onScreen(grass.x, 0, grass.z));
+  check(`夜でも道と草を見分けられる（色の差${apart(roadColor, grassColor)}）`, apart(roadColor, grassColor) >= 18, `${roadColor} / ${grassColor}`);
+  const brightness = (c) => c.reduce((a, b) => a + b) / 3;
+  check(`夜の地面は真っ暗にならない（明るさ${Math.round(brightness(grassColor))}）`, brightness(grassColor) >= 50, grassColor);
+
+  const body = await onScreen(at.x, 0.55, at.z);
+  const shown = read(body);
+  await ev("game.characters[0].object.scale.setScalar(0)");
+  read = await capture();
+  const behind = read(body);
+  check(`夜でもキャラを背景から見分けられる（色の差${apart(shown, behind)}）`, apart(shown, behind) >= 45, `${shown} / ${behind}`);
+  await ev("game.characters[0].object.scale.setScalar(1)");
+
+  const { x, z } = meadow.missions[0].start;
+  await ev(`game.characters[0].position.set(${x},0,${z + 5});Object.assign(game.view,{yaw:0,pitch:.4,distance:6,target:null})`);
+  await adv(0.3);
+  read = await capture();
+  const beam = read(await onScreen(x, 1.4, z));
+  const beside = read(await onScreen(x + 1.8, 1.4, z));
+  check(`夜でも目的地の光を見分けられる（色の差${apart(beam, beside)}）`, apart(beam, beside) >= 45, `${beam} / ${beside}`);
+  await ui("");
+  await shot("2night-goal");
+
+  await ev(`game.characters[0].position.set(${door.x},0,${door.z});game.view.target=null`);
+  await ev("game.traffic.cars.length=0");
+  await adv(0.3);
+  await tap("KeyE", "e");
+  await adv(1.5);
+  if (phone) {
+    await ev("document.body.classList.add('touch')");
+  }
+  const driving = await collisions(["daynight", "mission", "side", "characters", "turn-left", "turn-right", "speed", "prompt",
+    ...(phone ? ["stick", "gas", "pedal"] : [])]);
+  check("運転中も、切り替えボタンがほかの部品と重ならない", !driving, driving);
+  await shot("3night-drive");
+}

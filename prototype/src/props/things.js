@@ -1,6 +1,8 @@
 // どのエリアでも使える、家や屋台などの形。
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { place, Sculpture, signTexture } from "../style.js";
+import { litPane } from "./night.js";
 import { stumpGeometry } from "./plants.js";
 import { ball, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";
 
@@ -27,6 +29,13 @@ export function house({ color }) {
     s.add(rod(0.2, 0.2, 0.14, 20), "#a9dcec", [Math.sin(a) * 1.57, 0.82, Math.cos(a) * 1.57], { rotate: [Math.PI / 2, 0, -a] });
   }
   return s.geometry();
+}
+
+/** house() の窓に重ねる、夜の灯り。house() の形を置いた mesh の子にする。 */
+export function houseLights() {
+  const panes = mergeGeometries([0.85, -0.85].map((a) =>
+    new THREE.CircleGeometry(0.19, 20).rotateY(a).translate(Math.sin(a) * 1.645, 0.82, Math.cos(a) * 1.645)));
+  return litPane(panes);
 }
 
 /** おにぎり屋さん。大きな日傘と木箱。 */

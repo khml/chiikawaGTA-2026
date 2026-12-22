@@ -9,6 +9,7 @@ import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
 import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { createInput, createSelector } from "./controls.js";
+import { DayClock } from "./daytime.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
@@ -18,6 +19,7 @@ import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createHills, createSky } from "./props/backdrop.js";
+import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { toon } from "./style.js";
@@ -55,7 +57,7 @@ function chosenAreas() {
 }
 
 async function start() {
-  const { renderer, scene, camera, sun } = createScene();
+  const { renderer, scene, camera, sun, daylight } = createScene();
   const world = createWorld(chosenAreas());
   const { areas, bounds } = world;
   const counter = areas.find((area) => area.shop).shop;
@@ -74,6 +76,7 @@ async function start() {
 
   const cars = areas.flatMap((area) => area.parking).map(({ x, z, heading }, i) => {
     const car = new Car(CAR_COLORS[i % CAR_COLORS.length], x, z, heading);
+    car.object.add(createHeadlights());
     scene.add(car.object);
     return car;
   });
@@ -349,6 +352,33 @@ async function start() {
     return { ...stepOnFoot(dt, {}), distance: 3.4 };
   }
 
+  const clock = new DayClock();
+  const dayButton = document.getElementById("daynight");
+  onPress(dayButton, () => clock.toggle());
+  addEventListener("keydown", (event) => {
+    if (event.code === "KeyN" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey)) clock.toggle();
+  });
+
+  function stepDaylight(dt, focus) {
+    const event = clock.update(dt);
+    if (event) hud.notice(event);
+    const amount = clock.night;
+    const offset = daylight(amount);
+    sun.target.position.set(focus.x, 0, focus.z);
+    sun.position.copy(sun.target.position).add(offset);
+    sky.position.set(focus.x, 0, focus.z);
+    sky.userData.night(amount);
+    setLamps(amount);
+    views.forEach((v) => v.setNight(amount));
+    // 押すとどうなるかを書く
+    const to = amount < 0.5 ? "よる" : "ひる";
+    if (dayButton.textContent !== to) {
+      dayButton.textContent = to;
+      dayButton.setAttribute("aria-label", `${to}にする（N）`);
+      dayButton.title = `${to}にする（N）`;
+    }
+  }
+
   const step = (dt) => {
     const shopping = shopPanel.open;
     visit(characters[active].position);
@@ -365,9 +395,7 @@ async function start() {
     stepStrolling(dt);
     placeCamera(camera, view, focus, distance, dt);
     fadeOccluders(near.flatMap((v) => v.occluders), camera, view, dt);
-    sky.position.set(focus.x, 0, focus.z);
-    sun.target.position.set(focus.x, 0, focus.z);
-    sun.position.set(focus.x + 7, 13, focus.z + 6);
+    stepDaylight(dt, focus);
     stepMission(shopping ? 0 : dt);
     showStatus();
   };
@@ -398,7 +426,8 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, shop, held, quality, camera, drawn: renderer.info.render,
+    characters, cars, view, views, areas, shop, held, quality, camera, clock, drawn: renderer.info.render,
+    get night() { return clock.night; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
     get area() { return areas[here]; },

@@ -12,10 +12,25 @@ gradientMap.needsUpdate = true;
 export const toon = (options) =>
   new THREE.MeshToonMaterial({ gradientMap, ...(typeof options === "string" ? { color: options } : options) });
 
+const UNLIT = Symbol("unlit");
+/** 光に反応しない素材の明るさ。これを掛けないと、夜に線や波だけが浮いて見える。昼は白（変化なし）。 */
+export const unlitShade = { value: new THREE.Color(1, 1, 1) };
+const unshaded = { value: new THREE.Color(1, 1, 1) };
+
+// エリアが素材を作るたびに指定しなくて済むよう、MeshBasicMaterial すべてに効かせる。
+// 自分で光る物は userData.glow = true にする
+THREE.MeshBasicMaterial.prototype[UNLIT] = function (shader) {
+  shader.uniforms.unlitShade = this.userData.glow ? unshaded : unlitShade;
+  shader.fragmentShader = `uniform vec3 unlitShade;\n${shader.fragmentShader}`
+    .replace("#include <opaque_fragment>", "outgoingLight *= unlitShade;\n#include <opaque_fragment>");
+};
+THREE.MeshBasicMaterial.prototype.onBeforeCompile = THREE.MeshBasicMaterial.prototype[UNLIT];
+
 /** 裏返した少し大きい形を重ねて線に見せる。線の太さは、遠くでも消えず近くでも太すぎない範囲で変える。 */
 function inkMaterial(color) {
   const material = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = function (shader) {
+    this[UNLIT](shader);
     shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", `
       #include <project_vertex>
       #ifdef USE_SKINNING

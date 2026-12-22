@@ -67,6 +67,65 @@ export function createSky(scene) {
     mesh.renderOrder = -1;
     sky.add(mesh);
   }
+  const distant = [...sky.children];
+  const { stars, moon, update } = createNightSky();
+  sky.add(stars, moon);
+  sky.userData.night = (amount) => {
+    // 町と同じだけ暗くしても、山と雲は夜空より目立つ
+    distant.forEach((mesh) => mesh.material.color.setScalar(1 - 0.5 * amount));
+    update(amount);
+  };
   scene.add(sky);
   return sky;
+}
+
+/** 星と月。加算で重ねるので、黒へ近づけるほど消える。 */
+function createNightSky() {
+  const positions = [];
+  for (let i = 0; i < 420; i++) {
+    const a = i * 2.39996;
+    // 方角は黄金角なので、高さに黄金比を使うと星が1本の渦に並ぶ
+    const height = 0.04 + ((i * Math.SQRT2) % 1) * 0.9;
+    const around = Math.sqrt(1 - height * height);
+    positions.push(Math.cos(a) * around * 160, height * 160, Math.sin(a) * around * 160);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  // 透明扱いにすると町より後に描かれ、建物の手前に星が出る
+  const options = { fog: false, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending };
+  const stars = new THREE.Points(geometry, new THREE.PointsMaterial({ ...options, size: 2, sizeAttenuation: false }));
+  stars.renderOrder = -2;
+
+  const disc = (radius, color, offset) => {
+    const material = new THREE.MeshBasicMaterial({ ...options, color });
+    material.userData.glow = true;
+    const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 32), material);
+    mesh.position.z = offset;
+    return mesh;
+  };
+  const halo = disc(10, "#2b3a66", 0);
+  const { count } = halo.geometry.attributes.position;
+  // 中心だけ色を持たせ、縁へ向かって空に溶かす
+  const fade = new Float32Array(count * 3);
+  fade.fill(1, 0, 3);
+  halo.geometry.setAttribute("color", new THREE.BufferAttribute(fade, 3));
+  halo.material.vertexColors = true;
+  const parts = [halo, disc(4.6, "#fff0b8", 0.1)];
+  const moon = new THREE.Group();
+  moon.add(...parts);
+  // 山にかくれないよう、山より後に描く
+  parts.forEach((mesh) => (mesh.renderOrder = -0.5));
+  // 始めの視点（北西向き）で、少し見上げると入る場所
+  moon.position.set(-70, 36, -128);
+  moon.lookAt(0, 0, 0);
+  const colors = parts.map((mesh) => mesh.material.color.clone());
+
+  const update = (amount) => {
+    const shine = Math.max(0, amount * 2 - 1);
+    stars.visible = moon.visible = shine > 0;
+    stars.material.color.setScalar(shine * 0.85);
+    parts.forEach((mesh, i) => mesh.material.color.copy(colors[i]).multiplyScalar(shine));
+  };
+  update(0);
+  return { stars, moon, update };
 }

@@ -8,6 +8,8 @@ const ANNOUNCEMENTS = {
   completed: (e) => `「${e.title}」成功！ +${e.earned}円`,
   together: () => "みんな集まれ！ いっしょに行こう",
   arrived: (e) => `${e.name}に着いたよ`,
+  nightfall: () => "夜になったよ",
+  daybreak: () => "朝になったよ",
   free: () => "自由行動！ みんな好きに歩くよ",
   failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
 };
@@ -23,15 +25,25 @@ export class MissionHud {
     this.toastLeft = TOAST_SECONDS;
   }
 
+  /** 急がない知らせ。出ている案内を上書きせず、消えてから出す。 */
+  notice(type) {
+    this.waiting = type;
+  }
+
   update(dt, board, player) {
     this.toastLeft -= dt;
+    const shown = byId("toast").dataset.type;
+    if (this.waiting && (this.toastLeft <= 0 || shown === "nightfall" || shown === "daybreak")) {
+      this.announce({ type: this.waiting });
+      this.waiting = null;
+    }
     byId("toast").hidden = this.toastLeft <= 0;
 
-    const shown = board.targets.filter((t) => !t.hidden);
-    const distance = Math.min(...shown.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
+    const targets = board.targets.filter((t) => !t.hidden);
+    const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
     byId("mission-title").textContent = board.active ? board.mission.title : `次の依頼：${board.mission.title}`;
     byId("mission-text").textContent =
-      `${board.active ? board.text : "黄色い光に入ると始まるよ"}${shown.length ? `（${Math.round(distance)}m）` : ""}`;
+      `${board.active ? board.text : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
     byId("timer").hidden = !board.active;
     byId("timer").textContent = `残り ${Math.ceil(board.timeLeft)}秒`;
     byId("timer").classList.toggle("urgent", board.timeLeft < 10);
