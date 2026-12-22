@@ -1,7 +1,8 @@
 // ミッションの開始から報酬まで。配達は実際のキー操作で運転する。
-import { roadside } from "../src/layout.js";
-import { MISSIONS } from "../src/missions.js";
 import { door } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { missions: MISSIONS, roadside } = meadow;
 
 export default async function ({ adv, down, ev, go, ok, put, shot, tap, together, up }) {
   await together();

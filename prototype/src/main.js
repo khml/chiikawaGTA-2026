@@ -2,6 +2,8 @@ import * as THREE from "three";
 // WASMを使わない版。共有先のCSPではWASMが禁止されていることがある
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { meadow } from "./areas/meadow/area.js";
+import { buildMeadow } from "./areas/meadow/view.js";
 import { createScene, fadeOccluders, placeCamera } from "./camera.js";
 import { Car, TrafficView } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
@@ -10,7 +12,7 @@ import { createInput, createSelector } from "./controls.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, resolvePosition, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
-import { HALF_SIZE, PARKING, SHOP } from "./layout.js";
+import { HALF_SIZE } from "./layout.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
@@ -20,18 +22,15 @@ import { isOpenPath } from "./scenery.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
-import { createTown } from "./town.js";
 import { Traffic } from "./traffic.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
 import { VillagerView } from "./villager-view.js";
 import { isInPath, Villagers } from "./villagers.js";
 
-const VILLAGER_COUNT = 8;
-
 const CARS = [
-  { color: "#f7a8b8", ...PARKING[0] },
-  { color: "#8cc6ee", ...PARKING[1] },
-  { color: "#f9d977", ...PARKING[2] },
+  { color: "#f7a8b8", ...meadow.parking[0] },
+  { color: "#8cc6ee", ...meadow.parking[1] },
+  { color: "#f9d977", ...meadow.parking[2] },
 ];
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 const GOLD = "#ffc21a";
@@ -55,7 +54,8 @@ const snack = document.getElementById("snack");
 
 async function start() {
   const { renderer, scene, camera, sun } = createScene();
-  const { obstacles, occluders } = createTown(scene);
+  const { obstacles, shop: counter } = meadow;
+  const occluders = buildMeadow(scene);
 
   const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });
   const load = (data) =>
@@ -72,21 +72,21 @@ async function start() {
     return car;
   });
 
-  const traffic = new Traffic(TRAFFIC_COLORS.length);
+  const traffic = new Traffic(meadow, meadow.traffic);
   const trafficViews = traffic.cars.map((state, i) => new TrafficView(state, TRAFFIC_COLORS[i]));
   scene.add(...trafficViews.map((view) => view.object));
 
-  const villagers = new Villagers(VILLAGER_COUNT);
+  const villagers = new Villagers(meadow.circuits, meadow.villagers);
   const villagerModels = await Promise.all(VILLAGERS.map(load));
   // 同じ区画の2体が同じ姿にならないよう、2周目は種類をずらす
   const villagerViews = villagers.list.map((state, i) =>
     new VillagerView(state, villagerModels[(i + Math.floor(i / 4)) % 4], i));
   scene.add(...villagerViews.map((view) => view.object));
 
-  const board = new MissionBoard();
+  const board = new MissionBoard(meadow.missions);
   const markers = new Markers(scene);
   const hud = new MissionHud();
-  const minimap = new Minimap(document.getElementById("map"));
+  const minimap = new Minimap(document.getElementById("map"), meadow);
   const parcel = createParcel();
   scene.add(parcel);
   let time = 0;
@@ -94,7 +94,7 @@ async function start() {
 
   const shop = new Shop(board, CAST.length, openStorage());
   const shopPanel = new ShopPanel(shop, { onChange: applyPurchases, onClose: () => shopPanel.hide() });
-  scene.add(createShopfront(SHOP));
+  scene.add(createShopfront(counter));
   function applyPurchases() {
     characters.forEach((character, i) => character.wear(shop.hats[i]));
     cars.forEach((car, i) => {
@@ -189,7 +189,7 @@ async function start() {
 
   const atShop = () => {
     const { x, z } = characters[active].position;
-    return !driving && Math.hypot(x - SHOP.x, z - SHOP.z) < SHOP.r;
+    return !driving && Math.hypot(x - counter.x, z - counter.z) < counter.r;
   };
 
   function use() {
@@ -239,7 +239,7 @@ async function start() {
   function stepStrolling(dt) {
     if (together) return;
     const parked = cars.filter((car) => car !== driving).flatMap((car) => car.circles);
-    const canWalk = (from, to) => isOpenPath(from, to, [...obstacles, ...parked]);
+    const canWalk = (from, to) => isOpenPath(meadow, from, to, [...obstacles, ...parked]);
     characters.forEach((character, i) => {
       if (i === active || character.riding) return;
       const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);

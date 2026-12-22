@@ -1,0 +1,115 @@
+// 地面に敷く物と、草花。
+import * as THREE from "three";
+import { ROAD_WIDTH } from "../layout.js";
+import { Sculpture, toon } from "../style.js";
+import { bead } from "./shapes.js";
+
+export function flat(geometry, color, y, scene) {
+  const mesh = new THREE.Mesh(geometry, toon(color));
+  mesh.position.y = y;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+/** 点の列に沿った帯。手で描いたように見せるため、幅をわずかに揺らす。 */
+export function ribbon(points, half, wobble) {
+  const positions = [];
+  const indices = [];
+  points.forEach((p, i) => {
+    const a = points[Math.max(0, i - 1)];
+    const b = points[Math.min(points.length - 1, i + 1)];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const left = { x: (b.z - a.z) / length, z: -(b.x - a.x) / length };
+    for (const side of [1, -1]) {
+      const w = half + wobble * (Math.sin(i * 0.9 + side) + Math.sin(i * 0.37 * side + p.x)) * 0.5;
+      positions.push(p.x + left.x * w * side, 0, p.z + left.z * w * side);
+    }
+    if (i) indices.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function puddle({ x, z, rx, rz }, wobble = 0.06, seed = 0) {
+  const shape = new THREE.Shape(Array.from({ length: 48 }, (_, i) => {
+    const a = (i / 48) * Math.PI * 2;
+    const k = 1 + wobble * (Math.sin(a * 3 + seed) + 0.6 * Math.sin(a * 5 + seed * 2));
+    return new THREE.Vector2(Math.cos(a) * rx * k, Math.sin(a) * rz * k);
+  }));
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(x, 0, z);
+}
+
+/** 地面の色むら。 */
+export function patches(colors, scene) {
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.39996;
+    const r = 27 * Math.sqrt((i + 0.5) / 34);
+    const size = 1.6 + (i % 5) * 0.5;
+    const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.4, rz: size };
+    flat(puddle(spot, 0.1, i), colors[i % 3 ? 0 : 1], 0.003 + (i % 3) * 0.0015, scene);
+  }
+}
+
+/** 散歩道、駐車場所、道。 */
+export function paths(area, colors, scene) {
+  for (const { points } of area.circuits) flat(ribbon(points, 0.36, 0.06), colors.trail, 0.008, scene);
+  area.parking.forEach(({ x, z }, i) => flat(puddle({ x, z, rx: 2.1, rz: 2.1 }, 0.05, i), colors.parking, 0.01, scene));
+
+  // 縁をすべて敷いてから道を重ねるので、分かれ目に縁の線が残らない
+  for (const [extra, color, y] of [[0.17, colors.edge, 0.014], [0, colors.road, 0.02]]) {
+    const half = ROAD_WIDTH / 2 + extra;
+    for (const { points } of area.roads) flat(ribbon(points, half, 0.12), color, y, scene);
+    for (const { x, z } of Object.values(area.nodes)) {
+      flat(new THREE.CircleGeometry(half + 0.25, 32).rotateX(-Math.PI / 2).translate(x, 0, z), color, y, scene);
+    }
+  }
+}
+
+export function pondWater(pond, scene) {
+  flat(puddle({ ...pond, rx: pond.rx + 0.3, rz: pond.rz + 0.3 }), "#7fa6a0", 0.012, scene);
+  flat(puddle(pond), "#9fd8e6", 0.018, scene);
+  flat(puddle({ x: pond.x - 0.6, z: pond.z - 0.4, rx: 2.2, rz: 1.2 }, 0.1, 2), "#c2ebf1", 0.022, scene);
+  const lily = new THREE.CircleGeometry(0.34, 20, 0.3, Math.PI * 2 - 0.6).rotateX(-Math.PI / 2);
+  [[-1.9, 1.1], [1.6, -1.2], [2.3, 0.7], [-0.4, 1.6]].forEach(([x, z]) =>
+    flat(lily.clone().translate(pond.x + x, 0, pond.z + z), "#8fbf7a", 0.03, scene));
+}
+
+/** 草と小さな花。数が多いので、まとめて1回で描く。 */
+export function growGrass(area, scene) {
+  const blade = (x, lean) => [x - 0.018, 0, 0, x + 0.018, 0, 0, x + lean, 0.17, 0];
+  const tuft = new THREE.BufferGeometry();
+  tuft.setAttribute("position", new THREE.Float32BufferAttribute([...blade(-0.05, -0.05), ...blade(0, 0.01), ...blade(0.05, 0.06)], 3));
+
+  const daisy = new Sculpture();
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    daisy.add(bead, "#ffffff", [Math.cos(a) * 0.06, 0.03, Math.sin(a) * 0.06], { scale: [0.045, 0.015, 0.045] });
+  }
+  daisy.add(bead, "#ffd24d", [0, 0.045, 0], { scale: [0.035, 0.02, 0.035] });
+
+  const spread = (geometry, material, count, offset, sizes) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    const pose = new THREE.Object3D();
+    let placed = 0;
+    for (let i = 0; placed < count && i < count * 4; i++) {
+      const a = i * 2.39996 + offset;
+      const r = 33 * Math.sqrt((i + 1) / (count * 1.6));
+      const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
+      const onPond = area.ponds.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 0.5), (p.z - z) / (rz + 0.5)) < 1);
+      if (onPond || area.distanceToRoad(p) < ROAD_WIDTH / 2 + 0.3) continue;
+      pose.position.set(p.x, 0.01, p.z);
+      pose.rotation.y = i * 1.7;
+      pose.scale.setScalar(sizes[i % sizes.length]);
+      pose.updateMatrix();
+      mesh.setMatrixAt(placed++, pose.matrix);
+    }
+    mesh.count = placed;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  };
+  spread(tuft, new THREE.MeshBasicMaterial({ color: "#7d9f5c", side: THREE.DoubleSide }), 900, 0, [0.8, 1.1, 1.4]);
+  spread(daisy.geometry(), toon({ vertexColors: true }), 260, 1.1, [1, 1.3, 1.6]);
+}

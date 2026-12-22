@@ -1,6 +1,8 @@
 // 車の乗り降りと運転、視点の回転。
-import { NODES, roadside } from "../src/layout.js";
 import { door, inside, overlap } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { nodes: NODES, roadside } = meadow;
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, shot, tap, together, up }) {
   await together();

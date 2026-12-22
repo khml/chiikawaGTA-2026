@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToRoad, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
 import { chooseOrder, Stroll } from "../src/party.js";
-import { isOpenPath, OBSTACLES } from "../src/scenery.js";
+import { isOpenPath } from "../src/scenery.js";
+
+const { distanceToRoad, obstacles: OBSTACLES } = meadow;
 
 const slots = [{ x: -1, z: 0 }, { x: 1, z: 0 }, { x: -2, z: 0 }];
 
@@ -22,7 +25,7 @@ const mood = { rest: 3, run: 0.5, hop: 0.2 };
 function walkAlone(seed, minutes) {
   // 種を決めた乱数で、毎回同じ動きを試す
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const canWalk = (from, to) => isOpenPath(from, to, OBSTACLES);
+  const canWalk = (from, to) => isOpenPath(meadow, from, to, OBSTACLES);
   const stroll = new Stroll(mood, random);
   const start = { x: 0, z: 0 };
   const log = { farthest: 0, resting: 0, roadRest: 0, places: new Set() };

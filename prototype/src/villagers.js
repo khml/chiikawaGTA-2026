@@ -1,5 +1,5 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
-import { CIRCUITS, pointOn as pointAlong } from "./layout.js";
+import { pointOn as pointAlong } from "./layout.js";
 import { turnToward } from "./movement.js";
 import { carCircles, forwardOf } from "./vehicle.js";
 
@@ -34,11 +34,11 @@ export function isInPath(v, car) {
 }
 
 export class Villagers {
-  constructor(count) {
+  constructor(circuits, count) {
     this.list = Array.from({ length: count }, (_, i) => {
-      const circuit = CIRCUITS[i % CIRCUITS.length];
-      const lap = Math.floor(i / CIRCUITS.length);
-      const distance = circuit.length * (0.12 + (i % CIRCUITS.length) * 0.2 + lap * 0.45);
+      const circuit = circuits[i % circuits.length];
+      const lap = Math.floor(i / circuits.length);
+      const distance = circuit.length * (0.12 + (i % circuits.length) * 0.2 + lap * 0.45);
       const way = lap % 2 ? -1 : 1;
       const villager = { circuit, distance, way, moving: false, talking: false, talks: 0, greeting: 0, waiting: 0, height: 0 };
       Object.assign(villager, pointOn(circuit, distance));

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CIRCUITS, distanceToLine, distanceToRoad, HALF_SIZE, PARKING, ROAD_WIDTH, ROADS } from "../src/layout.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
-import { LANDMARKS, OBSTACLES, PLANTS } from "../src/scenery.js";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
+
+const { circuits: CIRCUITS, distanceToRoad, landmarks: LANDMARKS, obstacles: OBSTACLES, parking: PARKING, plants: PLANTS, roads: ROADS } = meadow;
 
 const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
   Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));

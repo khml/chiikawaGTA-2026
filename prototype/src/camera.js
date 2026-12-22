@@ -1,6 +1,6 @@
 // 画面の用意と、キャラクターを追うカメラ。
 import * as THREE from "three";
-import { SKY } from "./town.js";
+import { SKY } from "./style.js";
 
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする

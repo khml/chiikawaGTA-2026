@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HALF_SIZE, SHOP } from "../src/layout.js";
-import { MISSIONS } from "../src/missions.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { HALF_SIZE } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
-import { OBSTACLES as obstacles } from "../src/scenery.js";
 import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+
+const { missions: MISSIONS, obstacles, shop: SHOP } = meadow;
 
 const priceOf = (id) => ITEMS.find((item) => item.id === id).price;
 

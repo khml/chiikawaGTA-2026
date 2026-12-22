@@ -1,6 +1,8 @@
 // 買い物と、その効果、保存。
-import { roadside, SHOP } from "../src/layout.js";
 import { door, overlap } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { roadside, shop: SHOP } = meadow;
 
 export default async function ({ adv, down, ev, go, ok, put, reload, shot, tap, together, up }) {
   await together();

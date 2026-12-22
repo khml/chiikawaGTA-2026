@@ -1,10 +1,10 @@
-import { HALF_SIZE, ROAD_WIDTH, ROADS, SHOP } from "./layout.js";
-import { LANDMARKS, PLANTS, POND } from "./scenery.js";
+import { HALF_SIZE, ROAD_WIDTH } from "./layout.js";
 import { SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 
 /** 上を-Z（最初に見える奥の方向）に固定した町の地図。 */
 export class Minimap {
-  constructor(canvas) {
+  constructor(canvas, area) {
+    this.area = area;
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
     this.scale = canvas.width / (HALF_SIZE * 2);
@@ -23,15 +23,15 @@ export class Minimap {
     c.lineCap = c.lineJoin = "round";
     c.lineWidth = ROAD_WIDTH * this.scale;
     c.strokeStyle = "#f3e2c0";
-    for (const { points } of ROADS) {
+    for (const { points } of area.roads) {
       c.beginPath();
       points.forEach((p) => c.lineTo(this.at(p.x), this.at(p.z)));
       c.stroke();
     }
-    disc(POND.x, POND.z, POND.rx, POND.rz, "#8fd0e2");
-    PLANTS.filter(({ kind }) => kind === "bush" || kind === "tree").forEach(({ x, z, r }) => disc(x, z, r, r, "#8dba74"));
+    area.ponds.forEach(({ x, z, rx, rz }) => disc(x, z, rx, rz, "#8fd0e2"));
+    area.plants.filter(({ kind }) => kind === "bush" || kind === "tree").forEach(({ x, z, r }) => disc(x, z, r, r, "#8dba74"));
     const colors = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", table: "#b9805a" };
-    LANDMARKS.forEach(({ kind, x, z, r, color }) => disc(x, z, r, r, color ?? colors[kind]));
+    area.landmarks.forEach(({ kind, x, z, r, color }) => disc(x, z, r, r, color ?? colors[kind]));
   }
 
   at(value) {
@@ -52,7 +52,7 @@ export class Minimap {
   draw({ player, heading, friends, parked, traffic, board }) {
     const c = this.context;
     c.drawImage(this.base, 0, 0);
-    this.dot(SHOP, 10, SHOP_COLOR);
+    this.dot(this.area.shop, 10, SHOP_COLOR);
     traffic.forEach((car) => this.dot(car, 6, "#5b5f66"));
     parked.forEach((car) => this.dot(car.state, 8, car.color));
     friends.forEach((friend) => this.dot(friend, 6, "#ffffff"));

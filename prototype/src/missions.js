@@ -1,5 +1,4 @@
-// 描画に依存しないミッションの内容と進み方。
-import { roadside } from "./layout.js";
+// 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
@@ -8,44 +7,10 @@ const SECONDS_BONUS = 2;
 const TIGHTEN = 0.9;
 const MIN_TIME_SCALE = 0.7;
 
-export const MISSIONS = [
-  {
-    title: "おにぎり配達",
-    start: { x: 0.6, z: 3.8 },
-    seconds: 60,
-    reward: 100,
-    stages: [
-      { text: "おにぎり屋さんで受け取ろう", targets: [roadside("E", "F", 0.48, 0.8)] },
-      { text: "おなかをすかせた家へ届けよう", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
-    ],
-  },
-  {
-    title: "お花のお届け",
-    start: roadside("A", "B", 0.5, -0.8),
-    seconds: 80,
-    reward: 200,
-    stages: [
-      { text: "3軒にお花を届けよう", carry: true,
-        targets: [roadside("B", "C", 0.8, -0.8), roadside("E", "F", 0.76, -0.8), roadside("H", "I", 0.32, 0.8)] },
-    ],
-  },
-  {
-    title: "草むしり",
-    start: { x: 11, z: 16 },
-    seconds: 60,
-    reward: 150,
-    stages: [
-      { text: "車を降りて、草を8本ぬこう", kind: "weed", onFoot: true, radius: 0.75,
-        targets: [[9, 12.6], [11, 13.2], [13, 12.4], [13.6, 10.4], [12.6, 8.4], [10.6, 8], [8.8, 9], [10.8, 10.6]]
-          .map(([x, z]) => ({ x, z })) },
-    ],
-  },
-];
-
 const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
 
 export class MissionBoard {
-  constructor(missions = MISSIONS) {
+  constructor(missions) {
     this.missions = missions;
     this.index = 0;
     this.round = 0;

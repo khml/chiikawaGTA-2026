@@ -1,6 +1,8 @@
 // スマートフォンの画面と、指での操作。
-import { roadside, SHOP } from "../src/layout.js";
 import { door } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { roadside, shop: SHOP } = meadow;
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, shot, together, up, wait }) {
   await together();

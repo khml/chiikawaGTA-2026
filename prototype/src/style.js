@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const INK = "#5b4636";
+export const SKY = "#dceff6";
 
 const gradientMap = new THREE.DataTexture(new Uint8Array([90, 255]), 2, 1, THREE.RedFormat);
 gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { meadow } from "../src/areas/meadow/area.js";
 import { HALF_SIZE } from "../src/layout.js";
-import { MISSIONS, MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { OBSTACLES as obstacles } from "../src/scenery.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
+
+const { missions: MISSIONS, obstacles } = meadow;
 
 const away = { x: 500, z: 500, driving: false };
 const at = (p, driving = false) => ({ ...p, driving });
 
 function started(index = 0) {
-  const board = new MissionBoard();
+  const board = new MissionBoard(MISSIONS);
   board.index = index;
   board.update(0.1, away);
   assert.equal(board.update(0.1, at(board.mission.start)).type, "started");
@@ -61,7 +63,7 @@ test("時間切れで失敗し、開始地点を離れてから戻ると再挑�
 });
 
 test("2周目は制限時間が短くなる", () => {
-  const board = new MissionBoard();
+  const board = new MissionBoard(MISSIONS);
   const first = board.seconds;
   board.round = 1;
   assert.ok(board.seconds < first);

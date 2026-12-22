@@ -1,5 +1,7 @@
 // 確認で何度も使う場所と、めり込みを調べる式（式はゲームの画面の中で評価する）。
-import { PARKING } from "../src/layout.js";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { parking: PARKING } = meadow;
 
 const [parked] = PARKING;
 /** 1台目の車に乗れる場所。 */

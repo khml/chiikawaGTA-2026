@@ -1,6 +1,8 @@
 // 仲間の自由行動と集合。
-import { roadside } from "../src/layout.js";
 import { door, inside } from "./spots.mjs";
+import { meadow } from "../src/areas/meadow/area.js";
+
+const { roadside } = meadow;
 
 export default async function ({ adv, down, ev, ok, shot, tap, up }) {
   await ok(

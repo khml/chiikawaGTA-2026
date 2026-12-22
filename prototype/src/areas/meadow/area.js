@@ -1,0 +1,102 @@
+// 草原。最初にいるエリアで、ほかのエリアへの入口になる。
+import { createCircuits, createNetwork } from "../../layout.js";
+import { across, hedge, missionSpots, scatter } from "../../scenery.js";
+
+const network = createNetwork({
+  A: [-19, -17], B: [1, -21], C: [20, -17],
+  D: [-21, 1], E: [5, 1], F: [21, 1],
+  G: [-18, 19], H: [-1, 20], I: [19, 19],
+}, [
+  ["A", "B", 1.6], ["B", "C", 1.4], ["C", "F", 1.2], ["F", "I", 1.4], ["I", "H", 1.3], ["H", "G", -1.5],
+  ["G", "D", 1.4], ["D", "A", 1.3], ["B", "E", 1.5], ["E", "F", 1.1], ["E", "H", -1.3],
+]);
+const { roadside } = network;
+
+// 道路を渡らない輪にする。住人は車をよけるが、信号のように待ちはしない
+const circuits = createCircuits([
+  { x: 11, z: 10.5, rx: 4.6, rz: 4.3 },
+  { x: -10.5, z: 10.9, rx: 5.8, rz: 4.5 },
+  { x: -9, z: -8.6, rx: 5.4, rz: 5 },
+  { x: 12.4, z: -9.6, rx: 4.2, rz: 4 },
+]);
+
+const parking = [roadside("E", "B", 0.24, 3.1), roadside("H", "E", 0.42, 3.1), roadside("E", "F", 0.36, -3.1)];
+// お店の入口の前。買い物ができる場所
+const shop = { x: -6.5, z: 1.4, r: 1.2 };
+const pond = { x: -10.5, z: 10.9, rx: 4.2, rz: 2.9 };
+const log = { x: -3, z: 6.3, heading: -0.4, length: 3.4, r: 0.5 };
+const arch = { ...roadside("B", "E", 0.45), half: 2.7 };
+
+const landmarks = [
+  { kind: "pudding", x: -9, z: -8.8, r: 3 },
+  { kind: "table", x: -2.6, z: -3.4, r: 0.85 },
+  { kind: "stall", x: 12.6, z: -3.3, r: 1.1 },
+  { kind: "taiyaki", x: 7.6, z: -14.4, r: 1.2 },
+  { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
+  ...[
+    [-15.8, -12.6, "#f3a6b4", 0.35], [16, -14.6, "#8fc3e6", 0.2], [16.6, 5, "#f5cd6b", 3.0],
+    [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4],
+  ].map(([x, z, color, face]) => ({ kind: "house", x, z, r: 1.6, color, face })),
+];
+
+const missions = [
+  {
+    title: "おにぎり配達",
+    start: { x: 0.6, z: 3.8 },
+    seconds: 60,
+    reward: 100,
+    stages: [
+      { text: "おにぎり屋さんで受け取ろう", targets: [roadside("E", "F", 0.48, 0.8)] },
+      { text: "おなかをすかせた家へ届けよう", carry: true, targets: [roadside("A", "B", 0.16, -0.8)] },
+    ],
+  },
+  {
+    title: "お花のお届け",
+    start: roadside("A", "B", 0.5, -0.8),
+    seconds: 80,
+    reward: 200,
+    stages: [
+      { text: "3軒にお花を届けよう", carry: true,
+        targets: [roadside("B", "C", 0.8, -0.8), roadside("E", "F", 0.76, -0.8), roadside("H", "I", 0.32, 0.8)] },
+    ],
+  },
+  {
+    title: "草むしり",
+    start: { x: 11, z: 16 },
+    seconds: 60,
+    reward: 150,
+    stages: [
+      { text: "車を降りて、草を8本ぬこう", kind: "weed", onFoot: true, radius: 0.75,
+        targets: [[9, 12.6], [11, 13.2], [13, 12.4], [13.6, 10.4], [12.6, 8.4], [10.6, 8], [8.8, 9], [10.8, 10.6]]
+          .map(([x, z]) => ({ x, z })) },
+    ],
+  },
+];
+
+const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
+  { kind: "tree", count: 26, r: 0.95, solid: 0.32 }, { kind: "bush", count: 22, r: 1 },
+  { kind: "stump", count: 9, r: 0.45 }, { kind: "rock", count: 10, r: 0.4 },
+], [
+  { x: -0.5, z: -0.3, r: 3 }, { ...shop, r: 2 }, ...parking.map((p) => ({ ...p, r: 2 })),
+  { ...log, r: 2.2 }, { x: pond.x, z: pond.z, r: 4.6 }, { x: arch.x, z: arch.z, r: 3.4 },
+  ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
+])];
+
+// 丸い物は円で、細長い物は円を並べて近似する
+const obstacles = [
+  ...plants.map(({ x, z, solid }) => ({ x, z, r: solid })),
+  ...landmarks.filter(({ kind }) => kind !== "hut").map(({ x, z, r }) => ({ x, z, r })),
+  { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
+  ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
+  ...across(5, log.length / 2 - log.r).map((d) => ({
+    x: log.x + Math.sin(log.heading) * d, z: log.z + Math.cos(log.heading) * d, r: log.r,
+  })),
+  ...[-1, 1].map((side) => ({
+    x: arch.x + Math.cos(arch.heading) * arch.half * side, z: arch.z - Math.sin(arch.heading) * arch.half * side, r: 0.22,
+  })),
+];
+
+export const meadow = {
+  id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
+  landmarks, plants, obstacles, missions, villagers: 8, traffic: 4,
+};

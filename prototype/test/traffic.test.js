@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToRoad, ROAD_WIDTH } from "../src/layout.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 
@@ -19,7 +20,7 @@ const touching = (a, b, slack = 0.02) => carCircles(a).some((p) =>
 
 for (const seed of [1, 7, 42]) {
   test(`10分走っても、ぶつからず、詰まらず、道路から出ない（種${seed}）`, () => {
-    const traffic = new Traffic(6, seed);
+    const traffic = new Traffic(meadow, 6, seed);
     const travelled = traffic.cars.map(() => 0);
     let last = traffic.cars.map(({ x, z }) => ({ x, z }));
     let longestStop = 0;
@@ -29,7 +30,7 @@ for (const seed of [1, 7, 42]) {
         assert.ok(moved < 0.3, `車${i}が${moved}m飛んだ`);
         travelled[i] += moved;
         longestStop = Math.max(longestStop, car.stuck);
-        assert.ok(distanceToRoad(car) < ROAD_WIDTH / 2, `道路の外 ${car.x},${car.z}`);
+        assert.ok(meadow.distanceToRoad(car) < ROAD_WIDTH / 2, `道路の外 ${car.x},${car.z}`);
         for (const other of traffic.cars.slice(i + 1)) assert.ok(!touching(car, other), "衝突");
       });
       last = traffic.cars.map(({ x, z }) => ({ x, z }));
@@ -40,7 +41,7 @@ for (const seed of [1, 7, 42]) {
 }
 
 test("前に人が立つと手前で止まり、いなくなると走り出す", () => {
-  const traffic = new Traffic(1);
+  const traffic = new Traffic(meadow, 1);
   const [car] = traffic.cars;
   const person = { x: car.x + Math.sin(car.heading) * 5, z: car.z + Math.cos(car.heading) * 5, r: 0.4 };
   run(traffic, 5, [person]);
@@ -51,7 +52,7 @@ test("前に人が立つと手前で止まり、いなくなると走り出す",
 });
 
 test("道をふさがれ続けた車は、プレイヤーから離れていれば別の道へ移る", () => {
-  const traffic = new Traffic(1);
+  const traffic = new Traffic(meadow, 1);
   const [car] = traffic.cars;
   const wreck = { x: car.x + Math.sin(car.heading) * 4, z: car.z + Math.cos(car.heading) * 4, r: 0.85 };
   run(traffic, 18, [wreck]);
@@ -59,7 +60,7 @@ test("道をふさがれ続けた車は、プレイヤーから離れていれ�
 });
 
 test("プレイヤーの近くでふさがれた車は、消えずに待つ", () => {
-  const traffic = new Traffic(1);
+  const traffic = new Traffic(meadow, 1);
   const [car] = traffic.cars;
   const wreck = { x: car.x + Math.sin(car.heading) * 4, z: car.z + Math.cos(car.heading) * 4, r: 0.85 };
   run(traffic, 20, [wreck], undefined, wreck);

@@ -30,5 +30,6 @@
 | キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.js`、`traffic.js` | `car.js` |
 | 住人 | `villagers.js` | `villager-view.js` |
-| 町 | `layout.js`、`scenery.js` | `town.js`、`minimap.js`、`markers.js` |
+| エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
+| 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
 | ミッションとお店 | `missions.js`、`shop.js` | `hud.js`、`shop-panel.js` |

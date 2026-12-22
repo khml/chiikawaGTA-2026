@@ -1,5 +1,5 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
-import { headingOn, NODES, pointOn, polyline, roadBetween, ROADS } from "./layout.js";
+import { headingOn, pointOn, polyline } from "./layout.js";
 import { carCircles, forwardOf, leftOf } from "./vehicle.js";
 
 export const TRAFFIC_SPEED = 3.4;
@@ -17,11 +17,9 @@ const PROBE_RADIUS = 0.75;
 const STUCK_SECONDS = 12;
 const RESPAWN_DISTANCE = 14;
 
-const neighbours = (id) => ROADS.flatMap(({ from, to }) => (from === id ? [to] : to === id ? [from] : []));
-
 /** 道の左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
-function laneSegment(from, to) {
-  const road = polyline(roadBetween(from, to));
+function laneSegment(network, from, to) {
+  const road = polyline(network.roadBetween(from, to));
   const steps = Math.ceil((road.length - TURN_START * 2) / 0.4);
   const points = Array.from({ length: steps + 1 }, (_, i) => {
     const distance = TURN_START + ((road.length - TURN_START * 2) * i) / steps;
@@ -31,9 +29,6 @@ function laneSegment(from, to) {
   });
   return polyline(points, { kind: "lane", from, to });
 }
-
-export const LANES = Object.keys(NODES).flatMap((from) => neighbours(from).map((to) => laneSegment(from, to)));
-const laneBetween = (from, to) => LANES.find((lane) => lane.from === from && lane.to === to);
 
 function turnSegment(before, after) {
   const a = before.points.at(-1);
@@ -75,15 +70,18 @@ const farFrom = (p, circles, margin) =>
   circles.every((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r + margin);
 
 export class Traffic {
-  constructor(count, seed = 7) {
+  constructor(network, count, seed = 7) {
+    this.neighbours = (id) => network.roads.flatMap(({ from, to }) => (from === id ? [to] : to === id ? [from] : []));
+    this.lanes = Object.keys(network.nodes).flatMap((from) =>
+      this.neighbours(from).map((to) => laneSegment(network, from, to)));
     this.random = seededRandom(seed);
     // 交差点ごとの到着順の行列。先頭の1台だけが入れる
-    this.queues = new Map(Object.keys(NODES).map((id) => [id, []]));
+    this.queues = new Map(Object.keys(network.nodes).map((id) => [id, []]));
     this.cars = [];
-    const step = LANES.length / count;
+    const step = this.lanes.length / count;
     for (let k = 0; k < count; k++) {
       const car = { speed: 0, stuck: 0 };
-      this.putOn(car, LANES[Math.floor(k * step)]);
+      this.putOn(car, this.lanes[Math.floor(k * step)]);
       this.cars.push(car);
     }
   }
@@ -100,8 +98,9 @@ export class Traffic {
   extend(car) {
     while (car.route.length < 4) {
       const lane = car.route.at(-1);
-      const options = neighbours(lane.to).filter((n) => n !== lane.from);
-      const next = laneBetween(lane.to, options[Math.floor(this.random() * options.length)]);
+      const options = this.neighbours(lane.to).filter((n) => n !== lane.from);
+      const to = options[Math.floor(this.random() * options.length)];
+      const next = this.lanes.find((l) => l.from === lane.to && l.to === to);
       car.route.push(turnSegment(lane, next), next);
     }
   }
@@ -169,7 +168,7 @@ export class Traffic {
   }
 
   respawn(car, circles, player) {
-    const free = LANES.filter((lane) => {
+    const free = this.lanes.filter((lane) => {
       const p = pointOn(lane, lane.length / 2);
       return farFrom(p, circles, 4) && Math.hypot(p.x - player.x, p.z - player.z) > RESPAWN_DISTANCE;
     });

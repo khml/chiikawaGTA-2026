@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToRoad, PARKING, ROAD_WIDTH } from "../src/layout.js";
-import { OBSTACLES as obstacles } from "../src/scenery.js";
+import { meadow } from "../src/areas/meadow/area.js";
+import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
 import { TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
+
+const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
 
 const DT = 1 / 30;
 const CARS = PARKING.map((place) => ({ ...place, speed: 0 }));
@@ -12,8 +14,8 @@ const PARKED = CARS.flatMap(carCircles);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 test("10分歩いても、車道に出ず、物・車・ほかの住人にめり込まない", () => {
-  const villagers = new Villagers(8);
-  const traffic = new Traffic(5);
+  const villagers = new Villagers(circuits, 8);
+  const traffic = new Traffic(meadow, 5);
   const walked = villagers.list.map(() => 0);
   for (let t = 0; t < 600; t += DT) {
     const before = villagers.list.map(({ x, z }) => ({ x, z }));
@@ -36,7 +38,7 @@ test("10分歩いても、車道に出ず、物・車・ほかの住人にめり
 });
 
 test("近づくと立ち止まってこちらを向き、離れるとまた歩き出す", () => {
-  const villagers = new Villagers(1);
+  const villagers = new Villagers(circuits, 1);
   const [v] = villagers.list;
   const visitor = { x: v.x + TALK_DISTANCE * 0.7, z: v.z + 0.3 };
   const start = { x: v.x, z: v.z };
@@ -49,7 +51,7 @@ test("近づくと立ち止まってこちらを向き、離れるとまた歩�
 });
 
 test("道をふさがれると、待ってから引き返す", () => {
-  const villagers = new Villagers(1);
+  const villagers = new Villagers(circuits, 1);
   const [v] = villagers.list;
   const { way } = v;
   const wall = { x: v.x + Math.sin(v.heading) * 1.5, z: v.z + Math.cos(v.heading) * 1.5, r: 0.6 };
@@ -60,7 +62,7 @@ test("道をふさがれると、待ってから引き返す", () => {
 
 /** 住人の手前から車を走らせ、すれ違うまでの様子を調べる。side は住人から見た横のずれ。 */
 function driveBy(side, speed) {
-  const villagers = new Villagers(1);
+  const villagers = new Villagers(circuits, 1);
   const [v] = villagers.list;
   // 横のずれを保つため、その場に立たせておく
   Object.assign(v, { greeting: 99, friend: { x: v.x, z: v.z + 1 } });
