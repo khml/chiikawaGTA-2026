@@ -1,22 +1,19 @@
 // 描画に依存しない、車の傷みの決まり。運転する車にも町の車にも使える。
 import { PLANT_FRAGILITY } from "./destruction.js";
+import {
+  DAMAGE_PER_IMPACT_SPEED, DAMAGE_STAGES, HARMLESS_IMPACT_SPEED, REPAIR_SECONDS,
+  SMOKING_CAR_TOP_SPEED_RATIO, TREE_BREAK_DAMAGE, WRECKED,
+} from "./tuning.js";
 
-export const WRECKED = 100;
-/** 見た目と走りが変わる傷みの量。超えた数が段階（0〜4）になる。 */
-export const DAMAGE_STAGES = [25, 50, 75, WRECKED];
-export const REPAIR_SECONDS = 30;
-// これより遅い衝突では傷まない
-const SAFE_IMPACT = 3;
-// 最高速（8 m/s）の正面衝突で25
-const PER_SPEED = 5;
-const TREE_DAMAGE = 5;
-const SMOKING_SPEED_FACTOR = 0.7;
+export { DAMAGE_STAGES, REPAIR_SECONDS, WRECKED };
+
 
 const isTree = (o) => (o.fragility ?? PLANT_FRAGILITY[o.kind]) === "tree";
 
-function damageFor({ target, impact, broke }) {
-  if (broke) return isTree(target) ? TREE_DAMAGE : 0;
-  return Math.max(0, impact - SAFE_IMPACT) * PER_SPEED;
+/** 衝突1つで増える傷み。 */
+export function damageFor({ target, impact, broke }) {
+  if (broke) return isTree(target) ? TREE_BREAK_DAMAGE : 0;
+  return Math.max(0, impact - HARMLESS_IMPACT_SPEED) * DAMAGE_PER_IMPACT_SPEED;
 }
 
 export class CarDamage {
@@ -33,7 +30,7 @@ export class CarDamage {
   }
 
   get speedFactor() {
-    return this.stage >= 3 ? SMOKING_SPEED_FACTOR : 1;
+    return this.stage >= 3 ? SMOKING_CAR_TOP_SPEED_RATIO : 1;
   }
 
   /**

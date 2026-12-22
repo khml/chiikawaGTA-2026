@@ -1,14 +1,14 @@
 // 描画に依存しない、車どうしの押し合い。町の車も停めてある車も同じ決まりで滑る。
 // 押された車の状態には push = { vx, vz, spin, still } が付き、町の車はこれがある間、道の線を走らない。
+import {
+  HEAD_ON_SPEED_LOSS_RATIO, PUSHED_CAR_FRICTION, SLIDE_DISTANCE_PER_IMPACT_SPEED, SLIDE_DISTANCE_REDUCTION,
+} from "./tuning.js";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles, settleCar } from "./vehicle.js";
 
 /** 相手へ向かう速さがこれに満たない触れ方は、滑らせずに、触れている分だけ動かす。 */
 export const MIN_IMPACT = 1.5;
 /** これより遅くなった車は、止まったとみなす。 */
 export const REST_SPEED = 0.05;
-const FRICTION = 8;
-// 正面衝突でぶつけた車が失う速さの割合。最高速に限らず、どの速さでも同じ（3割）
-const LOSS = 0.3;
 const SPIN = 0.5;
 const SPIN_DECAY = 4;
 // 押された車が次の車を押す強さ
@@ -23,7 +23,7 @@ const DEFLECT_STEP = 0.15;
 const JOLT = 6;
 
 /** 秒速 impact で当たった相手が滑る距離。チケットの目安（8m/s で約2.5m、4m/s で約1m）を直線で結ぶ。 */
-const slideDistance = (impact) => Math.max(0, 0.375 * impact - 0.5);
+const slideDistance = (impact) => Math.max(0, SLIDE_DISTANCE_PER_IMPACT_SPEED * impact - SLIDE_DISTANCE_REDUCTION);
 
 /** 停めてある車は持ち主の state が位置を持ち、町の車は持ち主そのものが位置を持つ。 */
 export const poseOf = (owner) => owner.state ?? owner;
@@ -142,10 +142,10 @@ export function shove({ target, direction: n, speed, depth, point }, mover, town
 
   let keep = 1;
   if (!sliding && strength >= MIN_IMPACT) {
-    const start = Math.sqrt(2 * FRICTION * slideDistance(strength));
+    const start = Math.sqrt(2 * PUSHED_CAR_FRICTION * slideDistance(strength));
     Object.assign(pose.push, { vx: n.x * start, vz: n.z * start, struck: chase, side: 0 });
     pose.push.spin = SPIN * start * (n.x * (point.z - pose.z) - n.z * (point.x - pose.x));
-    keep = 1 - LOSS * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
+    keep = 1 - HEAD_ON_SPEED_LOSS_RATIO * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
   } else if (sliding && impact > 0) {
     pose.push.vx += n.x * impact;
     pose.push.vz += n.z * impact;
@@ -201,7 +201,7 @@ export function slide(owners, dt, walls, bounds) {
     pose.x += pose.push.vx * dt;
     pose.z += pose.push.vz * dt;
     pose.heading += pose.push.spin * dt;
-    const rest = Math.max(0, speed - FRICTION * dt) / speed;
+    const rest = Math.max(0, speed - PUSHED_CAR_FRICTION * dt) / speed;
     pose.push.vx *= rest;
     pose.push.vz *= rest;
     pose.push.spin *= Math.exp(-SPIN_DECAY * dt);

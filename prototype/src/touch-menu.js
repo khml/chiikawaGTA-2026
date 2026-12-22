@@ -52,6 +52,9 @@ export function createTouchMenu(cast, faces, { select, gather, toggleNight }) {
 
   return {
     addItem,
+    get open() {
+      return !byId("menu").hidden || !byId("who-list").hidden;
+    },
     showActive(index) {
       active = index;
       who.replaceChildren(faces[index] ? picture(index) : cast[index].name);

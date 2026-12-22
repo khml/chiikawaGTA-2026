@@ -36,13 +36,13 @@ function drive(traffic, seconds, player, each) {
 }
 
 
-test("町の車は、秒速3m以下では傷まず、速いほど傷んで秒速8mで25、町の車が自分で触れた分では傷まない", () => {
+test("町の車は、秒速3m以下では傷まず、速いほど傷んで秒速8mで12.5、町の車が自分で触れた分では傷まない", () => {
   const damageAt = (speed) => {
     const [car] = new Traffic(meadow, 1).cars;
     hit(car, speed);
     return car.damage.amount;
   };
-  assert.deepEqual([0, 3, 5, 8].map(damageAt), [0, 0, 10, 25]);
+  assert.deepEqual([0, 3, 5, 8].map(damageAt), [0, 0, 5, 12.5]);
   // 止まっているプレイヤーの車へ、町の車の方から近づく
   const [car] = new Traffic(meadow, 1).cars;
   car.speed = 3.4;
@@ -55,7 +55,7 @@ test("触れ続けている間の衝突は、1回として数える", () => {
   hit(car, 8);
   car.push.apart = 0;
   hit(car, 8);
-  assert.equal(car.damage.amount, 25);
+  assert.equal(car.damage.amount, 12.5);
 });
 
 test("押された車が次の車へぶつかると、次の車も傷む", () => {

@@ -50,7 +50,14 @@
   /* 色に頼らず、残りの長さで具合が分かる棒 */
   #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }
   #condition i { display: block; height: 100%; background: #5b4636; }
-  #repair, #decorate { left: 50%; bottom: 140px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  #repair, #decorate { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+  /* 上下に積むと後ろから見た車に重なるので、降りるなどの札と横に並べる */
+  /* 狭い窓で横に並べると右下の丸いボタンに重なるので、そこでは縦に積む */
+  @media (max-width: 760px) { body:not(.touch) #repair { bottom: 140px; } }
+  @media (min-width: 761px) {
+    body:not(.touch) #repair:has(~ #prompt:not([hidden])) { left: auto; right: calc(50% + 6px); transform: none; }
+    body:not(.touch) #repair:not([hidden]) ~ #prompt { left: calc(50% + 6px); transform: none; }
+  }
   #decor { right: 16px; top: 50%; transform: translateY(-50%); width: 300px; max-height: calc(100vh - 60px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
   #decor header { display: flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; }
   #decor header b { margin-right: auto; }

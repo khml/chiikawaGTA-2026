@@ -1,12 +1,8 @@
 // 描画に依存しない、壊れる物の決まりと、壊れた物の状態。状態はページを閉じるまでで、保存しない。
+import { FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS } from "./tuning.js";
 import { idOf } from "./vehicle.js";
 
-/** speed は壊すのに必要な速さ（相手へ向かう向き、m/s）、drag は壊した車が失う速さの割合。 */
-export const FRAGILITY = {
-  small: { speed: 1.5, drag: 0.05 },
-  bush: { speed: 2.5, drag: 0.15 },
-  tree: { speed: 5, drag: 0.6 },
-};
+export { FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS };
 
 /** 植物の種類ごとの壊れやすさ。ここに無い種類（岩、切り株、囲いの茂み hedge など）は壊れない。 */
 export const PLANT_FRAGILITY = {
@@ -15,9 +11,6 @@ export const PLANT_FRAGILITY = {
   tree: "tree", palm: "tree", wood: "tree",
 };
 
-export const RESTORE_SECONDS = 60;
-/** 目の前で急に生えないよう、プレイヤーがこれより近いうちは戻さない。 */
-export const RESTORE_DISTANCE = 20;
 // 戻した物に体が触れないための余白
 const CLEARANCE = 0.5;
 

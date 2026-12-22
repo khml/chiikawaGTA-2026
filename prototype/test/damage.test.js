@@ -15,17 +15,17 @@ const after = (...hits) => {
   hits.forEach((h) => damage.apply([h]));
   return damage;
 };
-const wreckedDamage = () => after(hit(8), hit(8), hit(8), hit(8));
+const wreckedDamage = () => after(...Array.from({ length: 8 }, () => hit(8)));
 
-test("秒速3m未満の衝突では傷まず、速いほど多く傷み、最高速の正面衝突で約25", () => {
+test("秒速3m未満の衝突では傷まず、速いほど多く傷み、最高速の正面衝突で12.5", () => {
   assert.equal(after(hit(2.9)).amount, 0);
   const amounts = [4, 5, 6.5, 8, 11].map((speed) => after(hit(speed)).amount);
   amounts.reduce((before, amount) => (assert.ok(amount > before, `${amounts}`), amount), 0);
-  assert.equal(after(hit(8)).amount, 25);
+  assert.equal(after(hit(8)).amount, 12.5);
 });
 
-test("対向車との正面衝突でも、傷みは壁への最高速の衝突まで（約25、ターボで約40）", () => {
-  for (const [top, amount] of [[MAX_SPEED, 25], [TURBO_SPEED, 40]]) {
+test("対向車との正面衝突でも、傷みは壁への最高速の衝突まで（12.5、ターボで20）", () => {
+  for (const [top, amount] of [[MAX_SPEED, 12.5], [TURBO_SPEED, 20]]) {
     const car = new Car("#f7a8b8", 0, 0, 0);
     car.topSpeed = top;
     car.state.speed = top;
@@ -35,21 +35,21 @@ test("対向車との正面衝突でも、傷みは壁への最高速の衝突�
   }
 });
 
-test("木を倒すと5だけ傷み、茂みや小物を壊しても傷まない", () => {
-  assert.equal(after(hit(8, { kind: "tree" }, true)).amount, 5);
+test("木を倒すと2.5だけ傷み、茂みや小物を壊しても傷まない", () => {
+  assert.equal(after(hit(8, { kind: "tree" }, true)).amount, 2.5);
   for (const kind of ["bush", "hibiscus", "toadstool"]) assert.equal(after(hit(8, { kind }, true)).amount, 0, kind);
 });
 
 test("同じコマの複数の相手は、1回の衝突として数える", () => {
   const damage = new CarDamage();
   damage.apply([hit(8), hit(8)]);
-  assert.equal(damage.amount, 25);
+  assert.equal(damage.amount, 12.5);
 });
 
 test("壁にまっすぐ走り込んだ車は傷む", () => {
   const car = new Car("#f7a8b8", 0, 0, 0);
   for (let i = 0; i < 180; i++) car.update(1 / 60, { forward: true }, [wall], OPEN);
-  assert.ok(car.damage.amount > 10 && car.damage.amount <= 25, `${car.damage.amount}`);
+  assert.ok(car.damage.amount > 5 && car.damage.amount <= 12.5, `${car.damage.amount}`);
 });
 
 test("傷みは25ごとに段階が上がり、75以上は最高速が7割になり、100で止まる", () => {
@@ -91,7 +91,7 @@ test("傷みきった車は30秒で直り、途中まで傷んだ車は自然に
   assert.equal(wrecked.amount, 0);
   const partly = after(hit(8));
   partly.update(1000);
-  assert.equal(partly.amount, 25);
+  assert.equal(partly.amount, 12.5);
   partly.repair();
   assert.equal(partly.amount, 0);
 });
@@ -151,7 +151,7 @@ test("煙は、見ている人の近くの車だけが出す", () => {
 
 test("動く車にぶつかったときは、相対の速さで傷む", () => {
   const other = { x: 0, z: 2.2, r: 0.85, kind: "trafficCar", owner: {} };
-  for (const [impact, amount] of [[0.5, 0], [8, 25]]) {
+  for (const [impact, amount] of [[0.5, 0], [8, 12.5]]) {
     const car = new Car("#f7a8b8", 0, 0, 0);
     car.state.speed = 8;
     car.update(1 / 60, { forward: true }, [other], OPEN, undefined, () => ({ impact, keep: 1, circles: [] }));
@@ -168,4 +168,12 @@ test("傷んだまま車体の色が変わると、へこみも新しい色を�
   car.setColor("#3a6fd8");
   look.update(1, car.damage, car, { emit() {} });
   assert.notEqual(look.dents[0].material.color.getHex(), before);
+});
+
+test("普通の車は、最高速の正面衝突を8回するまで動かなくならない", () => {
+  const damage = new CarDamage();
+  for (let i = 0; i < 7; i++) damage.apply([{ target: { kind: "rock" }, impact: 8, broke: false }]);
+  assert.equal(damage.wrecked, false);
+  damage.apply([{ target: { kind: "rock" }, impact: 8, broke: false }]);
+  assert.equal(damage.wrecked, true);
 });

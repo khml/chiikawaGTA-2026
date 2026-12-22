@@ -17,16 +17,22 @@ const BROKEN = {
 // 車の傷みの段階ごとに、そこへ進んだときの音
 const STAGE_SOUNDS = [[2, "parts"], [3, "hiss"], [4, "stall"]];
 
+/** 衝突1つの手応え（0〜1）。音の大きさと画面の揺れを、この値でそろえる。 */
+export function hitStrength({ target, impact, broke }) {
+  const force = Math.min(1, impact / MAX_SPEED);
+  // 壊れた物は、ゆっくり当たっても分かるように下駄を履かせる
+  if (broke) return 0.6 + 0.4 * force;
+  return SOFT.includes(target.kind) ? 0.3 * force : force;
+}
+
 /** collideCar の hits（1コマ分）で鳴らす音。壊れた物で書いていない種類は、木の物として扱う。 */
 export function hitSounds(hits) {
   const loudest = new Map();
   for (const { target, impact, broke, point } of hits) {
     if (!broke && impact < WEAK) continue;
-    const force = Math.min(1, impact / MAX_SPEED);
     const soft = !broke && SOFT.includes(target.kind);
     const name = broke ? BROKEN[target.kind] ?? "clatter" : soft ? "rustle" : impact < HARD ? "bonk" : "bang";
-    // 壊れた物は、ゆっくり当たっても分かるように下駄を履かせる
-    const strength = broke ? 0.6 + 0.4 * force : soft ? 0.3 * force : force;
+    const strength = hitStrength({ target, impact, broke });
     if (!(loudest.get(name)?.strength >= strength)) loudest.set(name, { name, strength, at: point });
   }
   return [...loudest.values()];

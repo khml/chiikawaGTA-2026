@@ -12,8 +12,9 @@ export default async function ({ adv, down, ev, ok, shot, tap, up }) {
   await ev(
     "window.home=game.characters.map(c=>c.position.clone());window.far=[0,0,0,0];window.bad=0;window.trk=n=>{for(let i=0;i<n;i++){game.advance(.25);game.characters.forEach((c,i)=>{far[i]=Math.max(far[i],Math.hypot(c.position.x-home[i].x,c.position.z-home[i].z));if(game.obstacles.some(o=>'r' in o&&Math.hypot(c.position.x-o.x,c.position.z-o.z)<o.r))bad++})}}",
   );
-  await ev("trk(120)");
-  await ev("trk(120)");
+  // 行き先も休む長さも乱数なので、決まった時間でなく、3体とも離れるまで待つ
+  await ev("trk(240)");
+  for (let i = 0; i < 8 && !(await ev("far.slice(1).every(d=>d>4)")); i++) await ev("trk(120)");
   await ok("操作していない3体が、それぞれ別の場所へ歩いて行く", "far[0]===0&&far.slice(1).every(d=>d>4)");
   await ok("歩き回っても木や家にめり込まない", "bad===0");
   await ok(

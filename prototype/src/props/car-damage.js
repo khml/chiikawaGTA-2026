@@ -45,7 +45,7 @@ export class DamageLook {
       return dent;
     });
     this.lit = model.lamp.material;
-    this.unlit = toon({ color: "#57524c" });
+    this.unlit = toon({ color: "#b3aba0" });
     this.rest = [model.hood, ...model.bumpers].map((part) => ({ part, y: part.position.y }));
   }
 
