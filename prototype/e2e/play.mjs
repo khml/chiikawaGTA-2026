@@ -6,7 +6,8 @@ import { createPilot } from "./pilot.mjs";
  * 画面に出ている部品を調べ、重なり、はみ出し、出ていないものを window.__bad に貯める。
  * toast は、touch.mjs と同じく、意図して重ねる知らせなので調べない。
  */
-const WATCH = `(()=>{window.__bad=new Set();window.__seen=new Set();
+const WATCH = `(()=>{window.__bad=new Set();window.__seen=new Set();window.__gas=0;
+  document.getElementById("gas").addEventListener("pointerdown",()=>window.__gas++);
   const ids=["mission","help","side","characters","prompt","speed","daynight","turn-left","turn-right","stick","jump","gas","pedal"];
   window.__watch=()=>{
     const driving=game.driving>=0,touch=document.body.classList.contains("touch");
@@ -175,6 +176,7 @@ export default async function (tools) {
   };
   await plays[id]();
 
+  if (tools.phone) await ok("アクセルのボタンを一度も使わずに遊び切れる", "window.__gas===0");
   const [bad, seen] = await ev("[[...window.__bad],[...window.__seen]]");
   check("歩き、依頼中、運転中の画面を調べた", ["歩き", "運転中"].every((s) => seen.some((x) => x.startsWith(s)))
     && seen.some((x) => x.endsWith("依頼中")), seen.join("、"));

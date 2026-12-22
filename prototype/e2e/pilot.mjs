@@ -5,7 +5,7 @@ const BODY = { walk: 0.35, drive: 1.25 };
 const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
 // touch.js のスティックが最大まで倒れる距離
 const STICK = 52;
-const FINGER = { stick: 1, gas: 2, pedal: 3, prompt: 4 };
+const FINGER = { stick: 1, prompt: 2 };
 // 車の左側通行の車線は、道の線からこれだけ左にある（traffic.js）
 const LANE = 0.95;
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -134,7 +134,6 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     const [x, y] = centers.stick;
     await finger("stick", [x + tilt[0] * STICK, y + tilt[1] * STICK]);
   }
-  const button = async (name, on) => finger(name, on ? (fingers.get(FINGER[name]) ?? (await middleOf(`#${name}`))) : null);
 
   /** 画面の向きから左へ turn だけ回った方へ走る。null で止まる。 */
   async function walk(turn) {
@@ -152,10 +151,11 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
       const keys = [{ gas: "KeyW", brake: "Space", back: "KeyS" }[pedal], steer > 0 && "KeyA", steer < 0 && "KeyD"];
       return hold(...keys.filter(Boolean));
     }
-    // 急ブレーキはキーだけにある。タッチのブレーキは、止まってから押し続けるとバックする
-    await button("pedal", pedal === "back" || (pedal === "brake" && speed > 0.6));
-    await button("gas", pedal === "gas");
-    await stick(steer ? [-steer, 0] : null);
+    // 片手で遊び切れることを確かめるため、ボタンは使わない。急ブレーキはキーだけにあり、下へ倒し続けるとバックする
+    if (pedal === "back" || (pedal === "brake" && speed > 0.6)) return stick([-steer * 0.7, 0.7]);
+    // スティックでは、曲がりながら惰性で流せない。曲がるなら進む
+    if (pedal === "gas" || (!pedal && steer)) return stick([-steer, -Math.sqrt(1 - steer ** 2)]);
+    return stick(null);
   }
   async function release() {
     if (!phone) return hold();

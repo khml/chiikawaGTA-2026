@@ -134,6 +134,55 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await adv(2.2);
   await ok("ブレーキで止まり、踏み続けるとバックする", "game.cars[0].state.speed<0");
   await T("touchEnd", []);
+  {
+    /** 車を道の端へ戻して speed で走らせ、スティックを倒す。 */
+    const tiltFrom = async (speed, dx, dy) => {
+      await T("touchEnd", []);
+      await ev(`Object.assign(game.cars[0].state,{x:${rr.x},z:${rr.z},heading:${rr.heading},speed:${speed},steer:0})`);
+      await T("touchStart", [[1, sx, sy]]);
+      await T("touchMove", [[1, sx + dx, sy + dy]]);
+    };
+    await tiltFrom(0, 0, -50);
+    await adv(1);
+    await ok("アクセルを押さず、スティックを上へ倒すと進む", "!game.held.gas&&game.cars[0].state.speed>3");
+    await T("touchEnd", []);
+    await adv(4);
+    await ok("スティックを離すと止まる", "game.cars[0].state.speed===0");
+    for (const [name, dx] of [["左", -50], ["右", 50]]) {
+      await tiltFrom(0, dx, 0);
+      await adv(0.8);
+      await ok(`スティックを${name}へ倒すと、進みながら${name}へ曲がる`,
+        `game.cars[0].state.speed>2&&(game.cars[0].state.heading-(${rr.heading}))*${-Math.sign(dx)}>.1`);
+    }
+    await tiltFrom(6, 0, 50);
+    await adv(0.3);
+    await ok("スティックを下へ倒すと減速する", "game.cars[0].state.speed>0&&game.cars[0].state.speed<4");
+    await adv(1.2);
+    await ok("止まったあとも下へ倒し続けると、後退する", "game.cars[0].state.speed<0");
+    await tiltFrom(6, 0, -50);
+    await T("touchStart", [
+      [1, sx, sy - 50],
+      [2, bx, by],
+    ]);
+    await adv(0.3);
+    await ok("スティックを前へ倒したままでも、ブレーキで減速する", "game.held.stick.y<-.5&&game.cars[0].state.speed<4");
+    await tiltFrom(4, 0, -50);
+    const [x, y] = await mid("prompt");
+    await T("touchStart", [
+      [1, sx, sy - 50],
+      [2, x, y],
+    ]);
+    await ev("window.s0=game.driving");
+    await adv(0.8);
+    await ok("スティックを倒したままでも、止まって降りられる",
+      "s0===0&&game.held.stick.y<-.5&&game.driving===-1&&game.cars[0].state.speed===0");
+    await T("touchEnd", []);
+    await ev("(()=>{const [p]=game.cars[0].exits();game.characters[1].position.set(p.x,0,p.z)})()");
+    await adv(0.4);
+    await press(...(await mid("prompt")));
+    await adv(1);
+    await ok("もう一度乗れる", "game.driving===0");
+  }
   await adv(1.8);
   await T("touchStart", [[1, gx, gy]]);
   await adv(0.3);
