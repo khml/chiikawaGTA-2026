@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.js";
-import { HALF_SIZE } from "../src/layout.js";
+import { HALF_SIZE, outward } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
 import { isOpenPath } from "../src/scenery.js";
 import { Traffic } from "../src/traffic.js";
@@ -220,10 +220,55 @@ test("solids に書いた id、種類、壊れやすさで、当たり判定と�
 });
 
 test("重なって並ぶ壊れない物は、ひとまとまりの相手になる", () => {
-  for (const { obstacles } of world.areas) {
-    const solid = obstacles.filter((o) => !PLANT_FRAGILITY[o.kind]);
-    for (const a of solid) {
-      for (const b of solid) if (gapBetween(a, b) < 0) assert.equal(keyOf(a), keyOf(b), `${a.id} ${b.id}`);
+  const solid = all.filter((o) => !PLANT_FRAGILITY[o.kind]);
+  for (const a of solid) {
+    for (const b of solid) if (gapBetween(a, b) < 0) assert.equal(keyOf(a), keyOf(b), `${a.id} ${b.id}`);
+  }
+});
+
+/** 全エリアの当たり判定がある町を走らせ、起きた衝突を返す。 */
+function driveTown(start, seconds) {
+  let car = { ...parked, ...start };
+  const hits = [];
+  for (let t = 0; t < seconds; t += DT) {
+    car = collideCar(driveCar(car, { forward: true }, DT), all, world.bounds);
+    hits.push(...car.hits);
+  }
+  return { car, hits };
+}
+
+test("草原と通路の茂みの継ぎ目へ正面からぶつかると、衝突は1回", () => {
+  const [hub, ...branches] = world.areas;
+  const hedges = (area) => area.obstacles.filter((o) => o.kind === "hedge");
+  const seams = hedges(hub).flatMap((a) => branches.flatMap(hedges)
+    .filter((b) => gapBetween(a, b) < 0).map((b) => [a, b]));
+  let tried = 0;
+  for (const [a, b] of seams) {
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    // 2つの円の表面が交わる所をねらう
+    const t = (length + a.r - b.r) / 2 / length;
+    const aim = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+    for (const side of [1, -1]) {
+      const way = { x: (-(b.z - a.z) / length) * side, z: ((b.x - a.x) / length) * side };
+      const start = { x: aim.x - way.x * 4, z: aim.z - way.z * 4 };
+      const free = resolvePosition(start, all, world.bounds, 1.5);
+      if (Math.hypot(free.x - start.x, free.z - start.z) > 0.01) continue;
+      tried++;
+      const { hits } = driveTown({ ...start, heading: Math.atan2(way.x, way.z), speed: 6 }, 2);
+      assert.equal(hits.length, 1, `${a.id} ${b.id}`);
+    }
+  }
+  assert.ok(tried >= 4, `${tried}`);
+});
+
+test("通路の茂みから草原の茂みへ、こすって通っても、衝突は1回", () => {
+  for (const side of ["north", "east", "west"]) {
+    for (const edge of [1, -1]) {
+      const start = outward(side, 36, edge * 1.8);
+      const aim = outward(side, 26, edge * 4.6);
+      const { car, hits } = driveTown({ ...start, heading: Math.atan2(aim.x - start.x, aim.z - start.z), speed: 6 }, 2.5);
+      assert.ok(Math.hypot(car.x, car.z) < 31, `継ぎ目を通り過ぎる ${side} ${edge}`);
+      assert.equal(hits.length, 1, `${side} ${edge} ${hits.map((h) => h.target.id)}`);
     }
   }
 });
