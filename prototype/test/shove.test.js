@@ -292,7 +292,7 @@ test("戻る先がふさがっている間は待ち、長く戻れないと、�
 
 test("交差点で押しのけても、ほかの車は10分の間に動けなくならない", () => {
   const dt = 1 / 20;
-  for (const seed of [1]) {
+  for (const seed of [1, 7, 42]) {
     for (const area of world.areas) {
       const traffic = new Traffic(area, area.traffic, seed);
       const idle = new Map(traffic.cars.map((car) => [car, 0]));

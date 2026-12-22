@@ -155,4 +155,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot
   check("降りると、歩きの案内の続きが出る", (await lines()).includes("2本指で近づける"), await lines());
   await adv(10);
   check("10秒たつと消える", (await lines()) === "", await lines());
+  await board();
+  check("操作せずに乗り直すと、残りの運転の案内が出る", (await lines()) === CAR, await lines());
+  await adv(10);
+  check("運転の案内も、操作しなくても10秒で消える", (await ev("game.driving>=0")) && (await lines()) === "", await lines());
 }

@@ -54,7 +54,7 @@ export const SUITES = [
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `compact-${phone.join("x")}`, file: "compact", phone })),
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `guide-${phone.join("x")}`, file: "guide", phone })),
   { name: "compact-pc", file: "compact" },
-  ...[undefined, ...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `repair-${phone?.join("x") ?? "pc"}`, file: "repair", phone })),
+  ...[undefined, ...PHONES, ...SCREENS].map((phone) => ({ name: `repair-${phone?.join("x") ?? "pc"}`, file: "repair", phone })),
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),

@@ -5,6 +5,14 @@ export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const posts = await ev("game.views.flatMap((v,a)=>v.people.map((p,k)=>({a,k,...p.state})).filter(p=>p.post))");
   check("居場所のある住人が4人いる", posts.length === 4, posts.map((p) => p.who).join());
+  for (const [time, clock] of [["昼", 0], ["夜", 300]]) {
+    await ev(`game.clock.set(${clock})`);
+    await adv(20);
+    const strayed = await ev(`${JSON.stringify(posts.map(({ a, k, who, x, z }) => ({ a, k, who, x, z })))}
+      .filter(({a,k,x,z})=>{const s=game.views[a].people[k].state;return Math.hypot(s.x-x,s.z-z)>0.01}).map(p=>p.who)`);
+    check(`${time}も、4人が居場所にいる`, strayed.length === 0, strayed.join());
+  }
+  await ev("game.clock.set(0)");
 
   for (const { a, k, who, x, z, reach, post: { face } } of posts) {
     const voice = RESIDENT_VOICES[who];
