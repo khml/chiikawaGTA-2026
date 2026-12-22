@@ -29,6 +29,7 @@ const SUITES = [
   { name: "night" },
   ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
   ...[...Object.values(AREAS), ...extra].map(({ id }) => ({ name: `budget-${id}`, file: "budget", hash: `#to=${id}` })),
+  ...Object.values(AREAS).map(({ id }) => ({ name: `break-${id}`, file: "break", hash: `#to=${id}` })),
   ...Object.values(AREAS).filter(({ errand }) => errand)
     .map(({ id }) => ({ name: `errand-${id}`, file: "errand", hash: `#area=${id}` })),
   ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
