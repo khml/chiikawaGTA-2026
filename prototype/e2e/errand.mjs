@@ -1,8 +1,9 @@
 // エリアをまたぐ配達を、車のキー操作だけで、開始から報酬まで行う。
-import { createPilot } from "./pilot.mjs";
+import { createPilot, watchDamage } from "./pilot.mjs";
 
 export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   const pilot = createPilot({ adv, down, ev, up });
+  const judgeDamage = await watchDamage({ check, ev });
   // 配達の順番が来たところから始める。町の車は、待たされる時間が毎回変わるので走らせない
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   // 住人から受ける配達はその住人の2番目に、そうでない配達はエリアの順番の最後にある
@@ -39,6 +40,7 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   // 制限時間の調整に使えるよう、余りを出す
   if (left[1] > money) console.log(`  ${from}の配達: 残り約${(left[1] - money - reward) / 2}秒`);
   await pilot.stop();
+  await judgeDamage(`${from}の配達`);
   await shot("2goal");
   await ok("届けたあとは、着いたエリアの依頼を案内する", "game.area.missions.some(({title})=>document.getElementById('mission-title').textContent.includes(title))");
 }

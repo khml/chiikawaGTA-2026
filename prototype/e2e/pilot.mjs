@@ -82,6 +82,20 @@ function keepLeft(path, { obstacles }) {
   });
 }
 
+/**
+ * 運転した車の傷みを、時間を進めるたびに見張る。大破した車は時間で直るので、終わりの値でなく一番大きい値を使う。
+ * 返す関数で、判定と、強さの調整に使う値の表示をする。
+ */
+export async function watchDamage({ check, ev }) {
+  await ev(`(()=>{const advance=game.advance.bind(game);window.__damage=0;
+    game.advance=s=>{advance(s);const car=game.cars[game.driving];if(car)window.__damage=Math.max(window.__damage,car.damage.amount)}})()`);
+  return async (label) => {
+    const peak = Math.round(await ev("window.__damage"));
+    console.log(`  ${label}: 傷み${peak}`);
+    check("普通の運転では、車が傷みきらない", peak < 100, `傷み${peak}`);
+  };
+}
+
 /** phone を渡すとタッチ、省くとキーで操作する。 */
 export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
   const pressed = new Set();

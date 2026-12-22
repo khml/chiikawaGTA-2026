@@ -1,6 +1,6 @@
 // エリアの依頼を、キー（PC）かタッチ（スマートフォン）だけで、開始の光から報酬まで遊び切る。
 // 遊んでいる間は、操作部品と案内が重ならず画面に収まることも見張る。
-import { createPilot } from "./pilot.mjs";
+import { createPilot, watchDamage } from "./pilot.mjs";
 
 /**
  * 画面に出ている部品を調べ、重なり、はみ出し、出ていないものを window.__bad に貯める。
@@ -33,6 +33,7 @@ export default async function (tools) {
   const pilot = createPilot(tools);
   const id = await ev("game.area.id");
   await ev(WATCH);
+  const judgeDamage = await watchDamage(tools);
   const mission = () => ev("(({title,start,reward})=>({title,start,reward}))(game.board.mission)");
   const targets = () => ev("game.board.targets.map(({x,z,kind})=>({x,z,kind}))");
   const active = () => ev("game.board.active");
@@ -177,6 +178,7 @@ export default async function (tools) {
     },
   };
   await plays[id]();
+  await judgeDamage(id);
 
   if (tools.phone) await ok("アクセルのボタンを一度も使わずに遊び切れる", "window.__gas===0");
   const [bad, seen] = await ev("[[...window.__bad],[...window.__seen]]");
