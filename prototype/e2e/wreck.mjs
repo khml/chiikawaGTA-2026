@@ -30,7 +30,10 @@ export default async function ({ adv, check, ev, go, ok, phone, shot, tap, toget
   await adv(8);
   await ok("傷みきった町の車は道の脇に止まる", "window.victim.speed===0&&window.victim.damage.wrecked");
   if (!phone) {
-    await ev("Object.assign(game.view,{yaw:window.victim.heading+Math.PI+.7,pitch:.4,distance:6,target:null})");
+    // 壊れた車が画面に入るように、すぐ後ろへ寄せて見る
+    await ev(`(()=>{const v=window.victim,c=game.cars[game.driving].state;
+      Object.assign(c,{x:v.x-Math.sin(v.heading)*4.5,z:v.z-Math.cos(v.heading)*4.5,heading:v.heading,speed:0});
+      Object.assign(game.view,{yaw:v.heading+Math.PI+.5,pitch:.45,distance:5,target:null})})()`);
     await adv(1.5);
     await shot("wreck-town-car");
   }
