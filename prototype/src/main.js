@@ -437,9 +437,9 @@ async function start() {
     const { position } = characters[active];
     lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera) });
     borrowView.update(dt, lending.loan, clock.night);
+  }
 
   const hearDamage = createDamageSounds((name, at) => listener.emit(name, { at }));
-  }
 
   function stepDamage(dt) {
     cars.forEach((car, i) => {
@@ -658,7 +658,8 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, audio, listener, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, audio, listener,
+    drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

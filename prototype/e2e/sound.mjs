@@ -98,6 +98,10 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await go(delivery.start.x, delivery.start.z);
   await adv(0.2);
   once("依頼が始まると鳴る", await heard(), "start");
+  const [parcel] = delivery.stages[0].targets;
+  await go(parcel.x, parcel.z);
+  await adv(0.2);
+  once("荷物を拾うと鳴る", await heard(), "pick");
   await go(-3, 3);
   await adv(delivery.seconds + 1);
   once("時間切れで鳴る", await heard(), "failed");
