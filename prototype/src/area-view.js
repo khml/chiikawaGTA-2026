@@ -106,7 +106,10 @@ export class AreaView {
     this.villagers.update(dt, people, [...drivers.map((car) => car.state), ...pushed], visitor);
     for (const view of [...this.cars, ...this.people]) view.update(dt);
     if (debris) {
-      this.cars.forEach((view, i) => this.damageLooks[i].update(dt, view.state.damage, view, debris, player));
+      this.cars.forEach((view, i) => {
+        // 代わってもらっている車は表示の組から外れている。動かすと、借りた場所に煙が残る
+        if (view.object.parent) this.damageLooks[i].update(dt, view.state.damage, view, debris, player);
+      });
     }
   }
 }

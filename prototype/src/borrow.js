@@ -1,5 +1,5 @@
 // 止まった町の車を代わってもらう、返すの決まりと、車を貸して道の脇で待つ住人の動き。描画は扱わない。
-import { ROAD_WIDTH } from "./layout.js";
+import { pointOn, ROAD_WIDTH } from "./layout.js";
 import { resolvePosition, turnToward } from "./movement.js";
 import { REST_SPEED, slidingSpeed } from "./shove.js";
 import { carCircles, leftOf } from "./vehicle.js";
@@ -11,6 +11,7 @@ export const AWAY_DISTANCE = 20;
 export const AWAY_SECONDS = 60;
 // 町を走る車へ戻すのは、これより離れて見えにくくなってから
 export const UNSEEN_DISTANCE = 14;
+const LANE_ROOM = 4;
 const STOPPED_SPEED = 0.05;
 const STEP_ASIDE_SPEED = 1.2;
 const THANKS_SECONDS = 3;
@@ -85,7 +86,7 @@ export class Lending {
     let nearest = ASK_DISTANCE;
     for (const town of this.towns) {
       for (const car of town.traffic.cars) {
-        if (!stopped(car) || car.damage?.wrecked) continue;
+        if (!stopped(car) || car.damage.wrecked) continue;
         const gap = circleGap(car, position);
         if (gap < nearest) [best, nearest] = [{ town, car }, gap];
       }
@@ -103,7 +104,7 @@ export class Lending {
     const { x, z, heading } = car;
     this.spare.state = { x, z, heading, speed: 0, steer: 0 };
     this.spare.damage.repair();
-    this.spare.damage.amount = car.damage?.amount ?? 0;
+    this.spare.damage.amount = car.damage.amount;
     this.cars.push(this.spare);
     const resident = createResident(car, roadsideSpot(car, town.area, walls, bounds));
     this.loan = { town, source: car, resident, away: 0, returned: false };
@@ -119,6 +120,9 @@ export class Lending {
 
   /** 借りた車を町へ戻す。戻す車線に空きがなければ、借りたままにして false を返す。 */
   giveBack(player) {
+    const { source } = this.loan;
+    // 戻す車に傷みが乗ってから線へ置く
+    source.damage.amount = this.spare.damage.amount;
     if (!this.place(this.loan, player)) return false;
     this.release();
     return true;
@@ -127,22 +131,23 @@ export class Lending {
   release() {
     const { town, source } = this.loan;
     this.cars.splice(this.cars.indexOf(this.spare), 1);
-    if (source.damage) source.damage.amount = this.spare.damage.amount;
     this.loan = null;
     return { town, source };
   }
 
   /** 町の車を、プレイヤーから離れた車線へ戻せたら true。 */
   place({ town: { traffic }, source }, player) {
-    const others = this.cars.filter((c) => c !== this.spare).map((c) => c.state);
-    // respawn は置けたかを返さないので route の付け直しで見分ける（traffic.js は町の車の傷みと同時に変わるので触らない）
-    const { route } = source;
-    delete source.route;
-    traffic.respawn(source, [...traffic.cars, ...others].flatMap(carCircles), player);
-    if (!source.route) {
-      source.route = route;
-      return false;
-    }
+    const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles);
+    // Traffic.respawn は傷みを直すので使わない。持ち帰った傷みは、返したあとも残す
+    const free = traffic.lanes.filter((lane) => {
+      const p = pointOn(lane, lane.length / 2);
+      return between(p, player) > UNSEEN_DISTANCE && circles.every((c) => between(p, c) > c.r + LANE_ROOM);
+    });
+    if (!free.length) return false;
+    // 傷みきった車は線の上で止まり続けて後ろが詰まるので、見えない所へ移すここで直す
+    if (source.damage.wrecked) source.damage.repair();
+    delete source.wreckedFor;
+    traffic.putOn(source, free[Math.floor(traffic.random() * free.length)]);
     traffic.cars.push(source);
     this.hooks.back?.(source);
     return true;

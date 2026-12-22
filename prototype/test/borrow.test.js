@@ -61,7 +61,7 @@ test("走っている車と、滑っている車と、傷みきった車には�
   Object.assign(car, { speed: 0, push: { vx: 3, vz: 0, still: 0 } });
   assert.equal(ask(), false);
   delete car.push;
-  car.damage = { amount: WRECKED, wrecked: true };
+  car.damage.amount = WRECKED;
   assert.equal(ask(), false);
 });
 
@@ -121,12 +121,31 @@ test("2台目を借りると、1台目はその場で返る", () => {
 test("借りた車は、町の車の傷みを引き継ぎ、返すときに持ち帰る", () => {
   const all = lendingOf(town());
   const [place] = all.towns;
-  place.traffic.cars[0].damage = { amount: 30 };
+  place.traffic.cars[0].damage.amount = 30;
   const car = borrow(all, place);
   assert.equal(all.spare.damage.amount, 30);
   all.spare.damage.amount = 55;
   all.lending.giveBack(FAR);
   assert.equal(car.damage.amount, 55);
+});
+
+test("返した車の傷みは、町の車に戻ったあとも残る", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  const car = borrow(all, place);
+  all.spare.damage.amount = 60;
+  all.lending.giveBack(FAR);
+  run(all.lending, 30, FAR, { traffic: place.traffic });
+  assert.equal(car.damage.amount, 60);
+});
+
+test("傷みきって返した車は、直って町を走る", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  const car = borrow(all, place);
+  all.spare.damage.amount = WRECKED;
+  all.lending.giveBack(FAR);
+  assert.ok(!car.damage.wrecked);
 });
 
 const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r
@@ -186,11 +205,11 @@ test("戻す車線に空きがない間は、借りた車が残り、空けば�
   const all = lendingOf(town());
   const [place] = all.towns;
   borrow(all, place);
-  const { respawn } = place.traffic;
-  place.traffic.respawn = () => {};
+  const { lanes } = place.traffic;
+  place.traffic.lanes = [];
   run(all.lending, 1, FAR);
   assert.deepEqual(all.cars, [all.spare]);
-  place.traffic.respawn = respawn;
+  place.traffic.lanes = lanes;
   run(all.lending, DT, FAR);
   assert.deepEqual(all.cars, []);
 });
@@ -200,12 +219,12 @@ test("戻す車線に空きがないまま次の車を借りても、前の車�
   const [place] = all.towns;
   const count = place.traffic.cars.length;
   const first = borrow(all, place);
-  const { respawn } = place.traffic;
-  place.traffic.respawn = () => {};
+  const { lanes } = place.traffic;
+  place.traffic.lanes = [];
   borrow(all, place);
   assert.equal(all.cars.length, 1);
   assert.ok(!place.traffic.cars.includes(first));
-  place.traffic.respawn = respawn;
+  place.traffic.lanes = lanes;
   run(all.lending, DT, FAR, { driving: true });
   assert.ok(place.traffic.cars.includes(first));
   assert.equal(place.traffic.cars.length, count - 1);
