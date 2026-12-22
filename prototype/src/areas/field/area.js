@@ -1,7 +1,7 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
 import { caveSolids } from "../../homes.js";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { hedge, missionSpots, residentSpots, passageHedge, scatter } from "../../scenery.js";
 import { weeding } from "./weeding.js";
 
 const side = "north";
@@ -67,9 +67,14 @@ const missions = [
   },
 ];
 
+// 探検家の持ち場。受付の机の隣で、地図を広げている
+const residents = [
+  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.2, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
+];
+
 const clear = [
   ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
-  { ...missions[0].start, r: 2 }, ...flags.map((p) => ({ ...p, r: 0.3 })),
+  { ...missions[0].start, r: 2 }, ...flags.map((p) => ({ ...p, r: 0.3 })), ...residentSpots(residents),
 ];
 const scattered = scatter({ ...network, circuits, landmarks }, [
   { kind: "stump", count: 16, r: 0.6 }, { kind: "rock", count: 16, r: 0.6 },
@@ -78,11 +83,6 @@ const scattered = scatter({ ...network, circuits, landmarks }, [
 
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
 const plants = [...hedge(), ...passageHedge(side), ...scattered];
-
-// 探検家の持ち場。受付の机の隣で、地図を広げている
-const residents = [
-  { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.2, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
-];
 
 export const fieldArea = {
   id: "field", name: "草むしりの野原", side, entry: "entry", ...network,

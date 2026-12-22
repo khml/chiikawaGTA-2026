@@ -130,8 +130,13 @@ const solids = [
   ...[sphinx, ramen].map(({ x, z, halfX, halfZ }) => ({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ })),
 ];
 
-// 料理番はカウンターの中で台に乗り、客の側から話しかけられる距離を広げてある
-const residents = [{ who: "cook", x: ramen.x + 0.6, z: ramen.z + 0.45, face: 0, lift: 0.55, reach: 2.3 }];
+// 料理番はカウンターの中で踏み台に乗り、客の側から話しかけられる距離を広げてある。
+// hop は屋根（高さ2.3m）に頭が届かない高さ
+const cook = { x: ramen.x + 0.6, z: ramen.z + 0.45 };
+const residents = [{
+  who: "cook", ...cook, face: 0, lift: 0.55, reach: 2.3, hop: 0.35,
+  thing: { kind: "step", ...cook, height: 0.55, r: 0.35 },
+}];
 
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,

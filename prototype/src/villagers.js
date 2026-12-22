@@ -18,7 +18,7 @@ const FALL_SPEED = 3;
 // 居場所の住人が、話せる距離のどれだけ手前から声をかけるか
 const HAIL_MARGIN = 1.5;
 
-/** 住人の姿の名前。並び順で各エリアに配り、先頭の8つが草原から順に出る。 */
+/** 住人の姿の名前。番号はこの並び順。 */
 export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain"];
 
 /** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
@@ -29,9 +29,8 @@ export function residentsIn({ residents = [], center = { x: 0, z: 0 } }) {
 
 /**
  * エリアごとの住人の姿の番号。歩く住人、居場所のある住人の順に並ぶ。
- * 姿の数が1エリアの人数より多いので、町全体で順に配る。
- * 草原（side を持たないエリア）から配り、最初に出会える姿を先頭の番号で決められるようにする。
- * 居場所のある姿は、同じ子が2か所にいないように、歩く住人へは配らない。
+ * 歩く住人には、持ち場のない姿を、草原（side を持たないエリア）から順に繰り返し配る。
+ * 持ち場のある姿は、同じ子が2か所にいないように、そのエリアの持ち場にだけ出る。
  */
 export function villagerLooks(areas) {
   const posted = areas.map(({ residents = [] }) => residents.map(({ who }) => VILLAGER_LOOKS.indexOf(who)));
@@ -96,8 +95,8 @@ export class Villagers {
       villager.heading = headingTo(villager, pointOn(circuit, distance + way * LOOK_AHEAD));
       return villager;
     });
-    this.list.push(...residents.map(({ who, x, z, face, lift = 0, reach = TALK_DISTANCE }) => ({
-      who, x, z, lift, reach, heading: face, post: { face },
+    this.list.push(...residents.map(({ who, x, z, face, lift = 0, reach = TALK_DISTANCE, hop = DODGE_HEIGHT }) => ({
+      who, x, z, lift, reach, hop, heading: face, post: { face },
       moving: false, talking: false, talks: 0, greeting: 0, height: 0, hailed: false,
     })));
   }
@@ -117,7 +116,7 @@ export class Villagers {
       // 壁のように車を止めると運転の邪魔になるので、跳び上がって下を通す
       v.dodging = cars.some((car) => isInPath(v, car));
       v.height = v.dodging
-        ? Math.min(DODGE_HEIGHT, v.height + RISE_SPEED * dt)
+        ? Math.min(v.hop ?? DODGE_HEIGHT, v.height + RISE_SPEED * dt)
         : Math.max(0, v.height - FALL_SPEED * dt);
       const talking = Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
       if (talking && !v.talking) v.talks++;
