@@ -19,10 +19,18 @@ test("操作しなくても、10秒たつと消える", () => {
   assert.deepEqual(tips.update(0.2, "foot", none), []);
 });
 
-test("初めて車に乗ると運転の案内が出て、降りて乗り直しても繰り返さない", () => {
+test("初めて車に乗ると運転の案内が出て、10秒たったあとは乗り直しても繰り返さない", () => {
   const tips = new Tips();
-  tips.update(0.1, "foot", none);
   assert.deepEqual(tips.update(0.1, "car", none), ["forward", "back"]);
-  assert.deepEqual(tips.update(0.1, "foot", none), []);
+  tips.update(TIP_SECONDS, "car", none);
+  tips.update(0.1, "foot", none);
   assert.deepEqual(tips.update(0.1, "car", none), []);
+});
+
+test("10秒たつ前に車に乗っても、降りれば歩きの案内の続きが出る", () => {
+  const tips = new Tips();
+  tips.update(4, "foot", new Set(["walk"]));
+  tips.update(30, "car", none);
+  assert.deepEqual(tips.update(5, "foot", none), ["look", "zoom"]);
+  assert.deepEqual(tips.update(2, "foot", none), []);
 });
