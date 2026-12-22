@@ -25,7 +25,8 @@
   #timer { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 6px; }
   #timer.urgent, #timer-short.urgent { color: #d02040; }
   #mission-line { display: none; }
-  body:not(.touch) #mission-detail { display: block; }
+  /* 開閉のために付く hidden はPCでは効かせない。.panel [hidden] の !important に勝つ必要がある */
+  body:not(.touch) #mission-detail[hidden] { display: block !important; }
   #side { right: 16px; top: 16px; padding: 8px; text-align: right; font-weight: 700; font-size: 16px; }
   #map { width: 150px; height: 150px; border-radius: 8px; cursor: default; }
   #snack { font-size: 13px; color: #a85b00; }
@@ -93,7 +94,6 @@
   #mission-next { flex: 0 1 auto; min-width: 0; }
   #mission-far, #timer-short { flex: none; font-variant-numeric: tabular-nums; }
   body.touch #mission-detail { padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, .96); pointer-events: auto; }
-  body.touch #mission-detail[hidden] { display: none; }
   body.touch #side { right: var(--r); top: var(--t); width: 76px; padding: 0; background: none; font-size: 12px; line-height: 1.4; }
   body.touch #map { width: 76px; height: 76px; display: block; border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
   body.touch #money { position: relative; width: max-content; margin: -8px auto 0; padding: 0 8px; border-radius: 9px; background: rgba(255, 255, 255, .92); }

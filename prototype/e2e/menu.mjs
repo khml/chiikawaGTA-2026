@@ -44,7 +44,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
       .filter(e=>e.getClientRects().length).map(e=>[e.id||e.textContent,e.getBoundingClientRect(),e]);const bad=[];
       for(const [i,[a,r,e]] of boxes.entries()){if(r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
         if(r.width<40||r.height<40)bad.push(a+" が40px未満");
-        for(const [b,q,f] of boxes.slice(i+1))if(!e.contains(f)&&!f.contains(e)&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)bad.push(a+" と "+b)}
+        const under=(x,y)=>x.id==='mission-line'&&y.closest('.popup');
+        for(const [b,q,f] of boxes.slice(i+1))if(!under(e,f)&&!under(f,e)&&!e.contains(f)&&!f.contains(e)&&r.left<q.right-.5&&q.left<r.right-.5&&r.top<q.bottom-.5&&q.top<r.bottom-.5)bad.push(a+" と "+b)}
       for(const e of document.querySelectorAll(${JSON.stringify(FRAMES)})){const r=e.getBoundingClientRect();
         if(r.width&&(r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5))bad.push(e.id+" の枠がはみ出し")}
       return bad.join("、")})()`);

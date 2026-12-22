@@ -38,7 +38,20 @@ const OVER_CAR = `(()=>{const car=game.cars[0],o=car.object,at=[];
   return ['prompt','speed','gas','pedal'].filter(id=>{const r=document.getElementById(id).getBoundingClientRect();
     return r.left<Math.max(...xs)&&Math.min(...xs)<r.right&&r.top<Math.max(...ys)&&Math.min(...ys)<r.bottom}).join()})()`;
 
+/** PCでは、依頼の名前、残り時間、本文が、開く操作なしで見えている。 */
+const PC_SHOWN = "['mission-title','timer','mission-text'].every(i=>{const e=document.getElementById(i);return e.getClientRects().length&&e.textContent})";
+
 export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, wait }) {
+  if (!phone) {
+    const start = "game.board.active=true;game.board.enterStage(0);game.board.timeLeft=90";
+    await ev(start);
+    await adv(0.3);
+    await ok("PCでは、依頼の名前、残り時間、本文が見える", PC_SHOWN);
+    await shot("pc-mission");
+    await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}));dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}))");
+    await adv(0.1);
+    return ok("タッチからキー操作に替えても、依頼の本文まで見える", `!document.body.classList.contains('touch')&&${PC_SHOWN}`);
+  }
   const press = async (selector) => {
     const [x, y] = await middleOf(selector);
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
@@ -55,6 +68,27 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   };
   const visible = (ids) => ok(`${ids.join("、")}が見える`,
     `${JSON.stringify(ids)}.every(i=>document.getElementById(i).getClientRects().length&&document.getElementById(i).textContent)`);
+
+  /** 全部のエリアの依頼の全段階を順に出し、1行と開いた文が、最も長い距離と残り時間でも読めることを見る。 */
+  const allMissions = async (state) => {
+    await press("#mission-line");
+    const [bad, count] = await ev(`(()=>{const bad=[],board=game.board,byId=i=>document.getElementById(i);
+      const saved={special:board.special,active:board.active,stage:board.stageIndex,left:board.timeLeft};
+      const missions=game.areas.flatMap(a=>a.missions),line=byId('mission-next'),detail=byId('mission-detail');
+      const check=(name,text)=>{byId('mission-far').textContent='999m';byId('timer-short').textContent='999秒';byId('timer').textContent='残り 999秒';
+        line.textContent=text;const r=detail.getBoundingClientRect(),row=byId('mission-line').getBoundingClientRect();
+        if(!text||line.scrollWidth>line.clientWidth||row.right>innerWidth+.5)bad.push(name+'「'+text+'」が略される');
+        if(!r.width||r.left<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5||detail.scrollWidth>detail.clientWidth+1)bad.push(name+' の開いた文が読めない')};
+      for(const m of missions)for(let s=0;s<m.stages.length;s++){
+        board.special=m;board.active=true;board.enterStage(s);board.timeLeft=100;game.advance(1/60);
+        if(!byId('mission-text').textContent.includes(board.text))bad.push(m.title+' の元の文が無い');
+        check(m.title,board.short)}
+      for(const text of ['かなり近い あと5人','さがす ●●●●●','お祭り広場へ'])check('長い文',text);
+      board.special=saved.special;board.active=saved.active;board.enterStage(saved.stage);board.timeLeft=saved.left;game.advance(1/60);
+      return [[...new Set(bad)].join('、'),missions.length]})()`);
+    check(`${state}：${count}個の依頼の全段階で、次にすることが略されず、開いた文を読める`, !bad, bad);
+    await press("#mission-line");
+  };
 
   await ev("game.traffic.cars.length=0;game.villagers.list.forEach(v=>Object.assign(v,{greeting:1e9,friend:{x:v.x,z:v.z+1}}))");
   await adv(13);
@@ -79,6 +113,8 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await press("#mission-line");
   await ok("もう一度押すと閉じる", "!document.getElementById('mission-detail').getClientRects().length");
 
+  await allMissions("歩き");
+
   await press("#prompt");
   await adv(1);
   const road = meadow.roadside("E", "F", 0.12);
@@ -87,17 +123,13 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await ok("運転している", "game.driving===0");
   await visible(["timer-short", "money", "speed", "prompt"]);
   await scene("運転中", 15);
+  await ev("game.shop.snackLeft=60");
+  await adv(0.1);
+  await scene("運転中（食べ物の効き目あり）", 15);
+  await ev("game.shop.snackLeft=0");
   const over = await ev(OVER_CAR);
   check("「降りる」と速度と運転のボタンが、車に重ならない", !over, over);
   await shot("4drive");
+  await allMissions("運転中");
 
-  // 全部のエリアの依頼を、この画面の1行に順に出す
-  const cut = await ev(`(()=>{const bad=[],board=game.board,missions=game.areas.flatMap(a=>a.missions);
-    for(const m of missions)for(let s=0;s<m.stages.length;s++){
-      board.special=m;board.active=true;board.enterStage(s);board.timeLeft=100;game.advance(1/60);
-      const next=document.getElementById('mission-next');
-      if(!next.textContent||next.scrollWidth>next.clientWidth)bad.push(m.title+'「'+next.textContent+'」');
-      if(!document.getElementById('mission-text').textContent.includes(board.text))bad.push(m.title+' の元の文が無い')}
-    return [bad.join('、'),missions.length]})()`);
-  check(`${cut[1]}個の依頼の全段階で、次にすることが略されず1行に出る`, !cut[0], cut[0]);
 }

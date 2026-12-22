@@ -12,7 +12,7 @@ export const windowCenter = (v) => {
   return Math.sign(v) * t * PITCH;
 };
 
-/** 上を北に固定した地図。押すと、今いるエリアと世界全体を切り替える。 */
+/** 上を北に固定した地図。ふだんはPCが今いるエリア、タッチが自分の周りを出し、押すと世界全体に切り替える。 */
 export class Minimap {
   constructor(canvas, world) {
     this.canvas = canvas;
