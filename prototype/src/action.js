@@ -1,5 +1,18 @@
+// 行動ボタンの相手が重なったときの決まり。描画は扱わない。
+import { VILLAGER_RADIUS } from "./villagers.js";
+
 /**
  * 行動ボタンの相手が重なったときに、いちばん近いものを選ぶ。
  * options は { gap, ... } で、相手がいないものは空でよい。同じ近さなら先に書いた方。
  */
 export const nearest = (...options) => options.filter(Boolean).sort((a, b) => a.gap - b.gap)[0];
+
+/**
+ * 歩いているときの相手。car は停めた車、client は依頼のある住人、offer は代わってもらえる町の車
+ * （offer.gap は車の縁まで）。車と比べられるよう、住人も体の縁までの距離にする。
+ */
+export function footTargetOf(position, { car, client, offer }) {
+  return nearest(car && { car, gap: car.distanceTo(position) },
+    client && { client, gap: Math.hypot(client.x - position.x, client.z - position.z) - VILLAGER_RADIUS },
+    offer && { offer, gap: offer.gap });
+}
