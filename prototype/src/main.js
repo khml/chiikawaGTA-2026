@@ -16,6 +16,7 @@ import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
+import { DecorPanel } from "./decor-panel.js";
 import { createIndoors } from "./indoors.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
@@ -151,12 +152,14 @@ async function start() {
   let riders = [];
   let active = 0;
   let indoors = null;
+  let decorPanel = null;
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
   const touchMenu = createTouchMenu(CAST, faces,
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
+    if (decorPanel?.open) return;
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
       driving.state.speed = 0;
@@ -206,7 +209,7 @@ async function start() {
     touchMenu.showTogether(together);
   }
   function toggleTogether() {
-    if (shopPanel.open) return;
+    if (shopPanel.open || decorPanel.open) return;
     together = !together;
     strolls.forEach((stroll) => stroll.stop());
     characters.forEach((c) => (c.following = false));
@@ -243,6 +246,7 @@ async function start() {
 
   function use() {
     if (shopPanel.open) return shopPanel.hide();
+    if (decorPanel.open) return decorPanel.hide();
     const { position } = characters[active];
     if (indoors.active) {
       if (indoors.atExit(position)) indoors.leave(characters[active]);
@@ -270,8 +274,19 @@ async function start() {
     now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || indoors.active }),
   });
 
-  const jump = () => driving || shopPanel.open || characters[active].jump();
-  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => shopPanel.hide(), () => repair.use());
+  const closePanels = () => {
+    shopPanel.hide();
+    decorPanel.hide();
+  };
+  const decorateButton = document.getElementById("decorate");
+  function decorate() {
+    if (decorPanel.open) decorPanel.hide();
+    else if (indoors.active) decorPanel.show();
+  }
+  onPress(decorateButton, decorate);
+
+  const jump = () => driving || shopPanel.open || decorPanel.open || characters[active].jump();
+  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate);
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
@@ -281,6 +296,25 @@ async function start() {
   });
   let order;
   indoors = createIndoors({ areas, characters, camera, view, town: scene });
+  indoors.decorate(shop.room);
+  let lookAt = null;
+  decorPanel = new DecorPanel(shop, {
+    onChange: () => indoors.decorate(shop.room),
+    onLook(spot) {
+      const { x, z } = characters[active].position;
+      lookAt = spot.fits === "rug" ? { yaw: view.yaw, pitch: 0.7 } : { yaw: Math.atan2(x - spot.x, z - spot.z), pitch: 0.3 };
+      view.sinceDrag = 1;
+    },
+    onClose: () => decorPanel.hide(),
+  });
+
+  /** 選んだ場所へ視点を向ける。途中で利用者が視点を動かしたら、そちらを優先する。 */
+  function lookAtSpot(dt) {
+    if (!decorPanel.open || view.sinceDrag === 0) lookAt = null;
+    if (!lookAt) return;
+    view.yaw = turnToward(view.yaw, lookAt.yaw, dt * 4);
+    view.pitch = THREE.MathUtils.damp(view.pitch, lookAt.pitch, 5, dt);
+  }
 
   function stepOnFoot(dt, input = held) {
     const boost = shop.snackLeft > 0 ? SNACK_SPEED : 1;
@@ -345,12 +379,14 @@ async function start() {
   }
 
   function showStatus() {
+    decorateButton.hidden = !indoors.active || decorPanel.open;
+    decorateButton.firstElementChild.textContent = isTouchMode() ? "もようがえ" : "G：もようがえ";
     document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
     document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
     document.body.classList.toggle("indoors", indoors.active);
     repair.show();
     if (indoors.active) {
-      prompt.hidden = !indoors.atExit(characters[active].position);
+      prompt.hidden = decorPanel.open || !indoors.atExit(characters[active].position);
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
       return;
     }
@@ -439,7 +475,7 @@ async function start() {
   const dayButton = document.getElementById("daynight");
   onPress(dayButton, () => clock.toggle());
   addEventListener("keydown", (event) => {
-    if (event.code === "KeyN" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey)) clock.toggle();
+    if (event.code === "KeyN" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey || decorPanel.open)) clock.toggle();
   });
 
   function stepDaylight(dt, focus) {
@@ -472,8 +508,10 @@ async function start() {
   /** 部屋の中では、町の車、住人、仲間の散歩、依頼の時間を止める。 */
   function stepIndoors(dt) {
     const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
+    if (turn) view.sinceDrag = 0;
     view.yaw += turn * TURN_SPEED * dt;
-    indoors.step(dt, characters[active], together, held);
+    lookAtSpot(dt);
+    indoors.step(dt, characters[active], together, decorPanel.open ? {} : held);
     const event = clock.update(dt);
     if (event) hud.notice(event);
     indoors.setNight(clock.night);
@@ -523,9 +561,10 @@ async function start() {
     for (const { object } of near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
-    // 買い物中は、お店の画面に隠れない場所へキャラを寄せる
-    if (shopPanel.open) {
-      const { left, top } = shopPanel.box;
+    // お店やもようがえの画面に隠れない場所へ、キャラを寄せる
+    const panel = [shopPanel, decorPanel].find(({ open }) => open);
+    if (panel) {
+      const { left, top } = panel.box;
       const below = left < innerWidth * 0.2;
       camera.setViewOffset(innerWidth, innerHeight,
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);

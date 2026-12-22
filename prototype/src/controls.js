@@ -12,12 +12,12 @@ const KEYS = {
   KeyQ: "turnLeft", KeyR: "turnRight",
 };
 
-export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onCancel, onRepair) {
+export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onCancel, onRepair, onDecorate) {
   const held = {};
   addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // ボタンにフォーカスがある間は、Spaceをボタン操作として使えるようにする
-    if (event.code === "Space" && event.target.closest?.("#shop")) return;
+    if (event.code === "Space" && event.target.closest?.("#shop, #decor")) return;
     if (KEYS[event.code]) held[KEYS[event.code]] = true;
     if (event.code === "Space") onJump();
     else if (KEYS[event.code]);
@@ -25,6 +25,7 @@ export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onC
     else if (event.code === "KeyE") event.repeat || onUse();
     else if (event.code === "KeyF") event.repeat || onGather();
     else if (event.code === "KeyC") event.repeat || onRepair();
+    else if (event.code === "KeyG") event.repeat || onDecorate();
     else if (event.code === "Escape") onCancel();
     else if (/^Digit[1-4]$/.test(event.code)) onSelect(Number(event.code.at(-1)) - 1);
     else return;

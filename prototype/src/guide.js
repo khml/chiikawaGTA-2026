@@ -78,7 +78,7 @@ export function createGuide(canvas, addItem) {
         if (drivingInput(held).back) done.add("back");
       }
       // 知らせ、開いた一覧やメニュー、依頼の文、見直しと重なる間は隠し、10秒にも数えない
-      const covering = ["toast", "mission-detail", "who-list", "menu", "guide-all"].some((id) => !byId(id).hidden);
+      const covering = ["toast", "mission-detail", "who-list", "menu", "guide-all", "decor"].some((id) => !byId(id).hidden);
       if (!isTouchMode() || covering) return void (card.hidden = true);
       const mode = driving ? "car" : "foot";
       const items = tips.update(dt, mode, done);

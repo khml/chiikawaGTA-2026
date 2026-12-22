@@ -1,0 +1,111 @@
+// 部屋に飾る家具の形。独自の意匠。床の物は FLOOR_RADIUS に収め、正面を -Z へ向けて作る。
+import * as THREE from "three";
+import { FURNITURE, PAINTING_WIDTH } from "../decor.js";
+import { place, Sculpture } from "../style.js";
+import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
+
+const FLAT = Math.PI / 2;
+
+const SHAPES = {
+  vase(s) {
+    s.add(rod(0.3, 0.3, 0.05, 16), WOOD, [0, 0.3, 0]);
+    for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.29, 6), DARK_WOOD, [x, 0.145, z]);
+    s.add(ball, "#7fb4cf", [0, 0.49, 0], { scale: [0.17, 0.17, 0.17] });
+    s.add(rod(0.09, 0.08, 0.12, 12), "#7fb4cf", [0, 0.67, 0]);
+    for (const [x, y, z, color] of [[-0.14, 0.9, 0.02, "#f3a6b4"], [0.13, 0.95, 0, "#ffd86b"], [0, 0.84, -0.1, "#fffaf0"]]) {
+      s.add(rod(0.012, 0.012, 0.28, 5), "#6f9b4c", [x / 2, 0.79, z / 2], { rotate: [0, 0, -x * 1.6] });
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        s.add(bead, color, [x + Math.cos(a) * 0.055, y + Math.sin(a) * 0.055, z], { scale: [0.042, 0.042, 0.03] });
+      }
+      s.add(bead, "#e58a3a", [x, y, z - 0.02], { scale: [0.034, 0.034, 0.03] });
+    }
+  },
+  lamp(s) {
+    s.add(rod(0.2, 0.24, 0.07, 16), DARK_WOOD, [0, 0.035, 0]);
+    s.add(rod(0.03, 0.03, 1.05, 8), WOOD, [0, 0.58, 0]);
+    s.add(rod(0.17, 0.33, 0.36, 18), "#ffd98a", [0, 1.24, 0]);
+    s.add(rod(0.345, 0.345, 0.04, 18), "#e99a5c", [0, 1.06, 0]);
+    s.add(ball, "#e99a5c", [0, 1.45, 0], { scale: [0.05, 0.05, 0.05] });
+  },
+  bookshelf(s) {
+    s.add(box(0.86, 0.06, 0.34), DARK_WOOD, [0, 1.36, 0]);
+    for (const x of [-0.4, 0.4]) s.add(box(0.06, 1.34, 0.34, 0.02), WOOD, [x, 0.68, 0]);
+    s.add(box(0.8, 1.3, 0.04, 0.01), DARK_WOOD, [0, 0.68, 0.15]);
+    const colors = ["#d9675c", "#5fa8a0", "#f5cd6b", "#8fa8dc", "#f3a6b4", "#8fbf66"];
+    for (const [row, y] of [0.06, 0.5, 0.94].entries()) {
+      s.add(box(0.78, 0.05, 0.32, 0.01), WOOD, [0, y, 0]);
+      for (let i = 0; i < 5; i++) {
+        const tall = 0.25 + ((i * 7 + row * 5) % 4) * 0.025;
+        s.add(box(0.095, tall, 0.2, 0.01), colors[(i + row * 2) % 6], [-0.29 + i * 0.115, y + 0.025 + tall / 2, 0]);
+      }
+      s.add(ball, colors[(row + 3) % 6], [0.3, y + 0.095, -0.03], { scale: [0.07, 0.07, 0.07] });
+    }
+  },
+  // くまのぬいぐるみ
+  plush(s) {
+    const [fur, belly] = ["#d9a873", "#f7e3c2"];
+    s.add(ball, fur, [0, 0.4, 0], { scale: [0.38, 0.4, 0.33] });
+    s.add(ball, belly, [0, 0.38, -0.12], { scale: [0.26, 0.29, 0.24] });
+    s.add(ball, fur, [0, 0.93, -0.02], { scale: [0.33, 0.29, 0.28] });
+    s.add(ball, belly, [0, 0.86, -0.24], { scale: [0.13, 0.1, 0.09] });
+    s.add(bead, "#4b3426", [0, 0.9, -0.33], { scale: [0.04, 0.03, 0.03] });
+    for (const x of [-1, 1]) {
+      s.add(ball, fur, [x * 0.25, 1.16, 0], { scale: [0.11, 0.11, 0.07] });
+      s.add(ball, belly, [x * 0.25, 1.16, -0.04], { scale: [0.065, 0.065, 0.05] });
+      s.add(bead, "#4b3426", [x * 0.13, 0.98, -0.27], { scale: [0.03, 0.04, 0.03] });
+      s.add(ball, fur, [x * 0.38, 0.52, -0.1], { scale: [0.11, 0.2, 0.12], rotate: [0.5, 0, x * 0.5] });
+      s.add(ball, fur, [x * 0.22, 0.13, -0.32], { scale: [0.14, 0.13, 0.2] });
+      s.add(ball, belly, [x * 0.22, 0.14, -0.47], { scale: [0.085, 0.085, 0.05] });
+    }
+    s.add(box(0.3, 0.12, 0.08, 0.03), "#d9675c", [0, 0.68, -0.27]);
+  },
+  // 丘と太陽の絵
+  painting(s) {
+    s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
+    s.add(box(PAINTING_WIDTH - 0.14, 0.56, 0.05, 0.01), "#cfe8f3", [0, 0, -0.012]);
+    s.add(rod(0.08, 0.08, 0.02, 16), "#f2a65a", [0.2, 0.13, -0.04], { rotate: [FLAT, 0, 0] });
+    for (const [x, w, color] of [[-0.16, 0.42, "#8fbf66"], [0.17, 0.4, "#6f9b4c"]]) {
+      s.add(box(w, 0.2, 0.02, 0.09), color, [x, -0.17, -0.036 - (x > 0 ? 0.004 : 0)]);
+    }
+  },
+};
+
+function rug() {
+  const group = new THREE.Group();
+  for (const [radius, color, y] of [[1.9, "#7fa6cf", 0.02], [1.65, "#fffaf0", 0.024], [1.4, "#f3b6c0", 0.028], [0.75, "#fffaf0", 0.032], [0.5, "#ffd98a", 0.036]]) {
+    const ring = new THREE.Mesh(new THREE.CircleGeometry(radius, 40).rotateX(-FLAT), new THREE.MeshBasicMaterial({ color }));
+    ring.position.y = y;
+    group.add(ring);
+  }
+  return group;
+}
+
+const PAINTING_HEIGHT = 1.95;
+
+/** 家具を1つずつ作っておく。place(id, spot) で場所へ置き、spot が無ければしまう。 */
+export function createFurniture(parent) {
+  const pieces = new Map(FURNITURE.filter(({ kind }) => kind === "furniture").map(({ id }) => {
+    const holder = new THREE.Group();
+    if (id === "rug") holder.add(rug());
+    else {
+      const s = new Sculpture();
+      SHAPES[id](s);
+      place(s.geometry(), holder);
+    }
+    holder.visible = false;
+    parent.add(holder);
+    return [id, holder];
+  }));
+  return {
+    pieces,
+    place(id, spot) {
+      const piece = pieces.get(id);
+      piece.visible = Boolean(spot);
+      if (!spot) return;
+      piece.position.set(spot.x, spot.fits === "wall" ? PAINTING_HEIGHT : 0, spot.z);
+      // 正面の -Z を部屋の中心へ向ける
+      piece.rotation.y = spot.fits === "rug" ? 0 : spot.angle;
+    },
+  };
+}

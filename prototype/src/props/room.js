@@ -7,6 +7,10 @@ import { mixAt } from "../daytime.js";
 import { place, Sculpture } from "../style.js";
 import { ball, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";
 
+// 床、腰の高さまでの壁、その上の壁と天井
+const PLAIN = ["#e9c48a", "#b7d3b0", "#e3efd9"];
+const THEMES = { cave: ["#a98d70", "#7d6a58", "#b3a08a"], matsuri: ["#dba868", "#c9524a", "#fff0d2"] };
+
 const SKY_OUTSIDE = { day: "#bfe6f5", dusk: "#f0b7c4", night: "#283a70" };
 const WALL_AT = ROOM.radius;
 
@@ -15,20 +19,23 @@ const flatPaint = (color, side = THREE.FrontSide) => new THREE.MeshBasicMaterial
 
 function shell() {
   const group = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(WALL_AT, 40).rotateX(-Math.PI / 2), flatPaint("#e9c48a"));
+  const paints = PLAIN.map((color, i) => flatPaint(color, i ? THREE.BackSide : THREE.FrontSide));
+  const rings = new THREE.Group();
+  group.add(rings);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(WALL_AT, 40).rotateX(-Math.PI / 2), paints[0]);
   group.add(floor);
   for (const [radius, color, y] of [[2.1, "#f6e7c1", 0.004], [1.5, "#d98c7a", 0.008], [0.9, "#f6e7c1", 0.012]]) {
     const ring = new THREE.Mesh(new THREE.CircleGeometry(radius, 32).rotateX(-Math.PI / 2), flatPaint(color));
     ring.position.set(0, y, 0.2);
-    group.add(ring);
+    rings.add(ring);
   }
   const profile = Array.from({ length: 13 }, (_, i) => {
     const r = WALL_AT * (1 - i / 12);
     return [r, ceilingAt(r)];
   });
-  group.add(new THREE.Mesh(lathe([[WALL_AT, 0], [WALL_AT, 0.9]], 40), flatPaint("#b7d3b0", THREE.BackSide)));
-  group.add(new THREE.Mesh(lathe([[WALL_AT, 0.9], ...profile], 40), flatPaint("#e3efd9", THREE.BackSide)));
-  return group;
+  group.add(new THREE.Mesh(lathe([[WALL_AT, 0], [WALL_AT, 0.9]], 40), paints[1]));
+  group.add(new THREE.Mesh(lathe([[WALL_AT, 0.9], ...profile], 40), paints[2]));
+  return { group, paints, rings };
 }
 
 /** 壁の、部屋の中心を向いた場所に mesh を置く。angle は +Z からの角度。 */
@@ -57,9 +64,9 @@ function furniture(s, { kind, x, z, r }) {
   }
 }
 
-/** 部屋を作る。group を置いて使い、setNight で窓の外の色を変える。 */
+/** 部屋を作る。group を置いて使い、setNight で窓の外の色を、decorate で壁と床の色を変える。 */
 export function buildRoom() {
-  const group = shell();
+  const { group, paints, rings } = shell();
   const s = new Sculpture();
   for (const item of ROOM_FURNITURE) furniture(s, item);
   // 奥の棚
@@ -95,5 +102,11 @@ export function buildRoom() {
     const [from, to, k] = mixAt(amount);
     sky.color.set(SKY_OUTSIDE[from]).lerp(next.set(SKY_OUTSIDE[to]), k);
   };
-  return { group, setNight };
+  /** 敷物を敷いたら、元からある丸い敷物はしまう。 */
+  const decorate = ({ spots, theme }) => {
+    const colors = THEMES[theme] ?? PLAIN;
+    paints.forEach((paint, i) => paint.color.set(colors[i]));
+    rings.visible = !spots.center;
+  };
+  return { group, setNight, decorate };
 }

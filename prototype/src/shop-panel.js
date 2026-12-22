@@ -1,4 +1,4 @@
-import { ITEMS, KIT_MAX } from "./shop.js";
+import { isDecor, ITEMS, KIT_MAX } from "./shop.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -58,11 +58,12 @@ export class ShopPanel {
       const on = owned && shop.isOn(item.id, character);
       const full = item.kind === "kit" && shop.kits >= KIT_MAX;
       if (item.kind === "kit") this.kitNote.textContent = `${item.note}（持っている数 ${shop.kits}）`;
-      const action = full ? "いっぱい" : !owned ? `${item.price}円で買う`
+      const bought = owned && isDecor(item);
+      const action = full ? "いっぱい" : bought ? "購入ずみ" : !owned ? `${item.price}円で買う`
         : item.kind === "hat" ? (on ? "はずす" : "かぶる") : (on ? "元に戻す" : "使う");
       button.textContent = action;
       button.setAttribute("aria-label", `${item.name}：${action}`);
-      button.disabled = full || (!owned && shop.wallet.money < item.price);
+      button.disabled = full || bought || (!owned && shop.wallet.money < item.price);
       button.classList.toggle("on", on);
     });
   }

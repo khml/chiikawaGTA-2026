@@ -33,7 +33,7 @@ const RULES = [
   [/^prototype\/src\/(shop|shop-panel|hats|decor)\.js$/, ["shop", "touch"]],
   [/^prototype\/src\/(villagers|villager-view|voices)\.js$/, ["villagers", "traffic"]],
   [/^prototype\/src\/(party|follow)\.js$/, ["party", "room"]],
-  [/^prototype\/src\/(indoors|room|props\/room)\.js$/, ["room"]],
+  [/^prototype\/src\/(indoors|room|decor-panel|props\/(room|furniture))\.js$/, ["room"]],
   [/^prototype\/src\/(homes|props\/homes)\.js$/, ["room", "world", "budget"]],
   [/^prototype\/src\/touch(-menu)?\.js$/, ["touch", "room", "party", "menu", "compact", "sound"]],
   [/^prototype\/src\/faces\.js$/, ["touch", "menu", "share"]],

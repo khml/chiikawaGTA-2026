@@ -1,9 +1,11 @@
 // 丸いおうちへの出入りと、部屋の中の時間の進め方。部屋は町とは別の scene にして、町の光と霧を受けないようにする。
 import * as THREE from "three";
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
+import { blocksView, SPOTS } from "./decor.js";
 import { followDirection, followSlots } from "./follow.js";
 import { inputDirection, square } from "./movement.js";
 import { chooseOrder } from "./party.js";
+import { createFurniture } from "./props/furniture.js";
 import { buildRoom } from "./props/room.js";
 import { blockedReason, fitCamera, resolveInRoom, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS } from "./room.js";
 import { unlitShade } from "./style.js";
@@ -36,6 +38,8 @@ export function createIndoors({ areas, characters, camera, view, town }) {
   scene.add(new THREE.HemisphereLight("#ffffff", "#fbf6ea", 2.35), sun);
   const room = buildRoom();
   scene.add(room.group);
+  const furniture = createFurniture(scene);
+  let placed = [];
 
   const guests = new Set();
   let order;
@@ -72,6 +76,14 @@ export function createIndoors({ areas, characters, camera, view, town }) {
 
   return {
     scene,
+
+    /** 飾りを、記録のとおりに置き直す。 */
+    decorate(decor) {
+      room.decorate(decor);
+      placed = SPOTS.filter(({ id }) => decor.spots[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
+      for (const id of furniture.pieces.keys()) furniture.place(id, placed.find((p) => p.id === id)?.spot);
+    },
+
     get active() { return inside; },
     nearDoor: ({ x, z }) => !inside && door !== null && Math.hypot(x - door.x, z - door.z) < DOOR_REACH,
     atExit: ({ x, z }) => inside && Math.hypot(x - ROOM_DOOR.x, z - ROOM_DOOR.z) < DOOR_REACH,
@@ -135,6 +147,7 @@ export function createIndoors({ areas, characters, camera, view, town }) {
       camera.position.set(x + Math.sin(view.yaw) * flat, focus.y + Math.sin(fitted.pitch) * fitted.distance,
         z + Math.cos(view.yaw) * flat);
       camera.lookAt(x, focus.y, z);
+      for (const { spot, id } of placed) furniture.pieces.get(id).visible = !blocksView(spot, id, camera.position, focus);
     },
 
     /** 昼と夜で変わるのは窓の外の色だけにする。 */
