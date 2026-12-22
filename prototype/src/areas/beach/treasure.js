@@ -64,7 +64,7 @@ export function treasureHunt(spots, random = Math.random) {
       if (still < DIG_SECONDS) {
         const note = still ? "ほっています…" : close ? "ここで止まろう！" : rest();
         hint = `しんごう ${meter(signalAt(away(nearest)))}　${note}`;
-        brief = still ? "ほっています" : close ? "ここで止まる" : `${meter(signalAt(away(nearest)))} ${note}`;
+        brief = still ? "ほっています" : close ? "ここで止まる" : `さがす ${meter(signalAt(away(nearest)))}`;
         return null;
       }
       still = 0;
