@@ -1,6 +1,6 @@
 // 描画に依存しない、車どうしの押し合い。町の車も停めてある車も同じ決まりで滑る。
 // 押された車の状態には push = { vx, vz, spin, still } が付き、町の車はこれがある間、道の線を走らない。
-import { carCircles, CAR_RADIUS, forwardOf, ownedCircles, settleCar } from "./vehicle.js";
+import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles, settleCar } from "./vehicle.js";
 
 /** 相手へ向かう速さがこれに満たない触れ方は、滑らせずに、触れている分だけ動かす。 */
 export const MIN_IMPACT = 1.5;
@@ -12,7 +12,11 @@ const LOSS = 0.3;
 const SPIN = 0.5;
 const SPIN_DECAY = 4;
 // 押された車が次の車を押す強さ
-const PASS_ON = 0.6;
+const PASS_ON = 0.5;
+// これだけ離れていたら、次に当たったときは新しい衝突にする
+const APART_SECONDS = 0.5;
+// 中心のずれがこれより小さいと、ずれた側ではなく道の外へよける
+const CENTERED = 0.2;
 
 /** 秒速 impact で当たった相手が滑る距離。チケットの目安（8m/s で約2.5m、4m/s で約1m）を直線で結ぶ。 */
 const slideDistance = (impact) => Math.max(0, 0.375 * impact - 0.5);
@@ -33,31 +37,89 @@ function settle(pose, walls, bounds) {
   });
 }
 
+const circleGap = (mine, theirs) => Math.min(...mine.flatMap((m) =>
+  theirs.map((t) => Math.hypot(t.x - m.x, t.z - m.z) - m.r - t.r)));
+
+/** pose を横へ distance ずらす。壁に押し戻されるなら null。 */
+function shifted(pose, way, distance, walls, bounds) {
+  const trial = { x: pose.x + way.x * distance, z: pose.z + way.z * distance, heading: pose.heading };
+  let blocked = false;
+  settleCar(trial, walls, bounds, (pushed) => (blocked ||= Math.hypot(pushed.x, pushed.z) > 0.02));
+  return blocked ? null : trial;
+}
+
 /**
- * contact（collideCar の当たった相手）の車を押す。mover はぶつけた側の速さ。
- * walls は動かない物、others はほかの車の円。
- * 返す circles は押したあとの相手の円、keep はぶつけた側に残る速さの割合。
+ * ぶつけた相手に追いついた車が通り抜けられるように、相手を横へよける。
+ * 前へ運ぶと、相手が目安の距離よりずっと遠くまで行く。よける場所がなければ false。
  */
-export function shove({ target, direction: n, speed, depth, point }, mover, walls, bounds, others = []) {
+function deflect(pose, mover, walls, bounds, roadGap) {
+  const way = Math.sign(mover.speed) || 1;
+  const u = { x: forwardOf(mover.heading).x * way, z: forwardOf(mover.heading).z * way };
+  const l = leftOf(mover.heading);
+  const reach = 2 * CAR_RADIUS;
+  const offset = (pose.x - mover.x) * l.x + (pose.z - mover.z) * l.z;
+  const lateral = (side) => ({ x: l.x * side, z: l.z * side });
+  // 通り抜けられる幅が空いている側を、最初に一度だけ選ぶ。途中で変えると左右に跳ねる
+  if (!pose.push.side) {
+    const gapOn = (side) => roadGap({ x: pose.x + l.x * side * reach, z: pose.z + l.z * side * reach });
+    const first = Math.abs(offset) > CENTERED ? Math.sign(offset) : (gapOn(-1) > gapOn(1) ? -1 : 1);
+    pose.push.side = [first, -first].find((side) =>
+      shifted(pose, lateral(side), Math.max(0, reach - side * offset), walls, bounds)) ?? 0;
+    if (!pose.push.side) return false;
+  }
+  const { side } = pose.push;
+  let need = 0;
+  for (const mine of carCircles(mover)) {
+    for (const theirs of carCircles(pose)) {
+      const [dx, dz] = [theirs.x - mine.x, theirs.z - mine.z];
+      const along = dx * u.x + dz * u.z;
+      if (Math.abs(along) >= reach) continue;
+      need = Math.max(need, Math.sqrt(reach ** 2 - along ** 2) - side * (dx * l.x + dz * l.z) + 0.002);
+    }
+  }
+  const moved = shifted(pose, lateral(side), need, walls, bounds);
+  if (!moved || circleGap(carCircles(mover), carCircles(moved)) < -0.02) return false;
+  Object.assign(pose, moved);
+  return true;
+}
+
+/**
+ * contact（collideCar の当たった相手）の車を押す。mover はぶつけた側の車。
+ * town の walls は動かない物、others はほかの車の円、roadGap は道の中心線までの距離。
+ * chase はプレイヤーの車が押すときで、滑る相手に追いつくと横へよける。
+ *
+ * 返す impact は相手との相対の速さ。circles は押したあとの相手の円、keep はぶつけた側に残る速さの割合。
+ * 相手が動けないときは circles を返さず、ぶつけた側には壁になる。
+ */
+export function shove({ target, direction: n, speed, depth, point }, mover, town) {
+  const { walls, bounds, others = [], roadGap = () => 0, chase = true } = town;
   const pose = poseOf(target.owner);
   const sliding = slidingSpeed(pose) > REST_SPEED;
   const f = forwardOf(pose.heading);
-  const away = sliding
+  const toward = sliding
     ? pose.push.vx * n.x + pose.push.vz * n.z
-    : Math.max(0, pose.speed * (f.x * n.x + f.z * n.z));
+    : pose.speed * (f.x * n.x + f.z * n.z);
+  const impact = Math.max(0, speed - toward);
+  // すべる距離はぶつけた側の勢いで決める。向かってくる相手の速さは足さない
+  const strength = speed - Math.max(0, toward);
+  const struck = pose.push?.struck;
   pose.push ??= { vx: 0, vz: 0, spin: 0 };
-  pose.push.still = 0;
+  Object.assign(pose.push, { still: 0, apart: 0 });
   delete pose.push.goal;
+  delete pose.push.motion;
   pose.speed = 0;
+  const result = (keep) => ({ impact, keep, circles: ownedCircles(carCircles(pose), target.kind, target.owner) });
+
+  if (chase && (sliding || (struck && Math.abs(mover.speed) >= MIN_IMPACT))) {
+    return deflect(pose, mover, [...walls, ...others], bounds, roadGap) ? result(1) : { impact };
+  }
 
   let keep = 1;
-  const impact = speed - away;
-  // 滑っている相手に追いついても、もう一度は速さを奪わない。奪うと、続けて押すうちに止まってしまう
-  if (!sliding && impact >= MIN_IMPACT) {
-    const start = Math.sqrt(2 * FRICTION * slideDistance(impact));
-    Object.assign(pose.push, { vx: n.x * start, vz: n.z * start });
+  if (!sliding && strength >= MIN_IMPACT) {
+    const start = Math.sqrt(2 * FRICTION * slideDistance(strength));
+    Object.assign(pose.push, { vx: n.x * start, vz: n.z * start, struck: chase, side: 0 });
     pose.push.spin = SPIN * start * (n.x * (point.z - pose.z) - n.z * (point.x - pose.x));
-    keep = 1 - LOSS * Math.min(1, speed / Math.abs(mover)) ** 2;
+    keep = 1 - LOSS * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
   } else if (sliding && impact > 0) {
     pose.push.vx += n.x * impact;
     pose.push.vz += n.z * impact;
@@ -67,7 +129,7 @@ export function shove({ target, direction: n, speed, depth, point }, mover, wall
   pose.z += n.z * depth;
   // ゆっくり押すときに別の車へ重ねないよう、ほかの車も壁として扱う。勢いがあれば、slide が次の車へ伝える
   settle(pose, slidingSpeed(pose) > REST_SPEED ? walls : [...walls, ...others], bounds);
-  return { circles: ownedCircles(carCircles(pose), target.kind, target.owner), keep };
+  return result(keep);
 }
 
 /** 滑っている車が別の車に重なったら、弱く押して勢いを分ける。 */
@@ -83,8 +145,9 @@ function passOn(pose, owners, walls, bounds) {
         const direction = { x: (theirs.x - mine.x) / distance, z: (theirs.z - mine.z) / distance };
         const speed = Math.max(0, pose.push.vx * direction.x + pose.push.vz * direction.z);
         const [target] = ownedCircles([theirs], "car", owner);
-        const { circles } = shove(
-          { target, direction, speed: speed * PASS_ON, depth, point: theirs }, speed, walls, bounds);
+        const others = owners.map(poseOf).filter((p) => p !== pose && p !== other).flatMap(carCircles);
+        const { circles } = shove({ target, direction, speed: speed * PASS_ON, depth, point: theirs },
+          { speed: speed || 1 }, { walls, bounds, others, chase: false });
         pose.push.vx -= direction.x * speed * PASS_ON;
         pose.push.vz -= direction.z * speed * PASS_ON;
         settle(pose, [...walls, ...circles], bounds);
@@ -98,9 +161,15 @@ function passOn(pose, owners, walls, bounds) {
 export function slide(owners, dt, walls, bounds) {
   for (const owner of owners) {
     const pose = poseOf(owner);
+    if (!pose.push) continue;
+    pose.push.apart = (pose.push.apart ?? 0) + dt;
     const speed = slidingSpeed(pose);
     if (speed <= REST_SPEED) {
-      if (pose.push) Object.assign(pose.push, { vx: 0, vz: 0, spin: 0 });
+      Object.assign(pose.push, { vx: 0, vz: 0, spin: 0 });
+      if (pose.push.apart <= APART_SECONDS) continue;
+      Object.assign(pose.push, { struck: false, side: 0 });
+      // 停めてある車には戻る先がないので、押された扱いを残さない
+      if (owner.state) delete pose.push;
       continue;
     }
     pose.x += pose.push.vx * dt;

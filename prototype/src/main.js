@@ -27,7 +27,7 @@ import { poseOf, shove, slide } from "./shove.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT } from "./touch.js";
 import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
-import { isInPath, villagerLooks } from "./villagers.js";
+import { passable, threatsTo, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
 
 const CAR_COLORS = ["#f7a8b8", "#8cc6ee", "#f9d977"];
@@ -279,11 +279,11 @@ async function start() {
       if (i === active || character.riding || !character.object.visible) return;
       const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
-      const threats = [driving?.state, ...pushedCars()].filter((car) => car && isInPath(character.position, car));
+      const threats = threatsTo(character.position, [driving?.state, ...pushedCars()]);
       if (threats.length) character.jump(DODGE_JUMP);
       else if (hop) character.jump();
       // よけている車は、下を通す
-      const solid = [...obstacles(), ...[...parked, ...movers()].filter((o) => !o.owner || !threats.includes(poseOf(o.owner))),
+      const solid = [...obstacles(), ...passable([...parked, ...movers()], threats),
         ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
       character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
@@ -293,8 +293,9 @@ async function start() {
     const solid = [...obstacles(), ...cars.filter((c) => c !== driving).flatMap((c) => c.circles),
       ...near.flatMap(({ traffic }) => traffic.circles)];
     const walls = obstacles();
-    const yields = (contact, speed) => contact.target.owner && shove(contact, speed, walls, bounds,
-      solid.filter((o) => o.owner && o.owner !== contact.target.owner));
+    const roadGap = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
+    const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
+      { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));

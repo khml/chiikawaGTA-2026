@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
+import { Character, DODGE_JUMP } from "../src/character.js";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { resolvePosition } from "../src/movement.js";
 import { shove, slide } from "../src/shove.js";
 import { Traffic } from "../src/traffic.js";
 import { CAR_RADIUS, carCircles, collideCar, driveCar, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
-import { isInPath, Villagers } from "../src/villagers.js";
+import { isInPath, passable, threatsTo, Villagers } from "../src/villagers.js";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;
@@ -18,10 +20,10 @@ const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** プレイヤーの車と、押される車たちを1コマ進める。 */
 function tick(game, input) {
-  const { walls = [], bounds = OPEN, others } = game;
+  const { walls = [], bounds = OPEN, others, roadGap } = game;
   const solid = [...walls, ...others.flatMap(circlesOf)];
-  game.player = collideCar(driveCar(game.player, input, DT, TURBO_SPEED), solid, bounds, undefined,
-    (contact, speed) => contact.target.owner && shove(contact, speed, walls, bounds, others.filter((o) => o !== contact.target.owner).flatMap(circlesOf)));
+  game.player = collideCar(driveCar(game.player, input, DT), solid, bounds, undefined, (contact, mover) => contact.target.owner
+    && shove(contact, mover, { walls, bounds, roadGap, others: others.filter((o) => o !== contact.target.owner).flatMap(circlesOf) }));
   slide(others, DT, [...walls, ...carCircles(game.player)], bounds);
 }
 
@@ -32,6 +34,15 @@ function run(game, input, seconds, each) {
   }
   return game;
 }
+
+/** 町の車1台を押す。ぶつけた側は車ではないので、すぐ通り抜けを始めない。 */
+function push(target, way, speed, others = []) {
+  const [circle] = circlesOf(target);
+  shove({ target: circle, direction: way, speed, depth: 0.05, point: circle }, { ...parked, speed },
+    { walls: [], bounds: OPEN, others, chase: false });
+}
+
+const overlap = (a, b) => Math.max(0, ...carCircles(a).flatMap((p) => carCircles(b).map((q) => p.r + q.r - between(p, q))));
 
 /** 正面の車へ speed でぶつかるまで進める。ぶつかったコマで止まる。 */
 function crash(speed, target = still(0, 6), extra = {}) {
@@ -44,18 +55,72 @@ function crash(speed, target = still(0, 6), extra = {}) {
   return game;
 }
 
-// 距離はチケットの目安。±30%に入ればよい
+// 距離はチケットの目安。±30%に入ればよい。向きは当たった向き
 for (const [speed, distance] of [[8, 2.5], [4, 1]]) {
-  test(`秒速${speed}mで正面から当たると、相手は約${distance}mすべって止まる`, () => {
+  for (const [name, input] of [["アクセルを踏み続けて", { forward: true }], ["アクセルを離して", {}], ["ブレーキをかけて", { brake: true }]]) {
+    test(`秒速${speed}mで正面から当たって${name}も、相手がすべるのは約${distance}m`, () => {
+      const target = still(0, 6);
+      const game = crash(speed, target);
+      run(game, input, 3, () => assert.ok(overlap(game.player, target) < 0.05, `${overlap(game.player, target)}`));
+      const slid = target.z - 6;
+      assert.ok(slid >= distance * 0.7 && slid <= distance * 1.3, `${slid}`);
+    });
+  }
+
+  test(`秒速${speed}mで当たってアクセルを踏み続けると、相手は横へよけ、自分は追い越していく`, () => {
     const target = still(0, 6);
-    const game = run(crash(speed, target), { brake: true }, 3);
-    const slid = target.z - 6;
-    assert.ok(slid >= distance * 0.7 && slid <= distance * 1.3, `${slid}`);
-    const rest = target.z;
-    run(game, {}, 1);
-    assert.equal(target.z, rest);
+    const game = run(crash(speed, target), { forward: true }, 3);
+    assert.ok(Math.abs(target.x) > 1.6, `${target.x}`);
+    assert.ok(game.player.z > target.z + 2, `${game.player.z} ${target.z}`);
   });
 }
+
+test("相手の中心がずれている側へ、相手はよける", () => {
+  for (const offset of [0.5, -0.5]) {
+    const target = still(offset, 6);
+    run(crash(8, target), { forward: true }, 2);
+    assert.equal(Math.sign(target.x), Math.sign(offset), `${target.x}`);
+  }
+});
+
+test("ちょうど正面なら、相手は道の外に近い側へよける", () => {
+  for (const side of [1, -1]) {
+    const target = still(0, 6);
+    run(crash(8, target, { roadGap: (p) => p.x * side }), { forward: true }, 2);
+    assert.equal(Math.sign(target.x), side, `${target.x}`);
+  }
+});
+
+test("横にも逃げ場がないときは、相手は壁になり、自分の車も止まる", () => {
+  const walls = [1, -1].map((side) => ({ minX: side > 0 ? 0.9 : -3, maxX: side > 0 ? 3 : -0.9, minZ: -5, maxZ: 40 }));
+  const target = still(0, 6);
+  const game = crash(8, target, { walls });
+  run(game, { forward: true }, 3, () => assert.ok(overlap(game.player, target) < 0.05, `${overlap(game.player, target)}`));
+  // 止まったあとは、触れたままアクセルを踏むと秒速1.5m未満でじわじわ押せるだけ
+  assert.ok(game.player.speed < 1.5 && game.player.z < target.z - 2.5, `${game.player.speed} ${game.player.z} ${target.z}`);
+  const stopped = crash(8, still(0, 6), { walls });
+  let slowest = Infinity;
+  run(stopped, { forward: true }, 1.5, () => (slowest = Math.min(slowest, stopped.player.speed)));
+  assert.ok(slowest < 0.2, `${slowest}`);
+});
+
+test("当たった衝突には、相手との相対の速さが入る", () => {
+  const [hit] = crash(8).player.hits;
+  assert.ok(Math.abs(hit.impact - 8) < 0.1, `${hit.impact}`);
+
+  const sliding = { ...still(0, 2.82), push: { vx: 0, vz: 6, spin: 0 } };
+  const game = { player: { ...parked, speed: 6 }, others: [sliding] };
+  tick(game, { forward: true });
+  const [again] = game.player.hits;
+  assert.ok(again.speed > 5 && again.impact < 0.5, `${again.speed} ${again.impact}`);
+});
+
+test("向かってくる車との衝突は、相対の速さが自分の速さより大きい", () => {
+  const coming = { ...still(0, 2.85, Math.PI), speed: 3 };
+  const game = { player: { ...parked, speed: 5 }, others: [coming] };
+  tick(game, { forward: true });
+  assert.ok(Math.abs(game.player.hits[0].impact - 8) < 0.2, `${game.player.hits[0].impact}`);
+});
 
 test("最高速で正面から当たっても、自分の速さは6割以上残り、走り続けられる", () => {
   const game = crash(8);
@@ -130,17 +195,28 @@ test("押した先の別の車も、弱く押される", () => {
   assert.ok(between(first, second) > 2.5, `${between(first, second)}`);
 });
 
-test("停めてある車も同じように押せて、元の場所へは戻らない", () => {
+test("停めてある車も同じように押せて、元の場所へは戻らず、止まれば押された印が消える", () => {
   const car = { state: { ...parked, z: 6 } };
   run(crash(8, car), { brake: true }, 12);
   assert.ok(car.state.z > 7.5, `${car.state.z}`);
+  assert.equal(car.state.push, undefined);
+});
+
+test("3台が並んでいても、どの車もほかの車にめり込まない", () => {
+  for (const speed of [2, 3, 5, 8, 11]) {
+    const cars = [still(0, 6), still(0, 8.81), still(0, 11.62)];
+    push(cars[0], { x: 0, z: 1 }, speed, cars.slice(1).flatMap(circlesOf));
+    for (let t = 0; t < 3; t += DT) {
+      slide(cars, DT, [], OPEN);
+      for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) assert.ok(overlap(cars[a], cars[b]) < 0.02, `${speed} ${t} ${a}-${b}`);
+    }
+  }
 });
 
 /** 1台の町の車を、横から秒速 speed で突き飛ばす。 */
 function knock(car, speed = 8, side = 1) {
   const way = { x: Math.cos(car.heading) * side, z: -Math.sin(car.heading) * side };
-  const [circle] = circlesOf(car);
-  shove({ target: circle, direction: way, speed, depth: 0.05, point: circle }, speed, [], OPEN);
+  push(car, way, speed);
 }
 
 function drive(traffic, seconds, { player = { x: 500, z: 500 }, walls = [], obstacles = [], dt = DT, each } = {}) {
@@ -173,10 +249,27 @@ test("押されている間と、止まって1.5秒たつまでは、自分で�
   const traffic = new Traffic(world.areas[0], 1);
   const [car] = traffic.cars;
   knock(car);
-  drive(traffic, 0.9);
+  while (car.push.vx || car.push.vz) drive(traffic, DT);
   const rest = { x: car.x, z: car.z };
-  drive(traffic, 1.2);
+  drive(traffic, 1.4);
   assert.deepEqual({ x: car.x, z: car.z }, rest);
+  drive(traffic, 0.3);
+  assert.notDeepEqual({ x: car.x, z: car.z }, rest);
+});
+
+test("戻る先がふさがっている間は、0.5秒ほど置いて探し直し、順番待ちの列からは一度だけ外れる", () => {
+  const traffic = new Traffic(world.areas[0], 1);
+  const [car] = traffic.cars;
+  const count = { goalFor: 0, release: 0 };
+  for (const name of Object.keys(count)) {
+    const original = traffic[name].bind(traffic);
+    traffic[name] = (...args) => (count[name]++, original(...args));
+  }
+  knock(car);
+  const people = Array.from({ length: 24 }, (_, i) => ({ x: car.x + Math.sin(i) * 4, z: car.z + Math.cos(i) * 4, r: 1.8 }));
+  drive(traffic, 8, { obstacles: people, player: car });
+  assert.ok(count.goalFor <= 14, `${count.goalFor}`);
+  assert.equal(count.release, 1);
 });
 
 test("戻る先がふさがっている間は待ち、長く戻れないと、見えないときに別の道へ移る", () => {
@@ -233,8 +326,7 @@ test("押されて滑る車の先にいる住人は、跳んでよけて、車�
   const [villager] = villagers.list;
   // 車体の横へ滑るので、向きでなく滑る向きで見ないとよけられない
   const target = still(-3, 0);
-  const [circle] = circlesOf(target);
-  shove({ target: circle, direction: { x: 1, z: 0 }, speed: 8, depth: 0, point: target }, 8, [], OPEN);
+  push(target, { x: 1, z: 0 }, 8);
   let under = 0;
   for (let t = 0; t < 2; t += DT) {
     slide([target], DT, [], OPEN);
@@ -251,4 +343,106 @@ test("仲間のよけ方は、押されて滑る車の、滑る先を見る", ()
   const car = { ...still(0, 0), push: { vx: 6, vz: 0, spin: 0 } };
   assert.equal(isInPath({ x: 2.5, z: 0.55 }, car), true);
   assert.equal(isInPath({ x: 0, z: 3.5 }, car), false);
+});
+
+test("向き、速さ、ほかの車のあるなしを変えても、押しのけた町の車はどれも10秒以内に戻る", () => {
+  for (const area of world.areas) {
+    for (const count of [1, area.traffic]) {
+      for (const speed of [3, 6, 11]) {
+        for (let k = 0; k < 8; k++) {
+          const traffic = new Traffic(area, count);
+          const [car] = traffic.cars;
+          push(car, { x: Math.sin((k * Math.PI) / 4), z: Math.cos((k * Math.PI) / 4) }, speed);
+          drive(traffic, 10, { walls: area.obstacles, player: car });
+          assert.ok(!car.push, `${area.id} ${count} ${speed} ${k}`);
+        }
+      }
+    }
+  }
+});
+
+test("森の木の奥へ押し込まれ、直接は戻れない車も、戻れる所まで下がって10秒以内に戻る", () => {
+  const forest = world.areas.find((area) => area.id === "forest");
+  const traffic = new Traffic(forest, 1, 19);
+  drive(traffic, 18 * 0.37, { player: { x: 999, z: 999 }, dt: 1 / 30 });
+  const [car] = traffic.cars;
+  push(car, { x: Math.sin(18 * 0.7), z: Math.cos(18 * 0.7) }, 8);
+  drive(traffic, 10, { walls: forest.obstacles, player: car });
+  assert.ok(!car.push, `${car.x} ${car.z}`);
+});
+
+test("よける仲間は実際に跳び、滑ってくる車にも、止まった車にもめり込まない", () => {
+  const gltf = () => {
+    const scene = new THREE.Group();
+    for (const name of ["Tail", "Head"]) scene.add(Object.assign(new THREE.Group(), { name }));
+    return { scene, animations: ["Idle", "Walk", "Run"].map((name) => new THREE.AnimationClip(name, 1, [])) };
+  };
+  for (const [speed, z] of [[4, 2.6], [8, 3.8], [11, 4.2]]) {
+    const car = { ...still(0, 0), push: { vx: 0, vz: 0, spin: 0 } };
+    push(car, { x: 0, z: 1 }, speed);
+    const companion = new Character("なかま", gltf(), 0, z);
+    let highest = 0;
+    for (let t = 0; t < 2; t += DT) {
+      slide([car], DT, [], OPEN);
+      const threats = threatsTo(companion.position, [car]);
+      if (threats.length) companion.jump(DODGE_JUMP);
+      companion.update(DT, { x: 0, z: 0 }, 0, passable(circlesOf(car), threats), OPEN);
+      highest = Math.max(highest, companion.position.y);
+      const inside = carCircles(car).some((c) => between(c, companion.position) < c.r);
+      // 車の屋根の高さ
+      assert.ok(!inside || companion.position.y > 0.9, `${speed} ${t} ${companion.position.y}`);
+    }
+    assert.ok(highest > 0.9, `${speed} ${highest}`);
+  }
+});
+
+test("戻れない車と後ろの車がプレイヤーのそばで向き合っても、後ろの車が場所を空けて、どちらも走り出す", () => {
+  const meadow = world.areas.find((area) => area.id === "meadow");
+  // 行き先が後ろの車に重なる例と、行き先への通り道を後ろの車がふさぐ例
+  for (const [index, turn] of [[12, 1], [2, 4], [5, 4]]) {
+    const traffic = new Traffic(meadow, 2);
+    const [first, second] = traffic.cars;
+    const lane = traffic.lanes[index];
+    for (const car of traffic.cars) traffic.putOn(car, lane);
+    first.travelled = lane.length * 0.6;
+    second.travelled = first.travelled - 3;
+    for (const car of traffic.cars) traffic.place(car);
+    const angle = first.heading + (turn * Math.PI) / 6;
+    push(first, { x: Math.sin(angle), z: Math.cos(angle) }, 9);
+
+    const player = { x: first.x, z: first.z };
+    let ran = false;
+    drive(traffic, 10, { walls: meadow.obstacles, player, dt: 1 / 30 });
+    assert.ok(!first.push, `${index}: ${first.x} ${first.z} ${second.x} ${second.z}`);
+    drive(traffic, 4, { walls: meadow.obstacles, player, dt: 1 / 30, each: () => (ran ||= second.speed > 1) });
+    assert.ok(ran, `${index}: ${second.speed}`);
+  }
+});
+
+test("後ろから来た車は、押された車が戻ろうとしている場所の手前で止まる", () => {
+  const traffic = new Traffic(world.areas[0], 2);
+  const [first, second] = traffic.cars;
+  const [lane] = traffic.lanes;
+  for (const car of traffic.cars) traffic.putOn(car, lane);
+  first.travelled = lane.length * 0.5;
+  second.travelled = 0;
+  for (const car of traffic.cars) traffic.place(car);
+  knock(first, 8);
+  const goal = traffic.rejoinPoint(first, lane);
+  drive(traffic, 4, { each: () => first.push && assert.ok(overlap(second, goal) < 0.05, `${overlap(second, goal)}`) });
+  assert.ok(!first.push);
+});
+
+test("線へ戻る車の行く先にいる住人は、当たる前によける", () => {
+  const traffic = new Traffic(world.areas[0], 1);
+  const [car] = traffic.cars;
+  knock(car);
+  while (car.push && !car.speed) drive(traffic, DT);
+  const from = { x: car.x, z: car.z };
+  drive(traffic, DT);
+  const step = between(from, car);
+  const way = { x: (car.x - from.x) / step, z: (car.z - from.z) / step };
+  const ahead = { x: car.x + way.x * 1.65, z: car.z + way.z * 1.65 };
+  assert.ok(car.push && carCircles(car).every((c) => between(c, ahead) > c.r + 0.4), "まだ当たっていない");
+  assert.equal(isInPath(ahead, car), true);
 });

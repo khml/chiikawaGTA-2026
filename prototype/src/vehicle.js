@@ -109,7 +109,7 @@ function contactsOf(car, obstacles) {
       }
       const surface = gap + CAR_RADIUS;
       const point = { x: c.x + direction.x * surface, z: c.z + direction.z * surface };
-      contact.hit = { target: o, speed, direction, point, depth };
+      contact.hit = { target: o, speed, impact: speed, direction, point, depth };
     }
   }
   return found;
@@ -143,12 +143,13 @@ export function settleCar(pose, obstacles, bounds, onPush) {
 
 /**
  * 障害物から押し戻す。斜めに当たったら壁に沿って滑り、正面なら止まる。
- * yields(contact, speed) は押せる相手なら押して { circles, keep } を返す（shove.js）。押せない相手には null。
+ * yields(contact, car) は、押せる相手なら { impact, circles, keep } を返す（shove.js）。circles がなければ相手は動かない。
  * fragilityOf(obstacle) が {speed, drag} を返す相手は、その速さ以上で向かうと押し戻さずに壊し、速さを drag の割合だけ失う。
  *
- * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手の表面の当たった位置が point。
- * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, direction, point }。触れている間は毎コマ入る
- * - hits: このコマで起きた衝突の { target, speed, direction, point, broke }。触れ続けている相手は二度は入らない
+ * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手も動くときの相対の速さが impact
+ * （動かない相手は speed と同じ）、相手の表面の当たった位置が point。
+ * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, impact, direction, point }。触れている間は毎コマ入る
+ * - hits: このコマで起きた衝突の { target, speed, impact, direction, point, broke }。触れ続けている相手は二度は入らない
  */
 export function collideCar(car, obstacles, bounds, fragilityOf = () => null, yields = () => null) {
   let { speed } = car;
@@ -169,8 +170,9 @@ export function collideCar(car, obstacles, bounds, fragilityOf = () => null, yie
     }
     if (hit) {
       contacts.push(hit);
-      const result = yields(hit, car.speed);
-      if (result) {
+      const result = yields(hit, car);
+      if (result) hit.impact = result.impact;
+      if (result?.circles) {
         moved.set(id, result.circles);
         speed *= result.keep;
       }

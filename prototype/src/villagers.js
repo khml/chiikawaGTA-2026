@@ -1,6 +1,7 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
 import { pointOn as pointAlong } from "./layout.js";
 import { turnToward } from "./movement.js";
+import { poseOf } from "./shove.js";
 import { carCircles, forwardOf } from "./vehicle.js";
 
 export const VILLAGER_SPEED = 0.55;
@@ -44,8 +45,10 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 /** 走っている車が、もうすぐ v のいる所を通るか。 */
 export function isInPath(v, car) {
   const f = forwardOf(car.heading);
-  // 押されて滑る車は、向いている方へは進まない
-  const motion = car.push ? { x: car.push.vx, z: car.push.vz } : { x: f.x * car.speed, z: f.z * car.speed };
+  // 押されて滑る車や、線へ戻る車は、向いている方へは進まない
+  const motion = car.push
+    ? car.push.motion ?? { x: car.push.vx, z: car.push.vz }
+    : { x: f.x * car.speed, z: f.z * car.speed };
   const squared = motion.x ** 2 + motion.z ** 2;
   return carCircles(car).some((c) => {
     const along = squared ? ((v.x - c.x) * motion.x + (v.z - c.z) * motion.z) / squared : 0;
@@ -53,6 +56,16 @@ export function isInPath(v, car) {
     return between(v, { x: c.x + motion.x * t, z: c.z + motion.z * t }) < c.r + VILLAGER_RADIUS;
   });
 }
+
+// 押されたまま止まった車は通り過ぎない。よける相手にすると、下を通す扱いが続いて、車の中に着地する
+const halted = (car) => car.push && !car.speed && !car.push.vx && !car.push.vz;
+
+/** position の人がよけるべき車。cars には null が混ざってよい。 */
+export const threatsTo = (position, cars) =>
+  cars.filter((car) => car && !halted(car) && isInPath(position, car));
+
+/** よけている車の円を外す。残すと、跳んでいる間に足元から押し出される。 */
+export const passable = (circles, threats) => circles.filter((o) => !o.owner || !threats.includes(poseOf(o.owner)));
 
 export class Villagers {
   constructor(circuits, count) {
