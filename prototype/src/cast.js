@@ -3,6 +3,7 @@ import chiikawa from "../../assets/models/chiikawa.glb";
 import hachiware from "../../assets/models/hachiware.glb";
 import momonga from "../../assets/models/momonga.glb";
 import usagi from "../../assets/models/usagi.glb";
+import villagerArmor from "../../assets/models/villager_armor.glb";
 import villagerEars from "../../assets/models/villager_ears.glb";
 import villagerHorn from "../../assets/models/villager_horn.glb";
 import villagerPajama from "../../assets/models/villager_pajama.glb";
@@ -16,4 +17,8 @@ export const CAST = [
   { name: "モモンガ", data: momonga, x: -2.1, z: -0.6, top: 1.4, mood: { rest: 3, run: 0.5, hop: 0.25 } },
 ];
 
-export const VILLAGERS = [villagerEars, villagerHorn, villagerPajama, villagerPlain];
+// bubbleHeight は吹き出しの高さ。丸い住人より背が高い姿だけ指定する
+export const VILLAGERS = [
+  { data: villagerEars }, { data: villagerHorn }, { data: villagerPajama }, { data: villagerPlain },
+  { data: villagerArmor, bubbleHeight: 1.78 },
+];

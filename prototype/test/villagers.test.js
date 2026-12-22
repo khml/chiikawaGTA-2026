@@ -5,7 +5,8 @@ import { meadow as area } from "../src/areas/meadow/index.js";
 import { ROAD_WIDTH } from "../src/layout.js";
 import { Traffic } from "../src/traffic.js";
 import { carCircles } from "../src/vehicle.js";
-import { TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.js";
+import * as AREAS from "../src/areas/index.js";
+import { TALK_DISTANCE, VILLAGER_RADIUS, villagerKind, Villagers } from "../src/villagers.js";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;
@@ -91,4 +92,21 @@ for (const speed of [3, 8, 11]) {
 
 test("車道の車線を通る車には、いちいち跳ばない", () => {
   assert.equal(driveBy(-1.3, 8).highest, 0);
+});
+
+// ゲームの住人の姿の数（cast.js の VILLAGERS）
+const KINDS = 5;
+
+test("どのエリアの人数でも、住人の姿は全種類が登場する", () => {
+  for (const area of Object.values(AREAS)) {
+    const kinds = new Set(Array.from({ length: area.villagers }, (_, i) => villagerKind(i, KINDS)));
+    assert.equal(kinds.size, KINDS, area.id);
+  }
+});
+
+test("同じ散歩道を回る2人は、違う姿になる", () => {
+  for (const area of Object.values(AREAS)) {
+    for (let i = area.circuits.length; i < area.villagers; i++)
+      assert.notEqual(villagerKind(i, KINDS), villagerKind(i - area.circuits.length, KINDS), area.id);
+  }
 });

@@ -81,7 +81,8 @@ async function start() {
     return car;
   });
 
-  const villagerModels = await Promise.all(VILLAGERS.map(load));
+  const villagerModels = await Promise.all(
+    VILLAGERS.map(async ({ data, bubbleHeight }) => ({ gltf: await load(data), bubbleHeight })));
   const views = areas.map((area) => new AreaView(area, villagerModels, scene));
   const wallet = { money: 0 };
   const boards = areas.map((area) => new MissionBoard(area.missions, wallet));
