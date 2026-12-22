@@ -1,6 +1,7 @@
 // ビルド済みのゲームを、ブラウザで操作して確かめる。
 //   npm run test:browser            すべて
 //   npm run test:browser -- car     名前に car を含むものだけ
+//   npm run test:browser -- car --shots   写真も撮る
 //   PAGE=_template npm run test:browser -- world   npm run build -- _template で作った版で確かめる
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -48,7 +49,9 @@ const SUITES = [
 const game = new URL(`../dist/${PAGE}.html`, import.meta.url);
 if (!existsSync(game)) throw new Error("先に npm run build を実行してください");
 
-const wanted = process.argv.slice(2);
+const args = process.argv.slice(2);
+const photos = args.includes("--shots");
+const wanted = args.filter((arg) => arg !== "--shots");
 const queue = SUITES.filter(({ name }) => !wanted.length || wanted.some((word) => name.includes(word)));
 if (!queue.length) throw new Error(`該当する確認がありません: ${wanted.join(" ")}`);
 
@@ -58,7 +61,7 @@ async function work() {
   for (let next; (next = queue.shift());) {
     const { name, file = name, phone, hash = "" } = next;
     const { default: suite } = await import(`./${file}.mjs`);
-    const shots = fileURLToPath(new URL(`../test-results/${name}/`, import.meta.url));
+    const shots = photos && fileURLToPath(new URL(`../test-results/${name}/`, import.meta.url));
     const results = await runSuite(suite, { page: game.href + hash, shots, phone });
     const bad = results.filter((result) => !result.passed);
     passed += results.length - bad.length;
@@ -68,5 +71,5 @@ async function work() {
   }
 }
 await Promise.all(Array.from({ length: SLOTS }, work));
-console.log(`成功 ${passed} / 失敗 ${failed}　画面: prototype/test-results/`);
+console.log(`成功 ${passed} / 失敗 ${failed}　${photos ? "画面: prototype/test-results/" : "写真なし（撮るときは --shots）"}`);
 process.exitCode = failed ? 1 : 0;

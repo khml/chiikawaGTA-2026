@@ -8,7 +8,7 @@ const BASELINE = 745_774;
 const GROWTH = 1.2;
 const MEADOW_VIEWS = [[0, 0, 0.5, 0.32], [-9, -3, 3.4, 0.3], [12, 0, 0, 0.3], [1, -10, 3.1, 0.25], [-10, 16, 0, 0.4], [15, 14, 0.8, 0.9]];
 
-export default async function ({ adv, check, ev, shot }) {
+export default async function ({ adv, check, draw, ev, shot }) {
   const kib = statSync(new URL(`../dist/${PAGE}.packed.html`, import.meta.url)).size / 1024;
   check(`共有用のファイルが${KIB_LIMIT}KiB以下（${kib.toFixed(0)}KiB）`, kib <= KIB_LIMIT);
 
@@ -24,6 +24,7 @@ export default async function ({ adv, check, ev, shot }) {
       for (const [i, [x, z, yaw, pitch]] of views.entries()) {
         await ev(`game.clock.set(${clock});game.characters[0].position.set(${x},0,${z});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:7,target:null})`);
         await adv(0.1);
+        await draw();
         await shot(`${id}-${clock ? "night" : "day"}-${i}`);
         const [triangles, count] = await ev("[game.drawn.triangles,game.drawn.calls]");
         total += triangles;

@@ -5,7 +5,7 @@
 - 遊ぶ: `dist/index.html` をブラウザで開く（サーバー不要。モデルもThree.jsも埋め込み済み）
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
 - 作り直す: `npm install && npm run build`
-- テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にあり、画面写真を `test-results/` に残す）
+- テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
 モデルは `../assets/models/*.glb` を使う。モデルを作り直したら、もう一度ビルドする。
 
@@ -44,6 +44,7 @@
 - 夜の色は共有の光が変えるので、素材はそのままでよい。夜の飾りは、`build` で `scene.userData.night = (amount) => {...}` を入れると、夜の深さ（0〜1）が毎コマ渡る。窓や明かりは光源を足さず、`props/night.js` の `litPane` と `glowDisc` を使う。自分で光る `MeshBasicMaterial` は `userData.glow = true` にする（しないと夜は周りと同じだけ暗くなる）。`ShaderMaterial` や `SpriteMaterial` など、ほかの光に反応しない素材は暗くならない。
 - 試験や画面写真で時刻を決めるには、`game.clock.set(秒)` を呼ぶ（`NIGHT_TIME` などは `src/daytime.js`）。夜の深さは `game.night` で分かる。
 - 描く量と容量の上限は `e2e/budget.mjs` が調べる（`npm run test:browser -- budget-<名前>`）。
+- 確認で `game.drawn` を読むときは、直前に `await draw()` を呼ぶ。写真を撮らないと、`shot` は描画しない。
 - 共通ファイルに足りないものがあれば、エリアの側で直さず、別の変更として扱う。
 
 ブラウザは、別の作業場所で実行中の分も合わせて、同時に2つまでしか開かない。空くまで待つ。CPUの多いマシンでは、環境変数 `E2E_SLOTS` で数を増やせる。

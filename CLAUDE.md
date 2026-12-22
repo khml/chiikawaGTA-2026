@@ -32,6 +32,7 @@ npm run build                   # dist/ を作る。src や assets/models を変
 npm test                        # 計算のテスト
 npm run test:browser            # ブラウザでの操作確認（ビルド後に行う。数分かかる）
 npm run test:browser -- touch   # 名前に touch を含む確認だけ
+npm run test:browser -- touch --shots   # 画面写真も撮る
 ```
 
 - 3Dモデルの作り直し: `scripts/modeling/build_characters.py` の先頭にあるコマンド
