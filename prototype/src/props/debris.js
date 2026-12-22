@@ -15,7 +15,7 @@ const SHAPES = {
   cap: () => new THREE.Mesh(new THREE.SphereGeometry(1, 14, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1),
     toon({ side: THREE.DoubleSide })),
   chunk: () => new THREE.Mesh(new THREE.OctahedronGeometry(1), toon({})),
-  smoke: () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0),
+  smoke: () => new THREE.Mesh(new THREE.SphereGeometry(1, 8, 5),
     toon({ transparent: true, opacity: 0.8, depthWrite: false })),
 };
 

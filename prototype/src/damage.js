@@ -36,10 +36,13 @@ export class CarDamage {
     return this.stage >= 3 ? SMOKING_SPEED_FACTOR : 1;
   }
 
-  /** collideCar の hits（1コマ分）の分だけ傷む。 */
-  apply(hits) {
+  /**
+   * collideCar の hits（1コマ分）の分だけ傷む。limit はぶつけた側の最高速。
+   * 対向車との正面衝突は相対の速さが2台分になるので、そこで打ち切って壁より極端に傷まないようにする。
+   */
+  apply(hits, limit = Infinity) {
     // 角に当たると同じ衝突が相手の数だけ並ぶので、足さずに一番強いものを取る
-    this.amount = Math.min(WRECKED, this.amount + Math.max(0, ...hits.map(damageFor)));
+    this.amount = Math.min(WRECKED, this.amount + Math.max(0, ...hits.map((h) => damageFor({ ...h, impact: Math.min(h.impact, limit) }))));
   }
 
   /** 傷みきった車だけが、時間で直る。途中まで傷んだ車はお金で直す（repair を呼ぶ）。 */
