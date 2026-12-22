@@ -54,6 +54,7 @@ const SUITES = [
     .flatMap(({ id, file }) => [undefined, ...PHONES].map((phone) => ({
       name: ["area", id, phone?.join("x")].filter(Boolean).join("-"), file, phone, hash: `#area=${id}`,
     }))),
+  { name: "share" },
 ];
 
 const game = new URL(`../dist/${PAGE}.html`, import.meta.url);
