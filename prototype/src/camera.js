@@ -111,7 +111,10 @@ export function fadeOccluders(occluders, camera, view, dt) {
         o.material.transparent = transparent;
         o.material.needsUpdate = true;
       }
-      o.material.opacity = group.userData.opacity;
+      // 輪郭線は裏返した殻なので、カメラが物の中へ入ると画面全体に膜がかかる。塗りより先に消す
+      const line = o.material.side === THREE.BackSide;
+      o.material.opacity = line ? Math.max(0, group.userData.opacity * 2 - 1) : group.userData.opacity;
+      if (line) o.visible = o.material.opacity > 0;
     });
   }
 }
