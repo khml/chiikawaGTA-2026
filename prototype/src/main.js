@@ -339,6 +339,8 @@ async function start() {
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits, driving.topSpeed ?? MAX_SPEED);
     seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
+    // 屋根つきの車は頭が屋根を突き抜けるので、町の車と同じく乗っている姿を見せない
+    if (driving === spare) seated().forEach((c) => (c.object.visible = false));
 
     const { x, z, heading, speed } = driving.state;
     view.sinceDrag += dt;
