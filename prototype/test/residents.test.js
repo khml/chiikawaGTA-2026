@@ -12,6 +12,9 @@ import { RESIDENT_VOICES } from "../src/voices.js";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 30;
+// 料理番のモデルの背丈と、ラーメン屋の屋根の下端
+const COOK_TALL = 1.27;
+const ROOF = 2.3;
 const FOUR = ["cook", "gourmet", "bookseller", "explorer"];
 const PLACES = { cook: "forest", gourmet: "meadow", bookseller: "meadow", explorer: "field" };
 const { areas } = createWorld(Object.values(AREAS));
@@ -83,13 +86,17 @@ for (const who of FOUR) {
     const home = { x: v.x, z: v.z };
     const car = { x: v.x - 8, z: v.z, heading: Math.PI / 2, speed: 8 };
     let lowestInCar = Infinity;
+    let peak = 0;
     for (let t = 0; t < 2; t += DT) {
       car.x += car.speed * DT;
       villagers.update(DT, [], [car], null);
+      peak = Math.max(peak, v.height);
       if (carCircles(car).some((c) => gap(c, v) < c.r)) lowestInCar = Math.min(lowestInCar, v.height);
     }
     for (let t = 0; t < 1; t += DT) villagers.update(DT, [], [], null);
-    assert.ok(lowestInCar > 0.85, `${lowestInCar}`);
+    // 料理番は店の中なので小さく跳ぶ。車はカウンターより奥へ入れない
+    if (who === "cook") assert.ok(peak > 0.2 && v.lift + peak + COOK_TALL < ROOF, `${v.lift + peak + COOK_TALL}`);
+    else assert.ok(lowestInCar > 0.85, `${lowestInCar}`);
     assert.equal(v.height, 0);
     assert.deepEqual({ x: v.x, z: v.z }, home);
   });
@@ -154,5 +161,25 @@ test("どの居場所の住人も、置いた物をはさんだ正面から話�
     const front = { x: resident.x + Math.sin(resident.face) * (reach - 0.1), z: resident.z + Math.cos(resident.face) * (reach - 0.1) };
     const stopped = resolvePosition(front, area.obstacles, [square(HALF_SIZE, area.center)]);
     assert.ok(gap(stopped, front) < 0.01, resident.who);
+  }
+});
+
+test("食いしん坊は食卓、本屋は道ばた、探検家は受付の机のそばにいる", () => {
+  const near = (who, kind) => {
+    const { area, resident } = found(who);
+    const mark = area.landmarks.find((o) => o.kind === kind);
+    assert.ok(gap(resident, mark) - mark.r < 1.2, `${who} ${gap(resident, mark) - mark.r}`);
+  };
+  near("gourmet", "table");
+  near("explorer", "desk");
+  const { area, resident } = found("bookseller");
+  assert.ok(area.distanceToRoad(resident) - ROAD_WIDTH / 2 < 3);
+});
+
+test("持ち場の住人と置いた物に、植物が重ならない", () => {
+  for (const { area, resident } of everyone.filter(({ resident: r }) => r.who !== "cook")) {
+    for (const spot of [{ ...resident, r: VILLAGER_RADIUS }, resident.thing]) {
+      for (const plant of area.plants) assert.ok(gap(spot, plant) > spot.r + plant.r, `${resident.who} ${plant.kind} ${gap(spot, plant)}`);
+    }
   }
 });

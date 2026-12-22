@@ -9,8 +9,8 @@ const bun = new THREE.IcosahedronGeometry(1, 1);
 function dishes(s) {
   s.add(rod(0.24, 0.19, 0.04, 14), "#ffffff", [0, 0.02, 0]);
   for (const x of [-0.08, 0.09]) s.add(bun, "#fffdf2", [x, 0.1, 0], { scale: [0.09, 0.08, 0.07] });
-  s.add(rod(0.07, 0.06, 0.16, 10), "#7fb0d8", [0.02, 0.08, 0.3]);
-  s.add(rod(0.055, 0.055, 0.02, 10), "#a9c36a", [0.02, 0.165, 0.3]);
+  s.add(rod(0.07, 0.06, 0.16, 10), "#7fb0d8", [-0.36, 0.08, 0]);
+  s.add(rod(0.055, 0.055, 0.02, 10), "#a9c36a", [-0.36, 0.165, 0]);
 }
 
 /** 敷物に本を積んだ露店。住人が隠れないよう、低く積む。 */
@@ -35,17 +35,22 @@ function mapdesk(s) {
   s.add(box(0.2, 0.006, 0.14, 0.002), "#9cc98a", [-0.2, 0.556, -0.08]);
   s.add(box(0.16, 0.006, 0.18, 0.002), "#8fd0e2", [0.08, 0.556, 0.08]);
   s.add(box(0.3, 0.006, 0.03, 0.002), "#d9705c", [-0.02, 0.557, -0.01], { rotate: [0, 0.6, 0] });
-  s.add(rod(0.025, 0.025, 1.3, 6), DARK_WOOD, [0.55, 0.65, -0.2]);
-  s.add(box(0.34, 0.22, 0.02, 0.005), "#f08a62", [0.72, 1.17, -0.2]);
+  s.add(rod(0.025, 0.025, 1.3, 6), DARK_WOOD, [0.14, 0.65, -0.22]);
+  s.add(box(0.34, 0.22, 0.02, 0.005), "#f08a62", [0.31, 1.17, -0.22]);
 }
 
-const BUILDERS = { dishes, bookstall, mapdesk };
+/** 背の低い料理番がカウンターから顔を出すための踏み台。 */
+function step(s, { height }) {
+  s.add(box(0.62, height, 0.42, 0.03), DARK_WOOD, [0, height / 2, 0]);
+}
+
+const BUILDERS = { dishes, bookstall, mapdesk, step };
 
 /** エリアの持ち場の物を scene に置き、キャラクターを隠したら半透明にする物を返す。 */
 export function placeThings({ residents = [] }, scene) {
   return residents.filter(({ thing }) => thing).map(({ thing }) => {
     const s = new Sculpture();
-    BUILDERS[thing.kind](s);
+    BUILDERS[thing.kind](s, thing);
     return place(s.geometry(), scene, { x: thing.x, y: thing.y, z: thing.z, turn: thing.face ?? 0 });
   });
 }

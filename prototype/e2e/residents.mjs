@@ -32,14 +32,17 @@ export default async function ({ adv, check, ev, go, shot }) {
         await adv(3);
         // 操作の案内が住人と吹き出しに重なるので、写真の間だけ隠す
         await ev("document.head.insertAdjacentHTML('beforeend','<style id=bare>body>:not(canvas){visibility:hidden!important}</style>')");
+        // 手前に停めた車が住人を隠さないように、写真の間は消す
+        await ev("game.views.forEach(v=>v.cars.forEach(c=>c.object.visible=false))");
+        await adv(0.05);
         const shown = await ev(`game.views[${a}].people[${k}].bubble.text`);
         check(`${who}の写真に吹き出しが出ている`, voice.lines.includes(shown), `${shown}`);
         await shot(who);
-        await ev("document.getElementById('bare').remove()");
+        await ev("document.getElementById('bare').remove();game.views.forEach(v=>v.cars.forEach(c=>c.object.visible=true))");
       }
       await stand(reach + 6);
     }
     check(`${who}は、話しかけるたびに専用のせりふを順に話す`,
-      new Set(said).size === voice.lines.length && said.every((line) => voice.lines.includes(line)), said.join(" / "));
+      said.every((line, i) => line === voice.lines[(voice.lines.indexOf(said[0]) + i) % voice.lines.length]), said.join(" / "));
   }
 }
