@@ -10,24 +10,32 @@ const { roadside } = meadow;
 export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, tap, together, wait }) {
   const night = () => ev("game.night");
   const toast = () => ev("document.getElementById('toast').textContent");
-  /** 重なったり、画面からはみ出したりしている部品。 */
+  // タッチ画面では切り替えが「☰」の中にある
+  const toggle = phone ? "menu-button" : "daynight";
+  /** 画面からはみ出した部品と、切り替えに使うボタンに重なる部品。 */
   const collisions = (ids) => ev(`(()=>{const boxes=${JSON.stringify(ids)}.map(i=>[i,document.getElementById(i).getBoundingClientRect()]);
     const bad=[];for(const [a,r] of boxes){if(!r.width||r.left<0||r.top<0||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push(a+" はみ出し");
-    for(const [b,q] of boxes)if(a!==b&&a==="daynight"&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`);
-  const press = async () => {
-    const [x, y] = await middleOf("#daynight");
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
+    for(const [b,q] of boxes)if(a!==b&&a==="${toggle}"&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)bad.push(a+" と "+b)}return bad.join("、")})()`);
+  const touch = async (selector, index) => {
+    const [x, y] = await middleOf(selector, index);
+    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
+    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await wait(80);
+  };
+  const press = async () => {
+    if (phone) {
+      await touch("#menu-button");
+      await touch("#menu button", 1);
+    } else {
+      const [x, y] = await middleOf("#daynight");
+      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+      await wait(80);
+    }
   };
 
   await ok("昼から始まる", "game.night===0");
-  const boxes = ["daynight", "mission", "side", "characters", "turn-left", "turn-right", "help",
-    ...(phone ? ["stick", "jump"] : [])];
+  const buttons = phone ? ["menu-button", "who-button"] : ["daynight", "characters", "turn-left", "turn-right"];
+  const boxes = [...buttons, "mission", "side", "help", ...(phone ? ["stick", "jump"] : [])];
   const over = await collisions(boxes);
   check("切り替えボタンが、ほかの部品と重ならず画面に収まる", !over, over);
   await shot("1day");
@@ -39,7 +47,12 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await adv(1.4);
   check("ボタンを押すと、2秒以内に夜になる", (await night()) === 1, await night());
   check("夜になったことを知らせる", (await toast()) === "夜になったよ", await toast());
-  await ok("ボタンは、次に押すと昼になることを示す", "document.getElementById('daynight').textContent==='ひる'");
+  if (phone) {
+    await touch("#menu-button");
+    await ok("「☰」の項目は、次に押すと昼になることを示す",
+      "(()=>{const b=document.querySelectorAll('#menu button')[1];return b.getClientRects().length>0&&b.textContent==='ひるにする'})()");
+    await touch("#menu-button");
+  } else await ok("ボタンは、次に押すと昼になることを示す", "document.getElementById('daynight').textContent==='ひる'");
   await tap("KeyN", "n");
   await adv(1.7);
   check("Nキーで昼に戻る", (await night()) === 0, await night());
@@ -134,7 +147,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   if (phone) {
     await ev("document.body.classList.add('touch')");
   }
-  const driving = await collisions(["daynight", "mission", "side", "characters", "turn-left", "turn-right", "speed", "prompt",
+  const driving = await collisions([...buttons, "mission", "side", "speed", "prompt",
     ...(phone ? ["stick", "gas", "pedal"] : [])]);
   check("運転中も、切り替えボタンがほかの部品と重ならない", !driving, driving);
   await shot("3night-drive");
