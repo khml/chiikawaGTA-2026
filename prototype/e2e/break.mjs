@@ -69,21 +69,29 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
   const kinds = await ev("[...new Set(area.obstacles.map(o=>o.kind).filter(k=>breakable.includes(k)))]");
   for (const [time, file, clock] of TIMES) {
     for (const kind of kinds) {
-      // 道の並びが変わっても成り立つよう、手前が空いている植物と向きを、その場で探す
+      // 道の並びが変わっても成り立つよう、手前が空いていて、横から撮る視線をほかの物がふさがない植物を、その場で探す
       const found = await ev(`(()=>{
         const gap=(p,o)=>'r' in o?Math.hypot(p.x-o.x,p.z-o.z)-o.r:Math.hypot(Math.max(o.minX-p.x,0,p.x-o.maxX),Math.max(o.minZ-p.z,0,p.z-o.maxZ));
         const blocks=[...game.obstacles,...game.cars.slice(1).flatMap(c=>c.circles)];
+        const span=(a,b)=>Array.from({length:12},(_,k)=>({x:a.x+(b.x-a.x)*k/11,z:a.z+(b.z-a.z)*k/11}));
+        let best;
         for(const o of game.obstacles.filter(o=>o.kind==='${kind}'))for(let i=0;i<24;i++){
-          const h=i/24*Math.PI*2,d={x:Math.sin(h),z:Math.cos(h)},back=o.r+2.8;
-          const clear=Array.from({length:12},(_,k)=>({x:o.x-d.x*(o.r+(back-o.r)*k/11),z:o.z-d.z*(o.r+(back-o.r)*k/11)}))
-            .every(p=>blocks.every(b=>b===o||gap(p,b)>1)&&Math.abs(p.x-area.center.x)<27&&Math.abs(p.z-area.center.z)<27);
-          if(clear)return{id:o.id,x:o.x-d.x*back,z:o.z-d.z*back,h,at:{x:o.x,z:o.z}};
-        }})()`);
+          const h=i/24*Math.PI*2,d={x:Math.sin(h),z:Math.cos(h)},at={x:o.x,z:o.z};
+          const start={x:o.x-d.x*(o.r+2.8),z:o.z-d.z*(o.r+2.8)},edge={x:o.x-d.x*o.r,z:o.z-d.z*o.r};
+          if(!span(start,edge).every(p=>blocks.every(b=>b===o||gap(p,b)>1)&&Math.abs(p.x-area.center.x)<27&&Math.abs(p.z-area.center.z)<27))continue;
+          for(const side of [1,-1]){
+            const yaw=h+side*(Math.PI/2+0.25),eye={x:o.x+Math.sin(yaw)*8,z:o.z+Math.cos(yaw)*8};
+            // 背の高い物は葉が広いので、視線から離れていてほしい
+            const open=Math.min(...span(eye,at).flatMap(p=>blocks.filter(b=>b!==o).map(b=>gap(p,b))));
+            if(!best||open>best.open)best={open,id:o.id,...start,h,yaw,at};
+          }
+        }
+        return best})()`);
       check(`${name}に、車でぶつかれる${kind}がある`, found);
       if (!found) continue;
-      const { id, x, z, h, at } = found;
+      const { id, x, z, h, yaw, at } = found;
       const park = () => ev(`game.clock.set(${clock});Object.assign(game.cars[0].state,{x:${x},z:${z},heading:${h},speed:0,steer:0});
-        Object.assign(game.view,{yaw:${h}+Math.PI/2+0.25,pitch:0.45,distance:5,sinceDrag:0,target:null})`);
+        Object.assign(game.view,{yaw:${yaw},pitch:0.55,distance:5.5,sinceDrag:0,target:null})`);
       const look = `(({mesh})=>JSON.stringify([mesh.visible,mesh.quaternion.toArray(),mesh.scale.toArray()]))(plantOf('${id}'))`;
       await park();
       await adv(0.3);

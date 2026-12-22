@@ -12,7 +12,7 @@ const SHRINK_SECONDS = 0.35;
 const SHAPES = {
   flake: () => new THREE.Mesh(new THREE.CircleGeometry(1, 4).scale(1, 0.65, 1),
     new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
-  cap: () => new THREE.Mesh(new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1),
+  cap: () => new THREE.Mesh(new THREE.SphereGeometry(1, 14, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1),
     toon({ side: THREE.DoubleSide })),
   chunk: () => new THREE.Mesh(new THREE.OctahedronGeometry(1), toon({})),
 };
