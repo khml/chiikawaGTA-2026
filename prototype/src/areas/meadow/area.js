@@ -84,6 +84,24 @@ const residents = [
   { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.2, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
 ];
 
+// 住人の前の、依頼を受けて物を返す場所
+const atTable = { x: 0.5, z: -3.2 };
+const atStall = { x: 0.3, z: -9.2 };
+const books = [[9, 4], [10, -2], [3, 12], [-13, 4], [-5, -14], [16, -4]].map(([x, z]) => ({ x, z }));
+missions.push({
+  title: "迷子の本さがし", from: "bookseller", start: atStall, seconds: 200, reward: 250,
+  stages: [
+    { text: "草原に落ちた本を6冊、歩いてひろおう", kind: "book", onFoot: true, radius: 0.9, targets: books },
+    { text: "本屋さんへ返そう", carry: true, onFoot: true, targets: [atStall] },
+  ],
+});
+/** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
+const quests = [{
+  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 220, reward: 360,
+  visit: ["beach", "festival"], text: "海辺とお祭りで食べ物を受け取ろう",
+  finish: { text: "車を降りて、食卓へ届けよう", carry: true, onFoot: true, targets: [atTable] },
+}];
+
 const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { kind: "tree", count: 26, r: 0.95, solid: 0.32 }, { kind: "bush", count: 22, r: 1 },
   { kind: "stump", count: 9, r: 0.45 }, { kind: "rock", count: 10, r: 0.4 },
@@ -91,7 +109,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { x: -0.5, z: -0.3, r: 3 }, { ...shop, r: 2 }, ...parking.map((p) => ({ ...p, r: 2 })),
   { ...log, r: 2.2 }, { x: pond.x, z: pond.z, r: 4.6 }, { x: arch.x, z: arch.z, r: ARCH_HALF + 0.7 },
   ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
-  ...residentSpots(residents),
+  ...residentSpots(residents), { ...atTable, r: 1.3 },
 ])];
 
 // 丸い物は円で、細長い物は円を並べて近似する
@@ -112,7 +130,7 @@ export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
-  landmarks, plants, solids, residents, missions, villagers: 8, traffic: 4,
+  landmarks, plants, solids, residents, quests, missions, villagers: 8, traffic: 4,
   lines: [
     "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
     "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",

@@ -86,7 +86,8 @@ for (const area of cases) {
   });
 
   test(`${name}：集めて回る依頼は、一番きつい制限時間でも間に合う`, () => {
-    for (const mission of missions.filter(({ stages }) => stages.every((s) => !s.play))) {
+    // 時間制限のない依頼は、間に合わないことがない
+    for (const mission of missions.filter(({ seconds, stages }) => seconds && stages.every((s) => !s.play))) {
       let here = mission.start;
       let seconds = 0;
       for (const stage of mission.stages) {

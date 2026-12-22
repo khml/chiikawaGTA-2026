@@ -1,4 +1,8 @@
+import { RESIDENT_VOICES } from "./voices.js";
+
 const byId = (id) => document.getElementById(id);
+// 住人の依頼の光にこれだけ近づくと、エリアの依頼の代わりにその依頼を案内する
+const QUEST_HINT = 7;
 const TOAST_SECONDS = 3;
 
 const ANNOUNCEMENTS = {
@@ -14,13 +18,21 @@ const ANNOUNCEMENTS = {
   failed: () => "時間切れ… 黄色い光に入り直すと再挑戦できるよ",
 };
 
+/** 住人の依頼では、始めと終わりの知らせに、その住人の一言を添える。 */
+function messageFor(event) {
+  const text = ANNOUNCEMENTS[event.type](event);
+  const voice = RESIDENT_VOICES[event.from];
+  if (!voice) return text;
+  return `${text} ${voice.name}「${event.type === "started" ? voice.ask : voice.thanks}」`;
+}
+
 export class MissionHud {
   constructor() {
     this.toastLeft = 0;
   }
 
   announce(event) {
-    byId("toast").textContent = ANNOUNCEMENTS[event.type](event);
+    byId("toast").textContent = messageFor(event);
     byId("toast").dataset.type = event.type;
     this.toastLeft = TOAST_SECONDS;
   }
@@ -51,12 +63,16 @@ export class MissionHud {
   update(dt, board, player) {
     this.tick(dt);
 
-    const targets = board.targets.filter((t) => !t.hidden);
-    const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
-    byId("mission-title").textContent = board.active ? board.mission.title : `次の依頼：${board.mission.title}`;
+    const far = (t) => Math.hypot(t.x - player.x, t.z - player.z);
+    const quest = board.active ? null : board.quests.find(({ start }) => far(start) < QUEST_HINT);
+    const next = quest ?? board.mission;
+    const targets = board.active ? board.targets.filter((t) => !t.hidden) : [next.start];
+    const distance = Math.min(...targets.map(far));
+    const from = quest ? `${RESIDENT_VOICES[quest.from].name}の依頼` : "次の依頼";
+    byId("mission-title").textContent = board.active ? board.mission.title : `${from}：${next.title}`;
     byId("mission-text").textContent =
       `${board.active ? board.text : "黄色い光に入ると始まるよ"}${targets.length ? `（${Math.round(distance)}m）` : ""}`;
-    byId("timer").hidden = !board.active;
+    byId("timer").hidden = !board.active || !Number.isFinite(board.timeLeft);
     byId("timer").textContent = `残り ${Math.ceil(board.timeLeft)}秒`;
     byId("timer").classList.toggle("urgent", board.timeLeft < 10);
     byId("money").textContent = `${board.money}円`;

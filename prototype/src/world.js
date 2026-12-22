@@ -72,14 +72,32 @@ function withErrand(place, places) {
   const { errand } = place;
   if (!errand) return place;
   const goal = places.find(({ id }) => id === errand.to) ?? places[0];
-  const { title, seconds, reward, item } = errand;
+  const { title, seconds, reward, item, from } = errand;
   return {
     ...place,
     missions: [...place.missions, {
-      title, seconds, reward, start: shifted([errand.start], place.center)[0],
+      title, seconds, reward, from, start: shifted([errand.start], place.center)[0],
       stages: [{ text: `${item}を${goal.name}へ届けよう`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
     }],
   };
+}
+
+/**
+ * よそのエリアを回る住人の依頼。visit は回る先のエリア（省くと全部）で、今ある分だけを回る。
+ * 1つも無ければ中心のエリアを回り、世界を組み替えても依頼が成り立つようにする。
+ */
+function withQuests(place, places) {
+  const { quests = [] } = place;
+  const missions = quests.map(({ start, visit, text, kind, finish, ...quest }) => {
+    const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep }) => doorstep);
+    const targets = (goals.length ? goals : [places[0]]).flatMap((goal) => shifted([goal.doorstep], goal.center));
+    return {
+      ...quest, start: shifted([start], place.center)[0],
+      stages: [{ text, kind, targets },
+        ...(finish ? [{ ...finish, targets: shifted(finish.targets, place.center) }] : [])],
+    };
+  });
+  return { ...place, missions: [...place.missions, ...missions] };
 }
 
 const gapToSquare = (p, { x, z }) =>
@@ -103,7 +121,9 @@ export function createWorld(areas) {
       const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
       return { local: openGates(area, [line]), center };
     }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withErrand(place, all));
+  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withQuests(place, all))
+    // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
+    .map((place, i, all) => withErrand(place, all));
 
   const solid = grouped(places.flatMap((place) => place.obstacles));
   for (const place of places) place.obstacles = solid.splice(0, place.obstacles.length);

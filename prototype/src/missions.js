@@ -18,12 +18,19 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
  *
  * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
+ * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、いつでもその開始地点から始められる。
+ * 同じ住人の依頼は、書いた順に入れ替わる。seconds を省くと時間制限がない。
  */
 export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
   constructor(missions, wallet = { money: 0 }) {
     this.wallet = wallet;
-    this.missions = missions.filter(({ night }) => !night);
+    this.missions = missions.filter(({ night, from }) => !night && !from);
+    this.offers = new Map();
+    for (const mission of missions.filter(({ from }) => from)) {
+      if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], done: 0 });
+      this.offers.get(mission.from).list.push(mission);
+    }
     this.nightMission = missions.find(({ night }) => night);
     this.index = 0;
     this.round = 0;
@@ -41,7 +48,12 @@ export class MissionBoard {
   }
 
   get mission() {
-    return this.special ?? this.missions[this.index];
+    return this.current ?? this.special ?? this.missions[this.index];
+  }
+
+  /** 住人がいま渡せる依頼。 */
+  get quests() {
+    return [...this.offers.values()].map(({ list, done }) => list[done % list.length]);
   }
 
   get stage() {
@@ -49,12 +61,15 @@ export class MissionBoard {
   }
 
   get seconds() {
-    return this.special ? this.mission.seconds : this.mission.seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** this.round);
+    const { from, seconds = Infinity } = this.mission;
+    const offer = this.offers.get(from);
+    const round = offer ? Math.floor(offer.done / offer.list.length) : this.round;
+    return this.special ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
   }
 
   /** 次に向かう場所。待機中は開始地点。 */
   get targets() {
-    if (!this.active) return [this.mission.start];
+    if (!this.active) return [this.mission, ...this.quests].map(({ start }) => start);
     return this.play ? this.play.targets : this.remaining;
   }
 
@@ -73,6 +88,7 @@ export class MissionBoard {
   wait() {
     this.special = this.dark && !this.nightDone ? this.nightMission : undefined;
     this.active = false;
+    this.current = null;
     this.play = null;
     this.remaining = [];
     this.timeLeft = 0;
@@ -90,13 +106,14 @@ export class MissionBoard {
   /** 進行に変化があれば、その内容を返す。 */
   update(dt, player) {
     if (!this.active) {
-      const inside = within(player, this.mission.start, START_RADIUS);
+      const inside = [this.mission, ...this.quests].find(({ start }) => within(player, start, START_RADIUS));
       if (!inside) this.armed = true;
       if (!inside || !this.armed) return null;
+      this.current = inside;
       this.active = true;
       this.timeLeft = this.seconds;
       this.enterStage(0);
-      return { type: "started", title: this.mission.title };
+      return { type: "started", title: inside.title, from: inside.from };
     }
 
     this.timeLeft -= dt;
@@ -128,15 +145,17 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward } = this.mission;
-    const earned = reward + Math.floor(this.timeLeft) * SECONDS_BONUS + bonus;
+    const { title, reward, from } = this.mission;
+    const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
+    const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
-    if (this.special) this.nightDone = true;
+    if (from) this.offers.get(from).done++;
+    else if (this.special) this.nightDone = true;
     else {
       this.index = (this.index + 1) % this.missions.length;
       if (this.index === 0) this.round++;
     }
     this.wait();
-    return { type: "completed", title, earned };
+    return { type: "completed", title, earned, from };
   }
 }

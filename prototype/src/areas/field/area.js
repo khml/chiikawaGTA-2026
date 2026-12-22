@@ -72,7 +72,14 @@ const residents = [
   { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.2, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
 ];
 
+// 旗めぐり。旗は各エリアの荷物の受け取り場所に立つので、時間制限を置かない
+const quests = [{
+  title: "5つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 500,
+  text: "各エリアの旗を、好きな順に回ろう", kind: "tourflag",
+}];
+
 const clear = [
+  ...quests.map(({ start }) => ({ ...start, r: 1.3 })),
   ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
   { ...missions[0].start, r: 2 }, ...flags.map((p) => ({ ...p, r: 0.3 })), ...residentSpots(residents),
 ];
@@ -89,7 +96,7 @@ export const fieldArea = {
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
-  circuits, parking, ponds: [], landmarks, plants, residents, missions, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
   solids: [
     ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する

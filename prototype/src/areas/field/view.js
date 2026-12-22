@@ -78,7 +78,7 @@ function meadowGrass(area, scene) {
   };
 
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
-    ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]),
+    ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])
       .map((p) => ({ ...p, r: 1.2 }))];
   const open = (p) => (Math.abs(p.x) > field.halfX + 0.6 || Math.abs(p.z) > field.halfZ + 0.6)

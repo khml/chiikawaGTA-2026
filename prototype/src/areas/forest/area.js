@@ -99,9 +99,8 @@ const missions = [
     stages: [{ text: "かくれた5人を、歩いてさがそう", onFoot: true, targets: hiders, play: hideAndSeek }],
   },
   {
-    title: "森のラーメン出前", start: { x: 13.2, z: -2.4 }, seconds: 80, reward: 200,
+    title: "森のラーメン出前", from: "cook", start: counter, seconds: 80, reward: 200,
     stages: [
-      { text: "ラーメン屋のカウンターで受け取ろう", targets: [counter] },
       { text: "きのこの家3軒に届けよう", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
     ],
   },
@@ -142,7 +141,7 @@ export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
-  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", start: roadside("entry", "middle", 0.3, -0.8), seconds: 70, reward: 260 },
+  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", start: counter, seconds: 70, reward: 260 },
   circuits, parking, ponds: [], landmarks, plants, solids, residents, missions, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",
