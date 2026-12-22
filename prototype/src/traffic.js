@@ -25,6 +25,8 @@ const RETRY_SECONDS = 0.5;
 const YIELD_SPEED = 1;
 // 戻れない車が動き出すには、行き先だけでなく車体の周りも空いている必要がある
 const YIELD_ROOM = 1.5;
+// 下がり始めと同じ距離でやめると、その境で小刻みに下がり直す
+const YIELD_SLACK = 0.5;
 // 戻った車がすぐ走り出して向きがそろうよう、一番近い点より少し先をねらう
 const REJOIN_AHEAD = 1.5;
 
@@ -99,6 +101,8 @@ export class Traffic {
 
   putOn(car, lane) {
     delete car.push;
+    delete car.yielding;
+    delete car.backing;
     car.route = [lane];
     car.travelled = car.route[0].length / 2;
     car.speed = 0;
@@ -220,7 +224,10 @@ export class Traffic {
   /** 同じ線の先へ戻ろうとしている車の行き先。後ろの車はその手前を空ける。 */
   returning(car) {
     const [segment] = car.route;
-    return this.cars.filter((c) => c !== car && c.push).flatMap((pushed) => {
+    // 前の車が下がれるように、後ろの車も順に場所を空ける
+    const backingAhead = this.cars.filter((c) => c !== car && c.yielding && !c.push && c.route[0] === segment
+      && c.travelled > car.travelled).map((c) => ({ circles: [], body: carCircles(c), stranded: true }));
+    return backingAhead.concat(this.cars.filter((c) => c !== car && c.push).flatMap((pushed) => {
       const lane = pushed.route.find((s) => s.kind === "lane");
       if (lane !== segment) return [];
       const goal = pushed.push.goal && !pushed.push.goal.via ? pushed.push.goal : this.rejoinPoint(pushed, lane);
@@ -228,21 +235,37 @@ export class Traffic {
       if (goal.travelled <= car.travelled) return [];
       const stranded = !pushed.push.goal && pushed.push.still >= RECOVER_AFTER;
       return [{ circles: carCircles(goal), body: carCircles(pushed), stranded }];
-    });
+    }));
   }
 
   /**
-   * 戻れない車の行き先をふさいでいる後ろの車は、線に沿って下がる。
+   * 戻れない車の行き先をふさいでいる後ろの車は、線に沿って下がり、相手が戻るまで待つ。
    * 進めない車どうしがプレイヤーのそばで向き合うと、作り直しもされず、ずっと止まったままになる。
+   * obstacles はほかの車と、停めた車や人の円。
    */
-  yieldTo(car, dt, returning, others) {
-    const blocking = returning.some(({ circles, body, stranded }) => stranded && carCircles(car)
-      .some((c) => !farFrom(c, circles, CAR_RADIUS) || !farFrom(c, body, CAR_RADIUS + YIELD_ROOM)));
-    if (!blocking || car.travelled <= 0) return false;
+  yieldTo(car, dt, returning, obstacles) {
+    if (!returning.length) {
+      delete car.yielding;
+      delete car.backing;
+      return false;
+    }
+    const room = car.backing ? YIELD_ROOM + YIELD_SLACK : YIELD_ROOM;
+    car.backing = returning.some(({ circles, body, stranded }) => stranded && carCircles(car)
+      .some((c) => !farFrom(c, circles, CAR_RADIUS) || !farFrom(c, body, CAR_RADIUS + room)));
+    car.yielding ||= car.backing;
+    if (!car.yielding) return false;
+    car.speed = 0;
+    car.stuck = 0;
+    if (!car.backing || car.travelled <= 0) return true;
     const back = { ...car, travelled: Math.max(0, car.travelled - YIELD_SPEED * dt) };
     this.place(back);
-    if (!carCircles(back).every((c) => farFrom(c, others, CAR_RADIUS - 0.15))) return false;
-    Object.assign(car, back, { speed: 0, stuck: 0 });
+    // すでに触れている相手は、それより近づかなければよい
+    const here = carCircles(car);
+    const clear = obstacles.every((o) => {
+      const near = Math.min(...here.map((c) => Math.hypot(o.x - c.x, o.z - c.z)));
+      return carCircles(back).every((c) => Math.hypot(o.x - c.x, o.z - c.z) > Math.min(o.r + CAR_RADIUS, near) - 0.001);
+    });
+    if (clear) Object.assign(car, back);
     return true;
   }
 
@@ -299,7 +322,7 @@ export class Traffic {
         continue;
       }
       const returning = this.returning(car);
-      if (this.yieldTo(car, dt, returning, others)) continue;
+      if (this.yieldTo(car, dt, returning, [...obstacles, ...others])) continue;
       const clear = this.clearDistance(car, [...obstacles, ...others, ...returning.flatMap((r) => r.circles)]);
       const safe = Math.min(TRAFFIC_SPEED, Math.sqrt(2 * BRAKE * 0.7 * clear));
       car.speed = safe < car.speed

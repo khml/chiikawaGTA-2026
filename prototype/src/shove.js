@@ -7,8 +7,7 @@ export const MIN_IMPACT = 1.5;
 /** これより遅くなった車は、止まったとみなす。 */
 export const REST_SPEED = 0.05;
 const FRICTION = 8;
-// 最高速の正面衝突で、ぶつけた車が失う速さの割合
-// 最高速に限らず、正面ならどの速さでもこの割合（3割）を失う
+// 正面衝突でぶつけた車が失う速さの割合。最高速に限らず、どの速さでも同じ（3割）
 const LOSS = 0.3;
 const SPIN = 0.5;
 const SPIN_DECAY = 4;
@@ -18,6 +17,8 @@ const PASS_ON = 0.5;
 const APART_SECONDS = 0.5;
 // 中心のずれがこれより小さいと、ずれた側ではなく道の外へよける
 const CENTERED = 0.2;
+// 横へよけるときに1コマで動かす上限。一度に動かすと跳んで見える
+const DEFLECT_STEP = 0.15;
 
 /** 秒速 impact で当たった相手が滑る距離。チケットの目安（8m/s で約2.5m、4m/s で約1m）を直線で結ぶ。 */
 const slideDistance = (impact) => Math.max(0, 0.375 * impact - 0.5);
@@ -51,7 +52,8 @@ function shifted(pose, way, distance, walls, bounds) {
 
 /**
  * ぶつけた相手に追いついた車が通り抜けられるように、相手を横へよける。
- * 前へ運ぶと、相手が目安の距離よりずっと遠くまで行く。よける場所がなければ false。
+ * 前へ運ぶと、相手が目安の距離よりずっと遠くまで行く。
+ * よける場所がなければ null、よけ切るまでに数コマかかる間は "passing"。
  */
 function deflect(pose, mover, walls, bounds, roadGap) {
   const way = Math.sign(mover.speed) || 1;
@@ -66,7 +68,7 @@ function deflect(pose, mover, walls, bounds, roadGap) {
     const first = Math.abs(offset) > CENTERED ? Math.sign(offset) : (gapOn(-1) > gapOn(1) ? -1 : 1);
     pose.push.side = [first, -first].find((side) =>
       shifted(pose, lateral(side), Math.max(0, reach - side * offset), walls, bounds)) ?? 0;
-    if (!pose.push.side) return false;
+    if (!pose.push.side) return null;
   }
   const { side } = pose.push;
   let need = 0;
@@ -79,9 +81,16 @@ function deflect(pose, mover, walls, bounds, roadGap) {
     }
   }
   const moved = shifted(pose, lateral(side), need, walls, bounds);
-  if (!moved || circleGap(carCircles(mover), carCircles(moved)) < -0.02) return false;
-  Object.assign(pose, moved);
-  return true;
+  if (!moved || circleGap(carCircles(mover), carCircles(moved)) < -0.02) return null;
+  if (need <= DEFLECT_STEP) {
+    Object.assign(pose, moved);
+    return "clear";
+  }
+  pose.x += l.x * side * DEFLECT_STEP;
+  pose.z += l.z * side * DEFLECT_STEP;
+  // よけ切った先が空いていても、途中で壁の角をかすめることがある
+  settle(pose, walls, bounds);
+  return "passing";
 }
 
 /**
@@ -112,7 +121,10 @@ export function shove({ target, direction: n, speed, depth, point }, mover, town
   const result = (keep) => ({ impact, keep, circles: ownedCircles(carCircles(pose), target.kind, target.owner) });
 
   if (chase && (sliding || (struck && Math.abs(mover.speed) >= MIN_IMPACT))) {
-    return deflect(pose, mover, [...walls, ...others], bounds, roadGap) ? result(1) : { impact };
+    const way = deflect(pose, mover, [...walls, ...others], bounds, roadGap);
+    if (!way) return { impact };
+    // よけ切るまで相手を壁にすると、ぶつけた車がそこで止まる
+    return way === "clear" ? result(1) : { ...result(1), circles: [] };
   }
 
   let keep = 1;
