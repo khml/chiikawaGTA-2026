@@ -16,8 +16,8 @@ const { roadside } = network;
 
 export const plaza = { x: 0.5, z: -0.5, r: 9.6 };
 export const ferris = { x: 23.5, z: 0, radius: 6, hub: 7.7, gondolas: 8 };
-/** 通路の上に立てる入口の門。 */
-export const gate = { ...outward(side, -28), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
+/** 通路の上に立てる入口の門。柱が茂みに食い込まないよう、通路の茂みどうしの間に立てる。 */
+export const gate = { ...outward(side, -32.2), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
 
 const circuits = createCircuits([
   { x: -9.5, z: 9, rx: 3.4, rz: 3 }, { x: 10, z: 8, rx: 2.8, rz: 3.4 }, { x: -8.8, z: -10.6, rx: 2.8, rz: 1.8 },

@@ -79,7 +79,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { kind: "stump", count: 9, r: 0.45 }, { kind: "rock", count: 10, r: 0.4 },
 ], [
   { x: -0.5, z: -0.3, r: 3 }, { ...shop, r: 2 }, ...parking.map((p) => ({ ...p, r: 2 })),
-  { ...log, r: 2.2 }, { x: pond.x, z: pond.z, r: 4.6 }, { x: arch.x, z: arch.z, r: 3.4 },
+  { ...log, r: 2.2 }, { x: pond.x, z: pond.z, r: 4.6 }, { x: arch.x, z: arch.z, r: ARCH_HALF + 0.7 },
   ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
 ])];
 
