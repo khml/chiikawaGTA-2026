@@ -19,6 +19,8 @@ const APART_SECONDS = 0.5;
 const CENTERED = 0.2;
 // 横へよけるときに1コマで動かす上限。一度に動かすと跳んで見える
 const DEFLECT_STEP = 0.15;
+// これより強くぶつけると、近くの住人が驚く
+const JOLT = 6;
 
 /** 秒速 impact で当たった相手が滑る距離。チケットの目安（8m/s で約2.5m、4m/s で約1m）を直線で結ぶ。 */
 const slideDistance = (impact) => Math.max(0, 0.375 * impact - 0.5);
@@ -113,7 +115,18 @@ export function shove({ target, direction: n, speed, depth, point }, mover, town
   // すべる距離はぶつけた側の勢いで決める。向かってくる相手の速さは足さない
   const strength = speed - Math.max(0, toward);
   const struck = pose.push?.struck;
+  const fresh = !pose.push || pose.push.apart > APART_SECONDS;
   pose.push ??= { vx: 0, vz: 0, spin: 0 };
+  // 停めてある車（state を持つ）は傷まない。町の車が自分から触れた分は strength に入らないので傷まない
+  if (!target.owner.state) {
+    if (fresh) pose.push.hurt = false;
+    if (!pose.push.hurt) {
+      const before = pose.damage?.amount;
+      pose.damage?.apply([{ target, impact: strength, broke: false }]);
+      pose.push.hurt = pose.damage?.amount > before;
+      if (pose.push.hurt && strength >= JOLT) pose.jolted = true;
+    }
+  }
   Object.assign(pose.push, { still: 0, apart: 0 });
   delete pose.push.goal;
   delete pose.push.motion;

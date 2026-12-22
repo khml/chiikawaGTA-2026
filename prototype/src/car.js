@@ -79,6 +79,7 @@ function buildModel(color, roofed) {
       wheels.push({ pivot, spinner, steers: z > 0 });
     }
   }
+  // lamp は、night.js が "headlight" と名付ける光と同じ側。傷んだときに揃って消える
   return { car, wheels, wheel, tail, body, hood, bumpers, lamp: headlamps[1] };
 }
 
@@ -95,6 +96,11 @@ export class TrafficView {
     this.state = state;
     this.model = buildModel(color, true);
     this.object = this.model.car;
+  }
+
+  /** 車から見た位置を世界座標にする。傷みの煙を出す場所に使う。 */
+  local(left, forward) {
+    return Car.prototype.local.call(this, left, forward);
   }
 
   update(dt) {
@@ -137,7 +143,7 @@ export class Car {
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
       (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor);
     this.state = collideCar(driven, obstacles, bounds, fragilityOf, yields);
-    this.damage.apply(this.state.hits);
+    this.damage.apply(this.state.hits, this.topSpeed ?? MAX_SPEED);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
     this.model.wheel.rotation.z = -steer * 2.5;

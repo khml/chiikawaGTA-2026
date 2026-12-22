@@ -13,6 +13,8 @@ const LOOK_AHEAD = 0.3;
 const PATIENCE = 1.5;
 const DODGE_SECONDS = 0.35;
 const DODGE_HEIGHT = 1.45;
+const STARTLE_DISTANCE = 7;
+const STARTLE_SECONDS = 2.5;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
 
@@ -28,8 +30,9 @@ export function villagerLooks(areas, kinds) {
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, talking, talks, greeting }, index, areaLines, voice) {
+export function speechOf({ dodging, startled, talking, talks, greeting }, index, areaLines, voice) {
   if (dodging) return "わっ！";
+  if (startled > 0) return "びっくりした！";
   const lines = voice?.lines ?? areaLines;
   if (talking) return lines[(index + talks) % lines.length];
   return greeting > 0 ? (voice?.greeting ?? "やあ！") : null;
@@ -93,6 +96,7 @@ export class Villagers {
     const obstacles = [...people, ...cars.flatMap(carCircles)];
     for (const v of this.list) {
       v.moving = false;
+      if (v.startled > 0) v.startled -= dt;
       // 壁のように車を止めると運転の邪魔になるので、跳び上がって下を通す
       v.dodging = cars.some((car) => isInPath(v, car));
       v.height = v.dodging
@@ -108,6 +112,11 @@ export class Villagers {
         if (v.greeting <= 0) v.way *= -1;
       } else this.walk(v, obstacles, dt);
     }
+  }
+
+  /** at の近くで大きな音がしたとき、そばの住人が驚く。 */
+  startle(at) {
+    for (const v of this.list) if (between(v, at) < STARTLE_DISTANCE) v.startled = STARTLE_SECONDS;
   }
 
   face(v, target, dt) {

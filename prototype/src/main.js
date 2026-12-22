@@ -14,8 +14,9 @@ import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
 import { Destruction } from "./destruction.js";
 import { drawFaces } from "./faces.js";
+import { exitSpots } from "./exit.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
-import { inputDirection, resolvePosition, turnToward } from "./movement.js";
+import { inputDirection, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
 import { createIndoors } from "./indoors.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
@@ -167,6 +168,8 @@ async function start() {
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
       driving.state.speed = 0;
+      // 止まる前に降ろすと、走行中の知らせを出す機会がない
+      if (driving.damage.wrecked) hud.announce({ type: "wrecked" });
       getOff();
     }
     if (characters[active].position.distanceTo(characters[index].position) > CAMERA_CUT_DISTANCE) view.target = null;
@@ -231,19 +234,11 @@ async function start() {
   onPress(gather, toggleTogether);
 
   function getOff() {
-    const blocked = [...obstacles(), ...cars.flatMap((c) => c.circles), ...movers(), ...walkers()];
-    const taken = [];
-    const exits = driving.exits();
-    for (const character of seated()) {
-      const around = [...blocked, ...taken];
-      const free = exits.find((spot) => {
-        const p = resolvePosition(spot, around, bounds);
-        return Math.hypot(p.x - spot.x, p.z - spot.z) < 0.01;
-      });
-      const spot = free ?? resolvePosition(exits[0], around, bounds);
-      character.getOff(spot);
-      taken.push({ ...spot, r: PERSONAL_SPACE });
-    }
+    const riding = seated();
+    const spots = exitSpots(driving, riding.length, {
+      walls: obstacles(), others: [...cars.flatMap((c) => c.circles), ...movers(), ...walkers()], bounds, space: PERSONAL_SPACE,
+    });
+    riding.forEach((character, i) => character.getOff(spots[i]));
     driving = null;
     riders = [];
     leaving = false;
@@ -380,7 +375,7 @@ async function start() {
     // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
     const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds };
+    const town = { walls: obstacles(), bounds, debris };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -404,7 +399,7 @@ async function start() {
   function stepDamage(dt) {
     cars.forEach((car, i) => {
       car.damage.update(dt);
-      damageLooks[i].update(dt, car.damage, car, debris);
+      damageLooks[i].update(dt, car.damage, car, debris, characters[active].position);
     });
   }
 

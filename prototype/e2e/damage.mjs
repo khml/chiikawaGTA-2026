@@ -80,9 +80,9 @@ export default async function ({ adv, check, ev, go, ok, phone, put, shot, tap, 
   await adv(0.3);
   await board();
   await ok("ほかの車へ乗り換えられる", "game.driving===2&&game.board.active");
-  await ev("window.left=game.board.targets.length;window.text=game.board.text;const g=game.board.targets[0];Object.assign(game.cars[2].state,{x:g.x,z:g.z,speed:0})");
+  await ev("window.money=game.board.money;window.left=game.board.targets.length;window.text=game.board.text;const g=game.board.targets[0];Object.assign(game.cars[2].state,{x:g.x,z:g.z,speed:0})");
   await adv(0.2);
-  await ok("乗り換えた車で依頼が進む", "game.board.targets.length<window.left||game.board.text!==window.text||!game.board.active");
+  await ok("乗り換えた車で依頼が進む", "game.board.money>window.money||(game.board.active&&(game.board.targets.length<window.left||game.board.text!==window.text))");
   await tap("KeyE", "e");
   await adv(1);
 
