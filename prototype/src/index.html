@@ -99,6 +99,7 @@
   body.touch #money { position: relative; width: max-content; margin: -8px auto 0; padding: 0 8px; border-radius: 9px; background: rgba(255, 255, 255, .92); }
   /* 部屋の中は地図を出さないので、空の枠を残さない。幅を保つのは、「☰」の位置を町と同じにするため */
   body.touch.indoors #map { display: none; }
+  body.touch.indoors #money { margin-top: 0; }
   /* 帯を敷かず縁取りで読ませて、覆う広さを約束の内に収める */
   body.touch #snack { position: absolute; right: 0; top: 92px; font-size: 11px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
   body.touch #gather, body.touch #turn, body.touch:not(.shopping) #characters { display: none; }
