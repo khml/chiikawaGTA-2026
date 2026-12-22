@@ -57,7 +57,8 @@ export default async function ({ adv, cmd, ev, middleOf, ok, phone, shot, wait }
   await press("#prompt");
   await adv(2);
   await ok("車を降りても、指で変えた距離が保たれる", `game.driving===-1&&${kept}&&${placed("pinched")}`);
-  await press("#characters button", 1);
+  await press("#who-button");
+  await press("#who-list button", 1);
   await adv(2);
   await ok("キャラを交代しても、指で変えた距離が保たれる", `game.active===1&&${kept}&&${placed("pinched")}`);
   await ev(`game.characters[1].position.set(${SHOP.x},0,${SHOP.z})`);

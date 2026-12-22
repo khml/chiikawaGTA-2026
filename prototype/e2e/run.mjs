@@ -13,6 +13,7 @@ const PHONES = [
   [320, 568],
   [568, 320],
 ];
+// ブラウザの帯を除いた基準の画面。遊び切る確認まで増やすと長くなるので、部品の位置、カメラの距離、描く量を見る確認だけに使う
 const SCREENS = [
   [390, 664],
   [750, 330],
@@ -30,7 +31,9 @@ const SUITES = [
   ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
-  ...PHONES.map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  { name: "menu-pc", file: "menu" },
+  ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),

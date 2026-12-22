@@ -61,10 +61,11 @@ export function setTouchMode(on) {
   document.body.classList.toggle("touch", on);
 }
 export const isTouchMode = () => document.body.classList.contains("touch");
+export const startsWithTouch = () => matchMedia("(pointer: coarse)").matches;
 
 /** held に stick（傾き）と、押している間だけ真になる gas / pedal / turnLeft / turnRight を書き込む。 */
 export function createTouchControls(held, onJump) {
-  setTouchMode(matchMedia("(pointer: coarse)").matches);
+  setTouchMode(startsWithTouch());
   // タッチ画面とキーボードの両方がある機器では、使っている方に合わせる
   addEventListener("pointerdown", (event) => event.pointerType === "touch" && setTouchMode(true), true);
   addEventListener("keydown", () => setTouchMode(false));
