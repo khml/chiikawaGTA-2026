@@ -1,5 +1,5 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
-import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 import { treasureHunt } from "./treasure.js";
 
@@ -24,7 +24,7 @@ const bridge = { x: entry.x, z: -40, half: 3.1, length: 9 };
 const circuits = createCircuits([
   { x: 9.6, z: -7.4, rx: 4.4, rz: 3.6 }, { x: -11, z: -7.2, rx: 4.4, rz: 3.6 }, { x: -11.5, z: 10.6, rx: 5, rz: 1.8 },
 ]);
-const parking = [roadside("middle", "southeast", 0.5, 3.1), roadside("northwest", "entry", 0.5, -3.1)];
+const parking = [roadside("middle", "southeast", 0.5, PARKING_OFFSET), roadside("northwest", "entry", 0.5, -PARKING_OFFSET)];
 
 const landmarks = [
   { kind: "seahouse", x: 18, z: 11.2, r: 2, face: Math.PI - 0.3 },
@@ -46,7 +46,7 @@ const shells = [
 /** 宝が埋まる候補。西、中央、東の順に4つずつ（treasure.js の約束）。 */
 export const treasureSpots = [
   [-18, 9.6], [-14, 13.8], [-13, 8.4], [-8, 13.6],
-  [-5.6, 9.4], [-5, 12.6], [-1, 13.8], [4.4, 10.4],
+  [-5.6, 9.4], [-5, 12.6], [-1, 13.8], [4.8, 9.8],
   [7.6, 13.4], [8.6, 9.2], [12.8, 8], [15.4, 14],
 ].map(([x, z]) => ({ x, z, hidden: true }));
 
@@ -64,7 +64,7 @@ const missions = [
     ],
   },
   {
-    title: "夜の宝探し", night: true, start: { x: 2.8, z: 9.2 }, seconds: 150, reward: 300,
+    title: "夜の宝探し", night: true, start: { x: 3.2, z: 8.6 }, seconds: 150, reward: 300,
     stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", onFoot: true, targets: treasureSpots, play: treasureHunt }],
   },
 ];

@@ -1,13 +1,13 @@
 // キーかタッチの操作だけで、キャラや車を目的地まで動かす操縦役。位置を直接書き換えると、
 // 物にふさがれて行けない場所や、時間が足りない依頼を見逃すので、遊びの確認ではこれを使う。
+import { LANE_OFFSET } from "../src/layout.js";
+
 const CELL = 0.5;
 const BODY = { walk: 0.35, drive: 1.25 };
 const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
 // touch.js のスティックが最大まで倒れる距離
 const STICK = 52;
 const FINGER = { stick: 1, prompt: 2 };
-// 車の左側通行の車線は、道の線からこれだけ左にある（traffic.js）
-const LANE = 0.95;
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** 物をよけて from から to へ行く道筋。車では、道の上を選んで通る。 */
@@ -77,7 +77,7 @@ function keepLeft(path, { obstacles }) {
     const [a, b] = [path[Math.max(0, i - 4)], path[Math.min(path.length - 1, i + 4)]];
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     if (i === path.length - 1 || !length) return p;
-    const left = { x: p.x + ((b.z - a.z) / length) * LANE, z: p.z - ((b.x - a.x) / length) * LANE };
+    const left = { x: p.x + ((b.z - a.z) / length) * LANE_OFFSET, z: p.z - ((b.x - a.x) / length) * LANE_OFFSET };
     return clear(left) ? left : p;
   });
 }

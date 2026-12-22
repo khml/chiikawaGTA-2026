@@ -343,7 +343,7 @@ export function build(area, scene) {
   return [
     ...plantAll(area.plants, scene, {
       palm: { shapes: [0, 1, 2].map(palmGeometry), leaf: "#8cc870" },
-      hibiscus: { shapes: [0, 1].map(hibiscusGeometry) },
+      hibiscus: { shapes: [0, 1].map(hibiscusGeometry), burst: ["#f0604d", "#ff9a5c"] },
     }),
     ...placed,
   ];

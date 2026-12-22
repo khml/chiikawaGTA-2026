@@ -1,5 +1,5 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
-import { createCircuits, createNetwork, outward } from "../../layout.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
 
 const side = "west";
@@ -15,7 +15,7 @@ const network = createNetwork({
 const { roadside } = network;
 
 const circuits = createCircuits([{ x: -2, z: -7.5, rx: 4.5, rz: 3.2 }, { x: -1, z: 9, rx: 4.5, rz: 3.2 }]);
-const parking = [roadside("south", "entry", 0.5, 3.1), roadside("northwest", "west", 0.5, -3.1)];
+const parking = [roadside("south", "entry", 0.5, PARKING_OFFSET), roadside("northwest", "west", 0.5, -PARKING_OFFSET)];
 
 /** 正面(+Z)を、(x, z) から見て (tx, tz) の方へ向ける回転。 */
 const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
