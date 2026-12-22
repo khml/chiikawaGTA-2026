@@ -1,4 +1,5 @@
 // 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
+import { PLANT_FRAGILITY } from "./destruction.js";
 import { distanceToLine, HALF_SIZE, networkOf, outward, PITCH, SIDES } from "./layout.js";
 import { square } from "./movement.js";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
@@ -8,17 +9,41 @@ const WAKE_DISTANCE = 21;
 
 const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z + z }));
 
+const overlaps = (a, b) => {
+  const [c, o] = "r" in a ? [a, b] : [b, a];
+  // 四角どうしは並べて使わない
+  if (!("r" in c)) return false;
+  const near = "r" in o ? o : { x: Math.max(o.minX, Math.min(c.x, o.maxX)), z: Math.max(o.minZ, Math.min(c.z, o.maxZ)) };
+  return Math.hypot(c.x - near.x, c.z - near.z) < c.r + (o.r ?? 0);
+};
+
+/**
+ * 重なって並ぶ壊れない物（囲いの茂み、海岸線、池など）に同じ group を付ける。
+ * エリアごとに手で印を付けると、並べ方を足したときに付け忘れる。
+ */
+function grouped(obstacles, areaId) {
+  const solid = obstacles.filter((o) => !(o.fragility ?? PLANT_FRAGILITY[o.kind]));
+  const parent = new Map(solid.map((o) => [o, o]));
+  const rootOf = (o) => (parent.get(o) === o ? o : rootOf(parent.get(o)));
+  solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
+    if (overlaps(a, b)) parent.set(rootOf(a), rootOf(b));
+  }));
+  return obstacles.map((o) => (parent.has(o) ? { ...o, group: `${areaId}:g${rootOf(o).id}` } : o));
+}
+
 /** 出口をふさぐ茂みを除き、通路の線を道として加える。 */
 function openGates(area, lines) {
   // 見た目の側が、壊れた当たり判定から植物を引けるように、同じ id を両方へ付ける
   const plants = lines.reduce(clearOf, area.plants).map((plant, i) => ({ ...plant, id: `${area.id}:p${i}` }));
+  // id にはエリアの名前を付けて、ほかのエリアと重ならないようにする。
+  // solids に id があれば使う。いくつかの円でできた物は、同じ id にするとまとめて壊れる
+  const solids = area.solids.map((o, i) => ({ ...o, id: `${area.id}:${o.id ?? `s${i}`}` }));
   return {
-    ...area, ...networkOf(area.nodes, area.roads, lines), plants,
-    obstacles: [
+    ...area, ...networkOf(area.nodes, area.roads, lines), plants, solids,
+    obstacles: grouped([
       ...plants.map(({ x, z, solid, kind, fence, id }) => ({ x, z, r: solid, kind: fence ? "hedge" : kind, id })),
-      // solids に id があれば優先する。いくつかの円でできた物は、同じ id にするとまとめて壊れる
-      ...area.solids.map((o, i) => ({ id: `${area.id}:s${i}`, ...o })),
-    ],
+      ...solids,
+    ], area.id),
   };
 }
 

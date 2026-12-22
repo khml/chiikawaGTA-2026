@@ -60,8 +60,11 @@ export function driveCar(car, input, dt, topSpeed = MAX_SPEED) {
 export const ownedCircles = (circles, kind, owner) =>
   circles.map((c) => Object.defineProperty({ ...c, kind }, "owner", { value: owner }));
 
-/** 当たった相手を見分ける値。いくつかの円でできた相手も、1つに数える。 */
-export const keyOf = (obstacle) => obstacle.owner ?? obstacle.id ?? obstacle;
+/** 壊す、戻すの単位。いくつかの円でできた物や車は、同じ値になる。 */
+export const idOf = (obstacle) => obstacle.owner ?? obstacle.id ?? obstacle;
+
+/** 衝突を数える単位。円を並べた壁は、円ごとに数えないよう group でまとめる。 */
+export const keyOf = (obstacle) => obstacle.owner ?? obstacle.group ?? obstacle.id ?? obstacle;
 
 /** 車の円から相手の表面までのすき間（重なると負）と、相手へ向かう向き。 */
 function reachTo(c, o) {
@@ -75,22 +78,34 @@ function reachTo(c, o) {
   };
 }
 
-/** 車が触れている相手ごとに、一番強く向かっている所を調べる。 */
+// 車の中心から、これより遠い物はどちらの円も届かない。毎コマの割り当てを減らすために先に捨てる
+const REACH = CIRCLE_OFFSET + CAR_RADIUS + CONTACT_MARGIN;
+
+function isFar({ x, z }, o) {
+  const dx = ("r" in o ? o.x : Math.max(o.minX, Math.min(x, o.maxX))) - x;
+  const dz = ("r" in o ? o.z : Math.max(o.minZ, Math.min(z, o.maxZ))) - z;
+  return dx * dx + dz * dz > (REACH + (o.r ?? 0)) ** 2;
+}
+
+/** 車の近くにある物ごとに、一番強く向かっている所を調べる。重なっていない物の hit は null。 */
 function contactsOf(car, obstacles) {
-  const f = forwardOf(car.heading);
+  const near = obstacles.filter((o) => !isFar(car, o));
   const found = new Map();
+  if (!near.length) return found;
+  const f = forwardOf(car.heading);
   for (const c of carCircles(car)) {
-    for (const o of obstacles) {
+    for (const o of near) {
       const { gap, direction } = reachTo(c, o);
       if (gap >= CONTACT_MARGIN) continue;
-      const key = keyOf(o);
+      const id = idOf(o);
+      const contact = found.get(id) ?? { key: keyOf(o), hit: null };
+      found.set(id, contact);
+      if (gap >= 0) continue;
       const speed = Math.max(0, car.speed * (f.x * direction.x + f.z * direction.z));
-      const last = found.get(key);
-      const overlaps = gap < 0 || Boolean(last?.overlaps);
-      // 重なっていない部分の速さは数えない。まだ当たっていないため
-      if (!last || (gap < 0 && (!last.hit || speed > last.hit.speed))) {
-        found.set(key, { overlaps, hit: gap < 0 ? { target: o, speed, direction } : null });
-      } else last.overlaps = overlaps;
+      if (contact.hit && speed <= contact.hit.speed) continue;
+      const surface = gap + CAR_RADIUS;
+      const point = { x: c.x + direction.x * surface, z: c.z + direction.z * surface };
+      contact.hit = { target: o, speed, direction, point };
     }
   }
   return found;
@@ -100,27 +115,36 @@ function contactsOf(car, obstacles) {
  * 障害物から押し戻す。斜めに当たったら壁に沿って滑り、正面なら止まる。
  * fragilityOf(obstacle) が {speed, drag} を返す相手は、その速さ以上で向かうと押し戻さずに壊し、速さを drag の割合だけ失う。
  *
- * hits はこのコマで当たった相手の { target, speed, direction, broke } の並び。speed は相手へ向かう向きの速さ。
- * 触れ続けている相手は、壊れた場合を除いて、二度は入らない。
+ * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手の表面の当たった位置が point。
+ * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, direction, point }。触れている間は毎コマ入る
+ * - hits: このコマで起きた衝突の { target, speed, direction, point, broke }。触れ続けている相手は二度は入らない
  */
 export function collideCar(car, obstacles, bounds, fragilityOf = () => null) {
   let { x, z, heading, speed } = car;
   const hits = [];
+  const contacts = [];
   const touching = new Set();
   const broken = new Set();
-  for (const [key, { overlaps, hit }] of contactsOf(car, obstacles)) {
+  const fresh = new Map();
+  for (const [id, { key, hit }] of contactsOf(car, obstacles)) {
     const fragility = hit && fragilityOf(hit.target);
-    const broke = Boolean(fragility) && hit.speed >= fragility.speed;
-    if (broke) {
-      broken.add(key);
+    if (fragility && hit.speed >= fragility.speed) {
+      broken.add(id);
       speed *= 1 - fragility.drag;
+      hits.push({ ...hit, broke: true });
+      continue;
     }
-    const counted = car.touching?.has(key);
-    // 重なったことがない相手は、近くを通っただけなので記録しない
-    if (overlaps || counted) touching.add(key);
-    if (hit && (broke || (!counted && hit.speed > 0))) hits.push({ ...hit, broke });
+    if (hit) contacts.push(hit);
+    // 数えた相手は、少し離れるまで覚えておく
+    if (car.touching?.has(key)) touching.add(key);
+    // 速さ0で触れただけでは数えない。数えると、そこから踏み込んだ衝突が抜ける
+    else if (hit && hit.speed > 0 && !(fresh.get(key)?.speed >= hit.speed)) fresh.set(key, hit);
   }
-  const solid = broken.size ? obstacles.filter((o) => !broken.has(keyOf(o))) : obstacles;
+  for (const [key, hit] of fresh) {
+    touching.add(key);
+    hits.push({ ...hit, broke: false });
+  }
+  const solid = broken.size ? obstacles.filter((o) => !broken.has(idOf(o))) : obstacles;
   for (let i = 0; i < 3; i++) {
     const [front, back] = carCircles({ x, z, heading }).map((c) => {
       const p = resolvePosition(c, solid, bounds, CAR_RADIUS);
@@ -143,5 +167,5 @@ export function collideCar(car, obstacles, bounds, fragilityOf = () => null) {
     const facing = along(push) / size;
     if (speed * facing < 0) speed *= 1 - facing ** 2;
   }
-  return { ...car, x, z, heading, speed, hits, touching };
+  return { ...car, x, z, heading, speed, hits, contacts, touching };
 }

@@ -94,7 +94,9 @@ async function start() {
   let near = views;
   const destruction = new Destruction();
   const obstacles = () => destruction.standing(near.flatMap(({ area }) => area.obstacles));
-  const movers = () => near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]);
+  let crowd;
+  // 町の車と住人は stepTraffic でしか動かないので、同じコマでは使い回す
+  const movers = () => (crowd ??= near.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles]));
 
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   function visit(position) {
@@ -321,6 +323,7 @@ async function start() {
   }
 
   function stepDestruction(dt) {
+    if (!destruction.hasBroken) return;
     destruction.update(dt, characters[active].position, [...walkers(), ...cars.flatMap((car) => car.circles),
       ...views.flatMap(({ traffic, villagers }) => [...traffic.circles, ...villagers.circles])]);
   }
@@ -404,6 +407,7 @@ async function start() {
         view.sinceDrag = 0;
       }
     }
+    crowd = null;
     const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt);
     stepStrolling(dt);
     placeCamera(camera, view, focus, distance, dt);

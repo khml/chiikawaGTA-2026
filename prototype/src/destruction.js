@@ -1,5 +1,5 @@
 // 描画に依存しない、壊れる物の決まりと、壊れた物の状態。状態はページを閉じるまでで、保存しない。
-import { keyOf } from "./vehicle.js";
+import { idOf } from "./vehicle.js";
 
 /** speed は壊すのに必要な速さ（相手へ向かう向き、m/s）、drag は壊した車が失う速さの割合。 */
 export const FRAGILITY = {
@@ -33,7 +33,8 @@ export class Destruction {
   /**
    * kinds の見た目を受け持つ。受け持ちのある種類だけが壊れる。
    * 見た目のない種類まで壊すと、立ったままの物を通り抜けることになる。
-   * broke と restored は { id, kind, target } を受け取り、broke には speed と direction も付く。
+   * view の broke、hit（壊れずに当たった）、restored は { id, kind, target } を受け取り、
+   * broke と hit には speed、direction、point も付く。
    */
   register(kinds, view = {}) {
     for (const kind of kinds) this.views.set(kind, [...(this.views.get(kind) ?? []), view]);
@@ -47,19 +48,25 @@ export class Destruction {
     return this.broken.has(id);
   }
 
-  /** 当たり判定に使う、壊れていない物。 */
-  standing(obstacles) {
-    return this.broken.size ? obstacles.filter((o) => !this.broken.has(keyOf(o))) : obstacles;
+  get hasBroken() {
+    return this.broken.size > 0;
   }
 
-  /** collideCar の hits のうち、壊れた物を記録して知らせる。obstacles は collideCar に渡した並び。 */
+  /** 当たり判定に使う、壊れていない物。 */
+  standing(obstacles) {
+    return this.broken.size ? obstacles.filter((o) => !this.broken.has(idOf(o))) : obstacles;
+  }
+
+  /** collideCar の hits を見た目へ知らせ、壊れた物を記録する。obstacles は collideCar に渡した並び。 */
   apply(hits, obstacles) {
-    for (const { target, speed, direction, broke } of hits) {
-      const id = keyOf(target);
-      if (!broke || this.broken.has(id)) continue;
-      const parts = obstacles.filter((o) => keyOf(o) === id);
-      this.broken.set(id, { parts, seconds: 0 });
-      this.notify("broke", { id, kind: target.kind, target, speed, direction });
+    for (const { target, speed, direction, point, broke } of hits) {
+      const id = idOf(target);
+      const event = { id, kind: target.kind, target, speed, direction, point };
+      if (!broke) this.notify("hit", event);
+      else if (!this.broken.has(id)) {
+        this.broken.set(id, { parts: obstacles.filter((o) => idOf(o) === id), seconds: 0 });
+        this.notify("broke", event);
+      }
     }
   }
 
@@ -78,6 +85,6 @@ export class Destruction {
   }
 
   notify(name, event) {
-    for (const view of this.views.get(event.kind)) view[name]?.(event);
+    for (const view of this.views.get(event.kind) ?? []) view[name]?.(event);
   }
 }

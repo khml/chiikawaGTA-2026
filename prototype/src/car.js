@@ -129,7 +129,7 @@ export class Car {
     return Math.min(...this.circles.map((c) => Math.hypot(c.x - x, c.z - z) - c.r));
   }
 
-  /** ぶつかった相手は、呼んだあとの state.hits にある。 */
+  /** ぶつかった相手は、呼んだあとの state.hits と state.contacts にある。 */
   update(dt, input, obstacles, bounds, fragilityOf) {
     this.state = collideCar(driveCar(this.state, input, dt, this.topSpeed), obstacles, bounds, fragilityOf);
     const { speed, steer } = this.state;

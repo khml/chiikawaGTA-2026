@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { Destruction, FRAGILITY, PLANT_FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS } from "../src/destruction.js";
+import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.js";
 import { HALF_SIZE } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
 import { isOpenPath } from "../src/scenery.js";
 import { Traffic } from "../src/traffic.js";
-import { CAR_RADIUS, carCircles, collideCar, driveCar, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
+import { CAR_RADIUS, carCircles, collideCar, driveCar, keyOf, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;
@@ -41,29 +42,33 @@ function ram(destruction, obstacles, { speed, heading = 0, x = 0, z = 0, seconds
   return { car, hits };
 }
 
-for (const [kind, name] of [["hibiscus", "small"], ["bush", "bush"], ["tree", "tree"]]) {
-  const { speed, drag } = FRAGILITY[name];
+// 数値はチケットが定めた値。実装の表を読むと、表を書き換えても通ってしまう
+for (const [kinds, speed, drag] of [
+  [["hibiscus", "toadstool", "balloons", "tub"], 1.5, 0.05],
+  [["bush"], 2.5, 0.15],
+  [["tree", "palm", "wood"], 5, 0.6],
+]) {
+  for (const kind of kinds) {
+    test(`${kind}は、秒速${speed}mちょうどで向かうと壊れ、車は速さの${Math.round(drag * 100)}%を失う`, () => {
+      const { destruction, events } = everything();
+      const car = { ...parked, z: 3.1, speed };
+      const after = collideCar(car, [plant(kind)], 1000, destruction.fragilityOf);
+      assert.equal(after.hits[0].broke, true);
+      assert.equal(after.z, car.z);
+      assert.ok(Math.abs(after.speed - speed * (1 - drag)) < 1e-9, `${after.speed}`);
+      destruction.apply(after.hits, [plant(kind)]);
+      assert.deepEqual(events.map(([type, e]) => [type, e.id, e.kind]), [["broke", "t:p0", kind]]);
+    });
 
-  test(`${kind}は、秒速${speed}m以上で向かうと壊れ、車は速さの${drag * 100}%を失う`, () => {
-    const { destruction, events } = everything();
-    const car = { ...parked, z: 3.1, speed: speed + 0.01 };
-    const after = collideCar(car, [plant(kind)], 1000, destruction.fragilityOf);
-    assert.equal(after.hits[0].broke, true);
-    assert.equal(after.z, car.z);
-    assert.ok(Math.abs(after.speed - car.speed * (1 - drag)) < 1e-9, `${after.speed}`);
-    destruction.apply(after.hits, [plant(kind)]);
-    assert.deepEqual(events.map(([type, e]) => [type, e.id, e.kind]), [["broke", "t:p0", kind]]);
-  });
-
-  test(`${kind}は、それより遅いと壊れず、車はいまと同じように止まる`, () => {
-    const { destruction, events } = everything();
-    const slow = { speed: speed - 0.01 };
-    const { car, hits } = ram(destruction, [plant(kind)], slow);
-    assert.equal(hits[0].broke, false);
-    assert.equal(car.speed, 0);
-    assert.ok(carCircles(car).every((c) => Math.hypot(c.x, c.z - 5) >= CAR_RADIUS + 0.5 - 1e-6));
-    assert.equal(events.length, 0);
-  });
+    test(`${kind}は、秒速${speed}mに満たないと壊れず、車はいまと同じように止まる`, () => {
+      const { destruction, events } = everything();
+      const after = collideCar({ ...parked, z: 3.11, speed: speed - 0.01 }, [plant(kind)], 1000, destruction.fragilityOf);
+      assert.equal(after.hits[0].broke, false);
+      assert.equal(after.speed, 0);
+      assert.ok(carCircles(after).every((c) => Math.hypot(c.x, c.z - 5) >= CAR_RADIUS + 0.5 - 1e-6));
+      assert.equal(events.length, 0);
+    });
+  }
 }
 
 test("見た目を受け持つ側がない種類は、最高速でぶつかっても壊れず止まる", () => {
@@ -161,30 +166,144 @@ test("車の円は、持ち主を含めずに値として書き出せる", () =>
 });
 
 test("エリアの植物の当たり判定は、種類と、見た目の植物と同じ id を持つ", () => {
-  for (const { id, local, plants, obstacles } of world.areas) {
+  for (const { local, plants, obstacles } of world.areas) {
     const byId = new Map(obstacles.map((o) => [o.id, o]));
-    assert.equal(byId.size, obstacles.length, `${id} の id が重なる`);
     for (const p of plants) assert.equal(byId.get(p.id).kind, p.fence ? "hedge" : p.kind);
     assert.deepEqual(local.plants.map((p) => p.id), plants.map((p) => p.id));
   }
 });
 
-/** まわりに何もない所から、まっすぐ最高速でぶつける。 */
-function headOn(destruction, o) {
+const gapBetween = (a, b) => {
+  if (!("r" in a)) [a, b] = [b, a];
+  if (!("r" in a)) return Infinity;
+  return "r" in b ? Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r : Math.hypot(
+    Math.max(b.minX - a.x, 0, a.x - b.maxX), Math.max(b.minZ - a.z, 0, a.z - b.maxZ)) - a.r;
+};
+
+/** ひな型に、当たり判定の物を足したエリア。ほかの物と重ならないよう、遠くに置く。 */
+const worldWith = (solids) => createWorld([Object.values(AREAS).find((a) => !a.side),
+  { ...template, solids: [...template.solids, ...solids] }]).areas[1];
+const FAR_Z = 200;
+const row = (count, place) => Array.from({ length: count }, (_, i) => ({ ...place(i), r: 0.8 }));
+
+test("同じ id は、同じ種類のひとまとまりだけが持ち、エリアをまたいで重ならない", () => {
+  const desk = [0, 1].map((i) => ({ id: "desk", kind: "desk", fragility: "bush", x: i, z: FAR_Z, r: 0.8 }));
+  const areas = [...world.areas, worldWith(desk)];
+  const owner = new Map();
+  for (const [index, { id: name, obstacles }] of areas.entries()) {
+    for (const o of obstacles) {
+      assert.ok(o.id.startsWith(`${name}:`), o.id);
+      assert.ok((owner.get(o.id) ?? index) === index, `${o.id} がエリアをまたぐ`);
+      owner.set(o.id, index);
+      const parts = obstacles.filter((p) => p.id === o.id);
+      assert.ok(parts.every((p) => p.kind === o.kind), o.id);
+      assert.ok(parts.length === 1 || parts.some((p) => p !== o && gapBetween(o, p) < 2 * CAR_RADIUS), o.id);
+    }
+  }
+});
+
+test("solids に書いた id、種類、壊れやすさで、当たり判定と見た目が同じ物を引ける", () => {
+  const desk = { id: "desk", kind: "desk", fragility: "bush", x: 0, z: FAR_Z, r: 0.8 };
+  const area = worldWith([desk]);
+  const inView = area.local.solids.find((o) => o.kind === "desk");
+  const inWorld = area.obstacles.find((o) => o.kind === "desk");
+  assert.equal(inView.id, "_template:desk");
+  assert.equal(inWorld.id, inView.id);
+  assert.equal(inWorld.fragility, "bush");
+
+  const destruction = new Destruction();
+  const broke = [];
+  destruction.register(["desk"], { broke: (e) => broke.push(e.id) });
+  const car = ram(destruction, [inWorld], { speed: 4, x: inWorld.x, z: inWorld.z - 4, seconds: 1 });
+  assert.equal(car.hits.length, 1);
+  assert.deepEqual(broke, [inView.id]);
+});
+
+test("重なって並ぶ壊れない物は、ひとまとまりの相手になる", () => {
+  for (const { obstacles } of world.areas) {
+    const solid = obstacles.filter((o) => !PLANT_FRAGILITY[o.kind]);
+    for (const a of solid) {
+      for (const b of solid) if (gapBetween(a, b) < 0) assert.equal(keyOf(a), keyOf(b), `${a.id} ${b.id}`);
+    }
+  }
+});
+
+test("円を並べた壁の、2本の中間へ正面からぶつかると、衝突は1回", () => {
+  const { obstacles } = worldWith(row(6, (i) => ({ x: i, z: FAR_Z })));
+  const wall = obstacles.filter((o) => o.z > 200);
+  const middle = (wall[2].x + wall[3].x) / 2;
+  const { hits } = ram(new Destruction(), wall, { speed: 6, x: middle, z: wall[0].z - 4, input: { forward: true } });
+  assert.equal(hits.length, 1);
+});
+
+test("円を並べた壁に沿ってこすり続けても、衝突は1回", () => {
+  const { obstacles } = worldWith(row(60, (i) => ({ x: 0, z: FAR_Z + i })));
+  const wall = obstacles.filter((o) => o.z > 200);
+  const { car, hits } = ram(new Destruction(), wall,
+    { speed: 6, heading: 0.2, x: wall[0].x - 2.2, z: wall[0].z, seconds: 5, input: { forward: true } });
+  assert.ok(car.z > wall[0].z + 20, `${car.z - wall[0].z}`);
+  assert.equal(hits.length, 1);
+});
+
+test("止まったまま触れていた相手へ踏み込むと、最初の衝突として数える", () => {
+  const wall = { minX: -5, maxX: 5, minZ: 5, maxZ: 6 };
+  let car = collideCar({ ...parked, z: 3.61 }, [wall], 1000);
+  assert.equal(car.hits.length, 0);
+  car = collideCar({ ...car, speed: 3, z: car.z + 0.05 }, [wall], 1000);
+  assert.equal(car.hits.length, 1);
+});
+
+test("触れている間は毎コマ、相手、向き、向かう速さ、当たった位置が分かる", () => {
+  const wall = { minX: -5, maxX: 5, minZ: 5, maxZ: 6 };
+  let { car } = ram(new Destruction(), [wall], { speed: 4 });
+  for (let i = 0; i < 3; i++) {
+    car = collideCar(driveCar(car, { forward: true }, DT), [wall], 1000);
+    assert.equal(car.hits.length, 0);
+    const [contact, ...rest] = car.contacts;
+    assert.equal(rest.length, 0);
+    assert.equal(contact.target, wall);
+    assert.deepEqual(contact.direction, { x: 0, z: 1 });
+    assert.ok(contact.speed > 0, `${contact.speed}`);
+    assert.ok(Math.abs(contact.point.z - 5) < 1e-9 && contact.point.x === 0, JSON.stringify(contact.point));
+  }
+});
+
+test("壊れずに当たった物は、受け持つ見た目へ hit で知らせる", () => {
+  const destruction = new Destruction();
+  const events = [];
+  destruction.register(["hedge", "bush"], { hit: (e) => events.push(e), broke: () => events.push("broke") });
+  const hedge = plant("hedge");
+  ram(destruction, [hedge], { speed: 6 });
+  assert.deepEqual(events.map((e) => [e.id, e.kind, e.target]), [["t:p0", "hedge", hedge]]);
+  assert.ok(events[0].speed > 5 && events[0].direction.z === 1 && events[0].point);
+
+  events.length = 0;
+  ram(destruction, [plant("bush", { id: "t:p1" })], { speed: 6 });
+  assert.deepEqual(events, ["broke"]);
+  ram(destruction, [plant("statue", { id: "t:p2" })], { speed: 6 });
+});
+
+/** まわりに何もない所から、まっすぐぶつける。 */
+function headOn(destruction, o, speed = TURBO_SPEED) {
   const [x, z] = "r" in o ? [o.x, o.z - o.r - 3] : [(o.minX + o.maxX) / 2, o.minZ - 3];
-  return ram(destruction, [o], { speed: TURBO_SPEED, x, z, seconds: 1 });
+  return ram(destruction, [o], { speed, x, z, seconds: 1 });
 }
 
-test("家、名所、岩、切り株、囲いの茂みは、ターボの最高速でぶつかっても壊れず、通り抜けられない", () => {
+test("家や名所などの置物、岩、切り株、苔むした岩、囲いの茂みは、最高速でもターボでも壊れず、手前で止まる", () => {
   const { destruction, events } = everything();
-  const solid = all.filter((o) => !destruction.fragilityOf(o));
-  assert.ok(solid.some((o) => o.kind === "hedge") && solid.some((o) => o.kind === "rock") && solid.some((o) => !o.kind));
+  destruction.register(["rock", "stump", "mossrock", "hedge"]);
+  const plantIds = new Set(world.areas.flatMap((area) => area.plants.map((p) => p.id)));
+  const kinds = ["rock", "stump", "mossrock", "hedge"];
+  const solid = all.filter((o) => !plantIds.has(o.id) || kinds.includes(o.kind));
+  for (const kind of kinds) assert.ok(solid.some((o) => o.kind === kind), kind);
+  assert.ok(solid.some((o) => !plantIds.has(o.id) && "r" in o) && solid.some((o) => !("r" in o)));
   for (const o of solid) {
-    const { car, hits } = headOn(destruction, o);
-    assert.equal(hits[0].broke, false, JSON.stringify(o));
-    assert.ok(Math.abs(car.speed) < 0.5 * TURBO_SPEED, JSON.stringify(o));
-    assert.deepEqual(resolvePosition(carCircles(car)[0], [o], 1000, CAR_RADIUS - 1e-3),
-      { x: carCircles(car)[0].x, z: carCircles(car)[0].z }, JSON.stringify(o));
+    assert.equal(destruction.fragilityOf(o), null, JSON.stringify(o));
+    for (const speed of [MAX_SPEED, TURBO_SPEED]) {
+      const { car, hits } = headOn(destruction, o, speed);
+      assert.equal(hits[0].broke, false, JSON.stringify(o));
+      assert.ok(car.z < ("r" in o ? o.z : o.minZ), JSON.stringify(o));
+    }
   }
   assert.equal(events.length, 0);
 });
@@ -210,7 +329,7 @@ test("壊せる物をいくら壊しても、ターボの車はエリアの外�
   }
 });
 
-test("壊れた物のあった場所は、車もキャラも仲間の道選びも通れる", () => {
+test("壊れた物のあった場所は、車もキャラも通れる", () => {
   const { destruction } = everything();
   const [area] = world.areas;
   const tree = area.obstacles.find((o) => o.kind === "tree");
@@ -248,8 +367,8 @@ function smashed() {
 
 test("壊れた物は60秒たつと戻り、戻ったことが知らされる", () => {
   const { events, bush, wait, destruction } = smashed();
-  assert.equal(wait(RESTORE_SECONDS - 0.1), true);
-  assert.equal(wait(0.2), false);
+  assert.equal(wait(59), true);
+  assert.equal(wait(1), false);
   assert.deepEqual(events.map(([type]) => type), ["broke", "restored"]);
   assert.equal(events[1][1].target, bush);
   assert.deepEqual(destruction.standing([bush]), [bush]);
@@ -257,12 +376,12 @@ test("壊れた物は60秒たつと戻り、戻ったことが知らされる", 
 
 test("60秒たっても、プレイヤーが近いうちは戻らず、離れると戻る", () => {
   const { bush, wait } = smashed();
-  assert.equal(wait(RESTORE_SECONDS, { x: bush.x + RESTORE_DISTANCE - 1, z: bush.z }), true);
-  assert.equal(wait(DT, { x: bush.x + RESTORE_DISTANCE + 1, z: bush.z }), false);
+  assert.equal(wait(60, { x: bush.x + 19, z: bush.z }), true);
+  assert.equal(wait(DT, { x: bush.x + 21, z: bush.z }), false);
 });
 
 test("60秒たっても、その場所に車や人や仲間がいるうちは戻らない", () => {
   const { bush, wait } = smashed();
-  assert.equal(wait(RESTORE_SECONDS, FAR, [{ x: bush.x + 1, z: bush.z, r: CAR_RADIUS }]), true);
+  assert.equal(wait(60, FAR, [{ x: bush.x + 1, z: bush.z, r: CAR_RADIUS }]), true);
   assert.equal(wait(DT, FAR, [{ x: bush.x + 3, z: bush.z, r: CAR_RADIUS }]), false);
 });
