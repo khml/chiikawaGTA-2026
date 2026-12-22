@@ -36,6 +36,21 @@ function placeArea(area, center) {
   };
 }
 
+/** よそのエリアへの配達。届け先のエリアが無い世界では、中心のエリアへ届ける。 */
+function withErrand(place, places) {
+  const { errand } = place;
+  if (!errand) return place;
+  const goal = places.find(({ id }) => id === errand.to) ?? places[0];
+  const { title, seconds, reward, item } = errand;
+  return {
+    ...place,
+    missions: [...place.missions, {
+      title, seconds, reward, start: shifted([errand.start], place.center)[0],
+      stages: [{ text: `${item}を${goal.name}へ届けよう`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
+    }],
+  };
+}
+
 const gapToSquare = (p, { x, z }) =>
   Math.hypot(Math.max(0, Math.abs(p.x - x) - HALF_SIZE), Math.max(0, Math.abs(p.z - z) - HALF_SIZE));
 
@@ -57,7 +72,7 @@ export function createWorld(areas) {
       const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
       return { local: openGates(area, [line]), center };
     }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local }));
+  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withErrand(place, all));
 
   // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
   const passages = branches.map(({ side }) => {

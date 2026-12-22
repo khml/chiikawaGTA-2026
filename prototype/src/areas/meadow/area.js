@@ -97,6 +97,8 @@ const solids = [
 
 export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
+  /** よそのエリアから届く荷物の受け取り場所。 */
+  doorstep: roadside("E", "F", 0.76, -0.8),
   landmarks, plants, solids, missions, villagers: 8, traffic: 4,
   lines: [
     "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",

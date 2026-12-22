@@ -16,14 +16,19 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   text               省くと stage.text
  *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
+ *
+ * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
  */
 export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
   constructor(missions, wallet = { money: 0 }) {
     this.wallet = wallet;
-    this.missions = missions;
+    this.missions = missions.filter(({ night }) => !night);
+    this.nightMission = missions.find(({ night }) => night);
     this.index = 0;
     this.round = 0;
+    this.dark = false;
+    this.nightDone = false;
     this.wait();
   }
 
@@ -36,7 +41,7 @@ export class MissionBoard {
   }
 
   get mission() {
-    return this.missions[this.index];
+    return this.special ?? this.missions[this.index];
   }
 
   get stage() {
@@ -44,7 +49,7 @@ export class MissionBoard {
   }
 
   get seconds() {
-    return this.mission.seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** this.round);
+    return this.special ? this.mission.seconds : this.mission.seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** this.round);
   }
 
   /** 次に向かう場所。待機中は開始地点。 */
@@ -57,7 +62,16 @@ export class MissionBoard {
     return this.play?.text ?? this.stage?.text;
   }
 
+  /** 受けている依頼は、途中で朝や夜になっても続ける。 */
+  setNight(dark) {
+    if (dark === this.dark) return;
+    this.dark = dark;
+    if (!dark) this.nightDone = false;
+    if (!this.active) this.wait();
+  }
+
   wait() {
+    this.special = this.dark && !this.nightDone ? this.nightMission : undefined;
     this.active = false;
     this.play = null;
     this.remaining = [];
@@ -117,8 +131,11 @@ export class MissionBoard {
     const { title, reward } = this.mission;
     const earned = reward + Math.floor(this.timeLeft) * SECONDS_BONUS + bonus;
     this.money += earned;
-    this.index = (this.index + 1) % this.missions.length;
-    if (this.index === 0) this.round++;
+    if (this.special) this.nightDone = true;
+    else {
+      this.index = (this.index + 1) % this.missions.length;
+      if (this.index === 0) this.round++;
+    }
     this.wait();
     return { type: "completed", title, earned };
   }

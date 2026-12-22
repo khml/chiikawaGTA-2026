@@ -88,3 +88,31 @@ test("地図は、エリアの中では動かず、通路でなめらかに次�
   assert.equal(windowCenter(-PITCH + 29), -PITCH);
   assert.equal(windowCenter(PITCH / 2), PITCH / 2);
 });
+
+const errands = (areas) => createWorld(areas).areas.filter(({ errand }) => errand)
+  .map((area) => ({ area, mission: area.missions.at(-1) }));
+
+test("エリアをまたぐ配達は、よそのエリアの、車でふさがれずに行ける場所へ届ける", () => {
+  const world = createWorld(registered);
+  const obstacles = world.areas.flatMap((area) => area.obstacles);
+  assert.ok(errands(registered).length);
+  for (const { area, mission } of errands(registered)) {
+    const [target] = mission.stages[0].targets;
+    assert.notEqual(world.areaAt(target).id, area.id, mission.title);
+    assert.equal(world.areaAt(mission.start).id, area.id, mission.title);
+    for (const p of [mission.start, target]) {
+      const free = resolvePosition(p, obstacles, world.bounds, CAR_RADIUS);
+      assert.ok(Math.hypot(free.x - p.x, free.z - p.z) < 1e-9, `${mission.title} ${JSON.stringify(p)}`);
+    }
+  }
+});
+
+test("届け先のエリアを外しても、配達は草原へ届けられる", () => {
+  for (const { errand, id } of registered.filter((area) => area.errand && area.errand.to !== hub.id)) {
+    const world = createWorld(registered.filter((area) => area.id !== errand.to));
+    const place = world.areas.find((area) => area.id === id);
+    const [stage] = place.missions.at(-1).stages;
+    assert.equal(world.areaAt(stage.targets[0]).id, hub.id);
+    assert.ok(stage.text.includes(hub.name), stage.text);
+  }
+});

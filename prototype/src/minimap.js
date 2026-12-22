@@ -83,8 +83,11 @@ export class Minimap {
     traffic.forEach((car) => this.dot(car, 6 * small, "#5b5f66"));
     parked.forEach((car) => this.dot(car.state, 8 * small, car.color));
     friends.forEach((friend) => this.dot(friend, 6 * small, "#ffffff"));
+    // 地図の外にある目的地は、向かう方角が分かるよう端に寄せて描く
+    const inset = 13 / this.scale;
+    const inside = (v, from) => Math.max(from + inset, Math.min(from + span - inset, v));
     board.targets.filter((t) => !t.hidden).forEach((t) =>
-      this.dot(t, (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
+      this.dot({ x: inside(t.x, this.left), z: inside(t.z, this.top) }, (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
 
     c.save();
     c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);

@@ -135,3 +135,36 @@ test("別のエリアの依頼でかせいでも、お金は同じお財布に�
   a.money += 100;
   assert.equal(b.money, 150);
 });
+
+const spot = { x: 0, z: 0 };
+const sample = (title, extra) => ({ title, start: spot, seconds: 10, reward: 10, stages: [{ targets: [{ x: 9, z: 9 }] }], ...extra });
+
+test("夜だけの依頼は、暗くなると先に案内され、朝になると引っこむ", () => {
+  const board = new MissionBoard([sample("昼"), sample("夜", { night: true })]);
+  assert.equal(board.mission.title, "昼");
+  board.setNight(true);
+  assert.equal(board.mission.title, "夜");
+  board.setNight(false);
+  assert.equal(board.mission.title, "昼");
+});
+
+test("夜だけの依頼を終えると、その夜は昼の依頼に戻り、順番も進まない", () => {
+  const board = new MissionBoard([sample("昼"), sample("昼2"), sample("夜", { night: true })]);
+  board.setNight(true);
+  board.update(0, away);
+  board.update(0, spot);
+  assert.equal(board.update(0, { x: 9, z: 9 }).type, "completed");
+  assert.equal(board.mission.title, "昼");
+  board.setNight(false);
+  board.setNight(true);
+  assert.equal(board.mission.title, "夜");
+});
+
+test("受けている依頼は、途中で夜や朝になっても続く", () => {
+  const board = new MissionBoard([sample("昼"), sample("夜", { night: true })]);
+  board.update(0, away);
+  board.update(0, spot);
+  board.setNight(true);
+  assert.ok(board.active);
+  assert.equal(board.mission.title, "昼");
+});

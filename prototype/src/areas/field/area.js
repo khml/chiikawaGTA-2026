@@ -79,6 +79,9 @@ const plants = [...hedge(), ...passageHedge(side), ...scattered];
 
 export const fieldArea = {
   id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
+  /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
+  doorstep: roadside("east", "entry", 0.5, 0.8),
+  errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
   circuits, parking, ponds: [], landmarks, plants, missions, villagers: 6, traffic: 3,
   solids: [...landmarks.map(({ x, z, r }) => ({ x, z, r })), ...flags.map((p) => ({ ...p, r: 0.15 }))],
   lines: [

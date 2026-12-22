@@ -363,6 +363,7 @@ async function start() {
     const event = clock.update(dt);
     if (event) hud.notice(event);
     const amount = clock.night;
+    boards.forEach((b) => b.setNight(amount >= 0.5));
     const offset = daylight(amount);
     sun.target.position.set(focus.x, 0, focus.z);
     sun.position.copy(sun.target.position).add(offset);
@@ -426,7 +427,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, shop, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, shop, held, quality, camera, clock, drawn: renderer.info.render,
     get night() { return clock.night; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
