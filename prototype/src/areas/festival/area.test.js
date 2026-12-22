@@ -126,3 +126,8 @@ test("観覧車が回っても、ゴンドラは水平のまま地面より上�
   turn(10);
   assert.ok(wheel.rotation.x > 1 && cabins[0].position.distanceTo(before) > 3);
 });
+
+test("観覧車の電球は、輪と一緒に回る", () => {
+  const { wheel } = ferrisWheel(new THREE.Group());
+  assert.ok(wheel.children.some((child) => child.material.userData.glow));
+});

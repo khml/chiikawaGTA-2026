@@ -2,10 +2,11 @@
 import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
+import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { arch, starGeometry } from "../../props/things.js";
-import { place, Sculpture, signTexture, toon } from "../../style.js";
+import { place, Sculpture, signTexture } from "../../style.js";
 import { ferris, gate, plaza, poles } from "./area.js";
 
 const RED = "#ef6a5b";
@@ -17,6 +18,56 @@ const PURPLE = "#c3a6e8";
 const PASTELS = [PINK, YELLOW, BLUE, GREEN, PURPLE];
 /** 観覧車の角速度。1周に約40秒。 */
 const WHEEL_SPEED = 0.16;
+
+const BULBS = ["#ffe9a0", "#ffb0c8", "#a8e6ff", "#c8f5a8"];
+const bulbShape = new THREE.IcosahedronGeometry(1, 0);
+
+// 灯りが出っ張った分まで視線をさえぎる物に数えると、昼の半透明化の起き方が変わる
+function noRaycast(mesh) {
+  mesh.raycast = () => {};
+  return mesh;
+}
+
+/** 色とりどりの電球。何個あっても1回で描けるよう、色を頂点に持たせて1つの形にする。 */
+function bulbs(points, size = 0.1, shape = bulbShape) {
+  const s = new Sculpture();
+  points.forEach((point, i) => s.add(shape, BULBS[i % BULBS.length], point, { scale: [size, size, size] }));
+  const mesh = litPane(s.geometry(), "#ffffff", "#cdb9a4");
+  mesh.material.vertexColors = true;
+  return noRaycast(mesh);
+}
+
+const circle = (count, r, y) => Array.from({ length: count }, (_, i) => {
+  const a = (i / count) * Math.PI * 2;
+  return [Math.sin(a) * r, y, Math.cos(a) * r];
+});
+
+function pool(scene, x, z, r, tone) {
+  const disc = glowDisc(r, r, tone);
+  disc.position.set(x, 0.05, z);
+  scene.add(disc);
+}
+
+/** サーカス小屋の屋根のふちと筋、入口の電球。 */
+function circusLights(mesh) {
+  const slope = [[4.7, 2.72], [3.9, 3.08], [3.1, 3.47], [2.35, 4.02], [1.6, 4.57], [1.2, 5.12], [0.82, 5.66]];
+  const ridges = Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2)
+    .flatMap((a) => slope.map(([r, y]) => [Math.sin(a) * (r + 0.06), y + 0.06, Math.cos(a) * (r + 0.06)]));
+  const door = [...[0.25, 0.65, 1.05, 1.45, 1.85].flatMap((y) => [[-1.05, y, 4.42], [1.05, y, 4.42]]),
+    ...[-0.7, -0.35, 0, 0.35, 0.7].map((x) => [x, 2.12, 4.45])];
+  mesh.add(bulbs([...circle(48, 5.02, 2.34), ...ridges, ...door], 0.11));
+  const inside = noRaycast(litPane(new THREE.PlaneGeometry(1.2, 1.6), "#ffc466", "#7a4a55"));
+  inside.position.set(0, 0.95, 4.32);
+  mesh.add(inside);
+}
+
+/** 屋台の屋根先の電球と、奥の壁を照らす明かり。 */
+function boothLights(mesh) {
+  mesh.add(bulbs([-0.95, -0.57, -0.19, 0.19, 0.57, 0.95].map((x) => [x, 1.82, 1.12]), 0.085));
+  const wall = noRaycast(litPane(new THREE.PlaneGeometry(1.8, 1.05), "#ffd58a", "#fff3d6"));
+  wall.position.set(0, 1.45, -0.54);
+  mesh.add(wall);
+}
 
 /** 断面を一周させて、count 色の縞にした立体。断面は閉じた形にする。 */
 function striped(s, profile, count, colors, at) {
@@ -157,6 +208,7 @@ function cart() {
 function bunting() {
   const s = new Sculpture();
   const flag = new THREE.ConeGeometry(0.19, 0.36, 4);
+  const lamps = [];
   const string = (from, to, sag) => {
     const steps = Math.round(from.distanceTo(to) / 0.75);
     const at = (t) => from.clone().lerp(to, t).setY(THREE.MathUtils.lerp(from.y, to.y, t) - Math.sin(t * Math.PI) * sag);
@@ -167,6 +219,7 @@ function bunting() {
       const middle = a.clone().add(b).multiplyScalar(0.5);
       // 角を丸めた箱は三角形が多く、数百本あるひもでは描く量の上限を超える
       s.add(new THREE.BoxGeometry(0.025, 0.025, d.length()), "#e8d3b0", middle.toArray(), { rotate: [-Math.asin(d.y / d.length()), yaw, 0] });
+      if (i % 2) lamps.push([a.x, a.y + 0.08, a.z]);
       if (i) s.add(flag, PASTELS[i % PASTELS.length], [a.x, a.y - 0.19, a.z], { rotate: [Math.PI, yaw, 0], scale: [0.3, 1, 1] });
     }
   };
@@ -179,7 +232,7 @@ function bunting() {
     if (i !== 3) string(top(p), top(poles[(i + 1) % poles.length]), 0.45);
     if (i % 2 === 0) string(new THREE.Vector3(plaza.x, 6.8, plaza.z), top(p), 0.15);
   });
-  return s.geometry();
+  return { geometry: s.geometry(), lamps };
 }
 
 /**
@@ -215,6 +268,11 @@ export function ferrisWheel(scene) {
 
   const base = place(stand.geometry(), scene, { x, z });
   const wheel = place(rim.geometry(), scene, { x, y: hub, z, ink: "#a07a6a" });
+  // 色の玉を包む大きさにして、夜は玉そのものが光って見えるようにする
+  const onRim = [-0.84, 0.84].flatMap((sx) => circle(32, radius, 0).map(([s, , c]) => [sx, c, s]));
+  const onSpokes = [-0.84, 0.84].flatMap((sx) => Array.from({ length: gondolas }, (_, i) => (i / gondolas) * Math.PI * 2)
+    .flatMap((a) => [0.25, 0.42, 0.72, 0.87].map((k) => [sx, Math.cos(a) * radius * k, Math.sin(a) * radius * k])));
+  wheel.add(bulbs(onRim, 0.21, new THREE.IcosahedronGeometry(1, 1)), bulbs(onSpokes, 0.11));
   const cabins = Array.from({ length: gondolas }, (_, i) => {
     const color = PASTELS[i % PASTELS.length];
     const s = new Sculpture();
@@ -314,23 +372,47 @@ function layGround(area, scene) {
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#d29a86", road: "#f6dfc4" }, scene);
 }
 
+function gateArch(scene) {
+  const mesh = arch(gate, "お祭り広場", scene);
+  const curve = Array.from({ length: 19 }, (_, i) => (i / 18) * Math.PI)
+    .map((a) => [Math.cos(a) * gate.half, 2.6 + Math.sin(a) * gate.half * 0.62]);
+  const posts = [0.5, 1, 1.5, 2, 2.5].flatMap((y) => [[-gate.half, y], [gate.half, y]]);
+  // 門はどちらからも通るので、表と裏の両方に付ける
+  mesh.add(bulbs([-0.3, 0.3].flatMap((z) => [...curve, ...posts].map(([x, y]) => [x, y, z])), 0.09));
+  return mesh;
+}
+
 export function build(area, scene) {
   layGround(area, scene);
   growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5);
   forest(area, scene);
-  place(bunting(), scene, { ink: "#c2977f" });
+  const strings = bunting();
+  place(strings.geometry, scene, { ink: "#c2977f" });
+  scene.add(bulbs(strings.lamps, 0.12));
 
   const wheel = ferrisWheel(scene);
   scene.userData.tick = wheel.turn;
+  pool(scene, ferris.x - 2, ferris.z, 6, "#4a2c48");
+  pool(scene, plaza.x, plaza.z, 9, "#3c2a14");
 
   const builders = {
     circus: (mark, turn) => {
       const mesh = place(circus(), scene, { x: mark.x, z: mark.z, turn });
       sign(mesh, "サーカス", [0, 3.02, 4.85], 2.4, 0.62);
+      circusLights(mesh);
       return mesh;
     },
-    tent: (mark, turn) => place(tent(mark), scene, { x: mark.x, z: mark.z, turn }),
-    booth: (mark, turn) => booth(mark, scene, mark.x, mark.z, turn),
+    tent: (mark, turn) => {
+      const mesh = place(tent(mark), scene, { x: mark.x, z: mark.z, turn });
+      mesh.add(bulbs(circle(10, 1.4, 0.93), 0.08));
+      return mesh;
+    },
+    booth: (mark, turn) => {
+      const mesh = booth(mark, scene, mark.x, mark.z, turn);
+      boothLights(mesh);
+      pool(scene, mark.x + Math.sin(turn) * 1.7, mark.z + Math.cos(turn) * 1.7, 2.1, "#6b4a1c");
+      return mesh;
+    },
     cart: (mark, turn) => place(cart(), scene, { x: mark.x, z: mark.z, turn }),
   };
   return [
@@ -339,7 +421,7 @@ export function build(area, scene) {
       tub: { shapes: [0, 1, 2].map(tubGeometry) },
     }),
     ...area.landmarks.filter(({ kind }) => builders[kind]).map((mark) => builders[mark.kind](mark, mark.face)),
-    arch(gate, "お祭り広場", scene),
+    gateArch(scene),
     ...wheel.meshes,
   ];
 }
