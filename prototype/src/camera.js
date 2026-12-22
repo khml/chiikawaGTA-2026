@@ -1,6 +1,7 @@
 // 画面の用意と、キャラクターを追うカメラ。
 import * as THREE from "three";
-import { SKY } from "./style.js";
+import { mixAt } from "./daytime.js";
+import { SKY, unlitShade } from "./style.js";
 
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
@@ -14,9 +15,10 @@ export function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
   scene.fog = new THREE.Fog(SKY, 34, 120);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#fbf6ea", 2.35));
+  const hemi = new THREE.HemisphereLight();
+  scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight("#fff6e6", 1.0);
+  const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.03;
@@ -33,7 +35,45 @@ export function createScene() {
   };
   addEventListener("resize", resize);
   resize();
-  return { renderer, scene, camera, sun };
+  const daylight = createDaylight(scene, hemi, sun);
+  daylight(0);
+  return { renderer, scene, camera, sun, daylight };
+}
+
+// offset は、照らす先から見た太陽（夜は月）の位置。夜もキャラの顔が暗くならないよう、手前側に置く
+const SKIES = {
+  day: { sky: SKY, hemi: "#ffffff", ground: "#fbf6ea", hemiPower: 2.35, sun: "#fff6e6", sunPower: 1.0, offset: [7, 13, 6] },
+  dusk: { sky: "#f7b79a", hemi: "#ffd9cf", ground: "#d9a9a0", hemiPower: 1.9, sun: "#ff9d55", sunPower: 1.25, offset: [11, 6, 3] },
+  night: { sky: "#1c2956", hemi: "#8ea6f2", ground: "#66709f", hemiPower: 1.5, sun: "#b4c8ff", sunPower: 0.7, offset: [-4, 12, 8] },
+};
+
+/** 明るい面が受ける光のおおよその色。光に反応しない素材を、周りと同じだけ暗くするのに使う。 */
+const irradiance = (hemi, sun) =>
+  hemi.color.clone().multiplyScalar(0.8 * hemi.intensity)
+    .add(hemi.groundColor.clone().multiplyScalar(0.2 * hemi.intensity))
+    .add(sun.color.clone().multiplyScalar(0.7 * sun.intensity));
+
+/** 夜の深さに合わせて空と光を変える関数を作る。返り値は、照らす先から見た太陽の位置。 */
+function createDaylight(scene, hemi, sun) {
+  const offset = new THREE.Vector3();
+  const color = new THREE.Color();
+  let noon;
+  return (night) => {
+    const [from, to, k] = mixAt(night);
+    const [a, b] = [SKIES[from], SKIES[to]];
+    const blend = (target, key) => target.set(a[key]).lerp(color.set(b[key]), k);
+    blend(scene.background, "sky");
+    scene.fog.color.copy(scene.background);
+    blend(hemi.color, "hemi");
+    blend(hemi.groundColor, "ground");
+    blend(sun.color, "sun");
+    hemi.intensity = THREE.MathUtils.lerp(a.hemiPower, b.hemiPower, k);
+    sun.intensity = THREE.MathUtils.lerp(a.sunPower, b.sunPower, k);
+    const light = irradiance(hemi, sun);
+    noon ??= light.clone();
+    unlitShade.value.setRGB(light.r / noon.r, light.g / noon.g, light.b / noon.b);
+    return offset.fromArray(a.offset).lerp(new THREE.Vector3(...b.offset), k);
+  };
 }
 
 export function placeCamera(camera, view, focus, distance, dt) {

@@ -65,6 +65,8 @@ export class Markers {
       if (this.shown.has(target)) continue;
       const shape = this.shapes[target.kind ?? board.stage?.kind];
       const object = shape?.(target) ?? beam(board.active ? TARGET_COLOR : START_COLOR);
+      // 目的地の輪と光の柱は、夜も同じ明るさで見つけられるようにする
+      object.traverse((o) => o.material?.isMeshBasicMaterial && (o.material.userData.glow = true));
       object.position.set(target.x, 0, target.z);
       this.scene.add(object);
       this.shown.set(target, object);
@@ -89,6 +91,8 @@ export function createShopfront({ x, z }) {
   sign.rotation.y = Math.PI;
   sign.position.set(0, 2.72, 1.2);
   shop.add(sign);
+  // お店の看板と輪は、夜の目印になる
+  ring.material.userData.glow = sign.material.userData.glow = true;
   return shop;
 }
 

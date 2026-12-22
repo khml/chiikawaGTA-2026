@@ -2,9 +2,10 @@
 import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
 import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
+import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
-import { arch, house, log, stall, starGeometry, table } from "../../props/things.js";
+import { arch, house, houseLights, log, stall, starGeometry, table } from "../../props/things.js";
 import { place, Sculpture } from "../../style.js";
 
 function pudding() {
@@ -66,6 +67,18 @@ function taiyaki() {
   return s.geometry();
 }
 
+/** 家の窓と、お店の明かり。 */
+function lightUp(mark, mesh, scene) {
+  if (mark.kind === "house") mesh.add(houseLights());
+  if (mark.kind !== "hut") return;
+  const counter = litPane(new THREE.PlaneGeometry(1.75, 0.72).rotateY(Math.PI), "#ffcf70", "#8a6242");
+  counter.position.set(-0.45, 1.25, -1.062);
+  mesh.add(counter);
+  const spill = glowDisc(2.4, 1.6);
+  spill.position.set(mark.x - 0.3, 0.05, mark.z - 2.1);
+  scene.add(spill);
+}
+
 /** scene に草原を作り、キャラクターを隠したら半透明にする物を返す。 */
 export function build(meadow, scene) {
   patches(["#bfd894", "#d8e8b4"], scene);
@@ -78,8 +91,11 @@ export function build(meadow, scene) {
   const builders = { pudding, house, hut, stall, table, taiyaki };
   return [
     ...plantAll(meadow.plants, scene),
-    ...meadow.landmarks.map((mark) =>
-      place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 })),
+    ...meadow.landmarks.map((mark) => {
+      const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
+      lightUp(mark, mesh, scene);
+      return mesh;
+    }),
     arch(meadow.arch, "ちいかわタウン", scene),
   ];
 }

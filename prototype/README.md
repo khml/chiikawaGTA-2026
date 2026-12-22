@@ -15,6 +15,7 @@
 - 町を走る車の動きは `src/traffic.js`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタンで呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
+- 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（横向きのスマートフォンは地図の左）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
 
@@ -38,6 +39,8 @@
 - 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
 - 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
 - 地図に海などを塗るには、エリアに `paintMap(c, disc)` を持たせる。
+- 夜の色は共有の光が変えるので、素材はそのままでよい。夜の飾りは、`build` で `scene.userData.night = (amount) => {...}` を入れると、夜の深さ（0〜1）が毎コマ渡る。窓や明かりは光源を足さず、`props/night.js` の `litPane` と `glowDisc` を使う。自分で光る `MeshBasicMaterial` は `userData.glow = true` にする（しないと夜は周りと同じだけ暗くなる）。`ShaderMaterial` や `SpriteMaterial` など、ほかの光に反応しない素材は暗くならない。
+- 試験や画面写真で時刻を決めるには、`game.clock.set(秒)` を呼ぶ（`NIGHT_TIME` などは `src/daytime.js`）。夜の深さは `game.night` で分かる。
 - 描く量と容量の上限は `e2e/budget.mjs` が調べる（`npm run test:browser -- budget`）。
 - 共通ファイルに足りないものがあれば、エリアの側で直さず、別の変更として扱う。
 
@@ -52,6 +55,7 @@
 | 全体の進行 | - | `main.js` |
 | 操作 | - | `controls.js`（キーとマウス）、`touch.js` |
 | カメラと画質 | `quality.js` | `camera.js`、`style.js` |
+| 昼と夜 | `daytime.js` | `camera.js`、`props/night.js` |
 | キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.js`、`traffic.js` | `car.js` |
 | 住人 | `villagers.js` | `villager-view.js` |
