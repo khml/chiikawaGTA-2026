@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_re
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
 import { AreaView } from "./area-view.js";
+import { createAudio, listenButtons } from "./audio.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
@@ -30,6 +31,7 @@ import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
+import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { toon } from "./style.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
@@ -426,7 +428,9 @@ async function start() {
     const { position, object } = characters[active];
     const place = driving ? driving.state : position;
     const player = { x: place.x, z: place.z, driving: Boolean(driving) };
+    const pickedBy = watchPicks(board);
     const event = board.update(dt, player);
+    happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
     if (event?.type === "completed") shop.save();
     hud.update(dt, board, player, talkingClient()?.who);
@@ -493,6 +497,51 @@ async function start() {
     }
   }
 
+  const audio = createAudio({
+    Context: window.AudioContext, storage: openStorage(), isHidden: () => document.hidden,
+  });
+  const listener = new Listener();
+  const talkers = views.flatMap(({ villagers }) => villagers.list);
+  let happened = {};
+  // 指を置いただけでは操作と認めないブラウザがある。認められる前に始めると警告が出るので、離したときにも試す
+  const startSound = () => navigator.userActivation?.hasBeenActive !== false && audio.start();
+  for (const type of ["pointerdown", "pointerup", "keydown", "click"]) addEventListener(type, startSound, true);
+  document.addEventListener("visibilitychange", audio.showHidden);
+  listenButtons(() => listener.emit("tap"));
+
+  const soundButton = document.getElementById("sound");
+  const soundItem = touchMenu.addItem(toggleSound);
+  function showSound() {
+    // 押すとどうなるかを書く
+    const to = audio.on ? "音を消す" : "音を鳴らす";
+    soundItem.textContent = to;
+    soundButton.textContent = audio.on ? "消音" : "鳴らす";
+    soundButton.setAttribute("aria-label", `${to}（M）`);
+    soundButton.title = `${to}（M）`;
+  }
+  function toggleSound() {
+    audio.toggle();
+    showSound();
+  }
+  showSound();
+  onPress(soundButton, toggleSound);
+  addEventListener("keydown", (event) => {
+    if (event.code === "KeyM" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey)) toggleSound();
+  });
+
+  function hear(dt) {
+    const { position, speed } = characters[active];
+    const sounds = listener.update(dt, {
+      who: active, position, speed, driving: Boolean(driving), indoors: indoors.active, money: wallet.money, talkers, ...happened,
+    });
+    happened = {};
+    for (const { name, at, strength } of sounds) {
+      const { volume, pan } = heardAt(at, position, view.yaw);
+      audio.play(name, { volume: volume * strength, pan });
+    }
+    audio.engine(driving ? Math.abs(driving.state.speed) / MAX_SPEED : null);
+  }
+
   /** 部屋の中では、町の車、住人、仲間の散歩、依頼の時間を止める。 */
   function stepIndoors(dt) {
     const turn = (held.turnLeft ? 1 : 0) - (held.turnRight ? 1 : 0);
@@ -506,7 +555,7 @@ async function start() {
     showStatus();
   }
 
-  const step = (dt) => {
+  const stepWorld = (dt) => {
     if (indoors.active) return stepIndoors(dt);
     const shopping = shopPanel.open;
     visit(characters[active].position);
@@ -535,6 +584,11 @@ async function start() {
     showStatus();
   };
 
+  const step = (dt) => {
+    stepWorld(dt);
+    hear(dt);
+  };
+
   let previous;
   renderer.setAnimationLoop((now) => {
     // タブを離れて戻ったときの大きな時間差で、壁を突き抜けないようにする
@@ -561,7 +615,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, drawn: renderer.info.render,
+    characters, cars, view, views, areas, bounds, shop, destruction, debris, held, quality, camera, clock, audio, listener, drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

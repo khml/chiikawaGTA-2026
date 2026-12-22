@@ -38,6 +38,8 @@ const SUITES = [
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
   { name: "damage" },
   ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
+  { name: "sound" },
+  ...PHONES.slice(0, 1).map((phone) => ({ name: `sound-${phone.join("x")}`, file: "sound", phone })),
   { name: "camera" },
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),

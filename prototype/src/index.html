@@ -54,7 +54,7 @@
   #turn button { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 2px solid #5b4636; background: rgba(255, 250, 240, .85); color: #333; font: 700 24px/1 system-ui, sans-serif; cursor: pointer; user-select: none; -webkit-user-select: none; }
   #turn button.held { background: #ffe0a3; }
   body.shopping #turn { display: none; }
-  #turn #daynight { font-size: 13px; }
+  #turn #daynight, #turn #sound { font-size: 13px; }
 
   #who, #menu-button, body:not(.touch) #menu { display: none; }
   body.touch:not(.shopping) #who { display: block; position: fixed; left: var(--l); top: var(--t); z-index: 3; }
@@ -156,7 +156,7 @@
   </div>
   <div class="keys"><kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
-  ホイール：ズーム　<kbd>N</kbd>：昼と夜<br>
+  ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>：音<br>
   <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
   <div class="fingers">左の輪：歩く（大きく倒すと走る）・車で進む<br>
   車は下でブレーキとバック<br>
@@ -187,6 +187,7 @@
 <div id="stick-zone" aria-hidden="true"><div id="stick"><div id="knob"></div></div></div>
 <div id="turn">
   <button id="daynight"></button>
+  <button id="sound"></button>
   <button id="turn-left" aria-label="視点を左へ回す" title="視点を左へ回す（Q）">↶</button>
   <button id="turn-right" aria-label="視点を右へ回す" title="視点を右へ回す（R）">↷</button>
 </div>

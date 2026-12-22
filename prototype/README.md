@@ -16,6 +16,8 @@
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
+- 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.js` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
+- 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
 - 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。

@@ -1,0 +1,171 @@
+// 音をその場で作って鳴らす。録音した音のファイルは、共有用のファイルが大きくなるので使わない。
+import { SOUNDS } from "./sounds.js";
+
+const SAVE_KEY = "chiikawa-town-sound";
+const LOG_LIMIT = 300;
+const ENGINE_VOLUME = 0.05;
+const ENGINE_IDLE = 48;
+const ENGINE_RANGE = 80;
+
+function openSaved(storage) {
+  try {
+    return storage?.getItem(SAVE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Context は音の機能。ない機器では undefined を渡すと、何も鳴らさずに動く。 */
+export function createAudio({ Context, storage, isHidden = () => false }) {
+  let on = openSaved(storage);
+  let context;
+  let master;
+  let noise;
+  let engine;
+  let broken = !Context;
+  // 画面なしの確認では耳で確かめられないので、鳴らした音だけを残す
+  const log = [];
+
+  /** 音の不具合で、ゲームまで止めない。 */
+  const safely = (action) => {
+    if (broken) return undefined;
+    try {
+      return action();
+    } catch {
+      broken = true;
+      return undefined;
+    }
+  };
+
+  function build() {
+    context = new Context();
+    // 重なった音が割れるのを防ぐ
+    const limiter = context.createDynamicsCompressor();
+    limiter.connect(context.destination);
+    master = context.createGain();
+    master.connect(limiter);
+    noise = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+
+  const audible = () => !broken && on && !isHidden() && context?.state === "running";
+
+  function source({ wave, from, to }, start, end) {
+    const node = wave === "noise" ? context.createBufferSource() : context.createOscillator();
+    let out = node;
+    let { frequency } = node;
+    if (wave === "noise") {
+      node.buffer = noise;
+      node.loop = true;
+      out = context.createBiquadFilter();
+      out.type = "bandpass";
+      node.connect(out);
+      ({ frequency } = out);
+    } else node.type = wave;
+    frequency.setValueAtTime(from, start);
+    frequency.exponentialRampToValueAtTime(to, end);
+    node.start(start);
+    node.stop(end);
+    return out;
+  }
+
+  /** 走り続ける音なので、作り直さずに高さと大きさだけを変える。 */
+  function buildEngine() {
+    const tone = context.createOscillator();
+    tone.type = "sawtooth";
+    const soft = context.createBiquadFilter();
+    soft.type = "lowpass";
+    soft.frequency.value = 320;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    tone.connect(soft).connect(gain).connect(master);
+    tone.start();
+    return { tone, gain };
+  }
+
+  return {
+    log,
+    get on() { return on; },
+    get state() { return broken ? "none" : context?.state ?? "waiting"; },
+
+    /** 触れるかキーを押すまで鳴らせない決まりなので、そのたびに呼ぶ。 */
+    start() {
+      safely(() => {
+        if (!context) build();
+        if (context.state !== "running" && !isHidden()) context.resume()?.catch?.(() => {});
+      });
+    },
+
+    /** ページが隠れたら止め、戻ったら続ける。 */
+    showHidden() {
+      safely(() => {
+        if (!context) return;
+        (isHidden() ? context.suspend() : context.resume())?.catch?.(() => {});
+      });
+    },
+
+    play(name, { volume = 1, pan = 0 } = {}) {
+      if (!audible()) return;
+      safely(() => {
+        const sound = SOUNDS[name];
+        const place = context.createStereoPanner?.() ?? context.createGain();
+        if (place.pan) place.pan.value = pan;
+        place.connect(master);
+        for (const note of sound.notes) {
+          const start = context.currentTime + (note.at ?? 0);
+          const end = start + note.seconds;
+          const gain = context.createGain();
+          gain.gain.setValueAtTime(sound.volume * volume, start);
+          gain.gain.exponentialRampToValueAtTime(0.0001, end);
+          source(note, start, end).connect(gain).connect(place);
+        }
+        log.push({ name, volume, pan });
+        if (log.length > LOG_LIMIT) log.shift();
+      });
+    },
+
+    /** speed は最高速度に対する割合。乗っていないときは null。 */
+    engine(speed) {
+      if (!context || (speed === null && !engine)) return;
+      safely(() => {
+        engine ??= buildEngine();
+        const level = speed === null || !audible() ? 0 : ENGINE_VOLUME;
+        engine.gain.gain.setTargetAtTime(level, context.currentTime, 0.05);
+        if (speed !== null) engine.tone.frequency.setTargetAtTime(ENGINE_IDLE + ENGINE_RANGE * speed, context.currentTime, 0.08);
+        this.engineLevel = level;
+        this.enginePitch = speed;
+      });
+    },
+
+    toggle() {
+      on = !on;
+      try {
+        storage?.setItem(SAVE_KEY, on ? "on" : "off");
+      } catch {
+        // 残せなくても、開いている間は選んだとおりにする
+      }
+      safely(() => master && master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.01));
+      return on;
+    },
+  };
+}
+
+// 押している間だけ効く運転や視点のボタンと、跳ぶ音があるジャンプは除く
+const TAPPABLE = "button:not(:disabled):not(#buttons button):not(#turn-left):not(#turn-right)";
+const CLICK_AFTER_TOUCH_MS = 700;
+
+/** ボタンを押した瞬間に1回だけ知らせる。タッチのあとに届く click は数えない。 */
+export function listenButtons(onTap) {
+  let touchedAt = -Infinity;
+  const inShop = (event) => event.target.closest?.("#shop");
+  // お店の一覧は指でなぞって動かすので、触れただけでは鳴らさない
+  addEventListener("touchstart", (event) => {
+    if (!event.target.closest?.(TAPPABLE) || inShop(event)) return;
+    touchedAt = event.timeStamp;
+    onTap();
+  }, { capture: true, passive: true });
+  addEventListener("click", (event) => {
+    if (event.target.closest?.(TAPPABLE) && (inShop(event) || event.timeStamp - touchedAt >= CLICK_AFTER_TOUCH_MS)) onTap();
+  }, true);
+}
