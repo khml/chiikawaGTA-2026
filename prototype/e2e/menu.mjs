@@ -1,9 +1,11 @@
 // スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
 // PCの画面では、顔の絵を描かないことと、途中でタッチに替えた場合だけを確かめる。
 import { meadow } from "../src/areas/meadow/area.js";
+import { ROOM } from "../src/room.js";
 import { door } from "./spots.mjs";
 
 const { roadside, shop: SHOP } = meadow;
+const home = meadow.landmarks.find(({ kind }) => kind === "home");
 
 /** 指で押せる部品。 */
 const PRESSED = "#who-button,#menu-button,#map,#prompt,#stick,#jump,#gas,#pedal,#gather,#daynight,#turn button,#characters button,.popup button,#shop";
@@ -156,6 +158,52 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await press("#prompt");
   await adv(5);
   await ok("降りられる", "game.driving===-1");
+
+  const together4 = "game.characters.every(c=>c.object.parent===game.characters[game.active].object.parent)";
+  const buttonLeft = () => ev("document.getElementById('menu-button').getBoundingClientRect().left");
+  const outsideLeft = await buttonLeft();
+  await ev(`game.view.distance=7;game.characters[game.active].position.set(${home.x},0,${home.z + home.r + 0.6})`);
+  await adv(0.5);
+  await press("#prompt");
+  await adv(1);
+  await ok("おうちに入れる", "game.indoors");
+  check("部屋では地図の枠を残さず、「☰」は町と同じ位置にある",
+    !(await shown("#map")) && Math.abs((await buttonLeft()) - outsideLeft) < 1, [outsideLeft, await buttonLeft()]);
+  await ok("部屋のカメラは、引いた距離のままでも壁の内側にいる",
+    `Math.hypot(game.camera.position.x,game.camera.position.z)<${ROOM.radius}`);
+  await fits("部屋の中");
+  await shot("room-day");
+  await press("#who-button");
+  await fits("部屋の中で一覧を開いたとき");
+  await press("#who-list button", 2);
+  await adv(1);
+  await ok("部屋の中で交代でき、交代した相手も部屋にいる",
+    "game.active===2&&game.indoors&&game.characters[2].object.parent!==game.cars[0].object.parent");
+  await press("#menu-button");
+  await press("#menu button", 0);
+  await adv(2);
+  await ok("部屋の中で「☰」からみんなを呼ぶと、4体がそろう", `game.together&&${together4}`);
+  await press("#menu-button");
+  await press("#menu button", 1);
+  await adv(2);
+  await ok("部屋の中で夜にできる", "game.night===1");
+  await press("#menu-button");
+  check("部屋の中でも、項目は次に押すとどうなるかを示す", (await text("#menu button", 1)) === "ひるにする",
+    await text("#menu button", 1));
+  await fits("部屋の中でメニューを開いたとき");
+  await press("#menu-button");
+  await shot("room-night");
+  await press("#prompt");
+  await adv(2);
+  await ok("「外に出る」で町へ戻り、地図がまた出る",
+    "!game.indoors&&document.getElementById('map').getClientRects().length>0");
+  await ok("部屋に入る前に指で変えた距離が、出たあとも残る", "game.view.distance===7");
+  await press("#menu-button");
+  await press("#menu button", 1);
+  await adv(2);
+  await press("#menu-button");
+  await press("#menu button", 0);
+  await ev("game.view.distance=5.8");
 
   await together();
   await ev(`game.board.money=700;game.characters[game.active].position.set(${SHOP.x},0,${SHOP.z})`);

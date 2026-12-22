@@ -83,6 +83,9 @@
   body.touch #help { font-size: 12px; }
   body.touch #side { right: var(--r); top: var(--t); padding: 6px; font-size: 14px; line-height: 1.4; max-width: 100px; }
   body.touch #map { width: 96px; height: 96px; display: block; }
+  /* 部屋の中は地図を出さないので、空の枠を残さない。幅を保つのは、「☰」の位置を町と同じにするため */
+  body.touch.indoors #map { display: none; }
+  body.touch.indoors #side { min-width: 96px; }
   body.touch #snack { font-size: 11px; }
   body.touch #gather, body.touch #turn, body.touch:not(.shopping) #characters { display: none; }
   body.touch .popup { display: grid; gap: 4px; position: absolute; top: 52px; width: max-content; padding: 6px; background: rgba(255, 255, 255, .96); }
@@ -111,6 +114,7 @@
   body.touch #shop button { min-height: 40px; }
   @media (orientation: landscape) {
     body.touch #map { width: 78px; height: 78px; margin: auto; }
+    body.touch.indoors #side { min-width: 78px; }
     body.touch #left { left: calc(var(--l) + 52px); top: var(--t); }
     /* 背が低いので、項目を2列にして、下のスティックや案内にかからないようにする */
     body.touch .popup { grid-template-columns: 1fr 1fr; }
