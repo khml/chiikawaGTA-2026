@@ -100,25 +100,32 @@ export function fadeOccluders(occluders, camera, view, dt) {
   raycaster.set(view.target, direction);
   raycaster.far = camera.position.distanceTo(view.target);
   for (const group of occluders) {
-    // raycaster は見えない物にも当たる。壊れて消えた物を透かす対象にしない
-    if (!group.visible) continue;
+    // raycaster は見えない物にも当たる。壊れて消えた物は透かさず、生え直しが薄いまま始まらないように戻す
+    if (!group.visible) {
+      if (group.userData.opacity < 1) setOpacity(group, 1);
+      continue;
+    }
     // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
     const { center, radius } = group.geometry.boundingSphere;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;
     const hidden = nearby || raycaster.intersectObject(group, true).length > 0;
     const opacity = THREE.MathUtils.damp(group.userData.opacity ?? 1, hidden ? 0.2 : 1, 12, dt);
-    group.userData.opacity = opacity > 0.99 ? 1 : opacity;
-    group.traverse((o) => {
-      if (!o.isMesh) return;
-      const transparent = group.userData.opacity < 1;
-      if (o.material.transparent !== transparent) {
-        o.material.transparent = transparent;
-        o.material.needsUpdate = true;
-      }
-      // 輪郭線は裏返した殻なので、カメラが物の中へ入ると画面全体に膜がかかる。塗りより先に消す
-      const line = o.material.side === THREE.BackSide;
-      o.material.opacity = line ? Math.max(0, group.userData.opacity * 2 - 1) : group.userData.opacity;
-      if (line) o.visible = o.material.opacity > 0;
-    });
+    setOpacity(group, opacity > 0.99 ? 1 : opacity);
   }
+}
+
+function setOpacity(group, value) {
+  group.userData.opacity = value;
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const transparent = value < 1;
+    if (o.material.transparent !== transparent) {
+      o.material.transparent = transparent;
+      o.material.needsUpdate = true;
+    }
+    // 輪郭線は裏返した殻なので、カメラが物の中へ入ると画面全体に膜がかかる。塗りより先に消す
+    const line = o.material.side === THREE.BackSide;
+    o.material.opacity = line ? Math.max(0, value * 2 - 1) : value;
+    if (line) o.visible = o.material.opacity > 0;
+  });
 }

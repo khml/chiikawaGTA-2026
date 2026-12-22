@@ -35,11 +35,14 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
       await ev(`game.clock.set(${clock});game.characters[0].position.set(${x},0,${z});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
       await adv(0.1);
       // 画面の奥にある近い順に、ぶつかったときと同じ知らせ方で壊す
-      await ev(`(()=>{const f={x:-Math.sin(${yaw}),z:-Math.cos(${yaw})};
+      const broken = await ev(`(()=>{const f={x:-Math.sin(${yaw}),z:-Math.cos(${yaw})};
         const ahead=o=>(o.x-(${x}))*f.x+(o.z-(${z}))*f.z;
         const far=o=>Math.hypot(o.x-(${x}),o.z-(${z}));
         const targets=game.obstacles.filter(o=>breakable.includes(o.kind)&&ahead(o)>0).sort((a,b)=>far(a)-far(b)).slice(0,${AT_ONCE});
-        game.destruction.apply(targets.map(target=>({target,speed:8,direction:f,point:{x:target.x,z:target.z},broke:true})),game.obstacles)})()`);
+        game.destruction.apply(targets.map(target=>({target,speed:8,direction:f,point:{x:target.x,z:target.z},broke:true})),game.obstacles);
+        return targets.filter(({id})=>game.destruction.isBroken(id)).length})()`);
+      // 1本も壊れていないと、壊していない景色を測って通ってしまう
+      check(`距離${distance}、${time}の視点(${x.toFixed(0)},${z.toFixed(0)})で植物が壊れる（${broken}本）`, broken > 0);
       await adv(0.35);
       await shot(`${area}-${clock ? "night" : "day"}-budget-${distance}`);
       const triangles = await ev("game.drawn.triangles");

@@ -22,7 +22,7 @@ const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function tick(game, input) {
   const { walls = [], bounds = OPEN, others, roadGap } = game;
   const solid = [...walls, ...others.flatMap(circlesOf)];
-  game.player = collideCar(driveCar(game.player, input, DT), solid, bounds, undefined, (contact, mover) => contact.target.owner
+  game.player = collideCar(driveCar(game.player, input, DT, game.top), solid, bounds, undefined, (contact, mover) => contact.target.owner
     && shove(contact, mover, { walls, bounds, roadGap, others: others.filter((o) => o !== contact.target.owner).flatMap(circlesOf) }));
   slide(others, DT, [...walls, ...carCircles(game.player)], bounds);
 }
@@ -445,4 +445,73 @@ test("線へ戻る車の行く先にいる住人は、当たる前によける",
   const ahead = { x: car.x + way.x * 1.65, z: car.z + way.z * 1.65 };
   assert.ok(car.push && carCircles(car).every((c) => between(c, ahead) > c.r + 0.4), "まだ当たっていない");
   assert.equal(isInPath(ahead, car), true);
+});
+
+/** 戻れない車と後ろの車が向き合う配置。count 台を3mおきに並べ、先頭を突き飛ばす。 */
+function jam(count, index = 2, turn = 4) {
+  const meadow = world.areas.find((area) => area.id === "meadow");
+  const traffic = new Traffic(meadow, count);
+  const lane = traffic.lanes[index];
+  traffic.cars.forEach((car, i) => {
+    traffic.putOn(car, lane);
+    car.travelled = lane.length * 0.6 - i * 3;
+    traffic.place(car);
+  });
+  const [first] = traffic.cars;
+  const angle = first.heading + (turn * Math.PI) / 6;
+  push(first, { x: Math.sin(angle), z: Math.cos(angle) }, 9);
+  return { traffic, game: { walls: meadow.obstacles, player: { x: first.x, z: first.z }, dt: 1 / 30 } };
+}
+
+test("下がる車は、後ろに停めた車や立っている人がいても、めり込まない", () => {
+  for (const back of [1.85, 2, 2.2]) {
+    const { traffic, game } = jam(2);
+    const [, second] = traffic.cars;
+    const behind = (distance) => ({ x: second.x - Math.sin(second.heading) * distance, z: second.z - Math.cos(second.heading) * distance });
+    const parkedCar = carCircles({ ...behind(back + 1), heading: second.heading });
+    for (const obstacles of [[{ ...behind(back), r: 0.38 }], parkedCar]) {
+      const fresh = jam(2);
+      const car = fresh.traffic.cars[1];
+      const room = (o) => Math.min(...carCircles(car).map((c) => between(c, o) - o.r - c.r));
+      const start = obstacles.map((o) => Math.min(0, room(o)));
+      drive(fresh.traffic, 6, { ...fresh.game, obstacles,
+        each: () => obstacles.forEach((o, i) => assert.ok(room(o) > start[i] - 0.05, `${back} ${room(o)}`)) });
+    }
+  }
+});
+
+test("後ろに2台詰まっていても、順に下がって、戻れない車は10秒以内に戻る", () => {
+  const { traffic, game } = jam(3);
+  drive(traffic, 10, game);
+  assert.ok(!traffic.cars[0].push, JSON.stringify(traffic.cars.map((c) => [c.x.toFixed(1), c.z.toFixed(1)])));
+});
+
+test("道を譲る車は、下がったり進んだりを小刻みに繰り返さない", () => {
+  for (const count of [2, 3]) {
+    const { traffic, game } = jam(count);
+    const second = traffic.cars[1];
+    const moves = [];
+    let before = second.travelled;
+    drive(traffic, 6, { ...game, each: () => {
+      const way = Math.sign(second.travelled - before);
+      before = second.travelled;
+      if (way && way !== moves.at(-1)) moves.push(way);
+    } });
+    // 追いつく、下がる、また走る
+    assert.ok(moves.length <= 3, `${count}: ${moves}`);
+  }
+});
+
+test("横へよける相手は、斜めや真横を向いていても、1コマで大きく跳ばない", () => {
+  for (const [speed, offset, heading] of [[TURBO_SPEED, 0, 0], [TURBO_SPEED, -0.2, 1.57], [8, -0.2, 1.57], [8, 0.4, 0.8]]) {
+    const target = still(offset, 7, heading);
+    const game = { player: { ...parked, speed }, others: [target], top: TURBO_SPEED };
+    let before = { ...target };
+    run(game, { forward: true }, 2, () => {
+      const slid = target.push ? Math.hypot(target.push.vx, target.push.vz) * DT : 0;
+      const step = between(target, before) - slid;
+      assert.ok(step <= 0.2, `${speed} ${offset} ${heading}: ${step}`);
+      before = { ...target };
+    });
+  }
 });
