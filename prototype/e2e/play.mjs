@@ -179,7 +179,7 @@ export default async function (tools) {
     },
   };
   await plays[id]();
-  await judgeDamage(id);
+  await judgeDamage(id, { onFoot: ["beach", "forest", "field"].includes(id) });
 
   if (tools.phone) await ok("アクセルのボタンを一度も使わずに遊び切れる", "window.__gas===0");
   const [bad, seen] = await ev("[[...window.__bad],[...window.__seen]]");

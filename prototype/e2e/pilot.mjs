@@ -83,16 +83,19 @@ function keepLeft(path, { obstacles }) {
 }
 
 /**
- * 運転した車の傷みを、時間を進めるたびに見張る。大破した車は時間で直るので、終わりの値でなく一番大きい値を使う。
- * 返す関数で、判定と、強さの調整に使う値の表示をする。
+ * 車の傷みを、時間を進めるたびに見張る。大破した車は時間で直るので、終わりの値でなく一番大きい値を使う。
+ * ぶつけた同じコマで降ろされるので、乗っている車だけでなく、すべての車を見る。
+ * 返す関数で、判定と、強さの調整に使う値の表示をする。onFoot は、車を使わない依頼。
  */
 export async function watchDamage({ check, ev }) {
-  await ev(`(()=>{const advance=game.advance.bind(game);window.__damage=0;
-    game.advance=s=>{advance(s);const car=game.cars[game.driving];if(car)window.__damage=Math.max(window.__damage,car.damage.amount)}})()`);
-  return async (label) => {
-    const peak = Math.round(await ev("window.__damage"));
+  await ev(`(()=>{const advance=game.advance.bind(game);window.__damage=0;window.__drove=false;
+    game.advance=s=>{advance(s);window.__drove||=game.driving>=0;
+      window.__damage=Math.max(window.__damage,...game.cars.map(c=>c.damage.amount))}})()`);
+  return async (label, { onFoot = false } = {}) => {
+    if (onFoot) return console.log(`  ${label}: 運転なし（車を使わない依頼）`);
+    const [drove, peak] = await ev("[window.__drove,Math.round(window.__damage)]");
     console.log(`  ${label}: 傷み${peak}`);
-    check("普通の運転では、車が傷みきらない", peak < 100, `傷み${peak}`);
+    check("普通の運転では、車が傷みきらない", drove && peak < 100, drove ? `傷み${peak}` : "運転を一度も測っていない");
   };
 }
 
