@@ -211,6 +211,9 @@ export class Traffic {
     car.route = at < 0 ? [lane] : car.route.slice(at);
     car.travelled = travelled;
     delete car.push;
+    // 押される前に道を譲っていた印が残ると、戻ったあとも動かないことがある
+    delete car.yielding;
+    delete car.backing;
     this.extend(car);
     this.place(car);
     // 後ろの車が順番を持ったままだと、前に戻った車が分かれ目へ入れず、両方動けなくなる
