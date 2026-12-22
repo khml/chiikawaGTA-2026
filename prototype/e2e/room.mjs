@@ -6,12 +6,17 @@ const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
 
 export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, tap, wait }) {
-  const press = async () => {
-    if (!phone) return tap("KeyE", "e");
-    const [x, y] = await middleOf("#prompt");
+  const touch = async (x, y) => {
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
     await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await wait(80);
+  };
+  const press = async ({ advance = true } = {}) => {
+    if (!phone) return tap("KeyE", "e");
+    // 前の操作でキーを送ると画面がキーボード向けの配置になるので、先に触れてスマホの配置へ戻す
+    await touch(phone[0] / 2, phone[1] / 4);
+    if (advance) await adv(0.1);
+    await touch(...await middleOf("#prompt"));
   };
   const place = (p) => ev(`game.characters[game.active].position.set(${p.x},0,${p.z})`);
   const photo = async (name) => {
@@ -47,7 +52,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   await ev("game.board.active=true;game.board.timeLeft=30");
   // 依頼の中身がないまま時間を進めると町の側が動けないので、押した直後だけを調べる
-  await press();
+  await press({ advance: false });
   await ok("依頼の途中は入れない", "!game.indoors");
   await ok("入れない理由が出る", "document.getElementById('toast').textContent.includes('依頼の途中')");
   await ev("game.board.active=false");
