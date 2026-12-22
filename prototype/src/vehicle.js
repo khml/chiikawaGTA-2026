@@ -53,6 +53,13 @@ export function driveCar(car, input, dt, topSpeed = MAX_SPEED) {
   return { ...car, x: car.x + f.x * speed * dt, z: car.z + f.z * speed * dt, heading, speed, steer };
 }
 
+/**
+ * 車の円に、何の車かを付ける。owner は車そのもので、ぶつかった相手を見分けるのに使う。
+ * 列挙されると、ブラウザの確認が円を値で受け取るときに、見た目の部品まで辿って失敗する。
+ */
+export const ownedCircles = (circles, kind, owner) =>
+  circles.map((c) => Object.defineProperty({ ...c, kind }, "owner", { value: owner }));
+
 /** 当たった相手を見分ける値。いくつかの円でできた相手も、1つに数える。 */
 export const keyOf = (obstacle) => obstacle.owner ?? obstacle.id ?? obstacle;
 

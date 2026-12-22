@@ -6,7 +6,7 @@ import { HALF_SIZE } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.js";
 import { isOpenPath } from "../src/scenery.js";
 import { Traffic } from "../src/traffic.js";
-import { CAR_RADIUS, carCircles, collideCar, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+import { CAR_RADIUS, carCircles, collideCar, driveCar, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;
@@ -150,6 +150,14 @@ test("町の車に当たると、どの車かが分かり、前後の円があ�
   assert.equal(hits.length, 1);
   assert.equal(hits[0].target.kind, "trafficCar");
   assert.equal(hits[0].target.owner, other);
+});
+
+test("車の円は、持ち主を含めずに値として書き出せる", () => {
+  const owner = {};
+  owner.self = owner;
+  const [circle] = ownedCircles([{ x: 0, z: 0, r: 1 }], "car", owner);
+  assert.equal(circle.owner, owner);
+  assert.deepEqual(JSON.parse(JSON.stringify(circle)), { x: 0, z: 0, r: 1, kind: "car" });
 });
 
 test("エリアの植物の当たり判定は、種類と、見た目の植物と同じ id を持つ", () => {

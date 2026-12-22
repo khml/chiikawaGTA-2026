@@ -1,6 +1,6 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
 import { headingOn, pointOn, polyline } from "./layout.js";
-import { carCircles, forwardOf, leftOf } from "./vehicle.js";
+import { carCircles, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
 
 export const TRAFFIC_SPEED = 3.4;
 const ACCELERATION = 2.5;
@@ -114,8 +114,7 @@ export class Traffic {
   }
 
   get circles() {
-    // owner は、プレイヤーの車がぶつかった相手を見分けるのに使う
-    return this.cars.flatMap((car) => carCircles(car).map((c) => ({ ...c, kind: "trafficCar", owner: car })));
+    return this.cars.flatMap((car) => ownedCircles(carCircles(car), "trafficCar", car));
   }
 
   release(car) {

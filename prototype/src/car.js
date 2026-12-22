@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { addInk, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { carCircles, collideCar, driveCar, forwardOf, leftOf } from "./vehicle.js";
+import { carCircles, collideCar, driveCar, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
 
 const WHEEL_RADIUS = 0.27;
 
@@ -122,7 +122,7 @@ export class Car {
   }
 
   get circles() {
-    return carCircles(this.state).map((c) => ({ ...c, kind: "car", owner: this }));
+    return ownedCircles(carCircles(this.state), "car", this);
   }
 
   distanceTo({ x, z }) {
