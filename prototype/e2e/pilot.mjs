@@ -197,6 +197,7 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     let at = 0;
     let arrived = false;
     let mark = first;
+    let turning = false;
     for (let t = 0, tick = 1; t < seconds && !arrived; t += 0.1, tick++) {
       let s = await state(until);
       if (Math.hypot(to.x - s.x, to.z - s.z) < reach || s.done) {
@@ -226,6 +227,13 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
       const angle = Math.atan2(path[at].x - s.x, path[at].z - s.z);
       if (s.driving) {
         const error = turnTo(s.heading, angle);
+        // 目的地が曲がれる円の内側にあると、周りを回り続ける。人と同じように、下がって向きを変える
+        turning = Math.hypot(to.x - s.x, to.z - s.z) < 5 && Math.abs(error) > (turning ? 0.4 : 1);
+        if (turning) {
+          await drive("back", -Math.sign(error), s.speed);
+          await adv(0.1);
+          continue;
+        }
         const rush = Math.abs(error) < 0.35 ? 9 : Math.abs(error) < 1.2 ? 3.5 : 2;
         const pedal = s.speed < rush ? "gas" : s.speed > rush + 1.5 ? "brake" : null;
         await drive(pedal, Math.abs(error) > 0.06 ? Math.sign(error) * Math.min(1, Math.abs(error) / 0.3) : 0, s.speed);
