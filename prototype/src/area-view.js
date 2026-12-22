@@ -92,12 +92,12 @@ export class AreaView {
   }
 
   /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */
-  update(dt, people, drivers, player, visitor, { walls, bounds, debris }) {
+  update(dt, people, drivers, player, visitor, { walls, bounds, debris, seen }) {
     this.time = (this.time ?? 0) + dt;
     // 波のように動く物があるエリアは、build で scene.userData.tick に動かし方を入れておく
     this.detail.userData.tick?.(this.time);
     const parked = drivers.flatMap((car) => car.circles);
-    this.traffic.update(dt, [...people, ...parked, ...this.villagers.circles], player, walls, bounds);
+    this.traffic.update(dt, [...people, ...parked, ...this.villagers.circles], player, walls, bounds, seen);
     for (const car of this.traffic.cars) {
       if (car.jolted) this.villagers.startle(car);
       delete car.jolted;

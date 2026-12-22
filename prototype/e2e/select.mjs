@@ -40,6 +40,8 @@ const RULES = [
   [/^prototype\/src\/(breaking|debris|destruction|shove|props\/(debris|plant-break|breakable|prop-break))\.js$/,
     ["car", "traffic", "break", "broken-play", "props", "budget"]],
   [/^prototype\/src\/(damage|props\/car-damage)\.js$/, ["car", "damage", "budget"]],
+  [/^prototype\/src\/exit\.js$/, ["car", "damage", "party"]],
+  [/^prototype\/src\/sight\.js$/, ["traffic", "wreck"]],
   [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "share"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],

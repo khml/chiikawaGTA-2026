@@ -28,6 +28,7 @@ import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { ShopPanel } from "./shop-panel.js";
+import { sightOf } from "./sight.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
 import { toon } from "./style.js";
@@ -362,7 +363,7 @@ async function start() {
   function stepTraffic(dt) {
     const people = walkers();
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds, debris };
+    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera) };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
