@@ -37,7 +37,7 @@ const POSES = {
   },
   // slide は壊した向きへ、rise は上へ動いた長さ
   fly: (t) => fading(t, 0.9, 1.4, { tip: 2.2 * t, spin: 7 * t, slide: 5 * t, rise: Math.max(0, 6 * t - 4 * t * t) }),
-  rise: (t) => fading(t, 1.6, 2.4, { rise: 0.7 * t * t }),
+  rise: (t) => fading(t, 2, 2.8, { rise: 0.55 * t * t }),
   pop: (t) => {
     const press = unit(t / 0.1);
     return fading(t, 0.1, 0.3, { wide: 1 + 0.2 * press, high: 1 - 0.4 * press });

@@ -15,7 +15,7 @@ export const BURSTS = {
     [0.3, { shape: "chunk", colors: WOODS, count: 6, size: 0.09, stretch: [0.8, 0.8, 4], speed: 3 }],
     [0.15, { shape: "chunk", colors: ["#c9c4ba", "#b7b2a8"], count: 7, size: 0.11 }],
   ],
-  tub: [[0.7, { colors: PASTELS, count: 16, up: 3.5 }], [0.3, { shape: "chunk", colors: ["#a06f47"], count: 3, size: 0.1 }]],
+  tub: [[0.7, { colors: PASTELS, count: 16, size: 0.2, up: 3.5 }], [0.3, { shape: "chunk", colors: ["#a06f47"], count: 3, size: 0.1 }]],
   balloons: [[0.3, { colors: PASTELS, count: 8 }]],
   cart: [[0.8, { shape: "chunk", colors: ["#ffd65c", ...WOODS], count: 8, size: 0.13, speed: 2.5 }]],
   signboard: [[1.3, { shape: "chunk", colors: WOODS, count: 6, size: 0.1, stretch: [2.5, 0.6, 1] }]],
