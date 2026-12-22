@@ -11,6 +11,7 @@ export default async function (tools) {
   await tap("KeyE", "e");
   await adv(1);
   await ok("借りた車に、仲間と4人で乗れる", "game.cars[game.driving]===game.lending.spare&&game.characters.every(c=>c.riding)");
+  await ok("借りた車に乗っている間は、4人の姿が見えない", "game.characters.every(c=>!c.object.visible)");
   const from = await ev("({...game.lending.spare.state})");
   await down("KeyW", "w");
   await adv(1.2);
@@ -25,6 +26,7 @@ export default async function (tools) {
       ...game.traffic.circles,...game.villagers.circles];
     const gap=(p,o)=>'r' in o?Math.hypot(p.x-o.x,p.z-o.z)-o.r:Math.hypot(Math.max(o.minX-p.x,0,p.x-o.maxX),Math.max(o.minZ-p.z,0,p.z-o.maxZ));
     return game.driving<0&&game.characters.every(c=>!c.riding&&solids.every(o=>gap(c.position,o)>body))})()`);
+  await ok("降りると、4人の姿が見える", "game.characters.every(c=>c.object.visible)");
   await shot("5off");
   await ev("(()=>{const s=game.lending.spare.state;game.characters[game.active].position.set(s.x>game.area.center.x?s.x-25:s.x+25,0,s.z)})()");
   await adv(1);
