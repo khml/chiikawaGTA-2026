@@ -122,6 +122,8 @@ export const SUITES = [
   }))),
   ...PHONES.slice(1).map((phone) => ({ name: `stories-screens-${phone.join("x")}`, file: "stories", phone, hash: "#story=screens" })),
   { name: "site" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["loose", phone?.join("x")].filter(Boolean).join("-"), file: "loose", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["tumble", phone?.join("x")].filter(Boolean).join("-"), file: "tumble", phone, hash: "#area=field" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["weather", phone?.join("x")].filter(Boolean).join("-"), file: "weather", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["talents", phone?.join("x")].filter(Boolean).join("-"), file: "talents", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["garage", phone?.join("x")].filter(Boolean).join("-"), file: "garage", phone })),

@@ -6,7 +6,7 @@ import * as AREAS from "../src/areas/index.js";
 import { SIDES } from "../src/layout.js";
 
 const SITE = new URL("../dist/site/", import.meta.url);
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };
 const LOAD_TRIES = 120;
 
 export default async function ({ adv, check, cmd, down, ev, ok, shot, up, wait }) {

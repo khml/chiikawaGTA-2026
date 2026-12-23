@@ -143,6 +143,11 @@ export class Car {
     this.style = JSON.stringify(plainStyle());
     /** 種類ごとの性能。 */
     this.traits = CAR_TYPES.standard;
+    /** 車体のずれと傾き。物理の計算（features/loose.js）が決め、向き（heading）は含まない。 */
+    this.shift = new THREE.Vector3();
+    this.tilt = new THREE.Quaternion();
+    /** 転がっている間と、ひっくり返っている間は true。運転できない。 */
+    this.tumbling = false;
     /** 道から外れて走っている間は true。 */
     this.onRough = false;
     this.place();
@@ -177,6 +182,12 @@ export class Car {
   update(dt, input, obstacles, bounds, fragilityOf, yields) {
     // 押されて滑っていた車に乗ったら、運転する側の動きに切り替える
     delete this.state.push;
+    if (this.tumbling) {
+      Object.assign(this.state, { speed: 0, steer: 0, hits: [], contacts: [] });
+      turnWheels(this.model, 0, 0, dt);
+      this.place();
+      return;
+    }
     const { offroad, plow } = this.traits;
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
       (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
@@ -196,8 +207,9 @@ export class Car {
 
   place() {
     const { x, z, heading } = this.state;
-    this.object.position.set(x, 0, z);
-    this.object.rotation.y = heading;
+    this.object.position.set(x, 0, z).add(this.shift);
+    this.object.rotation.set(0, heading, 0);
+    this.object.quaternion.premultiply(this.tilt);
   }
 
   local(left, forward) {
@@ -208,7 +220,10 @@ export class Car {
   }
 
   seat(index) {
-    return { ...this.local(...SEATS[index]), y: SEAT_HEIGHT };
+    const { x, z } = this.state;
+    const at = this.local(...SEATS[index]);
+    const { x: dx, y, z: dz } = new THREE.Vector3(at.x - x, SEAT_HEIGHT, at.z - z).applyQuaternion(this.tilt);
+    return { x: x + this.shift.x + dx, y: this.shift.y + y, z: z + this.shift.z + dz };
   }
 
   /** 降りる場所の候補。狭い所に停めても出られるよう、左右だけでなく前後も含める。 */
