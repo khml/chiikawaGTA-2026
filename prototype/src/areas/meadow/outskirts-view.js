@@ -498,7 +498,8 @@ export function buildOutskirts(area, scene) {
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
   lamps(outskirts, scene);
   busStopSigns(outskirts.reserved.busStops, scene);
-  transitions(outskirts.transitions, scene);
+  // 森への通路は川をまたぐので、飾りが水の中に立たないようにする
+  transitions(outskirts.transitions.filter((spot) => !(area.toRiver?.(spot) < 1.5)), scene);
   return [
     ...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildShopping(scene),
     ...buildTower(outskirts.reserved.tower, scene), ...buildNooks(scene),

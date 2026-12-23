@@ -295,7 +295,7 @@ function outerTrunks(area, scene) {
     const a = (i / 26) * Math.PI * 2 + 0.07;
     const reach = 33 + (i % 3) * 1.6;
     const [x, z] = [Math.cos(a) * reach, Math.sin(a) * reach];
-    if (area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
+    if (area.toRiver?.({ x, z }) < 4 || area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
     const girth = 0.75 + (i % 4) * 0.18;
     s.add(rod(girth * 0.75, girth * 1.25, 9, 7), i % 2 ? "#a07a5c" : "#8f7560", [x, 4.5, z]);
     // 遠くにしか見えないので、葉はまとまり1つと両脇だけ

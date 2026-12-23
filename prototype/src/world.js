@@ -2,6 +2,7 @@
 import { PLANT_FRAGILITY } from "./destruction.ts";
 import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
 import { square } from "./movement.ts";
+import { BRIDGE_TERRAIN, gapToRiver, nearBridge, riverFlows } from "./river.ts";
 import { worldHeight } from "./terrain.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
@@ -120,6 +121,7 @@ const gapToSquare = (p, { center: { x, z }, half }) =>
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
   const branches = areas.filter((area) => area.side);
+  const river = riverFlows(areas);
   // つなぎ元を外した世界では、中心へつなぎ直す
   const parentOf = (area) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area) => {
@@ -142,7 +144,11 @@ export function createWorld(areas) {
     // 自分へ入る通路を先頭に置く。道は、その1本だけを敷く（props/ground.js）
     const lines = [...(area.side ? [area] : []), ...branches.filter((child) => parentOf(child) === area)]
       .map((child) => shifted(lineOf(child), { x: -center.x, z: -center.z }));
-    return { local: openGates(area, lines), center };
+    if (!river) return { local: openGates(area, lines), center };
+    const onMap = ({ x, z }) => ({ x: x + center.x, z: z + center.z });
+    const plants = area.plants.filter((plant) => !nearBridge(onMap(plant)));
+    // 囲いの外の森が、川の中に生えないようにする
+    return { local: { ...openGates({ ...area, plants }, lines), toRiver: (p) => gapToRiver(onMap(p)) }, center };
   }).map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
     .map((place, i, all) => withQuests(place, all))
     // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
@@ -163,7 +169,9 @@ export function createWorld(areas) {
   return {
     areas: places,
     /** 場所ごとの地面の高さ。高さのあるエリアが無ければ null（terrain.ts）。 */
-    heightAt: worldHeight(places),
+    heightAt: worldHeight(river ? [...places, BRIDGE_TERRAIN] : places),
+    /** 山のふもとから海までの川があるか（river.ts）。 */
+    river,
     bounds: [...places.map(({ center, half }) => square(half, center)), ...passages],
     areaAt,
     /** p の近くにあり、動かして細かく描くエリア。 */
