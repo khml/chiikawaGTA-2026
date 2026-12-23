@@ -490,12 +490,14 @@ async function start() {
   indoors = createIndoors({
     areas, characters, camera, view, town: scene, obstacles, bounds,
     decorOf: (id) => roomDecor.of(id), photos: () => album.onWalls(),
+    roomFor: (room) => features.get("works")?.roomFor(room) ?? room,
   });
   let lookAt = null;
   const gaze = { x: 0, z: 0, share: 0 };
   decorPanel = new DecorPanel(shop, album, {
     decor: roomDecor,
     roomId: () => indoors.room.id,
+    spots: () => indoors.room.decorSpots,
     onChange: redecorate,
     onLook({ id }) {
       const spot = indoors.spotAt(id);
@@ -592,12 +594,12 @@ async function start() {
     // 舞台から降ろした子は、客席の前を歩き回らせない
     if (concert.active) return;
     const parked = cars.filter((car) => car !== driving).flatMap((car) => car.circles);
-    const canWalk = (from, to) => world.canWalk(from, to, [...openWater(obstacles(), "wade"), ...parked]);
+    const canWalk = (from, to) => features.mayRest(to) && world.canWalk(from, to, [...openWater(obstacles(), "wade"), ...parked]);
     characters.forEach((character, i) => {
       if (i === active || character.riding || !character.object.visible) return;
       // 沖や小島に置き去りにせず、浅い所まで泳いで戻らせる
-      const { direction, run, hop } = sea.isLeftBehind(character.position, characters[active].position)
-        ? { direction: sea.homeward(character.position) } : strolls[i].update(dt, character.position, canWalk);
+      const { direction, run, hop, speed } = features.drive(character) ?? (sea.isLeftBehind(character.position, characters[active].position)
+        ? { direction: sea.homeward(character.position) } : strolls[i].update(dt, character.position, canWalk, (p) => features.mayRest(p)));
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
       const threats = threatsTo(character.position, [driving?.state, ...pushedCars()]);
       if (threats.length) character.jump(DODGE_JUMP);
@@ -605,7 +607,7 @@ async function start() {
       // よけている車は、下を通す
       const solid = [...wallsFor(character, "wade"), ...passable([...parked, ...movers()], threats),
         ...characters.filter((c) => c !== character && !c.riding && !overhead(c)).map(circleOf)];
-      character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
+      character.update(dt, direction, speed ?? (run ? RUN_SPEED : WALK_SPEED), solid, bounds);
     });
   }
 
@@ -1021,6 +1023,8 @@ async function start() {
         || shopPanel.open || decorPanel.open || ramen.open || notice.open || features.open || features.busy);
     },
     obstacles, movers, applyPurchases, redecorate, toggleTogether,
+    /** ほかの遊びは features.get(id) で呼ぶ。 */
+    features,
     say: (text) => hud.say(text),
     /** お金と買った物を残す。遊びの記録は drawer.js に残す。 */
     save: () => shop.save(),

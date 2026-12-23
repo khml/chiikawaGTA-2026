@@ -22,6 +22,8 @@ export const ITEMS = [
   { id: "gold", kind: "car", name: "金色の塗装", price: 800, note: "乗れる車3台が金色になる" },
   { id: "kit", kind: "kit", name: "修理キット", price: 80, note: "傷んだ車を直す。3つまで" },
   { id: "propeller", kind: "tool", name: "プロペラ", price: 400, note: "跳んで押し直すと、空を飛ぶ" },
+  { id: "rod", kind: "tool", name: "釣り竿", price: 200, note: "池や海の岸で、釣りができる" },
+  { id: "net", kind: "tool", name: "虫とり網", price: 150, note: "草木のそばの虫を、つかまえる" },
   ...FURNITURE,
 ];
 

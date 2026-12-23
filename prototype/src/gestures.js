@@ -1,0 +1,75 @@
+// 描画に依存しない、合図と返し方の決まり。同時に同じ動きを始めないことを、ここで保証する。
+
+export const GESTURES = [
+  { id: "wave", label: "手をふる", pose: "wave", seconds: 2.5 },
+  { id: "cheer", label: "よろこぶ", pose: "cheer", seconds: 2.5 },
+  { id: "sit", label: "すわる", pose: "sit", seconds: 4.5 },
+  { id: "dance", label: "おどる", pose: "dance", seconds: 5 },
+];
+
+/** 仲間の性格ごとの返し。delay は始めるまでの秒、spin は回りながらする。 */
+export const FRIEND_REPLIES = {
+  "ちいかわ": {
+    delay: 1.4,
+    wave: { pose: "wave", seconds: 2, word: "えへへ" },
+    cheer: { pose: "cheer", seconds: 1.8, word: "わあい" },
+    sit: { pose: "sit", seconds: 5, word: "ふう" },
+    dance: { pose: "dance", seconds: 3.5, word: "こうかな" },
+  },
+  "ハチワレ": {
+    delay: 0.8,
+    wave: { pose: "wave", seconds: 2.6, word: "やっほー！" },
+    cheer: { pose: "cheer", seconds: 2.4, word: "いいねえ！", hop: true },
+    sit: { pose: "sit", seconds: 6, word: "ひと休みしよう" },
+    dance: { pose: "dance", seconds: 4.5, word: "のってきた！" },
+  },
+  "うさぎ": {
+    delay: 0.2,
+    wave: { pose: "cheer", seconds: 1.4, word: "それっ！", hop: true },
+    cheer: { pose: "cheer", seconds: 3, word: "ぴょーん！", hop: true },
+    sit: { pose: "sit", seconds: 2, word: "ちょっとだけ" },
+    dance: { pose: "dance", seconds: 5, word: "まわるよ！", spin: true },
+  },
+  "モモンガ": {
+    delay: 2,
+    wave: { pose: "wave", seconds: 3, word: "こっちも見て！", hop: true },
+    cheer: { pose: "dance", seconds: 3, word: "ほめてもいいよ" },
+    sit: { pose: "sit", seconds: 4, word: "どうぞ見ていて" },
+    dance: { pose: "cheer", seconds: 4, word: "きまった！", spin: true },
+  },
+};
+
+const RESIDENT_REPLIES = {
+  wave: [{ pose: "wave", word: "こんにちは〜" }, { pose: "cheer", word: "あら、どうも！" }, { pose: "wave", word: "元気だね" }],
+  cheer: [{ pose: "cheer", word: "よかったね！" }, { pose: "wave", word: "いいことあった？" }, { pose: "cheer", word: "ばんざーい" }],
+  sit: [{ pose: "sit", word: "よいしょ" }, { pose: "sit", word: "のんびりだね" }, { pose: "wave", word: "ごゆっくり" }],
+  dance: [{ pose: "dance", word: "たのしそう！" }, { pose: "cheer", word: "上手だねえ" }, { pose: "dance", word: "まぜて〜" }],
+};
+
+export const MIN_GAP = 0.3;
+const RESIDENT_DELAY = 1.1;
+
+/** 早い順に並べ、前の人と MIN_GAP より近いものを後ろへずらす。 */
+function spread(plans) {
+  let last = -Infinity;
+  return [...plans].sort((a, b) => a.at - b.at).map((plan) => {
+    last = Math.max(plan.at, last + MIN_GAP);
+    return { ...plan, at: last };
+  });
+}
+
+/**
+ * 合図への返しの予定。friends は仲間の名前、residents は住人を見分ける値（呼ぶ側が使う）。
+ * 返りは { who, pose, word, at, seconds, hop, spin } の、始まる順の並び。
+ */
+export function planReplies(gesture, friends, residents = [], random = Math.random) {
+  const fromFriends = friends.map((name) => {
+    const { delay, [gesture]: reply } = FRIEND_REPLIES[name];
+    return { who: name, ...reply, at: delay + random() * 0.25 };
+  });
+  const fromResidents = residents.map((who, i) => ({
+    who, ...RESIDENT_REPLIES[gesture][i % RESIDENT_REPLIES[gesture].length],
+    seconds: 2 + (i % 3) * 0.4, at: RESIDENT_DELAY + i * 0.55 + random() * 0.3,
+  }));
+  return spread([...fromFriends, ...fromResidents]);
+}

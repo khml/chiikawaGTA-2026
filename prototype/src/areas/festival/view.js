@@ -20,7 +20,7 @@ const GREEN = "#8fd19e";
 const PURPLE = "#c3a6e8";
 const PASTELS = [PINK, YELLOW, BLUE, GREEN, PURPLE];
 /** 観覧車の角速度。1周に約40秒。 */
-const WHEEL_SPEED = 0.16;
+export const WHEEL_SPEED = 0.16;
 
 const BULBS = ["#ffe9a0", "#ffb0c8", "#a8e6ff", "#c8f5a8"];
 const bulbShape = new THREE.IcosahedronGeometry(1, 0);

@@ -52,3 +52,11 @@ test("遊びが何も持たなければ、町のふだんの動きを変えな�
   features.step(1 / 60, {});
   features.close();
 });
+
+test("仲間の動きは引き受けた遊びのものになり、休む所はどの遊びも許したときだけになる", () => {
+  const features = new Features([{ id: "a" }, { id: "b", drive: (c) => (c === "x" ? { speed: 1 } : null), mayRest: (p) => p > 0 }]);
+  assert.deepEqual(features.drive("x"), { speed: 1 });
+  assert.equal(features.drive("y"), null);
+  assert.deepEqual([features.mayRest(1), features.mayRest(-1)], [true, false]);
+  assert.equal(new Features().mayRest(-1), true);
+});

@@ -1,0 +1,78 @@
+// 図鑑に残る生き物の一覧と、いま出会えるものの決まり。描画は扱わない。
+// 天気や季節の条件を足すときは、種類に欄を足して availableAt で調べる。欄の無い種類は、いつでも出会える。
+
+export const KINDS = { fish: "さかな", bug: "むし", shell: "かい" };
+
+export const PLACES = {
+  pond: "草原の池",
+  sea: "海辺の岸",
+  pier: "海辺の桟橋",
+  meadow: "草原の草木",
+  field: "野原の草木",
+  forest: "森の草木",
+  sand: "貝ひろい",
+  dive: "貝もぐり",
+};
+
+export const TIMES = { day: "ひる", night: "よる", any: "いつでも" };
+
+/** look は、図鑑の絵と町の形で共通の、形の名前と2色。 */
+const creature = (id, kind, name, place, time, hint, shape, main, sub) =>
+  ({ id, kind, name, place, time, hint, look: { shape, main, sub } });
+const fish = (id, ...rest) => creature(id, "fish", ...rest);
+const bug = (id, ...rest) => creature(id, "bug", ...rest);
+const shell = (id, ...rest) => creature(id, "shell", ...rest);
+
+export const CREATURES = [
+  fish("funa", "ころころブナ", "pond", "any", "まるいおなかで、のんびり泳ぐ", "round", "#c9a25e", "#f2dca0"),
+  fish("medaka", "しましまメダカ", "pond", "day", "明るい水面に集まる", "slim", "#f2b84b", "#7a5436"),
+  fish("koi", "ももいろゴイ", "pond", "day", "ひなたが好き", "round", "#f59fb4", "#fff1f3"),
+  fish("namazu", "ひげまるナマズ", "pond", "night", "暗くなると底から出てくる", "whisker", "#6f7f8f", "#cdd6dc"),
+  fish("tsukimi", "つきみウオ", "pond", "night", "月のうつる水が好き", "round", "#f6e27a", "#8fa8dc"),
+  fish("aji", "そらいろアジ", "sea", "day", "青い浅瀬を群れで泳ぐ", "slim", "#69b7e0", "#e4f4fb"),
+  fish("fugu", "ぷくぷくフグ", "sea", "any", "びっくりすると、ふくらむ", "puffer", "#f0c94f", "#fff8dc"),
+  fish("shimadai", "しまもようダイ", "sea", "day", "白と赤のしまが目じるし", "round", "#e8705f", "#fff1e8"),
+  fish("ika", "よるいろイカ", "sea", "night", "夜の海をすいすい進む", "squid", "#a58fd6", "#efe8ff"),
+  fish("sayori", "ほそながサヨリ", "pier", "day", "桟橋の下を細く泳ぐ", "slim", "#8fd0c0", "#2f8f86"),
+  fish("karei", "ぺたんこカレイ", "pier", "any", "深い所で横になっている", "flat", "#b98f6a", "#ead3b4"),
+  fish("tatsunoko", "ほしのタツノコ", "pier", "night", "桟橋の先で、ゆらゆら", "horse", "#f29ac0", "#ffe27a"),
+
+  bug("shirochou", "しろまるチョウ", "meadow", "day", "花の近くをひらひら", "butterfly", "#fffaf0", "#f6c445"),
+  bug("tentou", "みずたまテントウ", "meadow", "day", "茂みの葉っぱがお気に入り", "ladybug", "#e8584c", "#4b3426"),
+  bug("watage", "わたげバッタ", "meadow", "any", "ふわふわの首まきをしている", "hopper", "#b9d77a", "#ffffff"),
+  bug("hotaru", "あかりホタル", "meadow", "night", "おしりがぽっと光る", "firefly", "#7a6a9a", "#f9f36b"),
+  bug("kusabatta", "くさいろバッタ", "field", "day", "草と同じ色でかくれる", "hopper", "#7fb558", "#4f8a3c"),
+  bug("tonbo", "ゆうやけトンボ", "field", "day", "風にのって止まる", "dragonfly", "#ef7a4a", "#dff1fb"),
+  bug("koorogi", "すずなりコオロギ", "field", "night", "りんりんと鳴く", "hopper", "#8a6a4f", "#f2c14e"),
+  bug("konayuki", "こなゆきガ", "field", "night", "白い粉の羽でふわり", "butterfly", "#d9e4f5", "#a9b8dc"),
+  bug("komorebi", "こもれびチョウ", "forest", "day", "木の間の光をおいかける", "butterfly", "#9fdcb4", "#f6e27a"),
+  bug("kogane", "ころころコガネ", "forest", "day", "ぴかぴかの丸い背中", "ladybug", "#58b59a", "#e8c24f"),
+  bug("donguri", "どんぐりカブト", "forest", "night", "どんぐり色のつのが1本", "beetle", "#a8673a", "#6b4527"),
+  bug("hasami", "はさみクワガタ", "forest", "night", "2本のはさみをかかげる", "stag", "#5d5470", "#c3aee6"),
+
+  shell("sakura", "さくらがい", "sand", "any", "うすい桃色のかけら", "clam", "#f8b7c4", "#ffe4ea"),
+  shell("ougi", "おうぎがい", "sand", "any", "扇のようなすじがある", "fan", "#f4a261", "#ffe3bd"),
+  shell("makimaki", "まきまきがい", "sand", "any", "くるくると巻いている", "spiral", "#d9b98a", "#8a6a4f"),
+  shell("niji", "にじいろがい", "dive", "any", "水の中で色が変わる", "fan", "#8fd0e8", "#d7a8f0"),
+  shell("shinju", "しんじゅがい", "dive", "any", "まるい粒を抱いている", "pearl", "#c3aee6", "#ffffff"),
+  shell("uzumaki", "うずしおがい", "dive", "any", "耳に当てると波の音", "spiral", "#6fc6b8", "#fff4d6"),
+];
+
+export const creatureOf = (id) => CREATURES.find((c) => c.id === id);
+
+/** night は夜の深さ（0〜1）。 */
+export const timeOf = (night) => (night < 0.5 ? "day" : "night");
+
+export const availableAt = (place, night) =>
+  CREATURES.filter((c) => c.place === place && (c.time === "any" || c.time === timeOf(night)));
+
+// まだ見つけていない物が出やすいほど、同じ物ばかりで待たされずに図鑑がうまる
+const NEW_WEIGHT = 3;
+
+/** その場所と時間の1つを選ぶ。found は見つけた id の集まり。何もいなければ null。 */
+export function pickCreature(place, night, found, random = Math.random) {
+  const list = availableAt(place, night);
+  const weights = list.map(({ id }) => (found.has(id) ? 1 : NEW_WEIGHT));
+  let roll = random() * weights.reduce((sum, w) => sum + w, 0);
+  return list.find((_, i) => (roll -= weights[i]) < 0) ?? list.at(-1) ?? null;
+}

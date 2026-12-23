@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as AREAS from "../src/areas/index.js";
+import { bugSpots, BUG_LIMIT } from "../src/bug-catching.js";
+import { ART_SHAPES, creatureSvg } from "../src/creature-art.js";
+import { availableAt, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../src/creatures.js";
+import { SHELL_MISSIONS } from "../src/field-guide.js";
+import { fishingSpot } from "../src/fishing.js";
+import { createWorld } from "../src/world.js";
+
+const { areas } = createWorld(Object.values(AREAS));
+const areaOf = (id) => areas.find((area) => area.id === id);
+const DAY = 0;
+const NIGHT = 1;
+
+/** 町のどこかに、その場所が実際にあるか。 */
+function exists(place) {
+  const meadow = areaOf("meadow");
+  const beach = areaOf("beach");
+  const [pond] = meadow.ponds;
+  const at = (x, z) => fishingSpot({ x: x + beach.center.x, z: z + beach.center.z }, areas)?.place;
+  const { pier, shoreAt } = beach.sea;
+  if (place === "pond") return fishingSpot({ x: pond.x + pond.rx + 0.4, z: pond.z }, areas)?.place === "pond";
+  if (place === "sea") return at(0, shoreAt(0) - 0.6) === "sea";
+  if (place === "pier") return at(pier.x, pier.to - 0.5) === "pier";
+  if (BUG_LIMIT[place]) return bugSpots(areaOf(place)).length >= 5;
+  return Object.entries(SHELL_MISSIONS).some(([title, p]) => p === place && beach.missions.some((m) => m.title === title));
+}
+
+test("図鑑は、魚と虫と貝を合わせた30種類", () => {
+  assert.equal(CREATURES.length, 30);
+  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 30);
+  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 30);
+  for (const kind of Object.keys(KINDS)) assert.ok(CREATURES.some((c) => c.kind === kind), kind);
+});
+
+test("30種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
+  for (const creature of CREATURES) {
+    const { id, place, time } = creature;
+    assert.ok(PLACES[place] && TIMES[time], id);
+    assert.ok(exists(place), `${id}: ${place} が町にない`);
+    const night = time === "night" ? NIGHT : DAY;
+    const picked = Array.from({ length: 100 }, (_, i) => pickCreature(place, night, new Set(), () => i / 100)?.id);
+    assert.ok(picked.includes(id), id);
+  }
+});
+
+test("昼だけの生き物は夜に出ず、夜だけの生き物は昼に出ない", () => {
+  for (const place of Object.keys(PLACES)) {
+    assert.ok(availableAt(place, DAY).every(({ time }) => time !== "night"), place);
+    assert.ok(availableAt(place, NIGHT).every(({ time }) => time !== "day"), place);
+  }
+});
+
+test("まだ見つけていない生き物ほど出やすい", () => {
+  const [first, ...rest] = availableAt("pond", DAY);
+  const found = new Set(rest.map(({ id }) => id));
+  const hits = Array.from({ length: 100 }, (_, i) => pickCreature("pond", DAY, found, () => i / 100)).filter((c) => c === first);
+  assert.ok(hits.length > 100 / (rest.length + 1));
+});
+
+test("すべての種類に、図鑑の絵がある", () => {
+  for (const creature of CREATURES) {
+    assert.ok(ART_SHAPES.includes(creature.look.shape), creature.id);
+    assert.doesNotMatch(creatureSvg(creature), /undefined|NaN/);
+  }
+});
