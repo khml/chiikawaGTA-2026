@@ -1,6 +1,6 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
-import { distanceToLine, HALF_SIZE, halfOf } from "../layout.js";
+import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.js";
 import { glints } from "../materials.js";
 import { place, Sculpture } from "../style.js";
 import { ball, DARK_WOOD, rod } from "./shapes.js";
@@ -39,8 +39,10 @@ export function createHills(scene) {
     [100, -70], [-100, -70], [70, -112], [-70, -112], [0, -134], [30, -138], [-32, -136],
     [136, -20], [138, 16], [-136, -20], [-138, 16],
   ];
+  // 草原を広げると隣のエリアが外へずれるので、丘も同じだけ外へ出す
+  const shift = (v) => v + Math.sign(v) * (TOWN_HALF - HALF_SIZE);
   spots.forEach(([x, z], i) => hills.add(new THREE.SphereGeometry(1, 20, 10), i % 2 ? "#c3dba0" : "#b6d29a",
-    [x, -2, z], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] }));
+    [shift(x), -2, shift(z)], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] }));
   place(hills.geometry(), scene, { ink: "#94b27c" }).castShadow = false;
 }
 

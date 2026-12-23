@@ -60,6 +60,7 @@ export const SUITES = [
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["wide", phone?.join("x")].filter(Boolean).join("-"), file: "wide", phone })),
   { name: "shake-390x844", file: "shake", phone: PHONES[0] },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),

@@ -80,8 +80,8 @@ export function pondWater(pond, scene) {
     flat(lily.clone().translate(pond.x + x, 0, pond.z + z), "#8fbf7a", 0.03, scene));
 }
 
-/** 草と小さな花。数が多いので、まとめて1回で描く。grows は、そこに生えるか。 */
-export function growGrass(area, scene, grows = () => true) {
+/** 草と小さな花。数が多いので、まとめて1回で描く。grows は、そこに生えるか。reach は中心からの届く距離。 */
+export function growGrass(area, scene, grows = () => true, { reach = 33, tufts = 900, daisies = 260 } = {}) {
   const blade = (x, lean) => [x - 0.018, 0, 0, x + 0.018, 0, 0, x + lean, 0.17, 0];
   const tuft = new THREE.BufferGeometry();
   tuft.setAttribute("position", new THREE.Float32BufferAttribute([...blade(-0.05, -0.05), ...blade(0, 0.01), ...blade(0.05, 0.06)], 3));
@@ -99,7 +99,7 @@ export function growGrass(area, scene, grows = () => true) {
     let placed = 0;
     for (let i = 0; placed < count && i < count * 4; i++) {
       const a = i * 2.39996 + offset;
-      const r = 33 * Math.sqrt((i + 1) / (count * 1.6));
+      const r = reach * Math.sqrt((i + 1) / (count * 1.6));
       const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
       const onPond = area.ponds.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 0.5), (p.z - z) / (rz + 0.5)) < 1);
       if (!grows(p) || onPond || area.distanceToRoad(p) < ROAD_WIDTH / 2 + 0.3) continue;
@@ -113,6 +113,6 @@ export function growGrass(area, scene, grows = () => true) {
     mesh.frustumCulled = false;
     scene.add(mesh);
   };
-  spread(tuft, new THREE.MeshBasicMaterial({ color: "#7d9f5c", side: THREE.DoubleSide }), 900, 0, [0.8, 1.1, 1.4]);
-  spread(daisy.geometry(), toon({ vertexColors: true }), 260, 1.1, [1, 1.3, 1.6]);
+  spread(tuft, new THREE.MeshBasicMaterial({ color: "#7d9f5c", side: THREE.DoubleSide }), tufts, 0, [0.8, 1.1, 1.4]);
+  spread(daisy.geometry(), toon({ vertexColors: true }), daisies, 1.1, [1, 1.3, 1.6]);
 }

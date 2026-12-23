@@ -83,6 +83,7 @@ const RULES = [
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "scare", "budget"]],
   [/^prototype\/src\/(minimap|markers)\.js$/, ["mission", "world", "car"]],
+  [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.js$/, ["wide"]],
   [/^prototype\/src\/props\/water\.js$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.js$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.js$/, ["budget", "touch"]],

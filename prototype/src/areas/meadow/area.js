@@ -1,8 +1,9 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
-import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork, TOWN_HALF } from "../../layout.js";
 import { haul } from "../../haul.js";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
 import { lingering, NEEDS } from "../../talents.js";
+import { widen } from "./outskirts.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -162,7 +163,8 @@ const solids = [
   })),
 ];
 
-export const meadow = {
+/** 60m四方の草原。試しに広げるときも、この中身は真ん中にそのまま残る。 */
+export const baseMeadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
@@ -173,3 +175,5 @@ export const meadow = {
   ],
   mapColor: "#c4dd9b",
 };
+
+export const meadow = widen(baseMeadow, TOWN_HALF);
