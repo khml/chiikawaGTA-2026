@@ -128,8 +128,8 @@ export function createWorld(areas) {
       const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
       return { local: openGates(area, [line]), center };
     }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withQuests(place, all))
-    .map((place, i, all) => withAdventures(place, all))
+  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
+    .map((place, i, all) => withQuests(place, all))
     // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
     .map((place, i, all) => withErrand(place, all));
 

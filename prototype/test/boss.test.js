@@ -23,7 +23,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function begin() {
   const board = new MissionBoard(field.missions, { money: 100 });
   board.finished.set(boss.unlock.title, boss.unlock.times);
-  while (board.questOf("explorer") !== boss) board.offers.get("explorer").done++;
+  board.offers.get("explorer").turn = 1;
   board.accept("explorer");
   board.update(DT, boss.start);
   board.update(DT, { ...plaza, driving: true });
@@ -59,16 +59,24 @@ function pokeUntilDone(board) {
 
 const tired = (board) => () => board.play.foes[0].state === "tired";
 
-test("怖いやつの討伐を3回終えると、探検家から、大きなキメラの依頼を受けられる", () => {
+/** 受けて、すぐに終えたことにする。 */
+function finishNext(board) {
+  board.accept("explorer");
+  board.update(DT, boss.start);
+  const { title } = board.mission;
+  board.stageIndex = board.mission.stages.length - 1;
+  board.finishStage(0);
+  return title;
+}
+
+test("探検家は、怖いやつの討伐を3回、キメラ、旗めぐりの順に頼み、そのあとは1回ずつ頼む", () => {
   const board = new MissionBoard(field.missions);
-  const offered = [];
-  for (let i = 0; i < 6; i++) {
-    const quest = board.questOf("explorer");
-    offered.push(quest === boss);
-    board.finished.set(quest.title, (board.finished.get(quest.title) ?? 0) + 1);
-    board.offers.get("explorer").done++;
-  }
-  assert.deepEqual(offered, [false, false, false, false, false, true]);
+  const [hunt, tour] = [boss.unlock.title, "5つのエリアの旗めぐり"];
+  assert.deepEqual(Array.from({ length: 8 }, () => finishNext(board)), [hunt, hunt, hunt, boss.title, tour, hunt, boss.title, tour]);
+});
+
+test("キメラの制限時間は、はじめて受けるときは縮まない", () => {
+  assert.equal(begin().seconds, boss.seconds);
 });
 
 test("車で近くを走り続けると疲れて止まり、降りて3回つつくと、お金と木の実の置物がもらえる", () => {

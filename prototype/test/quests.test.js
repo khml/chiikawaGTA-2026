@@ -30,9 +30,9 @@ function accept(board, from) {
 /** 住人から受けて、targets を order の順に回る。 */
 function play(area, mission, order = (list) => list) {
   const board = new MissionBoard(area.missions);
-  // その住人の依頼が順番の後ろなら、前の依頼が終わった所から始める
-  const mine = area.missions.filter((m) => m.from === mission.from && !m.unlock);
-  for (const earlier of mine.slice(0, mine.indexOf(mission))) finish(board, earlier, order);
+  // その住人の依頼が順番の後ろなら、その番から始める
+  const offer = board.offers.get(mission.from);
+  offer.turn = offer.list.indexOf(mission);
   return finish(board, mission, order);
 }
 

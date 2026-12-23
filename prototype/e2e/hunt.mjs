@@ -15,8 +15,8 @@ export default async function (tools) {
     foes:(b.play?.targets??[]).map(({x,z,look,state,age})=>({x,z,look,state,age}))}})()`);
 
   async function accept() {
-    // 前の依頼の続きの旗めぐりではなく、討伐を受ける
-    await ev("game.board.offers.get('explorer').done=0");
+    // 何回終えていても、キメラや旗めぐりではなく、討伐を受ける
+    await ev("game.board.offers.get('explorer').turn=0");
     await pilot.go(start, { until: ask });
     await pilot.use();
     await adv(0.2);

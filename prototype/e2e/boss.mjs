@@ -109,7 +109,7 @@ export async function play(tools, { again = false } = {}) {
   await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(LEVELS[0])})`);
   // 討伐を3回終えた所から始める。討伐そのものは hunt.mjs で確かめる
   await ok("討伐を終えるまでは、キメラの依頼が出ない", `game.board.questOf('explorer').title!=='${TITLE}'`);
-  await ev(`(()=>{const b=game.board;b.finished.set('怖いやつの討伐',3);const o=b.offers.get('explorer');while(b.questOf('explorer').title!=='${TITLE}')o.done++})()`);
+  await ev(`(()=>{const b=game.board;b.finished.set('怖いやつの討伐',3);b.offers.get('explorer').turn=1})()`);
   await pilot.go(start, { until: ask });
   await pilot.use();
   await adv(0.3);

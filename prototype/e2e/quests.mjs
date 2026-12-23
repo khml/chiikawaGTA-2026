@@ -12,7 +12,7 @@ export default async function (tools) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
     .map(({title,from,start,reward,seconds,stages})=>({i,title,from,start,reward,seconds,play:stages.some(s=>s.play)})))`);
-  check("住人の依頼が6つある", quests.length === 6, quests.map((q) => q.title).join());
+  check("住人の依頼が7つある", quests.length === 7, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
@@ -79,7 +79,7 @@ export default async function (tools) {
     const nth = quests.slice(0, n).filter((q) => q.from === from).length;
     await ev(`(()=>{const c=game.characters[game.active];c.position.set(${start.x},0,${start.z + 4})})()`);
     await adv(0.2);
-    await ev(`(()=>{game.board.offers.get(${JSON.stringify(from)}).done=${nth};game.board.wait()})()`);
+    await ev(`(()=>{game.board.offers.get(${JSON.stringify(from)}).turn=${nth};game.board.wait()})()`);
     await adv(0.2);
     await go(start.x, start.z + 4);
     const ask = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";

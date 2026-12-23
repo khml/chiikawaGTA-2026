@@ -26,7 +26,7 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  * 開始の光は目印で、入っただけでは始めない（話すだけの人がうっかり始めないようにするため）。
  * 同じ住人の依頼は、書いた順に入れ替わる。ask と thanks を書くと、住人の一言をその依頼の言葉に替える。
  * seconds を省くと時間制限がない。
- * unlock: { title, times } の依頼は、その題の依頼を times 回終えるまで渡さない。
+ * unlock: { title, times } の依頼は、その題の依頼を times 回終えるまで渡さず、代わりにその題の依頼を渡す。
  * gift は、終えたときに渡す家具の id。clears は、受けている間、町の車を減らすエリアの id。
  * cycled: true は前からエリアの依頼だったもので、制限時間を縮める周の数に入れる。
  */
@@ -37,7 +37,7 @@ export class MissionBoard {
     this.missions = missions.filter(({ night, from }) => !night && !from);
     this.offers = new Map();
     for (const mission of missions.filter(({ from }) => from)) {
-      if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], done: 0 });
+      if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], turn: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
     this.cycle = missions.filter(({ night, from, cycled }) => !night && (!from || cycled)).length;
@@ -63,11 +63,16 @@ export class MissionBoard {
     return this.current ?? this.special ?? this.missions[this.index];
   }
 
+  /** その題の依頼を終えた回数。 */
+  timesOf(title) {
+    return this.finished.get(title) ?? 0;
+  }
+
   /** 住人がいま渡せる依頼。 */
   get quests() {
-    return [...this.offers.values()].map(({ list, done }) => {
-      const open = list.filter(({ unlock }) => !unlock || (this.finished.get(unlock.title) ?? 0) >= unlock.times);
-      return open[done % open.length];
+    return [...this.offers.values()].map(({ list, turn }) => {
+      const { unlock } = list[turn];
+      return unlock && this.timesOf(unlock.title) < unlock.times ? list.find(({ title }) => title === unlock.title) : list[turn];
     });
   }
 
@@ -99,9 +104,8 @@ export class MissionBoard {
   }
 
   get seconds() {
-    const { from, cycled, seconds = Infinity } = this.mission;
-    const offer = !cycled && this.offers.get(from);
-    const round = offer ? Math.floor(offer.done / offer.list.length) : this.round;
+    const { title, from, cycled, seconds = Infinity } = this.mission;
+    const round = from && !cycled ? this.timesOf(title) : this.round;
     return this.special ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
   }
 
@@ -207,8 +211,9 @@ export class MissionBoard {
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
-    this.finished.set(title, (this.finished.get(title) ?? 0) + 1);
-    if (from) this.offers.get(from).done++;
+    this.finished.set(title, this.timesOf(title) + 1);
+    const offer = this.offers.get(from);
+    if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
     else if (this.special) this.nightDone = true;
     else this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !this.special)) this.round = Math.floor(++this.done / this.cycle);
