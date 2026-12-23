@@ -28,6 +28,8 @@ const FLOAT_SINK = 0.3;
 // これより倒すと、顔が水に沈む
 const SWIM_TILT = 0.68;
 const CLIMB_SPEED = 1.6;
+const DIVE_TILT = 1.35;
+const DIVE_DEPTH = 1.5;
 const SPLASH_SPEED = 2.2;
 
 // 比のとおりに回すと足が見えないほど速くなるので、多少の滑りを許して抑える
@@ -63,6 +65,8 @@ export class Character {
     this.object.updateMatrixWorld(true);
     this.headFromModel = this.head.matrixWorld.clone().invert().multiply(this.object.matrixWorld);
     this.riding = false;
+    /** もぐって浮かび上がるまでの進み（0〜1）。もぐっていなければ0。 */
+    this.dive = 0;
     this.tumbling = 0;
     this.verticalSpeed = 0;
     this.speed = 0;
@@ -99,7 +103,7 @@ export class Character {
   /** 足を置く高さ。泳ぐときは、体の真ん中が水面に来るように、傾きに合わせて沈める。 */
   get floor() {
     if (!this.swimming) return -this.depth;
-    const bob = 0.03 * Math.sin(this.swum * 2.1);
+    const bob = 0.03 * Math.sin(this.swum * 2.1) - DIVE_DEPTH * Math.sin(Math.PI * this.dive);
     if (this.floating) return bob - FLOAT_SINK;
     return bob - 0.08 - 0.42 * Math.cos(this.object.rotation.x);
   }
@@ -122,7 +126,8 @@ export class Character {
   /** direction は長さ1以下の進行方向。 */
   update(dt, direction, maxSpeed, obstacles, bounds) {
     if (this.tumbling > 0) return this.stepTumble(dt, obstacles, bounds);
-    const moving = Math.hypot(direction.x, direction.z) > 0;
+    const diving = this.dive > 0;
+    const moving = !diving && Math.hypot(direction.x, direction.z) > 0;
     const { depth, swimming } = this;
     const drifting = swimming && this.floating;
     const pace = drifting ? Math.min(maxSpeed, FLOAT_SPEED) : swimming ? Math.min(maxSpeed, SWIM_SPEED) : maxSpeed * (depth > 0 ? WADE_PACE : 1);
@@ -133,7 +138,8 @@ export class Character {
         this.object.rotation.y, Math.atan2(direction.x, direction.z), dt * (drifting ? 3 : 12));
     }
     this.swum = swimming ? this.swum + dt : 0;
-    const lean = swimming && moving && !drifting ? SWIM_TILT : 0;
+    // 前半は頭から水に入り、後半は体を起こして上がる
+    const lean = diving ? (this.dive < 0.5 ? DIVE_TILT : 0) : swimming && moving && !drifting ? SWIM_TILT : 0;
     this.object.rotation.x = THREE.MathUtils.damp(this.object.rotation.x, lean, 6, dt);
     const { y: facing } = this.object.rotation;
     const way = drifting ? { x: Math.sin(facing), z: Math.cos(facing) } : direction;
@@ -153,6 +159,13 @@ export class Character {
     this.position.y = fallen > floor ? fallen : y < floor ? Math.min(floor, y + CLIMB_SPEED * dt) : floor;
     this.splash = fallen <= floor && this.swimming && this.verticalSpeed < -SPLASH_SPEED;
     if (fallen <= floor) this.verticalSpeed = 0;
+    if (diving) {
+      // 落ちる速さに任せると、もぐる時間と深さがずれる
+      this.position.y = floor;
+      this.verticalSpeed = 0;
+      this.splash = !this.dived;
+    }
+    this.dived = diving;
 
     this.animate(dt, moving);
   }

@@ -1,7 +1,7 @@
 ---
 id: "0021"
 title: "大きなキメラを車で追いかけるボス戦を作る"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["subjugation"]
 depends_on: ["0020"]
@@ -49,11 +49,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 始まりから報酬まで、PCとスマートフォンの操作だけで終えられることを、ブラウザでの確認で示せる
-- [ ] 見失ったときと時間切れのときに、やり直して終えられる
-- [ ] キメラが、道の物や家にめり込まずに走り切ることを、計算のテストで確認できる
-- [ ] 車が途中で壊れても、直るのを待つか、別の車で続けられる
-- [ ] ボス戦の間も、描く三角形が、元の草原の1.2倍以内に収まる
+- [x] 始まりから報酬まで、PCとスマートフォンの操作だけで終えられることを、ブラウザでの確認で示せる
+- [x] 見失ったときと時間切れのときに、やり直して終えられる
+- [x] キメラが、道の物や家にめり込まずに走り切ることを、計算のテストで確認できる
+- [x] 車が途中で壊れても、直るのを待つか、別の車で続けられる
+- [x] ボス戦の間も、描く三角形が、元の草原の1.2倍以内に収まる
 
 ## 優先度
 
@@ -67,4 +67,26 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 8d07c07（海の依頼 0029 を取り込んだ版）。行番号もこの版のもの
+- 検証: `npm test`（8d07c07、606件、不合格0、exit 0）。`node e2e/run.mjs boss boss-again sea-play hunt swim quests car budget --screen pc,390x844`（8d07c07、255項目、不合格0、exit 0）。`node e2e/run.mjs --level all`（61a999e、2911項目、不合格0、exit 0）
+- 61a999eから8d07c07までの変更は、0020の完了の記録と、海の依頼（0029）の取り込み
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 始まりから報酬まで、操作だけで終えられる | `prototype/src/areas/field/boss.js:197` | `prototype/e2e/boss.mjs:173` | `prototype/README.md:220` | 8d07c07 | pass |
+| 2 見失っても、時間切れでも、やり直して終えられる | `prototype/src/areas/field/boss.js:130` | `prototype/test/boss.test.js:138` | `prototype/README.md:223` | 8d07c07 | pass |
+| 3 物や家にめり込まずに走り切る | `prototype/src/areas/field/boss.js:41` | `prototype/test/boss.test.js:203` | `prototype/README.md:221` | 8d07c07 | pass |
+| 4 車が壊れても、別の車で続けられる | `prototype/src/traffic.js:485` | `prototype/e2e/boss.mjs:155` | `prototype/README.md:222` | 8d07c07 | pass |
+| 5 描く三角形が、元の草原の1.2倍以内 | `prototype/src/traffic.js:444` | `prototype/e2e/boss.mjs:178` | `prototype/README.md:224` | 8d07c07 | pass |
+
+- 時間切れからのやり直しは、`prototype/src/areas/field/boss.js:92`、`prototype/test/boss.test.js:192`、`prototype/e2e/boss.mjs:149`でも確かめた
+- 海の依頼を取り込んだあと、小さい縦（320x568）と横（568x320）の画面は走らせていない。取り込む前の全件では合格している
+- 本物のスマートフォンでは確かめていない
+
+### 目標への貢献
+
+- `docs/product/product-1.1.md`の「車とさすまたで、大きなキメラを追い払える」を実現した。1.1のほかの目標は残っている
