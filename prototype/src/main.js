@@ -212,13 +212,12 @@ async function start() {
   for (const create of FEATURES) features.add(await create(town));
 
   around.visit(crew.leader.position);
-  // 遊びがそろう前に描き始めると、ロード画面に隠れて見えない重いコマが、何度も起動に入る
+  await reach(0.96, "もうすぐ始まります…");
+  // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
   const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
-  const shown = document.hidden ? undefined : frames.next();
-  await reach(0.96, "もうすぐ始まります…");
-  await shown;
+  if (!document.hidden) await frames.next();
   finish();
   performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
