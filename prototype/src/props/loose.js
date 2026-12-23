@@ -31,6 +31,24 @@ const SHAPES = {
   },
 };
 
+/** 板を渡した坂。原点は上り口の真ん中で、+Z へ上る。 */
+export function placeRamp(parent, { x, z, heading, width, length, height }) {
+  const slope = Math.atan2(height, length);
+  const long = Math.hypot(length, height);
+  const shape = new Sculpture();
+  const boards = 5;
+  for (let i = 0; i < boards; i++) {
+    shape.add(new THREE.BoxGeometry(width, 0.07, long / boards - 0.03), i % 2 ? WOOD : "#d8a878",
+      [0, (height * (i + 0.5)) / boards - 0.035, (length * (i + 0.5)) / boards], { rotate: [-slope, 0, 0] });
+  }
+  for (const side of [-1, 1]) {
+    const at = side * (width / 2 - 0.12);
+    shape.add(new THREE.BoxGeometry(0.1, height - 0.08, 0.1), DARK_WOOD, [at, height / 2 - 0.04, length - 0.08]);
+    shape.add(new THREE.BoxGeometry(0.1, height / 2 - 0.08, 0.1), DARK_WOOD, [at, height / 4 - 0.04, length / 2]);
+  }
+  return place(shape.geometry(), parent, { x, z, turn: heading });
+}
+
 /** 種類ごとに形を1つだけ作り、置くたびに使い回す。 */
 export function createLooseLooks(parent) {
   const made = {};

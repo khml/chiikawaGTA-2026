@@ -621,7 +621,7 @@ async function start() {
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits);
     for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
-    seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
+    seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading, driving.tilt));
     // 屋根つきの車は頭が屋根を突き抜けるので、町の車と同じく乗っている姿を見せない
     if (driving === spare) seated().forEach((c) => (c.object.visible = false));
 
@@ -1010,6 +1010,8 @@ async function start() {
     get leader() { return characters[active]; },
     get together() { return together; },
     get driving() { return driving; },
+    /** 運転中の車に乗っているキャラ。先頭が運転手。 */
+    get seated() { return driving ? seated() : []; },
     get board() { return board; },
     get here() { return areas[here]; },
     get near() { return near; },

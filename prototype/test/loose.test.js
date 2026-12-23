@@ -3,7 +3,7 @@ import { before, describe, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { GARAGE } from "../src/features/garage.js";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { LOOSE_KINDS, LOOSE_PLACES, LooseThings, looseIn, SET_RADIUS } from "../src/loose.js";
+import { LOOSE_KINDS, LOOSE_PLACES, LooseThings, looseIn, RAMP_PLACES, RAMP_RUN, SET_RADIUS } from "../src/loose.js";
 import { loadPhysics, Physics } from "../src/physics.js";
 import { missionSpots } from "../src/scenery.js";
 import { TICK_SECONDS } from "../src/ticks.js";
@@ -126,6 +126,9 @@ describe("町の壁", () => {
   });
 });
 
+const gapTo = (o, p) => ("r" in o ? Math.hypot(o.x - p.x, o.z - p.z) - o.r
+  : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
+
 describe("置き場所", () => {
   const { areas } = createWorld(Object.values(AREAS));
   for (const area of areas.filter(({ id }) => LOOSE_PLACES[id])) {
@@ -135,14 +138,27 @@ describe("置き場所", () => {
         const reach = set === "ball" ? 0.4 : SET_RADIUS;
         const garage = area.id === "meadow" ? [GARAGE, ...GARAGE.solids].map((o) => ({ kind: "ガレージ", x: o.x, z: o.z, r: o.r ?? 2 })) : [];
         for (const o of [...area.obstacles, ...garage]) {
-          const gap = "r" in o ? Math.hypot(o.x - p.x, o.z - p.z) - o.r
-            : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ));
+          const gap = gapTo(o, p);
           assert.ok(gap > reach, `${o.kind} まで ${gap}`);
         }
         for (const { points } of area.roads) assert.ok(distanceToLine(p, points) > ROAD_WIDTH / 2 + reach);
         for (const spot of missionSpots(area.missions)) assert.ok(Math.hypot(spot.x - p.x, spot.z - p.z) > reach + 0.8);
       });
     }
+  }
+
+  for (const area of areas.filter(({ id }) => RAMP_PLACES[id])) {
+    it(`${area.name}の坂は、道の外にあり、助走と着地の場所が空いている`, () => {
+      const loose = looseIn(area).map((thing) => ({ ...thing, r: 0.6 }));
+      for (const { x, z, heading } of RAMP_PLACES[area.id]) {
+        const center = { x: x + area.center.x, z: z + area.center.z };
+        for (const { points } of area.roads) assert.ok(distanceToLine(center, points) > ROAD_WIDTH / 2 + 1);
+        for (let d = -RAMP_RUN.length; d <= RAMP_RUN.length; d += 0.5) {
+          const p = { x: center.x + Math.sin(heading) * d, z: center.z + Math.cos(heading) * d };
+          for (const o of [...area.obstacles, ...loose]) assert.ok(gapTo(o, p) > RAMP_RUN.half, `${o.kind} まで ${gapTo(o, p)}`);
+        }
+      }
+    });
   }
 
   it("どの物も、置き場所の中心の近くに収まる", () => {

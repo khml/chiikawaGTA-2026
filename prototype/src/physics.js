@@ -18,9 +18,14 @@ const groups = (member, filter) => (member << 16) | filter;
 const TOWN = 1;
 const LOOSE = 2;
 const PUSHER = 4;
-const TOWN_GROUPS = groups(TOWN, LOOSE);
-const LOOSE_GROUPS = groups(LOOSE, TOWN | LOOSE | PUSHER);
+const CAR = 8;
+const FLOOR = 16;
+const FLOOR_GROUPS = groups(FLOOR, LOOSE | CAR);
+const TOWN_GROUPS = groups(TOWN, LOOSE | CAR);
+const LOOSE_GROUPS = groups(LOOSE, FLOOR | TOWN | LOOSE | PUSHER | CAR);
 const PUSHER_GROUPS = groups(PUSHER, LOOSE);
+export const CAR_GROUPS = groups(CAR, FLOOR | LOOSE);
+export const TUMBLING_GROUPS = groups(CAR, FLOOR | TOWN | LOOSE | CAR);
 
 /** WASM を読む。物理の世界を作る前に、一度だけ待つ。 */
 export const loadPhysics = () => RAPIER.init();
@@ -40,7 +45,15 @@ export class Physics {
     this.people = new Map();
     this.movers = [];
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF)
-      .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(TOWN_GROUPS));
+      .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
+  }
+
+  /** 車が乗り上げる坂。heading の向きへ上り、奥の端が height の高さになる。 */
+  addRamp({ x, z, heading, width, length, height }) {
+    const [w, sin, cos] = [width / 2, Math.sin(heading), Math.cos(heading)];
+    const corners = [[-w, 0, 0], [w, 0, 0], [-w, 0, length], [w, 0, length], [-w, height, length], [w, height, length]];
+    const points = corners.flatMap(([side, y, along]) => [x + side * cos + along * sin, y, z - side * sin + along * cos]);
+    this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(points)).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
   }
 
   /** 通れない物を、今の町に合わせる。壊れた物は外れ、生え直した物は戻る。 */

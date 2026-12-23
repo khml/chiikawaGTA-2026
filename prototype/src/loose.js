@@ -36,6 +36,32 @@ export const LOOSE_PLACES = {
   forest: [{ set: "bales", x: -13.5, z: 22.5 }, { set: "barrels", x: 9, z: -23 }],
 };
 
+/** 車で跳べる坂。x と z は坂の真ん中で、heading の向きへ上る。 */
+export const RAMP = { width: 2.6, length: 2.8, height: 0.75 };
+export const RAMP_PLACES = {
+  beach: [{ x: -4.5, z: -1, heading: (Math.PI * 3) / 4 }],
+  festival: [{ x: -4, z: 13, heading: Math.PI / 4 }],
+  field: [{ x: -23.5, z: -7, heading: 0 }, { x: 24, z: -4.5, heading: 0 }],
+};
+/** 坂の真ん中から前後に、助走と着地のために空けておく長さと、その帯の幅の半分。 */
+export const RAMP_RUN = { length: 8, half: 1.25 };
+
+/** エリアに置く坂を、世界の座標で返す。x と z は、上り口の真ん中になる。 */
+export const rampsIn = ({ id, center }) => (RAMP_PLACES[id] ?? []).map(({ x, z, heading }) => ({
+  ...RAMP, heading,
+  x: center.x + x - (Math.sin(heading) * RAMP.length) / 2, z: center.z + z - (Math.cos(heading) * RAMP.length) / 2,
+}));
+
+/** 坂の上なら、その場所の高さ。外は0。 */
+export function rampHeight(ramps, p) {
+  for (const { x, z, heading, width, length, height } of ramps) {
+    const [dx, dz, sin, cos] = [p.x - x, p.z - z, Math.sin(heading), Math.cos(heading)];
+    const along = dx * sin + dz * cos;
+    if (along > 0 && along < length && Math.abs(dx * cos - dz * sin) < width / 2) return (height * along) / length;
+  }
+  return 0;
+}
+
 /** いちばん遠い物でも、置き場所の中心からこの距離に収まる。 */
 export const SET_RADIUS = 1.5;
 

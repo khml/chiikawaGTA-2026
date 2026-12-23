@@ -1,0 +1,142 @@
+// 車の高さ、傾き、横転。ふだんの進み方は vehicle.js が決め、ここは車体の重さと足まわりだけを受け持つ。
+// 進み方まで物理に任せないのは、依頼の時間や車の種類の性能が、今の走り方に合わせて決めてあるため。
+import RAPIER from "@dimforge/rapier3d-compat";
+import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.js";
+import { TICK_SECONDS } from "./ticks.js";
+
+const MASS = 300;
+const HALF = { x: 0.7, y: 0.28, z: 1.2 };
+/** 平らな地面に止まったときの、車体の中心の高さ。見た目の高さとの差に使う。 */
+export const REST_HEIGHT = 0.62;
+const WHEELS = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
+const WHEEL_RADIUS = 0.3;
+const SUSPENSION = 0.22;
+// 車体の上向きが、これより寝たら横転。戻すほうを高くして、境目で行き来しないようにする
+const TUMBLE_BELOW = 0.45;
+const UPRIGHT_ABOVE = 0.85;
+const AT_REST = 0.35;
+const JUMP_METERS = 1;
+// 当たった勢いのうち、車体を傾ける分
+const HIT_ROLL = 0.22;
+const HIT_LIFT = 0.14;
+
+const yaw = (heading) => ({ x: 0, y: Math.sin(heading / 2), z: 0, w: Math.cos(heading / 2) });
+const upOf = ({ x, z }) => 1 - 2 * (x * x + z * z);
+export const headingOf = ({ x, y, z, w }) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
+
+const multiply = (a, b) => ({
+  x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+  z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+});
+const turned = (q, { x, y, z }) => {
+  const { x: rx, y: ry, z: rz } = multiply(multiply(q, { x, y, z, w: 0 }), { x: -q.x, y: -q.y, z: -q.z, w: q.w });
+  return { x: rx, y: ry, z: rz };
+};
+
+export class CarBody {
+  constructor(physics, { x, z, heading }) {
+    this.world = physics.world;
+    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, REST_HEIGHT, z)
+      .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
+    this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
+      .setFriction(0.35).setRestitution(0.15).setCollisionGroups(CAR_GROUPS), this.body);
+    this.wheels = this.world.createVehicleController(this.body);
+    WHEELS.forEach(([wx, wz], i) => {
+      this.wheels.addWheel({ x: wx, y: -0.05, z: wz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSION, WHEEL_RADIUS);
+      this.wheels.setWheelSuspensionStiffness(i, 38);
+      this.wheels.setWheelSuspensionCompression(i, 3.2);
+      this.wheels.setWheelSuspensionRelaxation(i, 4);
+      this.wheels.setWheelFrictionSlip(i, 0);
+    });
+    this.tumbling = false;
+  }
+
+  /** 車体の上向き。1で水平、0で真横、-1で裏返し。 */
+  get up() {
+    return upOf(this.body.rotation());
+  }
+
+  get grounded() {
+    return WHEELS.some((_, i) => this.wheels.wheelIsInContact(i));
+  }
+
+  /** ひっくり返ったまま止まっていて、起こせる。 */
+  get stuck() {
+    return this.tumbling && this.isStill();
+  }
+
+  isStill() {
+    const [v, w] = [this.body.linvel(), this.body.angvel()];
+    return Math.hypot(v.x, v.y, v.z) < AT_REST && Math.hypot(w.x, w.y, w.z) < AT_REST;
+  }
+
+  /** 計算を進める前に呼ぶ。pose は vehicle.js が決めた、このコマの行き先。 */
+  follow({ x, z, heading }) {
+    if (this.tumbling) return;
+    const from = this.body.translation();
+    const rotation = this.body.rotation();
+    if (Math.hypot(x - from.x, z - from.z) > JUMP_METERS) {
+      this.place({ x, z, heading });
+      return;
+    }
+    const v = this.body.linvel();
+    const w = this.body.angvel();
+    const difference = heading - headingOf(rotation);
+    const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
+    this.body.setLinvel({ x: (x - from.x) / TICK_SECONDS, y: v.y, z: (z - from.z) / TICK_SECONDS }, true);
+    this.body.setAngvel({ x: w.x, y: turn / TICK_SECONDS, z: w.z }, true);
+    this.wheels.updateVehicle(TICK_SECONDS, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
+  }
+
+  /** 計算を進めたあとに呼び、横転の始まりと終わりを決める。 */
+  settle() {
+    if (!this.tumbling && this.up < TUMBLE_BELOW) this.setTumbling(true);
+    else if (this.tumbling && this.up > UPRIGHT_ABOVE && this.isStill()) this.setTumbling(false);
+  }
+
+  setTumbling(tumbling) {
+    this.tumbling = tumbling;
+    // ふだんの壁は vehicle.js が受け持つ。転がる間は任せられないので、壁にも当てる
+    this.collider.setCollisionGroups(tumbling ? TUMBLING_GROUPS : CAR_GROUPS);
+  }
+
+  /** ぶつかった反動。direction は相手へ向かう水平の向き、speed は当たった速さ（m/s）。 */
+  jolt(direction, speed) {
+    const push = MASS * speed;
+    this.body.applyImpulse({ x: 0, y: push * HIT_LIFT, z: 0 }, true);
+    // 相手の側が沈み、反対の側が浮く
+    this.body.applyTorqueImpulse({ x: direction.z * push * HIT_ROLL, y: 0, z: -direction.x * push * HIT_ROLL }, true);
+  }
+
+  /** ひっくり返った車を、その場で起こす。 */
+  right() {
+    const { x, z } = this.body.translation();
+    this.place({ x, z, heading: headingOf(this.body.rotation()) });
+  }
+
+  place({ x, z, heading }) {
+    this.setTumbling(false);
+    this.body.setTranslation({ x, y: REST_HEIGHT + 0.05, z }, true);
+    this.body.setRotation(yaw(heading), true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+
+  /** 物理が決めた姿。shift は、平らな所に置いた見た目からのずれ。 */
+  get pose() {
+    const { x, y, z } = this.body.translation();
+    const rotation = this.body.rotation();
+    const heading = headingOf(rotation);
+    // 見た目の原点は車体の中心の真下の地面にある。傾けると、その分だけ中心が横へずれる
+    const tilt = multiply(rotation, yaw(-heading));
+    const foot = turned(tilt, { x: 0, y: -REST_HEIGHT, z: 0 });
+    return { x, z, shift: { x: foot.x, y: y + foot.y, z: foot.z }, rotation, tilt, heading };
+  }
+
+  remove() {
+    this.world.removeVehicleController(this.wheels);
+    this.world.removeRigidBody(this.body);
+  }
+}
