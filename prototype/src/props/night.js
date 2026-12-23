@@ -3,6 +3,9 @@
 import * as THREE from "three";
 import { LIGHT_TONES } from "./car-parts.js";
 
+/** 車の後ろの灯りの、夜の色。 */
+export const TAIL_LIGHT = "#ff5a50";
+
 const lamps = new Set();
 const color = new THREE.Color();
 
@@ -27,6 +30,9 @@ export function setLamps(amount) {
 export const litPane = (geometry, night = "#ffd57a", day = "#a9dcec") =>
   new THREE.Mesh(geometry, lamp(night, day));
 
+/** 灯りの色を頂点に持つ形のための素材。色の違う灯りを、まとめて描く。 */
+export const paintedLamp = () => lamp("#ffffff", "#ffffff", { vertexColors: true });
+
 /** 地面や壁にこぼれる、まるい明かり。縁へ向かって消える。 */
 export function glowDisc(rx, rz, tone = "#6b5224") {
   const geometry = new THREE.CircleGeometry(1, 24);
@@ -46,7 +52,7 @@ const lensOf = (night, day, pool) => ({ lens: lamp(night, day), pool: glowDisc(1
 
 function prepare() {
   lights ??= {
-    tail: lamp("#ff5a50", "#e0474c"),
+    tail: lamp(TAIL_LIGHT, "#e0474c"),
     lensShape: new THREE.SphereGeometry(0.135, 12, 8),
     tailShape: new THREE.SphereGeometry(0.1, 10, 6),
     tones: Object.fromEntries(Object.entries(LIGHT_TONES).map(([id, { night, lens, pool }]) => [id, lensOf(night, lens, pool)])),
