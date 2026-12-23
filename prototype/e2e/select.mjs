@@ -71,6 +71,7 @@ const RULES = [
   [/^prototype\/src\/(features\/mountain-life|areas\/mountain\/life(-view)?)\.js$/, ["mountain-life"]],
   [/^prototype\/src\/(boat|(features|props)\/boat)\.[jt]s$/, ["boat"]],
   [/^prototype\/src\/(river|(features|props)\/river)\.[jt]s$/, ["river", "boat", "slope", "budget"]],
+  [/^prototype\/src\/(river-season|(features|props)\/river-season)\.[jt]s$/, ["river-season", "budget"]],
   [/^prototype\/src\/(features\/sled|areas\/mountain\/sled(-view)?)\.[jt]s$/, ["sled", "area"]],
   [/^prototype\/src\/action\.[jt]s$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],

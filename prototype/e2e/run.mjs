@@ -62,6 +62,7 @@ export const SUITES = [
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["boat", phone?.join("x")].filter(Boolean).join("-"), file: "boat", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["river", phone?.join("x")].filter(Boolean).join("-"), file: "river", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["river-season", phone?.join("x")].filter(Boolean).join("-"), file: "river-season", phone })),
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["mountain-life", phone?.join("x")].filter(Boolean).join("-"), file: "mountain-life", phone, hash: "#area=mountain" })),
