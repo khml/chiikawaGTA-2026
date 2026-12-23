@@ -1,9 +1,10 @@
 // 役割のある住人を、時計に合わせて動かす。呼び鈴、依頼の光の移動、掲示板の「いまの居場所」も受け持つ。
 // 予定と歩き方は routine.ts、道すじは walk-path.ts が決める。
 import { createStoryThing } from "../props/story-things.js";
-import { Routine, SLOTS, Stroll, WALK_SPEED, walkVia } from "../routine.ts";
+import { Routine, settle, slotAt, SLOTS, Stroll, WALK_SPEED, walkVia } from "../routine.ts";
+import { openDrawer } from "../drawer.ts";
 import { element } from "../sheet.js";
-import { FINALE, OWNERS } from "../stories.ts";
+import { asks, KEYS, OWNERS, SHOP, STEPS, TALK_SPOTS } from "../stories.ts";
 import { createBubble } from "../villager-view.js";
 import { RESIDENT_VOICES } from "../voices.ts";
 import { TALK_DISTANCE } from "../villagers.ts";
@@ -16,6 +17,8 @@ const AWAKE_REACH = 6;
 const BELL_REACH = 1.8;
 const SIGN_AHEAD = 1.2;
 const LIGHT_ASIDE = 1.5;
+// 別のエリアへ移すのは、これより遠いか、描いていないとき
+const OUT_OF_SIGHT = 45;
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -23,7 +26,8 @@ export function create(town) {
   const found = town.views.flatMap((view) => view.people
     .filter(({ state }) => state.post)
     .map((person) => ({ area: view.area, view, person, v: person.state, who: person.state.who })));
-  const routine = new Routine(found.flatMap(({ area }) => area.local.residents ?? []));
+  const routine = new Routine(found.flatMap(({ area }) => (area.local.residents ?? []).map((post) => ({ ...post, area: area.id }))));
+  const viewOf = (id) => town.views.find(({ area }) => area.id === id);
   const grids = new Map();
   const gridOf = (area) => {
     if (!grids.has(area)) {
@@ -36,6 +40,18 @@ export function create(town) {
   };
   const me = () => (town.driving ? town.driving.state : town.leader.position);
   const toWorld = ({ center }, p) => ({ x: p.x + center.x, z: p.z + center.z });
+  const visible = (stop) => {
+    const view = viewOf(stop.area);
+    return !town.indoors.active && town.near.includes(view) && gap(me(), toWorld(view.area, stop)) < OUT_OF_SIGHT;
+  };
+
+  const drawer = openDrawer(town.storage, "routine");
+  const saved = drawer.read()?.noons;
+  // 探検の地区と店番は、昼を迎えた回数で順に替える。時計は開き直すと朝へ戻るので、回数だけを残す
+  let noons = Number.isInteger(saved) && saved >= 0 ? saved : 0;
+  let slot = slotAt(town.clock.time);
+  const stories = () => town.features.get("stories")?.stories;
+  const keeper = () => (stories()?.told(SHOP) && ["evening", "night"].includes(slotAt(town.clock.time)) ? OWNERS[noons % OWNERS.length] : null);
 
   const residents = found.filter(({ who }) => routine.posts.has(who)).map((resident) => {
     const bell = createStoryThing("bell");
@@ -50,23 +66,49 @@ export function create(town) {
       mission.post = { ...mission.start };
       mission.start = { ...mission.start };
     }
-    const finder = walkVia((from, to) => gridOf(resident.area).find(from, to));
-    return { ...resident, stroll: new Stroll(routine, resident.who, finder), missions, bell, bubble, awake: 0, sign: null, signKey: "" };
+    const finder = walkVia((from, to, area) => gridOf(viewOf(area).area).find(from, to));
+    const stroll = new Stroll(routine, resident.who, finder);
+    stroll.mayMove = (from, to) => to.opens || (!visible(from) && !visible(to));
+    const call = createStoryThing("bell");
+    call.visible = false;
+    town.scene.add(call);
+    return { ...resident, home: resident.area, stroll, missions, bell, call, bubble, called: false, awake: 0, sign: null, signKey: "" };
   });
+  if (stories()) settle(routine, { told: (who) => stories().told(who) === STEPS[who].length, keeper }, () => noons);
   const residentOf = (who) => residents.find((r) => r.who === who);
 
-  /** 依頼の相手、または話を聞かせる相手として待っている。 */
-  function held(who) {
-    if (town.board.active && town.board.mission.from === who) return true;
-    const stories = town.features.get("stories")?.stories;
-    return Boolean(stories) && [...OWNERS, FINALE].some((owner) => {
-      const step = stories.step(owner);
-      return (step?.type === "talk" && step.to === who) || (step?.type === "invite" && !stories.progress(owner).got.includes(who));
+  /** 話を進めるために、利用者が訪ねに行く相手。 */
+  function expected(who) {
+    const told = stories();
+    return Boolean(told) && KEYS.some((owner) => {
+      const step = told.step(owner);
+      // 時間の決まった聞き込みは、その時間の持ち場へ行けるように引き止めない
+      return (step?.type === "talk" && step.to === who) || (!step?.when && asks(step, who) && !told.progress(owner).got.includes(who));
     });
   }
 
+  /** 依頼の相手、呼び戻した相手、話の相手として待っている。 */
+  const held = ({ who, called }) => called || (town.board.active && town.board.mission.from === who) || expected(who);
+
   const atPost = ({ stroll }) => stroll.stop.post && stroll.arrived;
-  const asleep = (r) => Boolean(r.stroll.stop.sleep) && r.stroll.arrived && r.awake <= 0;
+  const gone = (r) => r.stroll.stop.area !== r.home.id;
+
+  /** 住人の姿と当たり判定を、いまいるエリアの組へ移す。遠いエリアの組は動かないため。 */
+  function move(r) {
+    const to = viewOf(r.stroll.stop.area);
+    const from = r.view;
+    if (to === from) return;
+    from.people.splice(from.people.indexOf(r.person), 1);
+    from.villagers.list.splice(from.villagers.list.indexOf(r.v), 1);
+    to.people.push(r.person);
+    to.villagers.list.push(r.v);
+    to.movers.add(r.person.object);
+    r.view = to;
+    r.area = to.area;
+    r.signKey = "";
+  }
+  // 話を伝えに行く相手は、夜でも起きて待っている
+  const asleep = (r) => Boolean(r.stroll.stop.sleep) && r.stroll.arrived && r.awake <= 0 && !expected(r.who);
 
   /** 「おはなし」を聞く場所。持ち場にいる間は決まった立て札なので null。 */
   function signFor(r) {
@@ -93,6 +135,7 @@ export function create(town) {
   }
 
   function apply(r) {
+    move(r);
     const { stroll, v, bell, bubble, area } = r;
     const { stop, arrived } = stroll;
     const walking = !arrived;
@@ -109,13 +152,27 @@ export function create(town) {
     bubble.say(v.asleep && gap(me(), v) < 12 ? "ぐっすり…" : null);
     if (v.asleep) bell.position.set(v.x + Math.cos(stop.face) * 0.7, 0, v.z - Math.sin(stop.face) * 0.7);
 
-    const away = !atPost(r);
+    // 別のエリアにいる間は、依頼の光は持ち場に残し、そこで呼び戻せるようにする
+    const away = !atPost(r) && !gone(r);
     const light = away && besides(r);
+    r.call.visible = gone(r);
+    if (r.call.visible) r.call.position.set(TALK_SPOTS[r.who].x + r.home.center.x, 0, TALK_SPOTS[r.who].z + r.home.center.z);
     for (const mission of r.missions) {
       mission.away = away;
       const { x, z } = light || mission.post;
       Object.assign(mission.start, { x, z });
     }
+  }
+
+  /** 出かけている住人を持ち場へ呼ぶ。そのエリアを出るまで待っていてくれる。 */
+  function summon(r) {
+    r.called = true;
+    r.stroll.stay(routine.homeStop(r.who));
+    apply(r);
+    r.v.heading = r.stroll.stop.face;
+    r.person.update(0, false);
+    r.v.cheer = { text: "呼んだ？ 戻ったよ", left: 3 };
+    town.say(`${RESIDENT_VOICES[r.who].name}が戻ってきてくれたよ`);
   }
 
   function ring(r) {
@@ -136,7 +193,7 @@ export function create(town) {
     if (town.cooking) {
       // お手伝いの間は町の時間が止まるので、料理番はすぐお店へ戻す
       const cook = residentOf("cook");
-      const home = cook && routine.stopsOf("cook").find(({ post }) => post);
+      const home = cook && routine.homeStop("cook");
       if (home && !atPost(cook)) {
         cook.stroll.stay(home);
         apply(cook);
@@ -146,13 +203,17 @@ export function create(town) {
       return;
     }
     if (paused) return;
+    const now = slotAt(town.clock.time);
+    if (now !== slot && now === "day") drawer.write({ noons: ++noons });
+    slot = now;
     for (const r of residents) {
       const { v, view } = r;
       const away = gap(me(), v);
+      if (r.called && town.here.id !== r.home.id) r.called = false;
       if (r.awake > 0) r.awake = away < AWAKE_REACH ? AWAKE_SECONDS : r.awake - dt;
       r.stroll.update(dt, town.clock.time, {
         seen: !town.indoors.active && town.near.includes(view) && away < SEEN,
-        held: held(r.who),
+        held: held(r),
         waiting: v.talking || Boolean(v.cheer),
       });
       apply(r);
@@ -169,7 +230,7 @@ export function create(town) {
     const walking = !r.stroll.arrived;
     const sleeping = asleep(r);
     const doing = walking ? "移動中" : sleeping ? "ねむっている・呼び鈴で会える" : r.stroll.stop.doing;
-    return { x: r.v.x, z: r.v.z, walking, asleep: sleeping, doing, slot: r.stroll.stop.slot };
+    return { x: r.v.x, z: r.v.z, walking, asleep: sleeping, doing, slot: r.stroll.stop.slot, area: r.area.name };
   }
 
   town.notice.addRows((list) => {
@@ -194,6 +255,12 @@ export function create(town) {
     id: "routine",
     routine,
     stateOf,
+    keeper,
+    /** 通れない物が増えたら、道すじを作り直す。 */
+    forget() {
+      grids.clear();
+      for (const r of residents) r.stroll.lines.clear();
+    },
     signOf: (who) => {
       const r = residentOf(who);
       return r ? signFor(r) : null;
@@ -203,7 +270,9 @@ export function create(town) {
     target({ x, z, indoors }) {
       if (indoors) return null;
       const r = residents.find((o) => o.v.asleep && gap(o.v, { x, z }) < BELL_REACH);
-      return r ? { gap: gap(r.v, { x, z }), label: "呼び鈴を鳴らす", use: () => ring(r) } : null;
+      if (r) return { gap: gap(r.v, { x, z }), label: "呼び鈴を鳴らす", use: () => ring(r) };
+      const out = residents.find((o) => o.call.visible && gap(o.call.position, { x, z }) < BELL_REACH);
+      return out ? { gap: gap(out.call.position, { x, z }), label: `${RESIDENT_VOICES[out.who].name}を呼ぶ`, use: () => summon(out) } : null;
     },
     step,
   };

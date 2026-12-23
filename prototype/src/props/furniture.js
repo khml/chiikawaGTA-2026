@@ -184,6 +184,15 @@ const SHAPES = {
     s.add(box(0.05, 0.02, 0.18, 0.008), "#d9675c", [0, 0.73, -0.08]);
     s.add(box(0.05, 0.02, 0.18, 0.008), "#4f86c6", [0, 0.73, 0.08]);
   },
+  marutaSign(s) {
+    s.add(box(PAINTING_WIDTH, 0.46, 0.05, 0.02), DARK_WOOD);
+    s.add(box(PAINTING_WIDTH - 0.1, 0.36, 0.05, 0.01), "#fbf0cf", [0, 0, -0.012]);
+    // 丸太と、湯気の立つおわん
+    s.add(rod(0.06, 0.06, 0.34, 10), "#a8774e", [0.12, -0.08, -0.04], { rotate: [0, 0, FLAT] });
+    s.add(ball, "#d9675c", [-0.16, -0.05, -0.04], { scale: [0.11, 0.08, 0.03] });
+    for (const x of [-0.2, -0.12]) s.add(ball, "#c58f5e", [x, 0.08, -0.04], { scale: [0.018, 0.05, 0.015] });
+    for (const x of [-0.3, 0.3]) s.add(rod(0.008, 0.008, 0.2, 4), DARK_WOOD, [x, 0.3, 0]);
+  },
   // 丘と太陽の絵
   painting(s) {
     s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
