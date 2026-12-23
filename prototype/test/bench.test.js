@@ -1,0 +1,124 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  COLUMNS, DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, ROW_PIXELS, rowsOf, Run, SCENES, slowFrame, summarize, textOf,
+} from "../src/bench-plan.ts";
+
+const scene = (name) => SCENES.find((s) => s.name === name);
+
+/**
+ * 画面を描かずに、1コマが frame 秒、場面の移り始めが stall 秒長い機器で、最後まで進める。
+ * 返すのは、ページを開いてから終わるまでの秒数。
+ */
+function measure(run, now, frame, stall = 0) {
+  let next = stall;
+  while (!run.done) {
+    const seconds = frame + next;
+    now += seconds;
+    next = run.frame(now, { seconds, calls: 100, triangles: 200_000, level: 0 }) ? stall : 0;
+    assert.ok(now < 1000, "終わらない");
+  }
+  return now;
+}
+
+test("5つのエリアと公園と山の昼と夜、ふもとと水車の里と草原の外側の夜、運転中、雨の日、雪の日を、重ならない名前で回る", () => {
+  const names = SCENES.map((s) => s.name);
+  assert.equal(new Set(names).size, names.length);
+  for (const place of ["草原", "海辺", "お祭り広場", "野原", "森", "公園", "頂上", "望遠鏡"]) {
+    assert.ok(names.includes(`${place}・昼`) && names.includes(`${place}・夜`), place);
+  }
+  for (const name of ["ふもと・夜", "水車の里・夜", "住宅地・夜", "大通り・夜", "商店街・夜", "運転中", "雨の日", "雪の日"]) assert.ok(names.includes(name), name);
+});
+
+test("速い機器では、全部の場面を測り、起動に20秒かかっても3分以内に終わる", () => {
+  const run = new Run(SCENES.length, 20);
+  const end = measure(run, 20, 1 / 60, 0.3);
+  assert.ok(end <= DEADLINE_SECONDS, `${end}`);
+  assert.ok(run.results.every(Boolean));
+});
+
+test("遅い機器では、1場面を短くして、全部の場面を測ったまま3分以内に終わる", () => {
+  const run = new Run(SCENES.length, 40);
+  const end = measure(run, 40, 0.3, 2);
+  assert.ok(end < 180, `${end}`);
+  assert.ok(run.results.every(Boolean));
+});
+
+test("間に合わないほど遅い機器では、締め切りで打ち切り、残りは未測定のまま3分以内に終わる", () => {
+  const run = new Run(SCENES.length, 100);
+  const end = measure(run, 100, 2, 8);
+  assert.ok(end < 180, `${end}`);
+  assert.equal(run.results.at(-1), null);
+  assert.equal(rowsOf(SCENES, run.results).at(-1)[2], "未測定");
+});
+
+test("移った直後の長いコマは、速さに数えない", () => {
+  const run = new Run(2, 0);
+  measure(run, 0, 1 / 50, 3);
+  for (const result of run.results) assert.equal(Math.round(result.fps), 50);
+});
+
+test("画面を隠すと、その場面を始めから測り直し、隠していた時間は締め切りに数えない", () => {
+  const run = new Run(3, 0);
+  for (let now = 0.1; now < 3; now += 0.1) run.frame(now, { seconds: 1, calls: 1, triangles: 1, level: 3 });
+  run.redo(103, 100);
+  assert.equal(run.phase, "settle");
+  assert.equal(run.deadline, DEADLINE_SECONDS + 100);
+  assert.deepEqual([...run.redone], [0]);
+  measure(run, 103, 1 / 40);
+  assert.equal(Math.round(run.results[0].fps), 40);
+});
+
+test("fpsはコマの時間の平均から、遅いほうの1コマは95%の位置から出し、画質は終わりの段階を残す", () => {
+  const times = [...Array(19).fill(0.02), 0.1];
+  const result = summarize(times.map((seconds, i) => ({ seconds, calls: 10 + (i % 2), triangles: 1000, level: i < 10 ? 0 : 1 })));
+  assert.equal(Math.round(result.fps), Math.round(20 / 0.48));
+  assert.equal(result.slow, 100);
+  assert.equal(result.calls, 10.5);
+  assert.equal(result.level, 1);
+  assert.equal(slowFrame([0.3, 0.1, 0.2]), 0.3);
+  assert.equal(summarize([]), null);
+});
+
+test("目標は、ふだん40fps、夜と街の外側と運転中は30fps、起動5秒", () => {
+  assert.ok(missesFps(scene("草原・昼"), 39));
+  assert.ok(!missesFps(scene("草原・昼"), 40));
+  assert.ok(!missesFps(scene("雨の日"), 40) && missesFps(scene("雨の日"), 39));
+  for (const name of ["草原・夜", "公園・昼", "住宅地・夜", "運転中"]) {
+    assert.ok(!missesFps(scene(name), 30) && missesFps(scene(name), 29), name);
+  }
+  assert.ok(!missesStartup(5.04) && missesStartup(5.1));
+});
+
+test("画面に出す値が目標ちょうどなら、未達の印を付けない", () => {
+  assert.ok(!missesFps(scene("草原・昼"), 39.6));
+});
+
+test("結果の表は、場面ごとに1行で、届かない値に色ではなく文字の印を付ける", () => {
+  const results = SCENES.map(() => ({ fps: 35, slow: 40, calls: 160, triangles: 340_000, level: 2 }));
+  const rows = rowsOf(SCENES, results);
+  assert.equal(rows.length, SCENES.length);
+  assert.ok(rows.every((row) => row.length === COLUMNS.length));
+  assert.deepEqual(rows[0], ["草原・昼", "40", "×35", "40", "160", "34", "2"]);
+  assert.deepEqual(rows[1], ["草原・夜", "30", "35", "40", "160", "34", "2"]);
+});
+
+test("写す文には、画面、起動の内訳、全部の場面が入る", () => {
+  const text = textOf(SCENES, {
+    taken: "2026/12/24 15:00", screen: "390×664・3倍", renderer: "WebGL", startLevel: 2,
+    startup: { total: 9.6, parts: [["取り寄せ", 1], ["町", 8.6]] }, seconds: 160, results: SCENES.map(() => null), notes: [],
+  });
+  for (const part of ["390×664・3倍", "WebGL", "起動 ×9.6秒", "取り寄せ1.0 町8.6", ...SCENES.map((s) => s.name)]) assert.ok(text.includes(part), part);
+});
+
+test("結果の行の数は、ブラウザの帯を除いた縦長の画面（390×664）に、縮めずに収まる", () => {
+  assert.ok(HEAD_PIXELS + ROW_PIXELS * (SCENES.length + 1) + FOOT_PIXELS <= 664);
+});
+
+test("その場限りの入れ物は、渡した記録だけを持って始まる", () => {
+  const storage = memoryStorage({ a: "1", b: null });
+  assert.deepEqual([storage.length, storage.key(0), storage.getItem("a"), storage.getItem("b")], [1, "a", "1", null]);
+  storage.setItem("c", "3");
+  storage.removeItem("a");
+  assert.deepEqual([storage.length, storage.getItem("c"), storage.getItem("a")], [1, "3", null]);
+});

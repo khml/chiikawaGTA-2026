@@ -231,8 +231,16 @@ export class Shop {
   }
 }
 
+let substitute: Storage | null = null;
+
+/** これより後に openStorage で開く先を替える。速さを測るときに、本物の記録へ触れないため。 */
+export function useStorage(storage: Storage) {
+  substitute = storage;
+}
+
 /** Portalの隔離された画面などでは、localStorageに触れるだけで例外になる。 */
 export function openStorage() {
+  if (substitute) return substitute;
   try {
     return window.localStorage;
   } catch {

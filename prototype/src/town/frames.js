@@ -19,13 +19,14 @@ const CLUSTER_MILLISECONDS = 2;
  *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
  *   parcel: import("three").Object3D, step: (dt: number) => void, quality: import("../quality.ts").Quality,
  *   drawing: ReturnType<typeof import("../drawing.js").createDrawing>, later: import("../piecemeal.ts").Later, measuring: boolean,
+ *   bench: ReturnType<typeof import("../bench.js").createBench> | null,
  * }} parts
  */
-export function startFrames({ town, around, screens, features, parcel, step, quality, drawing, later, measuring }) {
+export function startFrames({ town, around, screens, features, parcel, step, quality, drawing, later, measuring, bench }) {
   const { renderer, scene, camera, sun, sky, characters, cars } = town;
   const rendererName = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
-  const meter = measuring ? createMeter(rendererName, drawn, quality) : () => {};
+  const meter = bench ? bench.meter(rendererName, drawn, quality) : measuring ? createMeter(rendererName, drawn, quality) : () => {};
   const gather = createGathering(camera, sun);
   const farCars = new FarCars((object) => drawing.join(object));
   const ticker = new Ticker();
@@ -105,6 +106,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
       prepared = true;
     },
     next: () => /** @type {Promise<void>} */ (new Promise((resolve) => waiting.push(resolve))),
+    stop: () => renderer.setAnimationLoop(null),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {
       for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS);

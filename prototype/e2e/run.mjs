@@ -133,6 +133,7 @@ export const SUITES = [
     name: ["stories", story, phone?.join("x")].filter(Boolean).join("-"), file: "stories", phone, hash: `#story=${story}`,
   }))),
   ...PHONES.slice(1).map((phone) => ({ name: `stories-screens-${phone.join("x")}`, file: "stories", phone, hash: "#story=screens" })),
+  { name: "bench-390x844", file: "bench", phone: PHONES[0] },
   { name: "site" },
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["loading", phone?.join("x")].filter(Boolean).join("-"), file: "loading", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["daily", phone?.join("x")].filter(Boolean).join("-"), file: "daily", phone })),
