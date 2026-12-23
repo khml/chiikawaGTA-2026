@@ -47,13 +47,21 @@ const samePoints = (a, b) => a.count === b.count && a.array.every((v, i) => v ==
 
 // 同じ球や円柱を、町じゅうの物が何千回も使う
 const parts = new WeakMap();
+// 別々に作られていても、引数が同じなら同じ形になる
+const remade = new Map();
+
+function remakeOnce(kind, type, parameters) {
+  const key = type + JSON.stringify(kind.order.map((name) => parameters[name]));
+  if (!remade.has(key)) remade.set(key, remake(kind, parameters));
+  return remade.get(key);
+}
 
 function makeCoarsePart(geometry) {
   const kind = KINDS[geometry.type];
   if (!kind) return geometry;
   // 作ったあとに動かしたり曲げたりした形は、引数から作り直すと元の姿に戻ってしまう
-  if (!samePoints(remake(kind, geometry.parameters).attributes.position, geometry.attributes.position)) return geometry;
-  return remake(kind, { ...geometry.parameters, ...kind.coarse(geometry.parameters) });
+  if (!samePoints(remakeOnce(kind, geometry.type, geometry.parameters).attributes.position, geometry.attributes.position)) return geometry;
+  return remakeOnce(kind, geometry.type, { ...geometry.parameters, ...kind.coarse(geometry.parameters) });
 }
 
 /** 部品の形の、丸みを粗くしたもの。粗くできない形は、そのまま返す。 */

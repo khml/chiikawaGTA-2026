@@ -31,14 +31,25 @@ export function addInk(mesh, color = INK) {
   return mesh;
 }
 
+/** 頂点のすべてに同じ色を付けるための値。 */
+export function evenColor(count, { r, g, b }) {
+  // 起動のたびに数十万の頂点へ付けるので、1つずつ配列を作る書き方にはしない
+  const values = new Float32Array(count * 3);
+  for (let i = 0; i < values.length; i += 3) {
+    values[i] = r;
+    values[i + 1] = g;
+    values[i + 2] = b;
+  }
+  return new THREE.BufferAttribute(values, 3);
+}
+
 function mergeParts(recipes) {
   const merged = mergeGeometries(recipes.map(({ geometry, color, matrix }) => {
-    const part = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    // clone は、角の丸い箱を一から組み立て直してから写すので、使わない
+    const part = geometry.index ? geometry.toNonIndexed() : new THREE.BufferGeometry().copy(geometry);
     for (const name of Object.keys(part.attributes)) if (!["position", "normal"].includes(name)) part.deleteAttribute(name);
     part.applyMatrix4(matrix);
-    const { r, g, b } = new THREE.Color(color);
-    const count = part.attributes.position.count;
-    return part.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3).map((_, i) => [r, g, b][i % 3]), 3));
+    return part.setAttribute("color", evenColor(part.attributes.position.count, new THREE.Color(color)));
   }));
   merged.computeBoundingSphere();
   return merged;
