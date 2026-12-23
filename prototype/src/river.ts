@@ -30,17 +30,30 @@ export const RIVER: { points: (Point & { half: number })[]; lengths: number[]; l
 /** 山のふもとから along 進んだ所の、川の真ん中と、海へ向かう向き。 */
 export const onRiver = (along: number) => ({ ...pointOn(RIVER, along) as Point, heading: headingOn(RIVER, along) as number });
 
+// 区間ごとに、始まりの点から水ぎわまでの、いちばん遠い距離
+const REACHES = RIVER.points.slice(1).map((b, i) => Math.hypot(b.x - RIVER.points[i].x, b.z - RIVER.points[i].z) + Math.max(b.half, RIVER.points[i].half));
+// 続けて呼ばれる点は近くにあるので、前に見つけた区間から当たりを付ける
+let lately = 1;
+
 /** p にいちばん近い川の真ん中。gap は水ぎわからの距離で、水の上は負。side は海へ向かって左が1、右が-1。 */
 export function nearestOnRiver(p: Point) {
   const { points, lengths } = RIVER;
   let best = { gap: Infinity, along: 0, half: 0, side: 1, x: 0, z: 0 };
+  // どの区間も、答えがこれより遠くなることはない
+  const guess = points[lately];
+  let most = Math.hypot(p.x - guess.x, p.z - guess.z) - guess.half + 1e-6;
   for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]];
+    const a = points[i - 1];
+    // 川の全部の点を毎コマ何十回も調べると重いので、届かない区間は飛ばす
+    if (Math.max(Math.abs(p.x - a.x), Math.abs(p.z - a.z)) - REACHES[i - 1] > most) continue;
+    const b = points[i];
     const [dx, dz] = [b.x - a.x, b.z - a.z];
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
     const [x, z, half] = [a.x + dx * t, a.z + dz * t, a.half + (b.half - a.half) * t];
     const gap = Math.hypot(p.x - x, p.z - z) - half;
     if (gap >= best.gap) continue;
+    lately = i;
+    most = Math.min(most, gap);
     const side = (p.x - x) * dz - (p.z - z) * dx >= 0 ? 1 : -1;
     best = { gap, along: lengths[i - 1] + (lengths[i] - lengths[i - 1]) * t, half, side, x, z };
   }
