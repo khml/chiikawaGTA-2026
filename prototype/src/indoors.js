@@ -6,6 +6,7 @@ import { followDirection, followSlots } from "./follow.js";
 import { inputDirection, square } from "./movement.js";
 import { chooseOrder } from "./party.js";
 import { createFurniture } from "./props/furniture.js";
+import { createPhotoFrames } from "./props/photo-frames.js";
 import { buildRoom } from "./props/room.js";
 import { blockedReason, fitCamera, resolveInRoom, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS } from "./room.js";
 import { unlitShade } from "./style.js";
@@ -39,6 +40,7 @@ export function createIndoors({ areas, characters, camera, view, town }) {
   const room = buildRoom();
   scene.add(room.group);
   const furniture = createFurniture(scene);
+  const showPhotos = createPhotoFrames(scene);
   let placed = [];
 
   const guests = new Set();
@@ -77,10 +79,11 @@ export function createIndoors({ areas, characters, camera, view, town }) {
   return {
     scene,
 
-    /** 飾りを、記録のとおりに置き直す。 */
-    decorate(decor) {
+    /** 飾りを、記録のとおりに置き直す。写真のある壁には、かべの絵を重ねない。 */
+    decorate(decor, photos) {
       room.decorate(decor);
-      placed = SPOTS.filter(({ id }) => decor.spots[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
+      showPhotos(photos);
+      placed = SPOTS.filter(({ id }) => decor.spots[id] && !photos[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
       for (const id of furniture.pieces.keys()) furniture.place(id, placed.find((p) => p.id === id)?.spot);
     },
 

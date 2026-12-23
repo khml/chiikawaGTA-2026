@@ -28,6 +28,8 @@ import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
 import { chooseOrder, Stroll } from "./party.js";
+import { createPhotoMode } from "./photo-mode.js";
+import { Album } from "./photos.js";
 import { createHills, createSky } from "./props/backdrop.js";
 import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
@@ -177,13 +179,16 @@ async function start() {
   let riders = [];
   let indoors = null;
   let decorPanel = null;
+  let photo = null;
+  const album = new Album(openStorage());
+  const redecorate = () => indoors.decorate(shop.room, album.onWalls());
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
   const touchMenu = createTouchMenu(CAST, faces,
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
-    if (decorPanel?.open) return;
+    if (decorPanel?.open || photo?.open) return;
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
       driving.state.speed = 0;
@@ -233,7 +238,7 @@ async function start() {
     touchMenu.showTogether(together);
   }
   function toggleTogether() {
-    if (shopPanel.open || decorPanel.open) return;
+    if (shopPanel.open || decorPanel.open || photo.open) return;
     together = !together;
     strolls.forEach((stroll) => stroll.stop());
     characters.forEach((c) => (c.following = false));
@@ -291,6 +296,7 @@ async function start() {
   function use() {
     if (shopPanel.open) return shopPanel.hide();
     if (decorPanel.open) return decorPanel.hide();
+    if (photo.open) return photo.cancel();
     const { position } = characters[active];
     if (indoors.active) {
       if (indoors.atExit(position)) indoors.leave(characters[active]);
@@ -326,29 +332,36 @@ async function start() {
     cars, shop,
     reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
     say: (text) => hud.say(text),
-    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || indoors.active }),
+    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || indoors.active || photo.open }),
   });
 
   const closePanels = () => {
     shopPanel.hide();
     decorPanel.hide();
+    photo.cancel();
   };
   const decorateButton = document.getElementById("decorate");
   function decorate() {
+    if (photo.open) return;
     if (decorPanel.open) decorPanel.hide();
     else if (indoors.active) decorPanel.show();
   }
   onPress(decorateButton, decorate);
 
   const jumpAction = () => jumpActionOf(board, { driving, indoors: indoors.active });
-  const jump = () => driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))();
+  // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
+  const jump = (repeat) => {
+    if (photo.open) return repeat || photo.shoot();
+    return driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))();
+  };
   const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
-  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate);
+  const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate, () => photo.toggle());
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
   // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
   const quitItem = touchMenu.addItem(quit);
   quitItem.textContent = "依頼をやめる";
+  touchMenu.addItem(() => photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
   const quality = new Quality(({ pixelRatio, shadows }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
@@ -356,11 +369,11 @@ async function start() {
   });
   let order;
   indoors = createIndoors({ areas, characters, camera, view, town: scene });
-  indoors.decorate(shop.room);
+  redecorate();
   let lookAt = null;
   const gaze = { x: 0, z: 0, share: 0 };
-  decorPanel = new DecorPanel(shop, {
-    onChange: () => indoors.decorate(shop.room),
+  decorPanel = new DecorPanel(shop, album, {
+    onChange: redecorate,
     onLook(spot) {
       const { x, z } = characters[active].position;
       lookAt = spot.fits === "rug" ? { yaw: view.yaw, pitch: 0.7 } : { yaw: Math.atan2(x - spot.x, z - spot.z), pitch: 0.3 };
@@ -368,6 +381,19 @@ async function start() {
       view.sinceDrag = 1;
     },
     onClose: () => decorPanel.hide(),
+  });
+
+  photo = createPhotoMode({
+    album, view, characters,
+    together: () => together,
+    // 空の文字は、何も言わずに構えない
+    refusal: () => (driving ? "運転中は、写真を撮れないよ" : shopPanel.open || decorPanel.open || touchMenu.open ? "" : null),
+    say: (text) => text && hud.say(text),
+    render() {
+      renderer.render(indoors.active ? indoors.scene : scene, camera);
+      return renderer.domElement;
+    },
+    onAlbumChange: redecorate,
   });
 
   /** 選んだ場所へ視点を向ける。途中で利用者が視点を動かしたら、そちらを優先する。 */
@@ -672,7 +698,8 @@ async function start() {
     if (turn) view.sinceDrag = 0;
     view.yaw += turn * TURN_SPEED * dt;
     lookAtSpot(dt);
-    indoors.step(dt, characters[active], together, decorPanel.open ? {} : held, gaze);
+    indoors.step(dt, characters[active], together, decorPanel.open || photo.open ? {} : held, gaze);
+    photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
     const event = clock.update(dt);
     if (event) hud.notice(event);
     indoors.setNight(clock.night);
@@ -703,13 +730,14 @@ async function start() {
       }
     }
     crowd = null;
-    const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt);
+    const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt, photo.open ? {} : held);
     stepStrolling(dt);
+    photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
     stepWater(shopping ? 0 : dt);
     placeCamera(camera, view, focus, distance, dt);
     fadeOccluders(near.flatMap((v) => v.occluders), camera, view, dt);
     // view は動かさないので、視点を回す操作には響かない
-    const jolt = shake.update(dt, shopping || touchMenu.open);
+    const jolt = shake.update(dt, shopping || photo.open || touchMenu.open);
     camera.translateX(jolt.x);
     camera.translateY(jolt.y);
     stepDaylight(dt, focus);
@@ -749,7 +777,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, lending, shop, destruction, debris, held, quality, camera, clock, audio, listener,
+    characters, cars, view, views, areas, bounds, lending, shop, album, destruction, debris, held, quality, camera, clock, audio, listener,
     drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },

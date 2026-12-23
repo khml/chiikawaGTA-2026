@@ -88,7 +88,7 @@ function rug() {
   return group;
 }
 
-const PAINTING_HEIGHT = 1.95;
+export const PAINTING_HEIGHT = 1.95;
 
 /** 床と壁の家具の形を、parent に作る。 */
 export function buildPiece(id, parent) {

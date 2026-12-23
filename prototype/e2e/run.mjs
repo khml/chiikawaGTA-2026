@@ -96,6 +96,7 @@ export const SUITES = [
     name: ["sea-play-beach", phone?.join("x")].filter(Boolean).join("-"), file: "sea-play", phone, hash: "#area=beach",
   })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["clothes", phone?.join("x")].filter(Boolean).join("-"), file: "clothes", phone })),
+  ...[undefined, ...SCREENS, PHONES[1], PHONES[2]].map((phone) => ({ name: ["photo", phone?.join("x")].filter(Boolean).join("-"), file: "photo", phone })),
   { name: "share" },
 ];
 

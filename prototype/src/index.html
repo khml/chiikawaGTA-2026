@@ -215,6 +215,39 @@
   @media (orientation: portrait) and (max-width: 360px) {
     #guide { top: calc(var(--t) + 158px); }
   }
+  #decor-items img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; }
+  body.photographing :is(#left, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all, #prompt, #repair, #decorate, #speed) { display: none !important; }
+  /* 指で視点を回せるよう、ボタン以外は指を通す */
+  #photo { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+  #photo[hidden], #photo.reviewing-album > * { display: none; }
+  #photo-frame { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw - 250px, (100vh - 24px) * 4 / 3); aspect-ratio: 4 / 3; border: 2px solid #fff; border-radius: 6px; outline: 1px solid #5b4636; }
+  #photo-note { left: 50%; top: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; margin: 0; padding: 2px 10px; font-size: 12px; }
+  #photo button { pointer-events: auto; min-width: 44px; min-height: 40px; padding: 0 8px; border: 2px solid #5b4636; border-radius: 10px; background: rgba(255, 250, 240, .9); color: #333; font: 700 13px/1.3 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+  #photo button[aria-pressed="true"] { background: #ffe0a3; }
+  #photo #photo-shoot { min-height: 52px; background: #ffd1da; font-size: 16px; }
+  #photo-poses, #photo-turns, #photo-main { position: absolute; display: grid; gap: 4px; }
+  #photo-poses { left: 8px; top: 40px; width: 108px; }
+  #photo-turns { left: 8px; bottom: 8px; width: 108px; grid-template-columns: 1fr 1fr; }
+  #photo-main { right: 8px; bottom: 8px; width: 108px; }
+  @media (orientation: portrait) {
+    #photo-frame { width: calc(100vw - 16px); }
+    #photo-poses, #photo-turns, #photo-main { left: 8px; right: 8px; top: auto; width: auto; grid-auto-flow: column; grid-auto-columns: 1fr; }
+    #photo-poses { bottom: calc(var(--b, 8px) + 104px); }
+    #photo-turns { bottom: calc(var(--b, 8px) + 60px); }
+    #photo-main { bottom: var(--b, 8px); align-items: end; }
+  }
+  #album { z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 16px)); max-height: calc(100% - 16px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .97); }
+  body.touch #album { touch-action: pan-y; overscroll-behavior: contain; }
+  #album header { display: flex; align-items: center; gap: 6px; }
+  #album header span { margin-right: auto; }
+  #album p { margin: 4px 0; }
+  #album small { display: block; color: #a0303c; font-size: 12px; }
+  #album button { font: inherit; min-height: 40px; padding: 4px 10px; border: 2px solid transparent; border-radius: 8px; background: #eee; color: #333; cursor: pointer; }
+  #album-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #album #album-list button { padding: 0; min-width: 0; }
+  #album img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; }
+  #album-image { max-height: calc(100vh - 150px); object-fit: contain; }
+  #album-one div { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -244,7 +277,7 @@
   <kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
   ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>：音<br>
-  <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代</div>
+  <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代　<kbd>P</kbd>：写真</div>
 </div>
 </div>
 <div id="who">
@@ -273,6 +306,25 @@
   <header><b>もようがえ</b><button id="decor-back">場所へもどる</button><button id="decor-close">閉じる<span class="key">（E）</span></button></header>
   <p><span id="decor-guide" role="status"></span><small id="decor-unsaved">この画面では、閉じると飾りが消えます</small></p>
   <div id="decor-items" role="group"></div>
+</section>
+<div id="photo" hidden>
+  <div id="photo-frame"></div>
+  <p id="photo-note" class="panel" role="status" hidden></p>
+  <div id="photo-poses" role="group" aria-label="写る姿">
+    <button data-pose="wave">手を振る</button><button data-pose="jump">跳ぶ</button><button data-pose="sit">すわる</button>
+  </div>
+  <div id="photo-turns" role="group" aria-label="向きと近さ">
+    <button id="photo-left" aria-label="左へ回す">↶</button><button id="photo-right" aria-label="右へ回す">↷</button><button id="photo-near" aria-label="近づく">＋</button><button id="photo-far" aria-label="離れる">－</button>
+  </div>
+  <div id="photo-main">
+    <button id="photo-album">アルバム</button><button id="photo-shoot">撮る</button><button id="photo-close">やめる</button>
+  </div>
+</div>
+<section id="album" class="panel" aria-label="アルバム" hidden>
+  <header><b>アルバム</b><span id="album-count"></span><button id="album-back">一覧へもどる</button><button id="album-close">閉じる</button></header>
+  <p><span id="album-guide" role="status"></span><small id="album-unsaved">この画面では、閉じると写真が消えます</small></p>
+  <div id="album-list" role="group" aria-label="写真の一覧"></div>
+  <div id="album-one"><img id="album-image" alt="選んだ写真"><div><button id="album-delete">消す</button><button id="album-replace">入れ替える</button><button id="album-download">端末へ保存</button></div></div>
 </section>
 <div id="toast" class="panel" role="status" hidden></div>
 <div id="speed" class="panel" hidden><span id="speed-value"></span><span id="condition" role="meter" aria-label="車の具合" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>
