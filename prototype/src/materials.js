@@ -1,7 +1,7 @@
 // 光に反応しない素材、輪郭線、風にゆれる草の描き方。WebGPUとWebGL 2の両方で同じ式を使えるよう、TSLで書く。
-import { MeshBasicNodeMaterial } from "three/webgpu";
+import { MeshBasicNodeMaterial, PointsNodeMaterial } from "three/webgpu";
 import * as THREE from "three";
-import { instancedBufferAttribute, normalLocal, positionLocal, transformNormalToView, uniform, vec3, vec4 } from "three/tsl";
+import { instancedBufferAttribute, instancedDynamicBufferAttribute, normalLocal, positionLocal, transformNormalToView, uniform, vec3, vec4 } from "three/tsl";
 
 /** 光に反応しない素材の明るさ。これを掛けないと、夜に線や波だけが浮いて見える。昼は白（変化なし）。 */
 export const unlitShade = uniform(new THREE.Color(1, 1, 1));
@@ -48,6 +48,24 @@ export function swayingMaterial(places, wind) {
   const height = positionLocal.y;
   material.positionNode = positionLocal.add(vec3(gust.mul(0.22).add(0.06).mul(height).mul(height).mul(1.6), 0, 0));
   return material;
+}
+
+/** ほたるや星のような、いつもこちらを向く小さな光の集まり。places は、光ごとの x、y、z。書き換えたら needsUpdate を立てる。 */
+export function glints(places, options) {
+  const attribute = new THREE.InstancedBufferAttribute(places, 3);
+  // この素材は、指定しないと透明扱いになり、空の星が町の手前に描かれる
+  const material = new PointsNodeMaterial({ transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, ...options });
+  // 加算の素材と同じ理由で明るくする。星は元から白に近く、強めると昼と夜の移り変わりが急になる
+  if (material.map) material.color.multiplyScalar(GLOW_BOOST);
+  material.positionNode = instancedDynamicBufferAttribute(attribute, "vec3");
+  // THREE.Points は使わない。WebGPUの点は、大きさを指定しても1ピクセルにしかならない
+  const sprite = new THREE.Sprite(material);
+  sprite.count = attribute.count;
+  // 1枚分の大きさしか見ずに、画面の外だと判断されるのを防ぐ
+  sprite.frustumCulled = false;
+  // 視線をさえぎる物に数えない
+  sprite.raycast = () => {};
+  return { sprite, attribute };
 }
 
 /** エリアが素材を作るたびに指定しなくて済むよう、MeshBasicMaterial すべてに夜の暗さを効かせる。 */

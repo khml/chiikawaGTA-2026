@@ -1,6 +1,7 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
 import { distanceToLine } from "../layout.js";
+import { glints } from "../materials.js";
 import { place, Sculpture } from "../style.js";
 import { ball, DARK_WOOD, rod } from "./shapes.js";
 
@@ -89,11 +90,9 @@ function createNightSky() {
     const around = Math.sqrt(1 - height * height);
     positions.push(Math.cos(a) * around * 160, height * 160, Math.sin(a) * around * 160);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   // 透明扱いにすると町より後に描かれ、建物の手前に星が出る
   const options = { fog: false, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending };
-  const stars = new THREE.Points(geometry, new THREE.PointsMaterial({ ...options, size: 2, sizeAttenuation: false }));
+  const stars = glints(new Float32Array(positions), { ...options, size: 2, sizeAttenuation: false }).sprite;
   stars.renderOrder = -2;
 
   const disc = (radius, color, offset) => {
