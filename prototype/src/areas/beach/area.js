@@ -2,6 +2,8 @@
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { WADE_WIDTH } from "../../sea.js";
+import { shellDiving } from "./diving.js";
+import { isletTreasure } from "./islet.js";
 import { treasureHunt } from "./treasure.js";
 
 const side = "south";
@@ -23,6 +25,18 @@ const pier = { x: 10, half: 1.5, from: 15, to: 25 };
 export const LADDER_HALF = 0.8;
 /** 泳げる範囲の端。浮きの付いたロープを張る。両わきは、囲いの茂みのすき間から裏へ回れない位置にする。 */
 export const rope = { x: 25.6, z: 28.2 };
+/** 沖の小島。海の家で浮き輪を借りてすぐ渡れるよう、桟橋の東側に置く。 */
+export const islet = { x: 19.5, z: 24.8, rx: 4, rz: 2.4 };
+const isletPlants = [
+  { kind: "palm", x: 16.9, z: 25.7, r: 0.85, turn: 2.6, solid: 0.26 },
+  { kind: "rock", x: 22.3, z: 25.4, r: 0.6, turn: 0.8, solid: 0.55 },
+  { kind: "hibiscus", x: 19.6, z: 26.3, r: 0.5, turn: 0, solid: 0.46 },
+];
+/** 小島の、宝が埋まる印。clue は、そばにある物の名前。 */
+export const digSpots = [
+  { x: 17.2, z: 24.2, clue: "ヤシの木" }, { x: 22, z: 24, clue: "岩" }, { x: 19.6, z: 24.9, clue: "赤い花" },
+];
+
 /** 通路の途中の小川と、そこに渡した橋。 */
 const bridge = { x: entry.x, z: -40, half: 3.1, length: 9 };
 
@@ -55,6 +69,11 @@ export const treasureSpots = [
   [7.6, 13.4], [8.6, 9.2], [12.8, 8], [15.4, 14],
 ].map(([x, z]) => ({ x, z, hidden: true }));
 
+/** 貝もぐりの泡。小島と重ならない、桟橋の西側に置く。 */
+const bubbles = [
+  [-17, 25], [-14.2, 23.2], [-11.4, 25.6], [-8.8, 23], [-6, 25.8], [-3.4, 23], [-0.6, 25.4], [2.2, 24.6],
+].map(([x, z]) => ({ x, z }));
+
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
@@ -69,14 +88,22 @@ const missions = [
     ],
   },
   {
+    title: "貝もぐり", offshore: true, start: { x: -6.5, z: 13.7 }, seconds: 130, reward: 260,
+    stages: [{ text: "水面の光る泡の上でもぐって、貝を8こ集めよう", short: "泡でもぐる", onFoot: true, targets: bubbles, play: shellDiving }],
+  },
+  {
+    title: "小島の宝さがし", offshore: true, start: { x: 11, z: 12 }, reward: 300,
+    stages: [{ text: "地図を見て、沖の小島の宝をほりだそう", short: "小島へ泳ぐ", onFoot: true, targets: digSpots, play: isletTreasure }],
+  },
+  {
     title: "夜の宝探し", night: true, start: { x: 3.2, z: 8.6 }, seconds: 150, reward: 300,
     stages: [{ text: "砂にうまった宝箱を3こ、歩いてさがそう", short: "宝箱を3こ探す", onFoot: true, targets: treasureSpots, play: treasureHunt }],
   },
 ];
 
 const clear = [
-  ...parking.map((p) => ({ ...p, r: 2 })), // 夜の依頼の場所はよけない。よけると草木の並びが全部変わり、昼の景色まで変わる
-  ...missionSpots(missions.filter(({ night }) => !night)).map((p) => ({ ...p, r: 1.1 })),
+  ...parking.map((p) => ({ ...p, r: 2 })), // 夜と沖の依頼の場所はよけない。よけると草木の並びが全部変わり、昼の景色まで変わる
+  ...missionSpots(missions.filter(({ night, offshore }) => !night && !offshore)).map((p) => ({ ...p, r: 1.1 })),
   ...landmarks.filter(({ kind }) => kind === "parasol").map(({ x, z }) => ({ x, z, r: 1.4 })),
   ...across(5, 6).map((d) => ({ x: pier.x, z: 18 + d, r: 2.2 })),
 ];
@@ -92,7 +119,7 @@ const plants = [
   // 海の側は、茂みの代わりに波打ち際で止める
   ...hedge().filter(({ x, z }) => z < shoreAt(x) + 1),
   ...passageHedge(side).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
-  ...inland, ...palms,
+  ...inland, ...palms, ...isletPlants,
 ];
 
 const solids = [
@@ -122,13 +149,13 @@ export const beach = {
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "northeast", 0.55, 0.8),
   errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 110, reward: 320 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, sea: { shoreAt, pier, rental }, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, sea: { shoreAt, pier, rental, islet }, villagers: 6, traffic: 3,
   lines: [
     "海だ〜！", "貝がら、きれいだね", "桟橋の先まで行ってみた？",
     "島が見えるね", "すなのお城、つくったよ", "うきわ、ほしいなあ",
   ],
   mapColor: "#c4dd9b",
-  paintMap(c) {
+  paintMap(c, disc) {
     const strip = (from, to, color) => {
       c.beginPath();
       across(41, 30).forEach((x) => c.lineTo(x, from(x)));
@@ -138,6 +165,7 @@ export const beach = {
     };
     strip(() => 0, shoreAt, "#f6e6bd");
     strip(shoreAt, () => 60, "#6fcbd9");
+    disc(islet.x, islet.z, islet.rx, islet.rz, "#f6e6bd");
     c.fillStyle = "#b98a5c";
     c.fillRect(pier.x - pier.half, pier.from, pier.half * 2, pier.to - pier.from);
     c.fillStyle = "#8fd0e2";
