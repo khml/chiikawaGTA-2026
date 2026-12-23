@@ -212,7 +212,7 @@ function scatterInstances(geometry, spots, scene, material = toon({ vertexColors
 
 function hedgerow(plants, scene) {
   const s = new Sculpture();
-  const leaf = new THREE.SphereGeometry(1, 8, 6);
+  const leaf = new THREE.SphereGeometry(1, 7, 5);
   s.add(leaf, BUSH_LEAF, [0, 0.35, 0], { scale: [0.85, 0.75, 0.85] });
   for (const [x, z] of [[0.6, 0.2], [-0.5, 0.45], [-0.15, -0.65]]) s.add(leaf, "#a3c384", [x, 0.25, z], { scale: [0.5, 0.45, 0.5] });
   s.add(leaf, "#b8d298", [0.1, 0.9, 0], { scale: [0.45, 0.35, 0.45] });
@@ -356,7 +356,7 @@ export function build(area, scene) {
   flat(ribbon(pierPath, 1.1, 0.14), "#e9d6ac", 0.011, scene, 0.6);
   const clearOfWater = (p) => Math.abs(p.z - canal.z) > canal.half + 0.4 || p.x < canal.from;
   const inPond = (p) => Math.hypot((p.x - millPond.x) / (millPond.rx + 0.5), (p.z - millPond.z) / (millPond.rz + 0.5)) < 1;
-  growGrass(area, scene, (p) => clearOfWater(p) && !inPond(p) && distanceToLine(p, pierPath) > 1.4, { reach: 30, tufts: 500, daisies: 140 });
+  growGrass(area, scene, (p) => clearOfWater(p) && !inPond(p) && distanceToLine(p, pierPath) > 1.4, { reach: 30, tufts: 500, daisies: 90 });
   // 東の外は川が通るので、森を置かない
   forest(area, scene, ({ x }) => x < 27);
 
