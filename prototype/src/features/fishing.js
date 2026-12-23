@@ -91,6 +91,7 @@ export function create(town) {
     shown.push({ model, who: now.who, left: SHOW_SECONDS });
     town.listener.emit("pick");
     town.say(`「${creatureOf(fish.id).name}」が釣れた！${isNew ? " 図鑑に増えたよ" : " 逃がしてあげた"}`);
+    town.board.play?.caught?.(now.who.position);
     stop();
   }
 
@@ -103,7 +104,9 @@ export function create(town) {
     get action() { return now && action; },
     get phase() { return now?.angling.phase ?? null; },
     target(at) {
-      if (at.indoors || !town.shop.owned.has("rod") || town.occupied) return null;
+      // 釣りの依頼の途中だけは、ほかの用事がなければ竿を出せる
+      const busy = town.board.play?.fishing ? town.driving || town.concert || town.flight.flyer || town.features.busy : town.occupied;
+      if (at.indoors || !town.shop.owned.has("rod") || busy) return null;
       const spot = fishingSpot(at, town.areas);
       return spot && { gap: spot.gap, label: "釣りをする", use: () => start(spot) };
     },
@@ -121,7 +124,7 @@ export function create(town) {
       }
       if (!now) return;
       // 交代、ぶつかって飛ばされた、依頼が始まった、などで岸を離れたら竿をしまう
-      if (indoors || town.driving || town.board.active || town.leader !== now.who || now.who.position.distanceTo(now.from) > 0.5) return stop();
+      if (indoors || town.driving || (town.board.active && !town.board.play?.fishing) || town.leader !== now.who || now.who.position.distanceTo(now.from) > 0.5) return stop();
       const event = now.angling.update(dt);
       if (event === "bite") {
         town.listener.emit("splash", { at: now.spot.float });
