@@ -130,7 +130,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
       if (i % 3 == 1) await up(k);
       await adv(0.5);
       if (await ev(overlap)) bad++;
-      if (await ev("game.cars[0].circles.some(c=>Math.abs(c.x)>29.2||Math.abs(c.z)>29.2||!isFinite(c.x))")) lim++;
+      if (await ev("game.cars[0].circles.some(c=>Math.max(Math.abs(c.x),Math.abs(c.z))>game.areas[0].half-.8||!isFinite(c.x))")) lim++;
     }
     await up("KeyW");
     await up(k);
