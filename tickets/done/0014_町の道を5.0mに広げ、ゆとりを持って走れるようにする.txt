@@ -1,7 +1,7 @@
 ---
 id: "0014"
 title: "町の道を5.0mに広げ、ゆとりを持って走れるようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["road"]
 depends_on: ["0002"]
@@ -52,14 +52,14 @@ blocks: ["0015"]
 
 ## 受け入れ基準
 
-- [ ] 5つのエリアの道と通路の幅が5.0mで、道の上に物がないことを、計算のテストで確認できる
-- [ ] 向かい合う町の車の間が、道のまっすぐな所で0.7m以上あることを、計算のテストで確認できる
-- [ ] 散歩道と駐車場所が、道と物に重ならず、住人が10分歩いても車道に出ないことを、計算のテストで確認できる
-- [ ] 町の車が道からはみ出さず、10分間動けなくならないことを、計算のテストで確認できる
-- [ ] 5つのエリアの依頼と、エリアをまたぐ配達4本を、時間内に終えられることを、ブラウザでの確認で示せる
-- [ ] 描く三角形が、昼と夜のどのエリアでも、元の草原の1.2倍以内に収まる
-- [ ] 5つのエリアの昼の画面写真で、道と草地の境目、門、アーチ、お店の見た目に崩れがない
-- [ ] 計算のテストと、ブラウザでの確認が、すべて通る
+- [x] 5つのエリアの道と通路の幅が5.0mで、道の上に物がないことを、計算のテストで確認できる
+- [x] 向かい合う町の車の間が、道のまっすぐな所で0.7m以上あることを、計算のテストで確認できる
+- [x] 散歩道と駐車場所が、道と物に重ならず、住人が10分歩いても車道に出ないことを、計算のテストで確認できる
+- [x] 町の車が道からはみ出さず、10分間動けなくならないことを、計算のテストで確認できる
+- [x] 5つのエリアの依頼と、エリアをまたぐ配達4本を、時間内に終えられることを、ブラウザでの確認で示せる
+- [x] 描く三角形が、昼と夜のどのエリアでも、元の草原の1.2倍以内に収まる
+- [x] 5つのエリアの昼の画面写真で、道と草地の境目、門、アーチ、お店の見た目に崩れがない
+- [x] 計算のテストと、ブラウザでの確認が、すべて通る
 
 ## 優先度
 
@@ -74,4 +74,28 @@ blocks: ["0015"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 道と通路が5.0mで、上に物がない | `prototype/src/layout.js:5` | `prototype/test/areas.test.js:27` | `prototype/README.md:208` | c190932 | pass |
+| 2 向かい合う町の車の間が0.7m以上 | `prototype/src/layout.js:7` | `prototype/test/traffic.test.js:28` | `prototype/README.md:194` | c190932 | pass |
+| 3 散歩道と駐車場所が重ならず、住人が車道に出ない | `prototype/src/layout.js:9` | `prototype/test/areas.test.js:59` | `prototype/README.md:209` | c190932 | pass |
+| 4 町の車がはみ出さず詰まらない | `prototype/src/traffic.js:47` | `prototype/test/areas.test.js:106` | `prototype/README.md:195` | acc26ff | pass |
+| 5 依頼と配達4本を時間内に終える | `prototype/src/world.js:74` | `prototype/e2e/errand.mjs:48` | `docs/product/product-1.0.md:50` | c5b64dc | pass |
+| 6 昼夜の三角形が1.2倍以内 | `prototype/src/scenery.js:62` | `prototype/e2e/budget.mjs:42` | `prototype/README.md:53` | ec7b573 | pass |
+| 7 昼の写真で道の見た目に崩れがない | `prototype/src/layout.js:11` | `prototype/e2e/world.mjs:44` | `prototype/README.md:210` | c190932 | pass |
+| 8 計算とブラウザの確認がすべて通る | `prototype/src/scenery.js:10` | `prototype/test/areas.test.js:35` | `prototype/README.md:9` | acc26ff | pass |
+
+- 基準7の写真: `reports/workspaces/town-1.0-20261222/runs/001/shots/0014/`（作った時点の版）
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「車に乗って町を運転できる」「PCでもスマートフォンでも遊べる」
+- 操作に慣れていない人や、スマートフォンで遊ぶ人も、町の車とすれ違いながら気持ちよく運転できるようにする
+- 1.0全体の完成には、要件定義（0001）が残っている

@@ -1,7 +1,7 @@
 ---
 id: "0016"
 title: "4人の住人から、それぞれの依頼を受けられるようにする"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["residents"]
 depends_on: ["0015"]
@@ -46,11 +46,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 4人のそばから依頼を始め、報酬を受け取るまで終えられることを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] 始めと終わりに、その住人の言葉が出る
-- [ ] 旗めぐりを、どの順番で回っても終えられることを、計算のテストで確認できる
-- [ ] 自動操縦で、時間制限のある依頼に3割以上の余りがある
-- [ ] エリアを1つ外しても、残りの依頼を終えられることを、計算のテストで確認できる
+- [x] 4人のそばから依頼を始め、報酬を受け取るまで終えられることを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 始めと終わりに、その住人の言葉が出る
+- [x] 旗めぐりを、どの順番で回っても終えられることを、計算のテストで確認できる
+- [x] 自動操縦で、時間制限のある依頼に3割以上の余りがある
+- [x] エリアを1つ外しても、残りの依頼を終えられることを、計算のテストで確認できる
 
 ## 優先度
 
@@ -64,4 +64,23 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 4人の依頼をPCとスマホで報酬まで | `prototype/src/main.js:303` | `prototype/e2e/quests.mjs:101` | `prototype/README.md:26` | 1355aa9 | pass |
+| 2 始めと終わりに住人の言葉 | `prototype/src/hud.js:28` | `prototype/e2e/quests.mjs:89` | `prototype/README.md:214` | fdf61fa | pass |
+| 3 旗めぐりはどの順でも終えられる | `prototype/src/missions.js:176` | `prototype/test/quests.test.js:80` | `prototype/README.md:215` | ee74812 | pass |
+| 4 時間制限の依頼に3割以上の余り | `prototype/src/areas/meadow/area.js:90` | `prototype/e2e/quests.mjs:105` | `prototype/README.md:59` | fdf61fa | pass |
+| 5 エリアを外しても残りの依頼を終えられる | `prototype/src/world.js:94` | `prototype/test/quests.test.js:66` | `prototype/README.md:31` | 6807ea4 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「料理番、食いしん坊、本屋、探検家の住人に会い、それぞれの依頼で遊べる」
+- お金を稼ぐ依頼に相手の顔が見えるようにし、エリアを回る理由を増やす
+- 1.0全体の完成には、要件定義（0001）が残っている

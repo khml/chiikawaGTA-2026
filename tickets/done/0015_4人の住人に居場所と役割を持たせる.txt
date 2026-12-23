@@ -1,7 +1,7 @@
 ---
 id: "0015"
 title: "4人の住人に居場所と役割を持たせる"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["residents"]
 depends_on: ["0014"]
@@ -49,12 +49,12 @@ blocks: ["0016", "0020"]
 
 ## 受け入れ基準
 
-- [ ] 4人が、表の居場所に昼も夜もいて、同じ姿の住人がほかの場所を歩いていないことを、計算のテストで確認できる
-- [ ] 4人に話しかけると、専用のせりふが順番に出ることを、ブラウザでの確認で示せる
-- [ ] 車が来ると跳んでよけ、元の場所へ戻ることを、計算のテストで確認できる
-- [ ] 居場所の物が、道、散歩道、依頼の目的地と重ならないことを、計算のテストで確認できる
-- [ ] 吹き出しが、頭や店の屋根に隠れないことを、画面写真で確認できる
-- [ ] 共有用のファイルが850KiB以下で、描く三角形が、昼と夜のどのエリアでも、元の草原の1.2倍以内に収まる
+- [x] 4人が、表の居場所に昼も夜もいて、同じ姿の住人がほかの場所を歩いていないことを、計算のテストで確認できる
+- [x] 4人に話しかけると、専用のせりふが順番に出ることを、ブラウザでの確認で示せる
+- [x] 車が来ると跳んでよけ、元の場所へ戻ることを、計算のテストで確認できる
+- [x] 居場所の物が、道、散歩道、依頼の目的地と重ならないことを、計算のテストで確認できる
+- [x] 吹き出しが、頭や店の屋根に隠れないことを、画面写真で確認できる
+- [x] 共有用のファイルが850KiB以下で、描く三角形が、昼と夜のどのエリアでも、元の草原の1.2倍以内に収まる
 
 ## 優先度
 
@@ -70,4 +70,26 @@ blocks: ["0016", "0020"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 4人が昼夜とも居場所にいて、他を歩かない | `prototype/src/villagers.js:39` | `prototype/test/residents.test.js:48` | `prototype/README.md:26` | 46d8222 | pass |
+| 2 話しかけると専用のせりふが順に出る | `prototype/src/voices.js:15` | `prototype/e2e/residents.mjs:53` | `docs/product/product-1.0.md:51` | 56bce2a | pass |
+| 3 車が来ると跳んでよけ、戻る | `prototype/src/villagers.js:126` | `prototype/test/residents.test.js:83` | `prototype/README.md:211` | ee74812 | pass |
+| 4 居場所の物が道や目的地をふさがない | `prototype/src/areas/meadow/area.js:115` | `prototype/test/residents.test.js:125` | `prototype/README.md:212` | dbba88d | pass |
+| 5 吹き出しが頭や屋根に隠れない | `prototype/src/villager-view.js:58` | `prototype/e2e/residents.mjs:48` | `prototype/README.md:213` | 181cbd3 | pass |
+| 6 850KiB以下、三角形1.2倍以内 | `prototype/build.mjs:90` | `prototype/e2e/budget.mjs:17` | `prototype/README.md:124` | ec7b573 | pass |
+
+- 基準5の写真: `reports/workspaces/town-1.0-20261222/runs/001/shots/0015/`（作った時点の版）
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「料理番、食いしん坊、本屋、探検家の住人に会い、それぞれの依頼で遊べる」
+- 町に、いつもの場所で会える顔なじみを作り、エリアごとの個性を強める
+- 1.0全体の完成には、要件定義（0001）が残っている

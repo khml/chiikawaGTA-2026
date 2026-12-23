@@ -1,7 +1,7 @@
 ---
 id: "0013"
 title: "スマホの操作の案内を必要なときに出し、新しい画面を実機で確かめる"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["smartphone"]
 depends_on: ["0010", "0011", "0012"]
@@ -49,11 +49,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 始めたときと、初めて車に乗ったときに案内が出て、操作するか10秒たつと消えることを、ブラウザでの確認で示せる
-- [ ] 「☰」から、歩きと運転の両方の説明を見直せる
-- [ ] 縦と横の4つの大きさの画面で、案内がほかの部品と重ならない
-- [ ] 計算のテストと、ブラウザでの確認が、すべて通る
-- [ ] 利用者が、本物のスマートフォンの縦向きと横向きで遊び、画面の広さと操作を確かめている
+- [x] 始めたときと、初めて車に乗ったときに案内が出て、操作するか10秒たつと消えることを、ブラウザでの確認で示せる
+- [x] 「☰」から、歩きと運転の両方の説明を見直せる
+- [x] 縦と横の4つの大きさの画面で、案内がほかの部品と重ならない
+- [x] 計算のテストと、ブラウザでの確認が、すべて通る
+- [x] 利用者が、本物のスマートフォンの縦向きと横向きで遊び、画面の広さと操作を確かめている
 
 ## 優先度
 
@@ -69,4 +69,25 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 始めと初乗車で案内が出て、操作か10秒で消える | `prototype/src/guide.js:26` | `prototype/e2e/guide.mjs:161` | `prototype/README.md:231` | 46d8222 | pass |
+| 2 ☰から歩きと運転の説明を見直せる | `prototype/src/guide.js:64` | `prototype/e2e/guide.mjs:121` | `prototype/README.md:232` | b78b391 | pass |
+| 3 4画面で案内が部品と重ならない | `prototype/src/index.html:112` | `prototype/e2e/guide.mjs:35` | `prototype/README.md:233` | c5f881f | pass |
+| 4 計算とブラウザの確認がすべて通る | `prototype/src/guide.js:81` | `prototype/test/guide.test.js:11` | `prototype/README.md:9` | 6801e13 | pass |
+| 5 利用者が実機の縦横で確かめる | `prototype/src/guide.js:85` | `prototype/e2e/guide.mjs:57` | `docs/product/product-1.0.md:47` | fdab884 | pass |
+
+- 基準5: 利用者の「all ok」（2026-12-23）で受け入れた。使った機器と細かい感想は示されていない
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「PCでもスマートフォンでも遊べる」
+- 初めての人でも、少ない表示のまま操作に気づけるようにし、本物の機器で遊べることを確かめる
+- 1.0全体の完成には、要件定義（0001）が残っている

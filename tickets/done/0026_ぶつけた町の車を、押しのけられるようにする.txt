@@ -1,7 +1,7 @@
 ---
 id: "0026"
 title: "ぶつけた町の車を、押しのけられるようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["destruction"]
 depends_on: ["0003"]
@@ -48,13 +48,13 @@ blocks: ["0008"]
 
 ## 受け入れ基準
 
-- [ ] 秒速8m、4mで当たったときに、相手がすべる距離が目安の±30%に入ることを、計算のテストで確認できる
-- [ ] 最高速で正面から当たっても、自分の速さが6割以上残ることを、計算のテストで確認できる
-- [ ] 押しのけた車が、10秒以内に元の線へ戻って走り出すことを、計算のテストで確認できる
-- [ ] どの向きから押しても、相手が、家、木、岩、エリアの端を通り抜けないことを、計算のテストで確認できる
-- [ ] 交差点で押しのけても、ほかの車が10分間動けなくならないことを、複数の乱数の種で、計算のテストで確認できる
-- [ ] 押された車の先にいる住人と仲間が、車にめり込まないことを、計算のテストで確認できる
-- [ ] 既存の `car`、`traffic`、`errand-`、`play-` のブラウザでの確認が通る
+- [x] 秒速8m、4mで当たったときに、相手がすべる距離が目安の±30%に入ることを、計算のテストで確認できる
+- [x] 最高速で正面から当たっても、自分の速さが6割以上残ることを、計算のテストで確認できる
+- [x] 押しのけた車が、10秒以内に元の線へ戻って走り出すことを、計算のテストで確認できる
+- [x] どの向きから押しても、相手が、家、木、岩、エリアの端を通り抜けないことを、計算のテストで確認できる
+- [x] 交差点で押しのけても、ほかの車が10分間動けなくならないことを、複数の乱数の種で、計算のテストで確認できる
+- [x] 押された車の先にいる住人と仲間が、車にめり込まないことを、計算のテストで確認できる
+- [x] 既存の `car`、`traffic`、`errand-`、`play-` のブラウザでの確認が通る
 
 ## 優先度
 
@@ -69,4 +69,25 @@ blocks: ["0008"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 秒速8m、4mの滑る距離が目安の±30% | `prototype/src/shove.js:26` | `prototype/test/shove.test.js:61` | `prototype/README.md:196` | c32f957 | pass |
+| 2 最高速の正面衝突で速さ6割以上 | `prototype/src/shove.js:148` | `prototype/test/shove.test.js:125` | `prototype/README.md:197` | 05a92f9 | pass |
+| 3 10秒以内に元の線へ戻る | `prototype/src/traffic.js:391` | `prototype/test/shove.test.js:230` | `prototype/README.md:198` | 4ac0fd9 | pass |
+| 4 家、木、岩、端を通り抜けない | `prototype/src/shove.js:157` | `prototype/test/shove.test.js:168` | `prototype/README.md:199` | 5213f4f | pass |
+| 5 交差点で押しても詰まらない（複数の種） | `prototype/src/traffic.js:370` | `prototype/test/shove.test.js:295` | `prototype/README.md:200` | 46d8222 | pass |
+| 6 押された車の先の住人と仲間がめり込まない | `prototype/src/villagers.js:68` | `prototype/test/shove.test.js:325` | `prototype/README.md:201` | da03474 | pass |
+| 7 既存の車、依頼の確認が通る | `prototype/src/main.js:409` | `prototype/e2e/traffic.mjs:52` | `prototype/README.md:9` | da03474 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「車に乗って町を運転できる」「車でぶつかると、植物や小物や車が壊れる」
+- 町の車にじゃまされて止まる場面を減らし、ぶつかる楽しさを加える
+- 1.0全体の完成には、要件定義（0001）が残っている

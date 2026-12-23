@@ -1,7 +1,7 @@
 ---
 id: "0027"
 title: "止まった町の車の運転を、代わってもらえるようにする"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["car"]
 depends_on: ["0008", "0010"]
@@ -46,13 +46,13 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 前に立って車を止め、代わってもらって運転し、降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] 代わってもらうと住人が降りて話し、道の脇で待つことを、画面写真で確認できる
-- [ ] 車を返すと、町を走る車の台数が元に戻ることを、計算のテストで確認できる
-- [ ] 交差点で代わってもらっても、ほかの車が10分間動けなくならないことを、計算のテストで確認できる
-- [ ] 借りた車で、車の依頼1つと、エリアをまたぐ配達1つを、最後まで終えられることを、ブラウザでの確認で示せる
-- [ ] 仲間を呼んだまま4人で乗れて、降りるときに物に埋まらない
-- [ ] 走っている車と、傷みきった車には、ボタンが出ない
+- [x] 前に立って車を止め、代わってもらって運転し、降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 代わってもらうと住人が降りて話し、道の脇で待つことを、画面写真で確認できる
+- [x] 車を返すと、町を走る車の台数が元に戻ることを、計算のテストで確認できる
+- [x] 交差点で代わってもらっても、ほかの車が10分間動けなくならないことを、計算のテストで確認できる
+- [x] 借りた車で、車の依頼1つと、エリアをまたぐ配達1つを、最後まで終えられることを、ブラウザでの確認で示せる
+- [x] 仲間を呼んだまま4人で乗れて、降りるときに物に埋まらない
+- [x] 走っている車と、傷みきった車には、ボタンが出ない
 
 ## 優先度
 
@@ -67,4 +67,28 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 止めて代わってもらい、運転して降りる(PC、スマホ) | `prototype/src/main.js:305` | `prototype/e2e/borrow-phone.mjs:24` | `docs/product/product-1.0.md:45` | 46d8222 | pass |
+| 2 住人が降りて話し、脇で待つ(写真) | `prototype/src/borrow.js:111` | `prototype/e2e/borrow-car.mjs:37` | `docs/product/product-1.0.md:132` | d9d96ed | pass |
+| 3 返すと町の車の台数が戻る | `prototype/src/borrow.js:150` | `prototype/test/borrow.test.js:68` | `prototype/README.md:202` | a352f7f | pass |
+| 4 交差点で借りても詰まらない | `prototype/src/borrow.js:104` | `prototype/test/borrow.test.js:256` | `prototype/README.md:203` | d9d96ed | pass |
+| 5 借りた車で依頼と配達を終える | `prototype/src/borrow.js:110` | `prototype/e2e/borrow-mission.mjs:24` | `docs/product/product-1.0.md:50` | d9d96ed | pass |
+| 6 4人で乗れて、降りて埋まらない | `prototype/src/main.js:216` | `prototype/e2e/borrow.mjs:24` | `prototype/README.md:20` | ee74812 | pass |
+| 7 走行中と大破の車にはボタンが出ない | `prototype/src/borrow.js:89` | `prototype/e2e/borrow-car.mjs:22` | `prototype/README.md:204` | 428a4e1 | pass |
+
+- 基準2の写真: `reports/workspaces/town-1.0-20261222/runs/001/shots/0027/`（作った時点の版）
+- 屋根のある車を借りている間、乗っている4体は見えない。利用者がこのままでよいと答えた（2026-12-23）
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「町を走る車を止めて、運転を代わってもらえる」
+- どこにいても車に乗れるようにし、いろいろな車を運転する楽しみを加える
+- 1.0全体の完成には、要件定義（0001）が残っている

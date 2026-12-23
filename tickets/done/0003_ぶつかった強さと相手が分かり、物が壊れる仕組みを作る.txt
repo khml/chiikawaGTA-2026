@@ -1,7 +1,7 @@
 ---
 id: "0003"
 title: "ぶつかった強さと相手が分かり、物が壊れる仕組みを作る"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["destruction"]
 depends_on: []
@@ -56,13 +56,13 @@ blocks: ["0004", "0005", "0006", "0026"]
 
 ## 受け入れ基準
 
-- [ ] `product-1.0.md` に、壊れることについての目標が、利用者の確認を得て書かれている
-- [ ] 壊れる速さ以上でぶつかると壊れ、それより遅いと、いまと同じように止まることを、計算のテストで確認できる
-- [ ] 家、大きな名所、岩、囲いの茂みは、最高速（ターボを含む）でぶつかっても壊れず、エリアの外へ出られないことを、計算のテストで確認できる
-- [ ] 壊れた物のあった場所を、車とキャラが通れることを、計算のテストで確認できる
-- [ ] 壊れた物が、60秒後に、近くに誰もいないときだけ元に戻ることを、計算のテストで確認できる
-- [ ] 触れ続けても、1回の衝突が1回だけ数えられることを、計算のテストで確認できる
-- [ ] 既存の計算のテストと、`car`、`traffic`、`world-`、`errand-`、`play-` のブラウザでの確認が通る
+- [x] `product-1.0.md` に、壊れることについての目標が、利用者の確認を得て書かれている
+- [x] 壊れる速さ以上でぶつかると壊れ、それより遅いと、いまと同じように止まることを、計算のテストで確認できる
+- [x] 家、大きな名所、岩、囲いの茂みは、最高速（ターボを含む）でぶつかっても壊れず、エリアの外へ出られないことを、計算のテストで確認できる
+- [x] 壊れた物のあった場所を、車とキャラが通れることを、計算のテストで確認できる
+- [x] 壊れた物が、60秒後に、近くに誰もいないときだけ元に戻ることを、計算のテストで確認できる
+- [x] 触れ続けても、1回の衝突が1回だけ数えられることを、計算のテストで確認できる
+- [x] 既存の計算のテストと、`car`、`traffic`、`world-`、`errand-`、`play-` のブラウザでの確認が通る
 
 ## 優先度
 
@@ -80,4 +80,25 @@ blocks: ["0004", "0005", "0006", "0026"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: aa293d1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（aa293d1、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（35f8fd7、計算のテストを含めて2757件、不合格0、未確認0、exit 0）。35f8fd7からaa293d1までに、`prototype/src`の変更はない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 壊れる目標を利用者の確認を得て記録 | `docs/product/product-1.0.md:106` | `prototype/test/destruction.test.js:88` | `docs/product/product-1.0.md:110` | 872dfa6 | pass |
+| 2 壊れる速さ以上で壊れ、未満は止まる | `prototype/src/vehicle.js:165` | `prototype/test/destruction.test.js:63` | `docs/product/product-1.0.md:44` | bac20ac | pass |
+| 3 家、名所、岩、囲いは最高速でも壊れず出られない | `prototype/src/destruction.js:38` | `prototype/test/destruction.test.js:337` | `docs/product/product-1.0.md:108` | e223a8b | pass |
+| 4 壊れた場所を車とキャラが通れる | `prototype/src/destruction.js:50` | `prototype/test/destruction.test.js:377` | `prototype/README.md:174` | bac20ac | pass |
+| 5 60秒後、近くに誰もいないときだけ戻る | `prototype/src/destruction.js:71` | `prototype/test/destruction.test.js:428` | `docs/product/product-1.0.md:107` | e223a8b | pass |
+| 6 触れ続けても衝突は1回 | `prototype/src/vehicle.js:181` | `prototype/test/destruction.test.js:126` | `prototype/README.md:175` | bac20ac | pass |
+| 7 既存の計算とブラウザの確認が通る | `prototype/e2e/run.mjs:30` | `prototype/e2e/car.mjs:150` | `prototype/README.md:9` | 2ff041d | pass |
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md` の利用者ができること「車に乗って町を運転できる」「PCでもスマートフォンでも遊べる」、完成時の状態「どのエリアにも景色の個性と、そこだけの遊びがある」
+- 車で物にぶつかったときの手応えを作るための土台になる
+- 1.0全体の完成には、要件定義（0001）が残っている
