@@ -1,18 +1,32 @@
 // 光に反応しない素材、輪郭線、風にゆれる草の描き方。WebGPUとWebGL 2の両方で同じ式を使えるよう、TSLで書く。
 import { MeshBasicNodeMaterial, PointsNodeMaterial } from "three/webgpu";
 import * as THREE from "three";
-import { instancedBufferAttribute, instancedDynamicBufferAttribute, normalLocal, positionLocal, transformNormalToView, uniform, vec3, vec4 } from "three/tsl";
+import { float, Fn, instancedBufferAttribute, instancedDynamicBufferAttribute, mrt, normalLocal, output, positionLocal, texture, transformNormalToView, uniform, vec2, vec3, vec4 } from "three/tsl";
 
 /** 光に反応しない素材の明るさ。これを掛けないと、夜に線や波だけが浮いて見える。昼は白（変化なし）。 */
 export const unlitShade = uniform(new THREE.Color(1, 1, 1));
 
+/** いまの空の色。水面に映す。 */
+export const skyColor = uniform(new THREE.Color());
+
 // 光の足し算を、画面の色ではなく実際の光の量で行うようになり、同じ色では灯りが弱く見える
 const GLOW_BOOST = 3;
+// 影の縁をならす幅。影の絵の画素の数
+const SHADOW_SPREAD = 1.5;
+
+/** 光のにじみ（drawing.js）のもとになる絵へも描く。 */
+const glowing = () => mrt({ glow: output });
 
 /** 自分で光る物は userData.glow = true にする。 */
 export class ShadedBasicMaterial extends MeshBasicNodeMaterial {
   static get type() {
     return "ShadedBasicMaterial";
+  }
+
+  setup(builder) {
+    // 光の柱や、地面にこぼれる明かりは、もう広がった光なので、さらににじませない
+    if (this.userData.glow && !this.transparent) this.mrtNode = glowing();
+    super.setup(builder);
   }
 
   // 霧より前に掛ける。後に掛けると、遠くの物が夜空より暗く沈む
@@ -56,7 +70,10 @@ export function glints(places, options) {
   // この素材は、指定しないと透明扱いになり、空の星が町の手前に描かれる
   const material = new PointsNodeMaterial({ transparent: false, depthWrite: false, blending: THREE.AdditiveBlending, ...options });
   // 加算の素材と同じ理由で明るくする。星は元から白に近く、強めると昼と夜の移り変わりが急になる
-  if (material.map) material.color.multiplyScalar(GLOW_BOOST);
+  if (material.map) {
+    material.color.multiplyScalar(GLOW_BOOST);
+    material.mrtNode = glowing();
+  }
   material.positionNode = instancedDynamicBufferAttribute(attribute, "vec3");
   // THREE.Points は使わない。WebGPUの点は、大きさを指定しても1ピクセルにしかならない
   const sprite = new THREE.Sprite(material);
@@ -80,3 +97,12 @@ export function shadeUnlit(renderer) {
     return this.userData.glow ? "glow" : "shaded";
   };
 }
+
+/** 影の縁をならす。three.js の既定は、点の数を減らす代わりに散らすので、広げるとざらつく。 */
+export const softShadow = Fn(({ depthTexture, shadowCoord, shadow }) => {
+  const texel = float(SHADOW_SPREAD / shadow.mapSize.x);
+  const at = (x, y) => texture(depthTexture, shadowCoord.xy.add(vec2(x, y).mul(texel))).compare(shadowCoord.z);
+  const edges = at(-1, 0).add(at(1, 0)).add(at(0, -1)).add(at(0, 1));
+  const corners = at(-1, -1).add(at(1, -1)).add(at(-1, 1)).add(at(1, 1));
+  return at(0, 0).mul(4).add(edges.mul(2)).add(corners).div(16);
+});

@@ -6,7 +6,7 @@ import { InkMaterial } from "./materials.js";
 export const INK = "#5b4636";
 export const SKY = "#dceff6";
 
-const gradientMap = new THREE.DataTexture(new Uint8Array([90, 255]), 2, 1, THREE.RedFormat);
+export const gradientMap = new THREE.DataTexture(new Uint8Array([90, 255]), 2, 1, THREE.RedFormat);
 gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;
 gradientMap.needsUpdate = true;
 

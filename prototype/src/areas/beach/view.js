@@ -9,6 +9,7 @@ import { ball, bead, box, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes
 import { house, houseLights } from "../../props/things.js";
 import { across } from "../../scenery.js";
 import { place, Sculpture } from "../../style.js";
+import { water } from "../../water-surface.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { islet, LADDER_HALF, rope, shoreAt } from "./area.js";
 
@@ -27,9 +28,9 @@ function layGround(area, scene) {
   flat(band(sandEdge, (x) => shoreAt(x) + 0.6), "#f8e8c0", 0.008, scene);
   flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene);
   const depth = (d) => (x) => shoreAt(x) + d;
-  flat(band(depth(0), depth(4)), "#a9e6e2", 0.013, scene);
-  flat(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
-  flat(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
+  water(band(depth(0), depth(4)), "#a9e6e2", 0.013, scene);
+  water(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
+  water(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
   for (let i = 0; i < 26; i++) {
     const x = -52 + ((i * 41) % 104);
     flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene);
@@ -39,7 +40,7 @@ function layGround(area, scene) {
   }
   const { bridge } = area;
   flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene);
-  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.1, rz: 3.2 }, 0.05), "#8fd9e2", 0.023, scene);
+  water(puddle({ x: bridge.x, z: bridge.z, rx: 9.1, rz: 3.2 }, 0.05), "#8fd9e2", 0.023, scene);
 }
 
 /** 寄せては返す波。 */

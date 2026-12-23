@@ -33,7 +33,8 @@ import { createMeter } from "./meter.js";
 import { MissionBoard } from "./missions.js";
 import { countDone, KITCHEN_TITLE } from "./notice-board.js";
 import { createNotice } from "./notice-panel.js";
-import { Quality } from "./quality.js";
+import { createDrawing } from "./drawing.js";
+import { LEVELS, Quality } from "./quality.js";
 import { RamenPanel } from "./ramen-panel.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createPhotoMode } from "./photo-mode.js";
@@ -46,6 +47,7 @@ import { createPropeller } from "./props/propeller.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { createSwimRing, WaterMarks } from "./props/water.js";
+import { flowWater } from "./water-surface.js";
 import { createSea, openWater, SwimRing } from "./sea.js";
 import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
@@ -446,10 +448,13 @@ async function start() {
   quitItem.textContent = "依頼をやめる";
   touchMenu.addItem(() => photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
-  const quality = new Quality(({ pixelRatio, shadows }) => {
+  const drawing = createDrawing(renderer, scene, camera);
+  const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     sun.castShadow = shadows;
+    drawing.glow = glow;
   });
+  if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
   let order;
   const cookingArea = areas.find((area) => area.kitchen);
   const kitchen = cookingArea?.kitchen;
@@ -484,7 +489,7 @@ async function start() {
     refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : flight.flyer ? "下りてから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || notice.open || meal.active || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
-      renderer.render(indoors.active ? indoors.scene : scene, camera);
+      drawing.draw(indoors.active ? indoors.scene : scene);
       return renderer.domElement;
     },
     onAlbumChange: redecorate,
@@ -517,6 +522,7 @@ async function start() {
     openWater(obstacles(), sea.reachOf(character.position, wants));
 
   function stepWater(dt) {
+    flowWater(dt);
     if (swimRing.update({ who: active, position: characters[active].position, driving: Boolean(driving) })) {
       wearRing();
       hud.say("うきわは、海の家にもどしたよ");
@@ -772,6 +778,7 @@ async function start() {
     sky.position.set(focus.x, 0, focus.z);
     sky.userData.night(amount);
     setLamps(amount);
+    drawing.setNight(amount);
     views.forEach((v) => v.setNight(amount));
     characters.forEach((c) => c.setNight(amount));
     showDayButton(amount);
@@ -946,7 +953,7 @@ async function start() {
       camera.setViewOffset(innerWidth, innerHeight,
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);
     } else if (camera.view?.enabled) camera.clearViewOffset();
-    renderer.render(indoors.active ? indoors.scene : scene, camera);
+    drawing.draw(indoors.active ? indoors.scene : scene);
     between.restore();
     meter(elapsed);
   });

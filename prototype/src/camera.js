@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.js";
-import { shadeUnlit, unlitShade } from "./materials.js";
+import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
 import { SKY } from "./style.js";
 
 const FIELD_OF_VIEW = 50;
@@ -27,8 +27,10 @@ export async function createScene({ forceWebGL = false } = {}) {
 
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.03;
+  // 縁をならすので、細かさは半分で足りる
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.normalBias = 0.05;
+  sun.shadow.filterNode = softShadow;
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 40 });
   scene.add(sun, sun.target);
 
@@ -72,6 +74,7 @@ function createDaylight(scene, hemi, sun) {
     const blend = (target, key) => target.set(a[key]).lerp(color.set(b[key]), k);
     blend(scene.background, "sky");
     scene.fog.color.copy(scene.background);
+    skyColor.value.copy(scene.background);
     blend(hemi.color, "hemi");
     blend(hemi.groundColor, "ground");
     blend(sun.color, "sun");
