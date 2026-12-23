@@ -6,7 +6,7 @@ import { glints } from "../../materials.js";
 import { forest as farWoods } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
-import { plantAll } from "../../props/plants.js";
+import { petal, plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { undergrowth } from "./area.js";
@@ -116,7 +116,7 @@ function mushroom(s, color, [x, z] = [0, 0], size = 1, turn = 0, sides = 12) {
   for (let i = 0; i < (sides < 10 ? 3 : 7); i++) {
     const a = i * 2.4 + turn;
     const [reach, y] = i % 2 ? [1.17, 2.04] : [0.68, 2.39];
-    s.add(bead, CREAM, at([Math.cos(a) * reach, y, Math.sin(a) * reach]), { scale: [0.2 * size, 0.09 * size, 0.2 * size] });
+    s.add(sides < 10 ? petal : bead, CREAM, at([Math.cos(a) * reach, y, Math.sin(a) * reach]), { scale: [0.2 * size, 0.09 * size, 0.2 * size] });
   }
 }
 
@@ -278,9 +278,9 @@ function greenery(scene) {
         const y = 0.2 + k * 0.05;
         s.add(rod(0.012, 0.012, y, 4), "#6fae5c", [fx, y / 2, fz]);
         for (let p = 0; p < 5; p++) {
-          s.add(bead, color, [fx + Math.cos(p * 1.257) * 0.07, y, fz + Math.sin(p * 1.257) * 0.07], { scale: [0.06, 0.03, 0.06] });
+          s.add(petal, color, [fx + Math.cos(p * 1.257) * 0.07, y, fz + Math.sin(p * 1.257) * 0.07], { scale: [0.06, 0.03, 0.06] });
         }
-        s.add(bead, "#ffc53d", [fx, y + 0.025, fz], { scale: [0.04, 0.03, 0.04] });
+        s.add(petal, "#ffc53d", [fx, y + 0.025, fz], { scale: [0.04, 0.03, 0.04] });
       }
     }
   });
