@@ -99,6 +99,15 @@ export function createDrawing(renderer, town, camera, sun) {
       sun.shadow.intensity = on ? 1 : 0;
       sun.shadow.autoUpdate = on;
     },
+    /** 描き始めたあとに町へ足す物を、足す前に渡す。影をやめたあとなら、影を受ける計算を始めから外す。 */
+    join(object) {
+      if (sun.shadow.autoUpdate) return;
+      object.traverse((o) => {
+        if (!o.isMesh || !o.receiveShadow) return;
+        o.receiveShadow = false;
+        unshaded.add(o);
+      });
+    },
     draw(scene) {
       if (scene !== town) return renderer.render(scene, camera);
       // 昼は、にじみを付けても見た目が変わらない。一度付けたら、朝が来ても切り替えの準備をやり直さない

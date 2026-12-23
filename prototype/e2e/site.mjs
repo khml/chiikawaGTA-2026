@@ -48,7 +48,7 @@ export default async function ({ adv, check, cmd, down, ev, ok, shot, up, wait }
 }
 
 async function tour({ adv, check, down, ev, ok, shot, up }) {
-  await ev("window.__render = false; game.advance(0.1); game.views.forEach((view) => (view.traffic.cars.length = 0))");
+  await ev("window.__render = false; game.prepareAll(); game.advance(0.1); game.views.forEach((view) => (view.traffic.cars.length = 0))");
   await ok("4体と住人が、草原にいる", "game.characters.length === 4 && game.area.id === 'meadow' && game.villagers.circles.length > 0");
   await shot("start");
 

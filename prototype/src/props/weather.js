@@ -70,7 +70,7 @@ export function createPainter(groups) {
     targets.push(target);
     if (now) recolor(target, now);
   }
-  for (const group of groups) {
+  function add(group) {
     group.updateMatrixWorld(true);
     group.traverse((mesh) => {
       // 遠くの木と茂みの簡略な形
@@ -86,12 +86,24 @@ export function createPainter(groups) {
       whenCoarse(mesh.geometry, (coarse) => collect(coarse, mesh.matrixWorld));
     });
   }
-  return (season, cover) => {
+  const tintTuft = (material) => material.color.copy(TUFT).lerp(SNOW, now.cover * 0.6);
+  const tintFlat = ({ material, seasons }) => material.color.set(seasons[now.season]).lerp(SNOW, now.cover * 0.45);
+  groups.forEach(add);
+  return Object.assign((season, cover) => {
     now = { season, cover };
     for (const target of targets) recolor(target, now);
-    for (const material of tufts) material.color.copy(TUFT).lerp(SNOW, cover * 0.6);
-    for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
-  };
+    tufts.forEach(tintTuft);
+    flats.forEach(tintFlat);
+  }, {
+    /** あとからできた景色を、いまの季節と積もり方に塗る。 */
+    add(group) {
+      const [tuft, flat] = [tufts.length, flats.length];
+      add(group);
+      if (!now) return;
+      tufts.slice(tuft).forEach(tintTuft);
+      flats.slice(flat).forEach(tintFlat);
+    },
+  });
 }
 
 const pose = new THREE.Object3D();
@@ -236,10 +248,12 @@ export function createTracks(scene, capacity = 240) {
 
 /** 小さな花を、積もるにつれて雪に埋める。 */
 export function createBurial(groups) {
-  const beds = groups.flatMap((group) => group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
-  return (cover) => {
+  const beds = [];
+  const add = (group) => beds.push(...group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
+  groups.forEach(add);
+  return Object.assign((cover) => {
     for (const { mesh, all } of beds) mesh.count = Math.round(all * (1 - cover));
-  };
+  }, { add });
 }
 
 const UMBRELLAS = ["#8fc3e6", "#f7a8b8", "#f9d977", "#b9d99a"];

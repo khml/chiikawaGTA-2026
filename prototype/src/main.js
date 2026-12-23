@@ -23,6 +23,7 @@ import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.ts";
 import { createNotice } from "./notice-panel.js";
 import { Album } from "./photos.ts";
+import { Later } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
@@ -80,7 +81,8 @@ function startAt(id, { areas, characters, around }) {
 }
 
 async function start() {
-  const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas() });
+  const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
+  const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");
   const { renderer, scene, camera, sun, world, areas, bounds, sea, load, characters, cars, villagerModels, views } = built;
   await reach(0.8, "お店をひらいています…");
@@ -93,8 +95,14 @@ async function start() {
   const destruction = new Destruction();
   const debris = new Debris(scene);
   const waterMarks = new WaterMarks(scene, debris);
-  const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
-  const propBreak = new PropBreak(destruction, views, debris);
+  const plantBreak = new PlantBreak(destruction, [], debris);
+  const propBreak = new PropBreak(destruction, [], debris);
+  for (const view of views) {
+    view.whenBuilt((area) => {
+      plantBreak.add([area.detail]);
+      propBreak.add([area]);
+    });
+  }
   const spare = createSpareCar();
   // 借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
   const damageLooks = [...cars, spare].map((car) => new DamageLook(car.model));
@@ -131,7 +139,7 @@ async function start() {
   applyPurchases();
 
   const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, toggleNight: () => clock.toggle() });
-  startAt(chosen("slope") === null ? chosen("area") : slope.id, { areas, characters, around });
+  startAt(startsIn, { areas, characters, around });
 
   const waterside = createWaterside({ crew, sea, marks: waterMarks, clock, listener, say });
   const actions = createActions({ crew, around, screens, features, flight, lending, waterside, shop, listener, counter, noticeSpot, kitchen, say });
@@ -168,6 +176,7 @@ async function start() {
     drawing.shadows = shadows;
     drawing.glow = glow;
   });
+  for (const view of views) view.whenBuilt(({ detail, far, ground }) => [detail, far, ground].forEach((o) => drawing.join(o)));
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
@@ -200,6 +209,8 @@ async function start() {
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
     showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
+  const later = new Later();
+  later.add(around.buildRest());
   await reach(0.9, "遊びを用意しています…");
 
   const shared = { characters, cars, view, views, areas, bounds, flight, shop, album, destruction, debris, held, quality, camera, audio, listener, features };
@@ -207,7 +218,7 @@ async function start() {
   const town = openTown({
     crew, around, screens, features, clock, flight, hud, shop, touchMenu,
     parts: {
-      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, daylight, sun, sky, garage,
+      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, daylight, sun, sky, garage, later,
       applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
@@ -218,7 +229,7 @@ async function start() {
   // 物理の初めての計算は長い。遊び始めてから行うと、最初の数歩が止まって見える
   step(TICK_SECONDS);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
   if (!document.hidden) await frames.next();

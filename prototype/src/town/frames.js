@@ -10,16 +10,18 @@ const START_SECONDS = 1;
 const START_TICKS = 2;
 // 1コマのうち、遠く用の粗い形を作るのに使ってよい時間
 const COARSE_MILLISECONDS = 4;
+// 1コマのうち、起動のときに後回しにした支度に使ってよい時間
+const LATER_MILLISECONDS = 8;
 
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "renderer" | "scene" | "camera" | "sun" | "sky" | "characters" | "cars">,
  *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
  *   parcel: import("three").Object3D, step: (dt: number) => void, quality: import("../quality.ts").Quality,
- *   drawing: ReturnType<typeof import("../drawing.js").createDrawing>, measuring: boolean,
+ *   drawing: ReturnType<typeof import("../drawing.js").createDrawing>, later: import("../piecemeal.ts").Later, measuring: boolean,
  * }} parts
  */
-export function startFrames({ town, around, screens, features, parcel, step, quality, drawing, measuring }) {
+export function startFrames({ town, around, screens, features, parcel, step, quality, drawing, later, measuring }) {
   const { renderer, scene, camera, sun, sky, characters, cars } = town;
   const rendererName = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
@@ -69,6 +71,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
+    // 最初の1コマは、ロード画面が消えるのを待たせない
+    if (previous !== opened) later.run(LATER_MILLISECONDS);
     if (!starting) for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
     makeRoom();
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
@@ -79,6 +83,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
 
   return {
     drawn, rendererName,
+    /** 後回しにした支度を、すべて終える。確認の道具が、町のそろった姿を調べるのに使う。 */
+    prepareAll: () => later.finish(),
     next: () => /** @type {Promise<void>} */ (new Promise((resolve) => waiting.push(resolve))),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {

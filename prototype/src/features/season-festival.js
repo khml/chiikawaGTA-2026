@@ -161,7 +161,7 @@ export function create(town) {
     look?.dispose();
     look = null;
     // 広場が遠くて見えない間は作らない
-    if (!view.detail.visible) return;
+    if (!view.awake) return;
     look = createSeason(id, view.detail);
     setLines(id);
   }

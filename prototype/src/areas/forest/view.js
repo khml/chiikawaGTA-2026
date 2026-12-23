@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { glints } from "../../materials.js";
+import { inSteps } from "../../piecemeal.ts";
 import { forest as farWoods } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -446,14 +447,21 @@ const HATS = {
 
 export const markers = Object.fromEntries(Object.entries(HATS).map(([kind, [body, hat]]) => [kind, (target) => hider(target, body, hat)]));
 
-export function build(area, scene) {
+export const build = inSteps(function* (area, scene) {
   layGround(scene);
+  yield;
   paths(area, { trail: "#e6d9a4", parking: "#e2c999", edge: "#b08a5e", road: "#f3dfb4" }, scene);
+  yield;
   growGrass(area, scene);
+  yield;
   farWoods(area, scene);
+  yield;
   outerTrunks(area, scene);
+  yield;
   greenery(scene);
+  yield;
   glowingSprouts(area, scene);
+  yield;
   // 道のそばと木立の間に、まばらに飛ばす
   const fly = fireflies(Array.from({ length: 36 }, (_, i) => {
     const a = i * 2.39996;
@@ -465,7 +473,7 @@ export function build(area, scene) {
   scene.userData.night = fly.night;
 
   const builders = { sphinx: sphinxStatue, ramen: ramenShop, mushhouse: mushHouse, bigshroom: bigShroom, boulder };
-  const tall = area.landmarks.flatMap((mark) => {
+  const build = (mark) => {
     const at = { x: mark.x, z: mark.z, turn: mark.face ?? 0 };
     if (mark.kind === "bigtree") {
       const [trunk, top] = bigTree(mark.type).map((shape) => place(shape, scene, { ...at, size: mark.r / 1.4 }));
@@ -480,13 +488,25 @@ export function build(area, scene) {
     }
     if (mark.kind === "mushhouse") houseLights(mesh, scene, mark);
     return [mesh];
-  });
+  };
+  const tall = [];
+  for (const mark of area.landmarks) {
+    tall.push(...build(mark));
+    yield;
+  }
+  const shapes = { wood: [], toadstool: [], mossrock: [mossRockGeometry()] };
+  for (const i of [0, 1, 2]) {
+    shapes.wood.push(woodGeometry(i));
+    yield;
+    shapes.toadstool.push(toadstoolGeometry(i));
+    yield;
+  }
   return [
     ...plantAll(area.plants, scene, {
-      wood: { shapes: [0, 1, 2].map(woodGeometry), leaf: "#8fc073" },
-      toadstool: { shapes: [0, 1, 2].map(toadstoolGeometry), leaf: "#e8a07a", burst: ["#ee7565", "#f5b84f", "#c79bd6"] },
-      mossrock: { shapes: [mossRockGeometry()] },
+      wood: { shapes: shapes.wood, leaf: "#8fc073" },
+      toadstool: { shapes: shapes.toadstool, leaf: "#e8a07a", burst: ["#ee7565", "#f5b84f", "#c79bd6"] },
+      mossrock: { shapes: shapes.mossrock },
     }),
     ...tall,
   ];
-}
+});

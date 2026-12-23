@@ -22,8 +22,11 @@ const GROUND_SIZE = 420;
 /** @typedef {{ yaw: number, pitch: number, distance: number, sinceDrag: number, target?: THREE.Vector3 }} View 視点 */
 /** @typedef {Awaited<ReturnType<typeof buildTown>>} BuiltTown */
 
-/** @param {{ forceWebGL: boolean, chosenAreas: any[] }} options */
-export async function buildTown({ forceWebGL, chosenAreas }) {
+/**
+ * 景色は、id が startsIn のエリアだけを作る。無ければ中心のエリア。ほかのエリアは Surroundings の buildRest が作る。
+ * @param {{ forceWebGL: boolean, chosenAreas: any[], startsIn?: string | null }} options
+ */
+export async function buildTown({ forceWebGL, chosenAreas, startsIn }) {
   const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL });
   await reach(0.25, "空と海を用意しています…");
   const world = createWorld(chosenAreas);
@@ -55,11 +58,10 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   const villagerModels = await Promise.all(
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
   const looks = villagerLooks(areas);
-  const views = [];
-  for (const [i, area] of areas.entries()) {
-    await reach(0.4 + (i / areas.length) * 0.4, `町を組み立てています…（${i + 1}/${areas.length}）`);
-    views.push(new AreaView(area, villagerModels, looks[i], scene));
-  }
+  await reach(0.4, "町を組み立てています…");
+  const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
+  await reach(0.5, "町を組み立てています…");
+  (views.find(({ area }) => area.id === startsIn) ?? views[0]).finish();
   return { renderer, scene, camera, sun, daylight, sky, world, areas, bounds, sea, load, characters, cars, villagerModels, views };
 }
 

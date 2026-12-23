@@ -59,3 +59,15 @@ test("影を付け直すと、影を受けていた物だけが元へ戻る", ()
   assert.equal(sun.shadow.intensity, 1);
   assert.equal(sun.shadow.autoUpdate, true);
 });
+
+test("影をやめたあとで町へ足す物は、影を受けず、影を付け直すと受ける", () => {
+  const { drawing, scene } = townOf(2);
+  const [early, late] = [0, 1].map(() => Object.assign(new THREE.Mesh(), { receiveShadow: true }));
+  drawing.draw(scene);
+  drawing.join(early);
+  drawing.shadows = false;
+  drawing.join(late);
+  assert.deepEqual([early.receiveShadow, late.receiveShadow], [true, false]);
+  drawing.shadows = true;
+  assert.equal(late.receiveShadow, true);
+});
