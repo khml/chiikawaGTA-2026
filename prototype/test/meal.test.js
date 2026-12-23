@@ -7,9 +7,9 @@ import { Character, RUN_SPEED } from "../src/character.js";
 import {
   BOOST_SPEED, DISHES, Eating, EATING_SECONDS, Effect, EXTRA_REACH, HIGH_JUMP, MEAL_SECONDS,
   mealRefusal, mealSpotAt, mealSpotsIn,
-} from "../src/meal.js";
-import { MissionBoard } from "../src/missions.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+} from "../src/meal.ts";
+import { MissionBoard } from "../src/missions.ts";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Shop, SNACK_SECONDS } from "../src/shop.js";
 import { createWorld } from "../src/world.js";
 

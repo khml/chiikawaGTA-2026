@@ -1,5 +1,5 @@
 // ラーメン屋のお手伝いを、キーとマウス（PC）かタッチ（スマートフォン）の操作で、選ぶ所から報酬まで行う。
-import { LEVELS } from "../src/quality.js";
+import { LEVELS } from "../src/quality.ts";
 import { createPilot } from "./pilot.mjs";
 
 // budget.mjs と同じ基準。元の草原を6か所から見た平均

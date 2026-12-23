@@ -1,12 +1,13 @@
 // 天気と季節。決まりは weather.js、形は props/weather.js。昼夜の色の上に天気の色を重ねる。
 import * as THREE from "three";
 import { openDrawer } from "../drawer.js";
-import { createFalling, createFootprints, createPainter, createPuddles, createScatter, createUmbrella, hangLights } from "../props/weather.js";
+import { createBurial, createFalling, createFootprints, createPainter, createPuddles, createScatter, createTracks, createUmbrella, hangLights } from "../props/weather.js";
 import { createSheet, element } from "../sheet.js";
-import { remarksFor } from "../voices.js";
+import { RoofMap, setSnowCover } from "../snowy-ground.js";
+import { remarksFor } from "../voices.ts";
 import {
   dropCount, gripOf, SEASON_NAMES, seasonOfDate, SEASONS, skyLook, WEATHER_NAMES, WeatherCycle,
-} from "../weather.js";
+} from "../weather.ts";
 
 const MOST_DROPS = dropCount(0, 1);
 const RAIN = { width: 0.02, height: 0.42, color: "#7f9fc6", opacity: 0.65, fall: { width: 18, height: 9, speed: 11, sway: 0 } };
@@ -17,6 +18,9 @@ const UNDECORATED = new Set(["forest"]);
 // 積もり方を塗り直す段階の数。毎コマ塗ると重い
 const COVER_STEPS = 4;
 const CHOICES = [...SEASONS.map((season) => [season, SEASON_NAMES[season]]), [null, "きょうの日付に合わせる"]];
+
+// これより雪が少ないと、地面が見えているので跡を残さない
+const PRINTS_FROM = 0.4;
 
 export function create(town) {
   const drawer = openDrawer(town.storage, "weather");
@@ -30,6 +34,9 @@ export function create(town) {
   const rain = createFalling(town.scene, RAIN, MOST_DROPS);
   const snow = createFalling(town.scene, SNOW, MOST_DROPS);
   const footprints = createFootprints(town.scene);
+  const tracks = createTracks(town.scene);
+  const roofMap = new RoofMap(town.views);
+  const bury = createBurial(town.views.map(({ detail }) => detail));
   const paint = createPainter(town.views.flatMap(({ detail, far }) => [detail, far]));
   const decorated = town.views.filter(({ area }) => !UNDECORATED.has(area.id));
   const puddles = decorated.map(({ area, detail }) => createPuddles(area.local, detail));
@@ -85,7 +92,7 @@ export function create(town) {
     lights.forEach((mesh) => (mesh.visible = season() === "winter"));
   }
 
-  /** main.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
+  /** town/daylight.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
   function tint() {
     const night = town.night;
     town.daylight(night);
@@ -132,11 +139,19 @@ export function create(town) {
       rain.update(time, town.camera, dropCount(town.quality.level, cycle.rain));
       snow.update(time, town.camera, dropCount(town.quality.level, cycle.snow));
       puddles.forEach((puddle) => puddle(cycle.wet));
-      if (cycle.cover < 0.25) footprints.clear();
-      else {
+      setSnowCover(cycle.cover);
+      bury(cycle.cover);
+      if (cycle.cover > 0) roofMap.drawNext();
+      for (const { mesh } of [footprints, tracks]) mesh.material.opacity = Math.min(1, (cycle.cover - PRINTS_FROM) * 3);
+      if (cycle.cover < PRINTS_FROM) {
+        footprints.clear();
+        tracks.clear();
+      } else {
         town.characters.forEach((c, i) => {
           if (c.object.visible && !c.riding && !c.flying && !c.depth) footprints.walk(i, c.position);
         });
+        const driven = [...town.cars.map(({ object }) => object), ...town.near.flatMap(({ cars }) => cars.map(({ object }) => object))];
+        for (const object of driven) if (object.visible) tracks.roll(object, object.position);
       }
       const remarks = { weather: cycle.weather, season: season() };
       for (const { state, umbrella } of people) {

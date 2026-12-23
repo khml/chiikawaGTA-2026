@@ -1,6 +1,6 @@
 // 車がぶつかった植物を、倒す、つぶす、散らす。時間がたって戻るときは、芽から育てる。
 import * as THREE from "three";
-import { BREAK_STYLES, breakPose, fallAxis, growth } from "../breaking.js";
+import { BREAK_STYLES, breakPose, fallAxis, growth } from "../breaking.ts";
 import { place } from "../style.js";
 import { stumpGeometry } from "./plants.js";
 
@@ -30,6 +30,7 @@ export class PlantBreak {
     this.listen(destruction);
   }
 
+  /** @returns {Record<string, string>} 壊れる種類ごとの動き。 */
   get styles() {
     return BREAK_STYLES;
   }
@@ -82,7 +83,12 @@ export class PlantBreak {
     return plant.stump;
   }
 
-  /** 種類ごとの葉、花びら、かさを飛ばす。target は世界座標の当たり判定。 */
+  /**
+   * 種類ごとの葉、花びら、かさを飛ばす。target は世界座標の当たり判定。
+   * @param {any} plant
+   * @param {{ x: number, z: number }} target
+   * @param {{ x: number, z: number }} direction
+   */
   scatter({ kind, mesh, home, variant, burst }, { x, z }, direction) {
     const { size } = home;
     const push = { x: direction.x * 2, z: direction.z * 2 };

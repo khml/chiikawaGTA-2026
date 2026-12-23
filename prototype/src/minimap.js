@@ -2,7 +2,7 @@ import { HALF_SIZE, PASSAGE_LENGTH, ROAD_WIDTH, SIDES } from "./layout.js";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { isTouchMode } from "./touch.js";
 
-const LAND = "#c4dd9b";
+export const LAND = "#c4dd9b";
 const DETAIL = 5;
 const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", bookshop: "#4f8f7a", table: "#b9805a" };
 
@@ -21,6 +21,23 @@ export function mapWindow(p, areas) {
   return shown;
 }
 
+export const ROUTE_COLOR = "#f2600c";
+
+/** 道案内の線。screen は町の点を画布の [x, y] にする。 */
+export function drawRoute(c, points, screen, width) {
+  if (!points) return;
+  c.save();
+  c.lineCap = c.lineJoin = "round";
+  c.beginPath();
+  points.forEach((p) => c.lineTo(...screen(p)));
+  for (const [color, size] of [["#fff", width + 4], [ROUTE_COLOR, width]]) {
+    c.strokeStyle = color;
+    c.lineWidth = size;
+    c.stroke();
+  }
+  c.restore();
+}
+
 /** 上を北に固定した地図。ふだんはPCが今いるエリア、タッチが自分の周りを出し、押すと世界全体に切り替える。 */
 export class Minimap {
   constructor(canvas, world) {
@@ -30,6 +47,8 @@ export class Minimap {
     this.wide = false;
     /** 遊びが足す印 [{ x, z, color, size }]。 */
     this.pins = [];
+    /** 道案内の { points, goal }。pins は遊びが丸ごと入れ替えるので、別に持つ。 */
+    this.route = null;
     canvas.addEventListener("click", () => (this.wide = !this.wide));
 
     const reach = Math.max(...world.bounds.flatMap((b) => [-b.minX, b.maxX, -b.minZ, b.maxZ]));
@@ -116,6 +135,10 @@ export class Minimap {
     board.targets.filter((t) => !t.hidden).forEach((t) => (t.kind === "picked" ? this.dot(edge(t), 12 * small, PICK_COLOR)
       : this.dot(edge(t), (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR)));
     this.pins.forEach((pin) => this.dot(edge(pin), pin.size * small, pin.color));
+    if (this.route) {
+      drawRoute(c, this.route.points, (p) => [(p.x - this.left) * this.scale, (p.z - this.top) * this.scale], 5 * small);
+      this.dot(edge(this.route.goal), 10 * small, ROUTE_COLOR);
+    }
 
     c.save();
     c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);

@@ -1,7 +1,7 @@
 // 釣り。岸で行動ボタンを押すと竿を出し、浮きが沈んだらジャンプのボタンで引く。
 import * as THREE from "three";
-import { creatureOf, pickCreature } from "../creatures.js";
-import { Angling, fishingSpot } from "../fishing.js";
+import { creatureOf, pickCreature } from "../creatures.ts";
+import { Angling, fishingSpot } from "../fishing.ts";
 import { bead, rod } from "../props/shapes.js";
 import { place, Sculpture } from "../style.js";
 import { creatureModel } from "./creature-model.js";

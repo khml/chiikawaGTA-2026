@@ -48,6 +48,10 @@ const RESIDENT_REPLIES = {
 
 export const MIN_GAP = 0.3;
 const RESIDENT_DELAY = 1.1;
+/** 道の上の仲間が、空いた所へ出るのを待つ長さ。道に沿って歩き続けると出られないので、過ぎたらその場で返す。 */
+const ROAD_PATIENCE = 3;
+/** 歩いている仲間が、立ち止まってから返すのを待つ長さ。これより長く待つと、何への返しか分からなくなる。 */
+export const REPLY_PATIENCE = 4;
 
 /** 早い順に並べ、前の人と MIN_GAP より近いものを後ろへずらす。 */
 function spread(plans) {
@@ -73,3 +77,27 @@ export function planReplies(gesture, friends, residents = [], random = Math.rand
   }));
   return spread([...fromFriends, ...fromResidents]);
 }
+
+/**
+ * 仲間がまだ返せないとき、返しの時刻を後ろへずらす。ずらした分だけ終わりも延びる。
+ * due は始めに決めた時刻。立ち止まらせるのは、ずらす前のこの時刻からにする。
+ * others はほかの返し。着いた仲間どうしや住人と、同時に始まらないようにする。
+ * まだ歩いている仲間は、いつ始めるか決まっていないので、重なりに数えない。
+ */
+export function postponeReply(act, { time, dt, moving, others }) {
+  if (act.begun) return false;
+  const waited = act.waited ?? 0;
+  const crowded = others.some((o) => (o.begun || !o.waited) && Math.abs(o.at - time) < MIN_GAP);
+  if (waited < REPLY_PATIENCE && (moving || (waited > 0 && crowded))) {
+    Object.assign(act, { due: act.due ?? act.at, at: act.at + dt, until: act.until + dt, waited: waited + dt });
+    return true;
+  }
+  act.begun = true;
+  // 遅れて始めた返しの本当の時刻。ほかの返しが、これと重ならないように見る
+  act.at = time;
+  return false;
+}
+
+/** 返す仲間が、いま立ち止まるか。clear は、いる所が道や印や扉の前でないこと。 */
+export const stopsToReply = (act, time, clear) =>
+  time >= (act.due ?? act.at) && (clear || Boolean(act.begun) || (act.waited ?? 0) >= ROAD_PATIENCE);

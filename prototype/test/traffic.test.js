@@ -4,8 +4,8 @@ import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { Traffic } from "../src/traffic.js";
-import { carCircles } from "../src/vehicle.js";
+import { Traffic } from "../src/traffic.ts";
+import { carCircles } from "../src/vehicle.ts";
 
 const { areas: [meadow] } = createWorld([area]);
 const DT = 1 / 30;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
-import { CarBody } from "../src/car-body.js";
-import { loadPhysics, Physics } from "../src/physics.js";
-import { TICK_SECONDS } from "../src/ticks.js";
+import { CarBody } from "../src/car-body.ts";
+import { loadPhysics, Physics } from "../src/physics.ts";
+import { TICK_SECONDS } from "../src/ticks.ts";
 
 const BOUNDS = [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }];
 before(loadPhysics);

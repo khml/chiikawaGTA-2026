@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CYCLE_SECONDS, DayClock, DAWN_TIME, DUSK_TIME, mixAt, nightAt, NIGHT_TIME, TOGGLE_SECONDS } from "../src/daytime.js";
+import { CYCLE_SECONDS, DayClock, DAWN_TIME, DUSK_TIME, mixAt, nightAt, NIGHT_TIME, TOGGLE_SECONDS } from "../src/daytime.ts";
 
 const run = (clock, seconds) => {
   const events = [];

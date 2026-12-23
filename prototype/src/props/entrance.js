@@ -1,6 +1,6 @@
 // 町の建物の「入れる」目印と、本屋の外見。入れる家は、扉の色、名前の表札、黄色い足ふきで、入れない家と見分ける。
 import * as THREE from "three";
-import { roomOf } from "../rooms.js";
+import { roomOf } from "../rooms.ts";
 import { place, Sculpture, signTexture } from "../style.js";
 import { litPane } from "./night.js";
 import { ball, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";

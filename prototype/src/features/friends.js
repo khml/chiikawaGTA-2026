@@ -1,17 +1,17 @@
 // 仲間との付き合い。合図と返し、遊びへの誘い、仲間どうしの過ごし方、仲良し度の小さな変化を受け持つ。
 import * as THREE from "three";
-import { BOND_LEVELS, createBonds, GIFT_BY, GIFTS, GIFTS_FROM, GREETS_FROM } from "../bonds.js";
+import { BOND_LEVELS, createBonds, GIFT_BY, GIFTS, GIFTS_FROM, GREETS_FROM } from "../bonds.ts";
 import { CAST } from "../cast.js";
-import { keepOutOf, makeClear } from "../clearing.js";
+import { keepOutOf, makeClear } from "../clearing.ts";
 import { openDrawer } from "../drawer.js";
-import { FRIEND_REPLIES, GESTURES, planReplies } from "../gestures.js";
-import { Pastime } from "../party.js";
-import { GAMES } from "../playtime.js";
+import { FRIEND_REPLIES, GESTURES, planReplies, postponeReply, stopsToReply } from "../gestures.js";
+import { Pastime } from "../party.ts";
+import { GAMES } from "../playtime.ts";
 import { applyPose, releasePose } from "../pose.js";
 import { ball, rod } from "../props/shapes.js";
 import { createBubble } from "../villager-view.js";
-import { doorsOf } from "../rooms.js";
-import { openWater } from "../sea.js";
+import { doorsOf } from "../rooms.ts";
+import { openWater } from "../sea.ts";
 import { createSheet, element } from "../sheet.js";
 import { place, Sculpture } from "../style.js";
 import { createPlayground } from "./match.js";
@@ -201,8 +201,8 @@ export function create(town) {
     }
     for (const act of acts) {
       if (time < act.at) continue;
-      if (act.character) stepFriend(act, dt);
-      else stepResident(act);
+      if (!act.character) stepResident(act);
+      else if (!postponeReply(act, { time, dt, moving: act.character.speed > STILL, others: acts.filter((o) => o !== act) })) stepFriend(act, dt);
     }
     acts = acts.filter((act) => {
       if (time < act.until) return true;
@@ -321,8 +321,8 @@ export function create(town) {
       const move = playground.moveOf(character);
       if (move) return move;
       const act = actOf(character);
-      // 道の上では止まらず、ふだんどおり歩いて、空いた所へ出てから返す
-      if (act && time >= act.at && isClear(character.position)) return { direction: { x: 0, z: 0 } };
+      // 道の上では、なるべく止まらず、ふだんどおり歩いて、空いた所へ出てから返す
+      if (act && stopsToReply(act, time, isClear(character.position))) return { direction: { x: 0, z: 0 } };
       return pastimes.get(character) ?? null;
     },
     step,

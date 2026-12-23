@@ -1,0 +1,62 @@
+// 起動のときに町を作る。地面、空、キャラ、停めた車、住人までを置き、動かす物は持たない。
+import * as THREE from "three";
+// WASMを使わない版。共有先のCSPではWASMが禁止されていることがある
+import { MeshoptDecoder } from "../../node_modules/meshoptimizer/meshopt_decoder_reference.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { AreaView } from "../area-view.js";
+import { createScene } from "../camera.js";
+import { Car } from "../car.js";
+import { COLORS, GARAGE_CARS } from "../car-types.ts";
+import { CAST, VILLAGERS } from "../cast.js";
+import { Character } from "../character.js";
+import { createHills, createSky } from "../props/backdrop.js";
+import { createHeadlights } from "../props/night.js";
+import { createSea } from "../sea.ts";
+import { plainGround } from "../snowy-ground.js";
+import { villagerLooks } from "../villagers.ts";
+import { createWorld } from "../world.js";
+
+const GROUND_SIZE = 420;
+
+/** @typedef {{ yaw: number, pitch: number, distance: number, sinceDrag: number, target?: THREE.Vector3 }} View 視点 */
+/** @typedef {Awaited<ReturnType<typeof buildTown>>} BuiltTown */
+
+/** @param {{ forceWebGL: boolean, chosenAreas: any[] }} options */
+export async function buildTown({ forceWebGL, chosenAreas }) {
+  const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL });
+  const world = createWorld(chosenAreas);
+  const { areas, bounds } = world;
+  const sea = createSea(areas);
+  scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), plainGround("#cbe0a2")));
+  createHills(scene);
+  const sky = createSky(scene);
+
+  const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });
+  const load = (data) =>
+    loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), "");
+  const characters = await Promise.all(CAST.map(async ({ name, data, x, z }) => {
+    const gltf = await load(data);
+    scene.add(gltf.scene);
+    return Object.assign(new Character(name, gltf, x, z), { sea });
+  }));
+
+  const cars = areas.flatMap((area) => area.parking).map(({ x, z, heading }, i) => {
+    const car = new Car(COLORS[i % GARAGE_CARS].hex, x, z, heading);
+    car.object.add(createHeadlights());
+    scene.add(car.object);
+    return car;
+  });
+
+  const villagerModels = await Promise.all(
+    VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
+  const looks = villagerLooks(areas);
+  const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
+  return { renderer, scene, camera, sun, daylight, sky, world, areas, bounds, sea, load, characters, cars, villagerModels, views };
+}
+
+/** 代わってもらった町の車。借りている間だけ、町の車の並びに加わる。 */
+export function createSpareCar() {
+  const spare = new Car(COLORS[0].hex, 0, 0, 0, true);
+  spare.object.add(createHeadlights());
+  return spare;
+}

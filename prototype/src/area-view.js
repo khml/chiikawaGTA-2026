@@ -2,12 +2,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { NearbyDetail } from "./coarse.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
+import { mixedGround } from "./snowy-ground.js";
 import { toon } from "./style.js";
-import { Traffic } from "./traffic.js";
+import { Traffic } from "./traffic.ts";
 import { VillagerView } from "./villager-view.js";
-import { residentsIn, Villagers } from "./villagers.js";
+import { residentsIn, Villagers } from "./villagers.ts";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
@@ -22,9 +24,10 @@ function mergeGround(group) {
     geometry.translate(0, mesh.position.y, 0);
     const { r, g, b } = mesh.material.color;
     const colors = new Float32Array(geometry.attributes.position.count * 3).map((_, i) => [r, g, b][i % 3]);
-    return geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const snow = new Float32Array(geometry.attributes.position.count).fill(mesh.userData.snow);
+    return geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3)).setAttribute("snow", new THREE.BufferAttribute(snow, 1));
   });
-  const ground = new THREE.Mesh(mergeGeometries(geometries), toon({ vertexColors: true }));
+  const ground = new THREE.Mesh(mergeGeometries(geometries), mixedGround());
   ground.receiveShadow = true;
   return ground;
 }
@@ -67,6 +70,8 @@ export class AreaView {
       group.position.set(x, 0, z);
       scene.add(group);
     }
+
+    this.nearby = new NearbyDetail(this.detail);
 
     this.traffic = new Traffic(area, area.traffic);
     this.villagers = new Villagers(area.circuits, area.villagers, residentsIn(area));

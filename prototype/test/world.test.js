@@ -4,8 +4,8 @@ import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { HALF_SIZE, pitchBetween, SIDES } from "../src/layout.js";
 import { mapWindow } from "../src/minimap.js";
-import { resolvePosition } from "../src/movement.js";
-import { CAR_RADIUS } from "../src/vehicle.js";
+import { resolvePosition } from "../src/movement.ts";
+import { CAR_RADIUS } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const registered = Object.values(AREAS);

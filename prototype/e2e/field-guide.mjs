@@ -1,7 +1,7 @@
 // 釣りと虫とりを、キー（PC）かタッチ（スマートフォン）の操作だけで、始めてから図鑑に残るまで行う。
 // あわせて、貝ひろいで貝が残ること、図鑑の画面の収まり、開き直しても残ることを確かめる。
 import { meadow } from "../src/areas/meadow/area.js";
-import { LEVELS } from "../src/quality.js";
+import { LEVELS } from "../src/quality.ts";
 import { BASELINE, GROWTH } from "./budget.mjs";
 
 const { shop: SHOP, ponds: [pond] } = meadow;

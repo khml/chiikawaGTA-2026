@@ -4,8 +4,8 @@ import { fight } from "../e2e/hunter.mjs";
 import * as AREAS from "../src/areas/index.js";
 import { field as plaza } from "../src/areas/field/area.js";
 import { FOE_COUNT, LIVES, POKE_REACH, SAFE_SECONDS } from "../src/areas/field/hunting.js";
-import { MissionBoard } from "../src/missions.js";
-import { Villagers } from "../src/villagers.js";
+import { MissionBoard } from "../src/missions.ts";
+import { Villagers } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 30;

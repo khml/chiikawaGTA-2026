@@ -75,6 +75,11 @@ const TYPE_PARTS = {
   },
 };
 
+/**
+ * @param {Function} add
+ * @param {{ type?: string, flag?: string, rack?: string, sticker?: string }} style
+ * @param {any} materials
+ */
 export function dressCar(add, { type, flag, rack, sticker }, materials) {
   TYPE_PARTS[type]?.(add, materials);
   const { dark, cream } = materials;

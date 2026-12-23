@@ -1,7 +1,7 @@
 // スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
 // PCの画面では、顔の絵を描かないことと、途中でタッチに替えた場合だけを確かめる。
 import { meadow } from "../src/areas/meadow/area.js";
-import { ROOM, ROOM_DOOR } from "../src/room.js";
+import { ROOM, ROOM_DOOR } from "../src/room.ts";
 import { door } from "./spots.mjs";
 
 const { roadside, shop: SHOP } = meadow;

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { ceilingAt, fitCamera, resolveInRoom } from "../src/room.js";
-import { doorsOf, exitOf, HOME, outsideSpot, restingPose, ROOMS, roomOf, ROUND_SIZE } from "../src/rooms.js";
-import { VILLAGER_RADIUS } from "../src/villagers.js";
+import { ceilingAt, fitCamera, resolveInRoom } from "../src/room.ts";
+import { doorsOf, exitOf, HOME, outsideSpot, restingPose, ROOMS, roomOf, ROUND_SIZE } from "../src/rooms.ts";
+import { VILLAGER_RADIUS } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));

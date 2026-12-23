@@ -10,8 +10,11 @@ const canDownload = () => "download" in HTMLAnchorElement.prototype && window.se
 
 export class PhotoPanel {
   constructor(album, { onPose, onTurn, onZoom, onShoot, onClose, onAlbumChange }) {
-    Object.assign(this, { album, onAlbumChange, selected: null, pending: null });
-    for (const button of byId("photo-poses").children) onPress(button, () => onPose(button.dataset.pose));
+    this.album = album;
+    this.onAlbumChange = onAlbumChange;
+    this.selected = null;
+    this.pending = null;
+    for (const button of /** @type {HTMLCollectionOf<HTMLElement>} */ (byId("photo-poses").children)) onPress(button, () => onPose(button.dataset.pose));
     onPress(byId("photo-left"), () => onTurn(-1));
     onPress(byId("photo-right"), () => onTurn(1));
     onPress(byId("photo-near"), () => onZoom(1));
@@ -39,7 +42,7 @@ export class PhotoPanel {
   show() {
     byId("photo").hidden = false;
     document.body.classList.add("photographing");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
     this.note("");
   }
 
@@ -50,7 +53,8 @@ export class PhotoPanel {
   }
 
   showPose(pose) {
-    for (const button of byId("photo-poses").children) button.setAttribute("aria-pressed", button.dataset.pose === pose);
+    const buttons = /** @type {HTMLCollectionOf<HTMLElement>} */ (byId("photo-poses").children);
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
   }
 
   note(text) {
@@ -83,7 +87,7 @@ export class PhotoPanel {
     this.pending = null;
     byId("album").hidden = true;
     byId("photo").classList.remove("reviewing-album");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
   }
 
   select(id) {
@@ -124,7 +128,7 @@ export class PhotoPanel {
     byId("album-delete").hidden = replacing;
     byId("album-replace").hidden = !replacing;
     byId("album-download").hidden = replacing || !canDownload();
-    if (photo) byId("album-image").src = photo.data;
+    if (photo) /** @type {HTMLImageElement} */ (byId("album-image")).src = photo.data;
     byId("album-list").replaceChildren(...album.list.map(({ id, data }, i) => {
       const button = document.createElement("button");
       button.setAttribute("aria-label", `写真${i + 1}`);

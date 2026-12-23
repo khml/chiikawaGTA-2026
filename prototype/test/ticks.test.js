@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Object3D } from "three";
-import { Between, Ticker, TICK_SECONDS } from "../src/ticks.js";
+import { Between, Ticker, TICK_SECONDS } from "../src/ticks.ts";
 
 for (const fps of [5, 20, 45, 60, 120, 144]) {
   test(`1秒に${fps}回描いても、10秒でゲームは10秒進む`, () => {

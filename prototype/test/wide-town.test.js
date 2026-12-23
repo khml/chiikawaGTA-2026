@@ -3,11 +3,11 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { baseMeadow } from "../src/areas/meadow/area.js";
 import { widen } from "../src/areas/meadow/outskirts.js";
-import { distanceToLine, HALF_SIZE, PASSAGE_LENGTH, ROAD_WIDTH, SIDES, trialHalf } from "../src/layout.js";
-import { LOOSE_PLACES, SET_RADIUS } from "../src/loose.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { Traffic } from "../src/traffic.js";
-import { CAR_RADIUS } from "../src/vehicle.js";
+import { distanceToLine, HALF_SIZE, halfOf, PASSAGE_LENGTH, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.js";
+import { LOOSE_PLACES, SET_RADIUS } from "../src/loose.ts";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
+import { Traffic } from "../src/traffic.ts";
+import { CAR_RADIUS } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const registered = Object.values(AREAS);
@@ -19,18 +19,13 @@ const near = (actual, expected, label) => {
   actual.forEach((p, i) => assert.ok(Math.hypot(p.x - expected[i].x, p.z - expected[i].z) < 1e-9, `${label} ${i}`));
 };
 
-test("URLの #town= が120か160のときだけ草原が広がり、ほかの指定と一緒に使える", () => {
-  assert.equal(trialHalf("#town=120"), 60);
-  assert.equal(trialHalf("#area=field&town=160"), 80);
-  for (const hash of [undefined, "", "#area=beach", "#town=999", "#town="]) assert.equal(trialHalf(hash), HALF_SIZE, hash);
+test("草原は120m四方で、ほかの4つのエリアは60m四方", () => {
+  assert.equal(AREAS.meadow.half, TOWN_HALF);
+  assert.equal(TOWN_HALF, 60);
+  for (const area of registered.filter(({ side }) => side)) assert.equal(halfOf(area), HALF_SIZE, area.id);
 });
 
-test("指定がなければ、草原は60m四方のまま", () => {
-  assert.equal(AREAS.meadow.half ?? HALF_SIZE, HALF_SIZE);
-  assert.equal(widen(baseMeadow, HALF_SIZE), baseMeadow);
-});
-
-for (const half of [60, 80]) {
+for (const half of [TOWN_HALF]) {
   const world = worldOf(half);
   const [meadow] = world.areas;
   const [before] = usual.areas;

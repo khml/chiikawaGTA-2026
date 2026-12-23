@@ -26,20 +26,20 @@ function band(from, to) {
 function layGround(area, scene) {
   const sandEdge = (x) => -1.2 + 0.9 * Math.sin(x * 0.31) + 0.5 * Math.sin(x * 0.83);
   flat(band(sandEdge, (x) => shoreAt(x) + 0.6), "#f8e8c0", 0.008, scene);
-  flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene);
+  flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene, 0.15);
   const depth = (d) => (x) => shoreAt(x) + d;
   water(band(depth(0), depth(4)), "#a9e6e2", 0.013, scene);
   water(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
   water(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
   for (let i = 0; i < 26; i++) {
     const x = -52 + ((i * 41) % 104);
-    flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene);
+    flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene, 0);
   }
-  for (const [extra, color, y] of [[1.1, "#a9e6e2", 0.018], [0.3, "#ffffff", 0.02], [0.12, "#e9d0a0", 0.022], [-0.35, "#f8e8c0", 0.024]]) {
-    flat(puddle({ ...islet, rx: islet.rx + extra, rz: islet.rz + extra }, 0.02, 2), color, y, scene);
+  for (const [extra, color, y, snow] of /** @type {const} */ ([[1.1, "#a9e6e2", 0.018, 0], [0.3, "#ffffff", 0.02, 0], [0.12, "#e9d0a0", 0.022, 0.15], [-0.35, "#f8e8c0", 0.024, 1]])) {
+    flat(puddle({ ...islet, rx: islet.rx + extra, rz: islet.rz + extra }, 0.02, 2), color, y, scene, snow);
   }
   const { bridge } = area;
-  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene);
+  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene, 0);
   water(puddle({ x: bridge.x, z: bridge.z, rx: 9.1, rz: 3.2 }, 0.05), "#8fd9e2", 0.023, scene);
 }
 
@@ -103,7 +103,7 @@ function seahouse() {
   s.add(box(2.5, 0.75, 0.4), "#e9b878", [0, 0.5, 0.95]);
   s.add(lathe([[2.35, 2], [2.3, 2.14], [1.4, 2.75], [0.3, 3.25], [0, 3.28]], 10), "#e8cd86");
   s.add(lathe([[2.5, 1.86], [2.42, 2.08], [2.2, 2.1]], 10), "#d4b46a");
-  [["#ff8fa3", -0.8], ["#ffffff", 0], ["#8fd3f0", 0.8]].forEach(([color, x]) => {
+  /** @type {const} */ ([["#ff8fa3", -0.8], ["#ffffff", 0], ["#8fd3f0", 0.8]]).forEach(([color, x]) => {
     s.add(new THREE.TorusGeometry(0.25, 0.1, 8, 18), color, [x, 1.18, -0.9]);
     s.add(new THREE.ConeGeometry(0.11, 0.2, 10), "#f2c98a", [x, 0.98, 1], { rotate: [Math.PI, 0, 0] });
     s.add(ball, color, [x, 1.13, 1], { scale: [0.13, 0.12, 0.13] });
@@ -190,7 +190,7 @@ function ropeGeometry() {
   const buoy = new THREE.SphereGeometry(1, 8, 6);
   const line = (from, to) => {
     const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const middle = [(from[0] + to[0]) / 2, 0.06, (from[1] + to[1]) / 2];
+    const middle = /** @type {[number, number, number]} */ ([(from[0] + to[0]) / 2, 0.06, (from[1] + to[1]) / 2]);
     s.add(rod(0.03, 0.03, length, 5), "#fff6e0", middle, { rotate: to[0] === from[0] ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2] });
     const count = Math.round(length / 1.5);
     for (let i = 0; i <= count; i++) {
@@ -379,7 +379,7 @@ export function build(area, scene) {
   // 砂浜には草むらの色を敷かない
   const meadow = new THREE.Group();
   patches(["#bfd894", "#d8e8b4"], meadow);
-  scene.add(...meadow.children.filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
+  scene.add(.../** @type {THREE.Mesh[]} */ (meadow.children).filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
   growGrass(area, scene, ({ z }) => z < -2);
   const waves = surf(scene);

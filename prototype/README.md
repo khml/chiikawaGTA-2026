@@ -6,33 +6,37 @@
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。キャラの交代は左上の丸いボタン、集合と昼夜の切り替えは地図の隣の「☰」（`src/touch-menu.js`。項目は `addItem` で足す。顔の絵は `src/faces.js` がモデルから描く）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
 - スマートフォンの依頼の案内は左上の1行で、押すと元の文が開く（`src/hud.js`）。1行に出すのは依頼の `stages` の `short`（遊びを足す `play` は `short` を返す）で、10文字まで。地図は右上の丸で、自分を中心にする（`src/minimap.js`）
 - 作り直す: `npm install && npm run build`
+- 型の点検: `npm run typecheck`。画面に依存しない計算は TypeScript（`.ts`）で書く。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
 - テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
 モデルは `../assets/models/*.glb` を使う。モデルを作り直したら、もう一度ビルドする。
 
 ## ミッションと町の車
 
-- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.js` にある。
-- 町を走る車の動きは `src/traffic.js`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
+- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.ts` にある。
+- 町を走る車の動きは `src/traffic.ts`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
-- 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.js`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
+- 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.ts`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
 - 写真は P キー（タッチ画面は「☰」の「写真を撮る」）でカメラを構えて撮る。12枚まで。お金や家具とは別のキーに保存し、「もようがえ」で壁の2か所に飾れる。決まりは `src/photos.js`、進め方は `src/photo-mode.js`、画面は `src/photo-panel.js`、写る姿は `src/pose.js`。
 - 傷んだ車は「修理キット」（お店で80円、3つまで）で直せる。C キー、タッチ画面は「直す」のボタン。運転中は速度の下の棒が車の残りの具合（`src/repair.js`）。
-- 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
-- 海辺では海に入れる。浅い所は歩き、深い所では自動で泳ぐ。浮き輪は海の家の前で借りて返す（無料）。どこまで入れるか、深さ、浮き輪の決まりは `src/sea.js`、泳ぐ動きは `src/character.js`、波の輪と浮き輪の形は `src/props/water.js` にある。
+- 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.ts`、性格は `src/cast.js` の `CAST` の `mood` にある。
+- 海辺では海に入れる。浅い所は歩き、深い所では自動で泳ぐ。浮き輪は海の家の前で借りて返す（無料）。どこまで入れるか、深さ、浮き輪の決まりは `src/sea.ts`、泳ぐ動きは `src/character.js`、波の輪と浮き輪の形は `src/props/water.js` にある。
 - 海を持つエリアは、`area.js` に `sea: { shoreAt, pier, rental }` を持たせる。海の壁は `solids` に `water: "shore"`（波打ち際）と `water: "deep"`（浅い所の終わり）の印を付ける。印のない物と、印を見ない車や住人には、ただの壁になる。
-- 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
-- 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.js` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
-- 天気は晴れ、くもり、雨、雪が数分ごとに変わる（雪は冬だけ）。季節は端末の日付で始まり、T キー（タッチ画面は「☰」の「季節を替える」）で替えられる。決まりは `src/weather.js`、画面とつなぎは `src/features/weather.js`、形は `src/props/weather.js`。確認では `game.features.get("weather").set("rain")` で天気を決める（`set(null)` で自動に戻る）。
-- 町を歩くと、エリアごと、昼と夜ごとの曲が流れる。曲だけは K キー（タッチ画面は「☰」の「曲を消す」）で消せる。譜面は `src/town-tunes.js`、流す曲を選ぶ決まりは `src/town-choice.js`、鳴らし方は `src/loop-music.js`。曲はこのゲームのために手で書いたもので、生成の道具も録音も使っていない。
+- 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.ts`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
+- 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.ts` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
+- 天気は晴れ、くもり、雨、雪が数分ごとに変わる（雪は冬だけ）。季節は端末の日付で始まり、T キー（タッチ画面は「☰」の「季節を替える」）で替えられる。決まりは `src/weather.ts`、画面とつなぎは `src/features/weather.js`、形は `src/props/weather.js`。確認では `game.features.get("weather").set("rain")` で天気を決める（`set(null)` で自動に戻る）。
+- 雪の日の地面の白さは、形を足さず `src/snowy-ground.js` の色の式で描く。地面は `props/ground.js` の `flat()` で敷き、最後の引数で積もる深さ（0〜1。道は 0.5、水面と水辺は 0）を決める。屋根の下に積もらせないための地図は、影を落とす物の、高さ1.2〜7mの面から、雪が積もり始めたときに作る。
+- 町を歩くと、エリアごと、昼と夜ごとの曲が流れる。曲だけは K キー（タッチ画面は「☰」の「曲を消す」）で消せる。譜面は `src/town-tunes.ts`、流す曲を選ぶ決まりは `src/town-choice.ts`、鳴らし方は `src/loop-music.ts`。曲はこのゲームのために手で書いたもので、生成の道具も録音も使っていない。
 - 演奏会、キメラ、肝だめし、部屋の中では、町の曲を止める。
-- お店で釣り竿と虫とり網を買うと、水辺で釣り、草木のそばで虫とりができる。見つけた魚、虫、貝は30種類の図鑑（B キー、タッチ画面は「☰」の「図鑑」）に残る。生き物の場所と時間は `src/creatures.js`。
-- ガレージは草原の西の道のそばにある。最初に並ぶ3台の車の種類、色、飾りを選べる。種類ごとの速さ、曲がりやすさ、積める量は `src/car-types.js`。
+- お店で釣り竿と虫とり網を買うと、水辺で釣り、草木のそばで虫とりができる。見つけた魚、虫、貝は30種類の図鑑（B キー、タッチ画面は「☰」の「図鑑」）に残る。生き物の場所と時間は `src/creatures.ts`。
+- ガレージは草原の西の道のそばにある。最初に並ぶ3台の車の種類、色、飾りを選べる。種類ごとの速さ、曲がりやすさ、積める量は `src/car-types.ts`。
 - 1つの画面で描く三角形は、エリアを分ける前の草原（約74.6万）の1.2倍以内にする。`budget` の確認で、4体が着ぐるみで集まったいちばん重い姿を測る。
+- 離れた区画の物は、丸みを粗くした形に自動で替わる（`src/coarse.js`）。`Sculpture` で組み、`place()` でエリアに置いた物が対象になる。球や円柱は、引数を変えるだけで作り、作ったあとに `translate` などで変えない。変えた部品は、遠くでも細かいまま描く。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
-- 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
-- 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
-- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
+- V キーか、右上の地図を押して世界全体にしたときに出る「大きな地図」で大きな地図を開き、店、部屋、住人、依頼、釣り場の印か、何もない所に置いた印を選ぶと、足元の矢印と地図の線で案内する。歩きは近ければまっすぐ、遠ければ道に沿い、車は道に沿う。依頼の行き先への案内は、自動では始めず、地図で選ぶ（依頼の光と矢印が重なって、遊びのじゃまになるため）。道のりは `src/route.js` の `createRouter(areas).route(from, to, { road })`、案内の進み方と決まった場所は `src/route-guide.js`、画面は `src/features/route.js`。ほかの遊びは `features.get("route")` の `guideTo` と `router` を使える。
+- 描画が追いつかない機器では、`src/quality.ts` が画質を自動で下げる。
+- 町の住人の動きは `src/villagers.ts`、見た目は `src/villager-view.js` にある。
+- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方
 
@@ -51,16 +55,16 @@
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
 - エリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
 - `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
-- 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.js` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
+- 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.ts` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
 - 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
-- 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
-- `play` に `action: { label, use }` を持たせると、その間はジャンプのボタンの役目が替わる（`src/action.js` の `jumpActionOf`）。`{ type: "failed", text }` を返すと、お金を減らさずに依頼が終わる。
+- 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.ts` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
+- `play` に `action: { label, use }` を持たせると、その間はジャンプのボタンの役目が替わる（`src/action.ts` の `jumpActionOf`）。`{ type: "failed", text }` を返すと、お金を減らさずに依頼が終わる。
 - `night: true` を付けた依頼は、暗くなると先に案内され、ひと晩に1度だけ遊べる。
 - `doorstep` は、よそのエリアから届く荷物の受け取り場所。`errand` に届け先のエリアの `id`、品物、開始地点を書くと、エリアをまたぐ配達が依頼の最後に加わる。届け先が無い世界では、草原へ届ける。
 - 地図に海などを塗るには、エリアに `paintMap(c, disc)` を持たせる。
 - 夜の色は共有の光が変えるので、素材はそのままでよい。夜の飾りは、`build` で `scene.userData.night = (amount) => {...}` を入れると、夜の深さ（0〜1）が毎コマ渡る。窓や明かりは光源を足さず、`props/night.js` の `litPane` と `glowDisc` を使う。自分で光る `MeshBasicMaterial` は `userData.glow = true` にする（しないと夜は周りと同じだけ暗くなる）。`ShaderMaterial` や `SpriteMaterial` など、ほかの光に反応しない素材は暗くならない。
-- 試験や画面写真で時刻を決めるには、`game.clock.set(秒)` を呼ぶ（`NIGHT_TIME` などは `src/daytime.js`）。夜の深さは `game.night` で分かる。
+- 試験や画面写真で時刻を決めるには、`game.clock.set(秒)` を呼ぶ（`NIGHT_TIME` などは `src/daytime.ts`）。夜の深さは `game.night` で分かる。
 - 描く量と容量の上限は `e2e/budget.mjs` が調べる（`npm run test:browser -- budget-<名前>`）。
 - 確認で `game.drawn` を読むときは、直前に `await draw()` を呼ぶ。写真を撮らないと、`shot` は描画しない。
 - 共通ファイルに足りないものがあれば、エリアの側で直さず、別の変更として扱う。
@@ -130,6 +134,12 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 置き換えると、すべての確認の書き直しになり、自作の部分も残る。同じブラウザを使うので、速くなる見込みもない。
 
+## セーブの書き出しと読み込み
+
+スマートフォンは「☰」、PCは右下の「セーブ」から開く。決まりは `src/save-file.js`。
+ファイルに入るのは `chiikawa-town`、`chiikawa-town-photos`、`chiikawa-town-sound`、`chiikawa-town:` で始まる記録すべて。新しい記録は `chiikawa-town:`（`drawer.js`）に置くと、自動で入る。ファイルの形を変えるときは `VERSION` を上げる。
+読み込みは記録をすべて置き換えて、ページを開き直す。開き直すまでは、ゲームが古い状態を書き戻さないよう、このページからの書き込みを止める。
+
 ## 配るファイル
 
 `npm run build` は2通りに作る。
@@ -139,7 +149,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | `dist/site/` | 配る版。プログラムとモデルを分ける。名前に中身の印が付くので、変わらないファイルは2回目から読み込まない |
 | `dist/index.html` | 手元で開いて確かめる版。すべてを埋め込み、サーバーなしで開ける |
 
-デプロイするときは、`deploy/` の2ファイルと `dist/site/`（`site` という名前で）を1つのフォルダーに置き、`apcli deploy up <名前> --dir <フォルダー> --port 80 --project etc` で渡す。
+デプロイは `deploy/deploy.sh` で、決まった名前 `chiikawa-town` のアプリを差し替えて出す。名前を保つと、遊ぶ人の進み具合が残る。手順は [deploy/README.md](deploy/README.md)。
 ビルドすると、圧縮して届く大きさと、何がどれだけ占めるかを表示する。上限は決めていない（1.2までは、1ファイル850KiB以下だった）。WASMも使ってよい。
 
 ### WebGPUで開く
@@ -152,11 +162,11 @@ ssh -L 20027:10.46.162.1:20027 <接続先>   # 20027 は、デプロイで決ま
 # http://127.0.0.1:20027/ を開く
 ```
 
-URLに `#meter=on` を付けると、描き方、速さ、起動にかかった時間が出る。`#renderer=webgl` を付けると、WebGLで描く。
+URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほうの1コマの時間、描く回数、三角形の数、画質の段階（0が最も良い）、起動にかかった時間が出る。`#renderer=webgl` を付けると、WebGLで描く。
 
 ### 描画の効果と画質
 
-画質は、遅い機器で自動的に下がる（`src/quality.js`）。`#quality=0` のように付けると、その段階に固定する。速さを比べるときに、`#meter=on&quality=0` のように使う。
+画質は、遅い機器で自動的に下がる（`src/quality.ts`）。`#quality=0` のように付けると、その段階に固定する。速さを比べるときに、`#meter=on&quality=0` のように使う。
 
 | 段階 | 光のにじみ | 影 | 画素の細かさの上限 |
 | --- | --- | --- | --- |
@@ -178,19 +188,20 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 
 | 役割 | 計算 | 描画・画面 |
 | --- | --- | --- |
-| 全体の進行 | - | `main.js` |
+| 全体の組み立て | - | `main.js` |
+| 全体の進行（起動、移動、運転、画面、音） | - | `town/`（1刻みの順番は `town/steps.js`） |
 | 操作 | - | `controls.js`（キーとマウス）、`touch.js` |
-| カメラと画質 | `quality.js` | `camera.js`、`style.js` |
-| 昼と夜 | `daytime.js` | `camera.js`、`props/night.js` |
-| キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
-| 車 | `vehicle.js`、`traffic.js` | `car.js` |
-| 住人 | `villagers.js` | `villager-view.js` |
-| 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.js`（曲の音） |
-| 町の曲 | `town-tunes.js`、`town-choice.js` | `loop-music.js`、`features/bgm.js` |
+| カメラと画質 | `quality.ts` | `camera.js`、`style.js` |
+| 昼と夜 | `daytime.ts` | `camera.js`、`props/night.js` |
+| キャラクター | `movement.ts`、`party.ts` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
+| 車 | `vehicle.ts`、`traffic.ts` | `car.js` |
+| 住人 | `villagers.ts` | `villager-view.js` |
+| 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.ts`（曲の音） |
+| 町の曲 | `town-tunes.ts`、`town-choice.ts` | `loop-music.ts`、`features/bgm.js` |
 | 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
-| ミッションとお店 | `missions.js`、`shop.js` | `hud.js`、`shop-panel.js` |
+| ミッションとお店 | `missions.ts`、`shop.js` | `hud.js`、`shop-panel.js` |
 
 ## 丸いおうち
 
@@ -199,15 +210,15 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 - カメラは部屋の外へ出ない。壁を背にすると、見下ろす角度になって距離を保つ。
 - 部屋の中では町の車と依頼の時間が止まる。依頼の途中は入れず、理由が出る。
 - 部屋の明るさは昼も夜も同じで、窓の外の色だけが変わる。
-- 部屋は `src/indoors.js`、`src/room.js`、`src/props/room.js` で作る。
+- 部屋は `src/indoors.js`、`src/room.ts`、`src/props/room.js` で作る。
 
 ## 本屋と4体の部屋
 
 - 扉の色と名前の表札、黄色い足ふきのある建物は入れる。草原の家のうち4軒が4体の部屋で、本屋は本屋の住人の持ち場の近くにある。
 - 4体の部屋は、家具（お店で1つ買えば全部の部屋で使える）と壁と床の色を別々に飾れる。写真を壁に飾れるのは丸いおうちだけ。
 - 部屋の持ち主は、操作していなければ中で座って待ち、ときどきうとうとする。操作していても、自分の部屋で立ち止まると座る。
-- 本屋では、奥の本棚の前で E（スマートフォンは「本を読む」）を押すと、8冊の短い話と豆知識を読める。中身は `src/books.js`。
-- 部屋の一覧（扉、寸法、家具、立つ場所、色、飾れるか）は `src/rooms.js`。建物との対応は、エリアの `landmarks` の `room` に書く。
+- 本屋では、奥の本棚の前で E（スマートフォンは「本を読む」）を押すと、8冊の短い話と豆知識を読める。中身は `src/books.ts`。
+- 部屋の一覧（扉、寸法、家具、立つ場所、色、飾れるか）は `src/rooms.ts`。建物との対応は、エリアの `landmarks` の `room` に書く。
 
 ## 町づくり
 
@@ -215,12 +226,12 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 - 建つのは、ふんすい（草原、2000円）、とうだい（海辺、2800円）、かんらんしゃのりば（お祭り広場、3400円）、つり橋の飾り道（大きな森、1800円）、かざぐるまの丘（野原、1500円）。ほかに、丸いおうちを広げる（2000円）。
 - とうだいと観覧車は、そばで E（スマートフォンは行動ボタン）を押すと上からながめられる。同じ操作でおりる。
 - 広げたおうちは、飾る場所が床と壁に2つずつ増える。
-- 場所と費用は `src/town-works.js`、形は `src/props/town-works.js`。森の建物は、描く量の余裕が小さいので、輪郭線を付けず、近くにいるときだけ描く。
-- 依頼の1分あたりの額は `src/economy.js` で見積もり、決めた幅（150〜450円）に収まることを `test/economy.test.js` で確かめる。
+- 場所と費用は `src/town-works.ts`、形は `src/props/town-works.js`。森の建物は、描く量の余裕が小さいので、輪郭線を付けず、近くにいるときだけ描く。
+- 依頼の1分あたりの額は `src/economy.ts` で見積もり、決めた幅（150〜450円）に収まることを `test/economy.test.js` で確かめる。
 
 ## 遊びの決まり
 
-変更しても守る動き。強さや時間の値は `src/tuning.js` にあり、確かめ方は `test/` と `e2e/` にある。
+変更しても守る動き。強さや時間の値は `src/tuning.ts` にあり、確かめ方は `test/` と `e2e/` にある。
 
 ### 演奏会
 
@@ -278,7 +289,7 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 
 ### 得意なこと
 
-決まりと数は `src/talents.js` にある。操作している子にだけ効き、交代の一覧と「☰」に短く出る。
+決まりと数は `src/talents.ts` にある。操作している子にだけ効き、交代の一覧と「☰」に短く出る。
 
 | 子 | 得意なこと | その子が早く終えられる依頼 |
 | --- | --- | --- |
@@ -297,7 +308,7 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 - 遊びは、おにごっこ（75秒）、だるまさんがころんだ（80秒）、かけっこ（70秒）。道や扉や依頼の印から離れた、近くの空いた所へ移って始まる。やめるには、一覧の「あそびをやめる」、みんなを呼ぶ（F）、遠くへ行くのどれか。
 - 一緒に遊ぶと仲良し度が上がり、下がらない。なかよしの子は呼ぶ前に手をふり、だいのなかよしの子は、お花やきのみをくれる。
 - 呼んでいない仲間は、ときどき2人で並んで座るか、追いかけっこをする。
-- 決まりは `src/gestures.js`、`src/playtime.js`、`src/bonds.js`、`src/clearing.js`、`src/party.js`、画面は `src/features/friends.js` と `match.js`。
+- 決まりは `src/gestures.js`、`src/playtime.ts`、`src/bonds.ts`、`src/clearing.ts`、`src/party.ts`、画面は `src/features/friends.js` と `match.js`。
 
 ### 怖いやつの討伐
 
@@ -338,14 +349,14 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 
 ### 依頼の掲示板と草むしり検定
 
-- 草原のお店の横と「☰」から開く。一覧は各エリアの依頼の定義から作るので、足した依頼は自動で並ぶ（`src/notice-board.js`）。
+- 草原のお店の横と「☰」から開く。一覧は各エリアの依頼の定義から作るので、足した依頼は自動で並ぶ（`src/notice-board.ts`）。
 - 選ぶと、順番を飛ばして、その依頼の始まる場所を案内する。その場では始まらない。読んでいる間は町も止まる。
 - 検定は5級から1級まで。級の本数に届かなければ不合格で0円。お金は減らず、すぐ受け直せる。
 - 制限時間は、走り続ける自動操縦の時間に3割以上を足して決める。歩くだけでは間に合わない。級や時間は `RANKS` を変える。
 
 ### 食事
 
-- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.js`、場所は各エリアの `area.js` の `meals`。
+- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.ts`、場所は各エリアの `area.js` の `meals`。
 - 効き目は90秒。プリンも含めて1つだけで、別の物を食べると入れ替わる。
 - 払うのは食べ終えたとき。途中でやめると、お金は減らず、効き目もない。
 
@@ -354,7 +365,7 @@ URLに `#town=120` か `#town=160` を付けて開くと、草原が120mか160m�
 - 料理番、食いしん坊、本屋、探検家のそばの「！おはなし」の立て札から聞く。掲示板、地図の印、「☰」の「おはなし」にも出る。
 - 仲良し度は、依頼を終える、話しかける、好きな物を渡すと上がり、下がらない。「仲間」の仲良し度とは別に数える。
 - 4人の話が終わると「よるのピクニック」が始まる。
-- 段階の場所は `src/stories.js`、せりふは `src/story-text.js`、仲良し度は `src/friendship.js`、画面は `src/features/stories.js`。
+- 段階の場所は `src/stories.ts`、せりふは `src/story-text.ts`、仲良し度は `src/friendship.ts`、画面は `src/features/stories.js`。
 
 ### 服と着ぐるみ
 

@@ -68,8 +68,7 @@ function createTreasure() {
   const halo = glowDisc(0.9, 0.9, "#7a5c18");
   halo.position.y = 0.04;
   treasure.add(halo);
-  treasure.halo = halo;
-  return treasure;
+  return Object.assign(treasure, { halo });
 }
 
 function createBushes(spots) {
@@ -105,7 +104,7 @@ class GuardView {
     // 明かりを消している間は、見つからない
     this.light.visible = state !== "rest";
     const alert = state === "notice" || state === "chase";
-    this.light.children.forEach(({ material }) => material.color.set(alert ? ALERT : CALM));
+    /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]} */ (this.light.children).forEach(({ material }) => material.color.set(alert ? ALERT : CALM));
     this.bubble.say(state === "notice" ? "！" : state === "chase" ? "まてまて〜" : state === "rest" ? "ふう…" : null);
     const walking = state === "chase" || state === "back" || (state === "patrol" && wait <= 0);
     this.body.speed = state === "chase" ? 2 : walking ? 0.8 : 0;
@@ -116,7 +115,11 @@ class GuardView {
 export class ScareView {
   /** models は相手の姿（hunt-view.js が読み込んだもの）。 */
   constructor(scene, models) {
-    Object.assign(this, { scene, models, guards: [] });
+    this.scene = scene;
+    this.models = models;
+    this.guards = [];
+    /** 見回りの依頼で作る、キャラの頭の上の「しーっ」。 */
+    this.quiet = null;
     this.root = new THREE.Group();
     this.root.visible = false;
     scene.add(this.root);

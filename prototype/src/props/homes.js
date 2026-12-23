@@ -1,6 +1,6 @@
 // 町に建つ家の形。どちらも独自の意匠。
 import * as THREE from "three";
-import { CAVE_FURNITURE, CAVE_ROCKS, CAVE_WALL_RADIUS } from "../homes.js";
+import { CAVE_FURNITURE, CAVE_ROCKS, CAVE_WALL_RADIUS } from "../homes.ts";
 import { place, Sculpture, signTexture } from "../style.js";
 import { glowDisc, litPane } from "./night.js";
 import { ball, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";
@@ -53,7 +53,7 @@ function furniture(s, { kind, x, z, r }) {
     s.add(ball, "#e58a6a", [x + 0.15, 0.58, z - 0.06], { scale: [0.1, 0.08, 0.1] });
   } else {
     s.add(box(0.5, 1.0, 0.56), DARK_WOOD, [x, 0.5, z]);
-    for (const [y, color] of [[0.3, "#8fc3e6"], [0.66, "#f5cd6b"], [1.12, "#c3aee6"]]) {
+    for (const [y, color] of /** @type {const} */ ([[0.3, "#8fc3e6"], [0.66, "#f5cd6b"], [1.12, "#c3aee6"]])) {
       s.add(rod(0.12, 0.12, 0.2, 10), color, [x - (y > 1 ? 0 : 0.2), y, z]);
     }
   }

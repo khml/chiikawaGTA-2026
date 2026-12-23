@@ -1,5 +1,5 @@
 // タッチ画面で景色を広く見せるため、たまに使う操作を、キャラの丸いボタンと「☰」にしまう。
-import { talentOf } from "./talents.js";
+import { talentOf } from "./talents.ts";
 import { onPress } from "./touch.js";
 
 const byId = (id) => document.getElementById(id);
@@ -14,7 +14,7 @@ export function popup(toggle, panel) {
   // スティックと運転のボタンは外側に数えない。開いたまま歩いたり運転したりできるようにするため。
   // 捕捉の段階で受けるのは、途中で伝わりを止める部品に触れても閉じるため
   addEventListener("pointerdown", (event) => {
-    if (!event.target.closest?.(`#${toggle.id}, #${panel.id}, #stick-zone, #buttons`)) show(false);
+    if (!/** @type {Element} */ (event.target).closest?.(`#${toggle.id}, #${panel.id}, #stick-zone, #buttons`)) show(false);
   }, true);
   show(false);
   return (action) => {

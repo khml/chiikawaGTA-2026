@@ -3,9 +3,9 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import {
   FLY_HEIGHT, FLY_SECONDS, Flight, flightWalls, landingSpot, mayFly, overhead, REST_SECONDS,
-} from "../src/flying.js";
-import { resolvePosition } from "../src/movement.js";
-import { createSea } from "../src/sea.js";
+} from "../src/flying.ts";
+import { resolvePosition } from "../src/movement.ts";
+import { createSea } from "../src/sea.ts";
 import { createWorld } from "../src/world.js";
 
 const BOUNDS = [{ minX: -20, maxX: 20, minZ: -20, maxZ: 20 }];

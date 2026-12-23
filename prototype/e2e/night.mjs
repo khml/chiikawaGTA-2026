@@ -1,7 +1,7 @@
 // 昼と夜の移り変わり。切り替え、ボタンの置き場所、夜の画面の見分けやすさ。
 import { ROAD_WIDTH } from "../src/layout.js";
 import sharp from "sharp";
-import { DAWN_TIME, DUSK_TIME, NIGHT_TIME } from "../src/daytime.js";
+import { DAWN_TIME, DUSK_TIME, NIGHT_TIME } from "../src/daytime.ts";
 import { meadow } from "../src/areas/meadow/area.js";
 import { door } from "./spots.mjs";
 

@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
-import { resolvePosition } from "../src/movement.js";
-import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
+import { resolvePosition } from "../src/movement.ts";
+import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits: CIRCUITS, distanceToRoad, landmarks: LANDMARKS, obstacles: OBSTACLES, parking: PARKING, plants: PLANTS, roads: ROADS } = meadow;

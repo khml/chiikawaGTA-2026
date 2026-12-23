@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CarDamage } from "../src/damage.js";
+import { CarDamage } from "../src/damage.ts";
 import { repairTarget } from "../src/repair.js";
 
 const car = (amount, x = 0, speed = 0) => {

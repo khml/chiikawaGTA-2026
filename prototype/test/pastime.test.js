@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keepOutOf, makeClear } from "../src/clearing.js";
+import { keepOutOf, makeClear } from "../src/clearing.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { resolvePosition } from "../src/movement.js";
-import { Pastime, Stroll } from "../src/party.js";
-import { doorsOf } from "../src/rooms.js";
+import { resolvePosition } from "../src/movement.ts";
+import { Pastime, Stroll } from "../src/party.ts";
+import { doorsOf } from "../src/rooms.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld([area]);

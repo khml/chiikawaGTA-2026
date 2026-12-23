@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import * as AREAS from "../src/areas/index.js";
-import { Destruction, PLANT_FRAGILITY } from "../src/destruction.js";
-import { PROP_STYLES } from "../src/breaking.js";
+import { Destruction, PLANT_FRAGILITY } from "../src/destruction.ts";
+import { PROP_STYLES } from "../src/breaking.ts";
 import { breakable } from "../src/props/breakable.js";
 import { Debris } from "../src/props/debris.js";
 import { BURSTS, PropBreak } from "../src/props/prop-break.js";
-import { carCircles, collideCar, TURBO_SPEED } from "../src/vehicle.js";
+import { carCircles, collideCar, TURBO_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

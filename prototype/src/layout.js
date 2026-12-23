@@ -13,11 +13,8 @@ export const ARCH_HALF = ROAD_WIDTH / 2 + 0.8;
 /** エリアの端から隣のエリアの端まで。広さを変えても、通路の長さは変えない。 */
 export const PASSAGE_LENGTH = 20;
 export const halfOf = ({ half = HALF_SIZE }) => half;
-// 広さを決めるまで、草原だけを試しに広げられる。URL の #town= に書く一辺の長さと、半分の幅
-const TRIAL_HALVES = { 120: 60, 160: 80 };
-export const trialHalf = (hash = "") => TRIAL_HALVES[new URLSearchParams(hash.slice(1)).get("town")] ?? HALF_SIZE;
-/** 草原の半分の幅。main.js を変えずに済むよう、読み込むときに URL を見る。Node のテストには location がない。 */
-export const TOWN_HALF = trialHalf(globalThis.location?.hash);
+/** 草原の半分の幅。ほかの4つのエリアの2倍の広さがある。 */
+export const TOWN_HALF = 60;
 /** 広い草原でも遠くまで見えるよう、霧と町の車の出し入れの距離に掛ける倍率。 */
 export const viewStretch = (half) => 1 + (half - HALF_SIZE) / 120;
 /** 隣り合うエリアの、中心どうしの間隔。 */

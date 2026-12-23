@@ -1,6 +1,6 @@
 // 大きなキメラを車で追いかけるボス戦の進み方。描画に依存しない。
 import { headingOn, pointOn, polyline } from "../../layout.js";
-import { turnToward } from "../../movement.js";
+import { turnToward } from "../../movement.ts";
 import { FLEE_SECONDS, POKE_SECONDS } from "./hunting.js";
 
 /** 体の幅の半分。道の幅の半分（2.5m）より細くないと、真ん中を走っても道ばたの物に当たる。 */
