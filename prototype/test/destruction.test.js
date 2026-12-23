@@ -369,6 +369,8 @@ test("壊せる物をいくら壊しても、ターボの車はエリアの外�
           // 通路の先は隣のエリアで、そこも茂みに囲まれている
           // 両脇の茂みは、通路の中心から7m
           || passages.some((line) => distanceToLine(car, line) < 6.5)
+          // 船着き場の出入り口は、桟橋の手前まで入れる
+          || world.landings.some(({ from }) => Math.hypot(car.x - from.x, car.z - from.z) < 5)
           || world.areas.some((a) => a.center !== center && world.areaAt(car) === a);
         assert.ok(inside, `${name} ${i} (${car.x}, ${car.z})`);
       }

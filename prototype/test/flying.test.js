@@ -190,6 +190,7 @@ test("実際の町のどこまで飛んでも、エリアの外、海の上、�
   const insideHedge = (p) => areas.some(({ center, half }) => ((p.x - center.x) / (half - 1.8)) ** 4 + ((p.z - center.z) / (half - 1.8)) ** 4 < 1)
     || passages.some((b) => p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ)
     // 船着き場への口のように、エリアがわざと空けた所
+    || world.landings.some(({ from }) => Math.hypot(from.x - p.x, from.z - p.z) < 5)
     || areas.some(({ center, local }) => (local.openings ?? []).some((o) => Math.hypot(center.x + o.x - p.x, center.z + o.z - p.z) < o.r));
   assert.equal(cells.find((p) => !insideHedge(p)), undefined, "囲いの外へは出ない");
   assert.equal(cells.find((p) => sea.depthAt(p) > 0), undefined, "海の上へは出ない");

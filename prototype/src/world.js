@@ -1,6 +1,6 @@
 // 描画に依存しない、エリアのつながり。草原を中心に東西南北へ置き、beyond を書いたエリアは、そのエリアの先につなげる。
 import { PLANT_FRAGILITY } from "./destruction.ts";
-import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
+import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES, TOWN_HALF } from "./layout.js";
 import { square } from "./movement.ts";
 import { BRIDGE_TERRAIN, gapToRiver, LANDING_BUSHES, LANDINGS, nearBridge, nearLanding, riverFlows } from "./river.ts";
 import { worldHeight } from "./terrain.ts";
@@ -144,7 +144,8 @@ function connectable(areas) {
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
   const branches = connectable(areas);
-  const river = riverFlows(areas);
+  // 川は、いまの町の広さに合わせて引いてある。広さが違う町では、エリアの中を横切る
+  const river = halfOf(hub) === TOWN_HALF && riverFlows(areas);
   // つなぎ元を外した世界では、中心へつなぎ直す
   const parentOf = (area) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area) => {
