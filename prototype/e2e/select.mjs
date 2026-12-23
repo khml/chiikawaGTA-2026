@@ -24,7 +24,7 @@ const RULES = [
   [/^prototype\/(package(-lock)?\.json|build\.mjs|pack\.mjs)$/, WIDE],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
-  [/^prototype\/src\/(main|style|materials|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
+  [/^prototype\/src\/(main|ticks|style|materials|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
   [/^prototype\/src\/areas\/index\.js$/, WIDE],

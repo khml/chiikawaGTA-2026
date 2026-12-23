@@ -56,6 +56,7 @@ import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
+import { Between, Ticker, TICK_SECONDS } from "./ticks.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { createGuide } from "./guide.js";
@@ -913,14 +914,26 @@ async function start() {
   const rendererName = renderer.backend.isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
   const meter = chosen("meter") ? createMeter(rendererName, drawn) : () => {};
+  const ticker = new Ticker();
+  const between = new Between();
+  const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
+    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object))];
+  const tick = () => {
+    between.remember(movingObjects());
+    step(TICK_SECONDS);
+  };
   let previous;
   renderer.setAnimationLoop((now) => {
-    // タブを離れて戻ったときの大きな時間差で、壁を突き抜けないようにする
     const elapsed = (now - (previous ?? now)) / 1000;
-    const dt = Math.min(0.05, elapsed);
     quality.frame(elapsed);
     previous = now;
-    step(dt);
+    if (elapsed > 0) for (let ticks = ticker.take(elapsed); ticks > 0; ticks--) tick();
+    else {
+      // 時間を止めて描く確認では、置き直したキャラにカメラを合わせるだけにする
+      between.forget();
+      step(0);
+    }
+    between.show(ticker.progress);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
     for (const { object } of near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
@@ -934,6 +947,7 @@ async function start() {
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);
     } else if (camera.view?.enabled) camera.clearViewOffset();
     renderer.render(indoors.active ? indoors.scene : scene, camera);
+    between.restore();
     meter(elapsed);
   });
 
@@ -947,7 +961,7 @@ async function start() {
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
-    advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
+    advance(seconds) { for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS); between.forget(); },
     get area() { return areas[here]; },
     get board() { return board; },
     get obstacles() { return obstacles(); },
