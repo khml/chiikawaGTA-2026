@@ -2,11 +2,11 @@
 import * as THREE from "three";
 import { WALK_SPEED } from "./character.js";
 import { DISHES, Eating, EFFECTS, MEAL_SEATS, mealRefusal } from "./meal.js";
-import { turnToward } from "./movement.js";
+import { turnToward } from "./movement.ts";
 import { applyPose, releasePose } from "./pose.js";
 import { ball, box, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
-import { RESIDENT_VOICES } from "./voices.js";
+import { RESIDENT_VOICES } from "./voices.ts";
 
 const SPEECH_SECONDS = 2.5;
 const ARRIVED = 0.12;

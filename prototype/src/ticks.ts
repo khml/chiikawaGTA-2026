@@ -1,4 +1,5 @@
 // ゲームの計算を一定の刻みで進め、描く速さと切り離す。
+import type { Object3D, Quaternion, Vector3 } from "three";
 
 export const TICK_SECONDS = 1 / 60;
 // これより長く空いたら、タブを離れていたとみなす。1秒に4回しか描けない機器までは、遊びの速さを保つ
@@ -10,7 +11,7 @@ const JUMP_METERS = 3;
 export class Ticker {
   rest = 0;
 
-  take(seconds) {
+  take(seconds: number) {
     if (seconds > AWAY_SECONDS) {
       this.rest = 0;
       return 1;
@@ -28,13 +29,15 @@ export class Ticker {
   }
 }
 
+interface Placement { position: Vector3; quaternion: Quaternion }
+
 /** 1つ前の刻みと今の刻みの間の姿を描く。描いた後は元へ戻すので、計算には響かない。 */
 export class Between {
-  before = new Map();
-  after = new Map();
+  before = new Map<Object3D, Placement>();
+  after = new Map<Object3D, Placement>();
 
   /** 刻みを進める直前に呼ぶ。 */
-  remember(objects) {
+  remember(objects: Iterable<Object3D>) {
     this.before.clear();
     for (const object of objects) this.before.set(object, poseOf(object));
   }
@@ -44,7 +47,7 @@ export class Between {
     this.before.clear();
   }
 
-  show(progress) {
+  show(progress: number) {
     this.after.clear();
     for (const [object, { position, quaternion }] of this.before) {
       if (position.distanceTo(object.position) > JUMP_METERS) continue;
@@ -63,4 +66,4 @@ export class Between {
   }
 }
 
-const poseOf = ({ position, quaternion }) => ({ position: position.clone(), quaternion: quaternion.clone() });
+const poseOf = ({ position, quaternion }: Placement): Placement => ({ position: position.clone(), quaternion: quaternion.clone() });

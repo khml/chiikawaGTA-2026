@@ -1,6 +1,6 @@
 // ラーメン屋のお手伝い。
 import * as THREE from "three";
-import { turnToward } from "../movement.js";
+import { turnToward } from "../movement.ts";
 import { countDone, KITCHEN_TITLE } from "../notice-board.js";
 import { RamenPanel } from "../ramen-panel.js";
 

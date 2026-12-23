@@ -1,6 +1,29 @@
 // 物理エンジン（Rapier）の世界。描画を扱わないので、物の動きを描画なしで確かめられる。
+import type { Collider, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { TICK_SECONDS } from "./ticks.js";
+import type { Circle, Obstacle, Point, Rect } from "./movement.ts";
+import { TICK_SECONDS } from "./ticks.ts";
+
+interface Point3 { x: number; y: number; z: number }
+type Triple = [number, number, number];
+interface Feel { mass: number; friction?: number; bounce?: number; drag?: number }
+/** 動く物の形と重さ。half は、箱では3辺の、樽では高さの半分。 */
+export type LooseShape = Feel & (
+  { shape: "box"; half: Triple } | { shape: "ball"; r: number } | { shape: "barrel"; r: number; half: number });
+export interface Ramp extends Point { heading: number; width: number; length: number; height: number }
+/** 歩く人。key は、同じ人を見分ける値。 */
+export interface Walker extends Point3 { key: unknown; r: number; mass: number }
+interface Person extends Point {
+  body: RigidBody; collider: Collider; mass: number;
+  vx: number; vz: number;
+  /** 阻まれ続けた秒数。 */
+  stuck: number;
+  /** 物をまたいでいる間は、当たらない。 */
+  stepping: boolean;
+  wanted?: Point;
+  /** このコマに歩こうとした長さ。 */
+  pace?: number;
+}
 
 const GRAVITY = -9.81;
 // 跳ねた物が、囲いや建物を飛び越えて取れない所へ入らない高さ
@@ -20,7 +43,7 @@ const STUCK_PACE = 0.35;
 const STANDING_METERS = 1e-4;
 
 // 押す側どうし、押す側と壁は、町の当たり判定（movement.js と vehicle.js）が受け持つので、ここでは当てない
-const groups = (member, filter) => (member << 16) | filter;
+const groups = (member: number, filter: number) => (member << 16) | filter;
 const TOWN = 1;
 const LOOSE = 2;
 const PUSHER = 4;
@@ -41,25 +64,30 @@ export const TUMBLING_GROUPS = groups(CAR, FLOOR | TOWN | LOOSE | CAR);
 export const loadPhysics = () => RAPIER.init();
 
 const SHAPES = {
-  box: ({ half: [x, y, z] }) => RAPIER.ColliderDesc.cuboid(x, y, z),
-  ball: ({ r }) => RAPIER.ColliderDesc.ball(r),
-  barrel: ({ r, half }) => RAPIER.ColliderDesc.cylinder(half, r),
+  box: ({ half: [x, y, z] }: { half: Triple }) => RAPIER.ColliderDesc.cuboid(x, y, z),
+  ball: ({ r }: { r: number }) => RAPIER.ColliderDesc.ball(r),
+  barrel: ({ r, half }: { r: number; half: number }) => RAPIER.ColliderDesc.cylinder(half, r),
 };
 
 export class Physics {
-  constructor(bounds) {
+  world: World;
+  bounds: Rect[];
+  walls = new Map<Obstacle, Collider>();
+  people = new Map<unknown, Person>();
+  movers: { body: RigidBody; r: number }[] = [];
+  /** 壁にしてある、町の物の並び。同じ並びなら作り直さない。 */
+  shown: Obstacle[] | undefined;
+
+  constructor(bounds: Rect[]) {
     this.world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.timestep = TICK_SECONDS;
     this.bounds = bounds;
-    this.walls = new Map();
-    this.people = new Map();
-    this.movers = [];
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF)
       .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
   }
 
   /** 車が乗り上げる坂。heading の向きへ上り、奥の端が height の高さになる。 */
-  addRamp({ x, z, heading, width, length, height }) {
+  addRamp({ x, z, heading, width, length, height }: Ramp) {
     const [w, sin, cos] = [width / 2, Math.sin(heading), Math.cos(heading)];
     const corners = [[-w, 0, 0], [w, 0, 0], [-w, 0, length], [w, 0, length], [-w, height, length], [w, height, length]];
     const points = corners.flatMap(([side, y, along]) => [x + side * cos + along * sin, y, z - side * sin + along * cos]);
@@ -67,7 +95,7 @@ export class Physics {
   }
 
   /** 通れない物を、今の町に合わせる。壊れた物は外れ、生え直した物は戻る。 */
-  setWalls(obstacles) {
+  setWalls(obstacles: Obstacle[]) {
     if (obstacles === this.shown) return;
     this.shown = obstacles;
     const gone = new Set(this.walls.keys());
@@ -86,33 +114,25 @@ export class Physics {
   }
 
   /** 動く物を足す。mass は kg。返す body の位置は、物の中心。 */
-  addLoose({ shape, mass, friction = 0.6, bounce = 0.1, drag = 0.1, ...size }, { x, y, z, turn = 0 }) {
+  addLoose({ shape, mass, friction = 0.6, bounce = 0.1, drag = 0.1, ...size }: LooseShape, { x, y, z, turn = 0 }: Point3 & { turn?: number }) {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
       .setRotation({ x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) })
       .setLinearDamping(drag).setAngularDamping(drag * 3)
       // 走る車に押された小さい物が、1刻みで壁を抜けるのを防ぐ
       .setCcdEnabled(true));
-    this.world.createCollider(SHAPES[shape](size).setMass(mass).setFriction(friction).setRestitution(bounce)
+    this.world.createCollider(SHAPES[shape](size as any).setMass(mass).setFriction(friction).setRestitution(bounce)
       .setCollisionGroups(LOOSE_GROUPS), body);
     return body;
   }
 
-  /**
-   * body に、重さのない箱を足す。offset は body の中心からの位置。
-   * @param {any} body
-   * @param {[number, number, number]} half
-   * @param {{ x: number, y: number, z: number }} offset
-   */
-  addPart(body, half, { x, y, z }) {
+  /** body に、重さのない箱を足す。最後の引数は、body の中心からの位置。 */
+  addPart(body: RigidBody, half: Triple, { x, y, z }: Point3) {
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(x, y, z).setMass(0)
       .setCollisionGroups(LOOSE_GROUPS), body);
   }
 
-  /**
-   * 飛び散ったかけら。half は箱の半分の大きさ、velocity は出るときの速さ。
-   * @param {[number, number, number]} half
-   */
-  addChip(half, { x, y, z }, velocity, spin) {
+  /** 飛び散ったかけら。half は箱の半分の大きさ、velocity は出るときの速さ。 */
+  addChip(half: Triple, { x, y, z }: Point3, velocity: Point3, spin: Point3) {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
       .setLinvel(velocity.x, velocity.y, velocity.z).setAngvel(spin).setAngularDamping(0.6));
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setFriction(0.7).setRestitution(0.35)
@@ -120,12 +140,12 @@ export class Physics {
     return body;
   }
 
-  remove(body) {
+  remove(body: RigidBody) {
     this.world.removeRigidBody(body);
   }
 
   /** 押し返されずに物をどかす、車と住人。並びが変わっても、離れた所へ移した扱いになる。 */
-  moveMovers(circles) {
+  moveMovers(circles: Circle[]) {
     circles.forEach(({ x, z, r }, i) => {
       const at = { x, y: 0.7, z };
       const known = this.movers[i];
@@ -147,7 +167,7 @@ export class Physics {
    * 歩く人を、その体の重さで物に当てる。people は { key, x, y, z, r, mass } の並びで、このコマに歩いた先。
    * step のあとの heldBack で、重い物に止められた分だけ戻った位置が分かる。
    */
-  movePeople(people) {
+  movePeople(people: Walker[]) {
     const gone = new Set(this.people.keys());
     for (const { key, x, y, z, r, mass } of people) {
       gone.delete(key);
@@ -185,7 +205,7 @@ export class Physics {
     }
   }
 
-  isTouching({ collider }) {
+  isTouching({ collider }: Person) {
     let touching = false;
     this.world.contactPairsWith(collider, (other) => this.world.contactPair(collider, other, (manifold) => {
       touching ||= manifold.numContacts() > 0;
@@ -209,7 +229,7 @@ export class Physics {
   }
 
   /** 阻まれ続けた人を、またぎ始めさせる。物から離れたら、また押せるようにする。 */
-  noticeStuck(person, { x, z }) {
+  noticeStuck(person: Person, { x, z }: Point) {
     const { wanted, pace, collider } = person;
     if (person.stepping) {
       const over = this.world.intersectionWithShape(collider.translation(), collider.rotation(), collider.shape,
@@ -224,18 +244,18 @@ export class Physics {
     if (person.stuck > STUCK_SECONDS) this.setStepping(person, true);
   }
 
-  setStepping(person, stepping) {
+  setStepping(person: Person, stepping: boolean) {
     Object.assign(person, { stepping, stuck: 0 });
     person.collider.setCollisionGroups(stepping ? STEPPING_GROUPS : PUSHER_GROUPS);
   }
 
   /** 物に押し返された人の、戻った先。歩いたとおりに進めたら null。 */
-  heldBack(key) {
+  heldBack(key: unknown): Point | null {
     const { x, z, wanted } = this.people.get(key);
     return Math.hypot(wanted.x - x, wanted.z - z) > 1e-3 ? { x, z } : null;
   }
 
-  isInside({ x, y, z }) {
+  isInside({ x, y, z }: Point3) {
     return y > -0.5 && this.bounds.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
   }
 }

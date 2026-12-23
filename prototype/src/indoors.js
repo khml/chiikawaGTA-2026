@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
 import { blocksView, plainRoom } from "./decor.js";
 import { followDirection, followSlots } from "./follow.js";
-import { inputDirection, square } from "./movement.js";
+import { inputDirection, square } from "./movement.ts";
 import { chooseOrder } from "./party.js";
 import { applyPose, releasePose } from "./pose.js";
 import { createFurniture } from "./props/furniture.js";

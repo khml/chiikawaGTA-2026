@@ -6,7 +6,7 @@ import { createBox, SHAPES } from "../props/town-works.js";
 import { HOME, WIDE_HOME } from "../rooms.js";
 import { createSheet, element } from "../sheet.js";
 import { BOX, give, isBuilt, leftOf, paidOf, restoreWorks, STEP_YEN, WORKS, workOf, worksSolids } from "../town-works.js";
-import { settleCar } from "../vehicle.js";
+import { settleCar } from "../vehicle.ts";
 
 const BOX_REACH = 0.9;
 const WORK_REACH = 1.3;

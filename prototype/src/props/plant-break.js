@@ -1,6 +1,6 @@
 // 車がぶつかった植物を、倒す、つぶす、散らす。時間がたって戻るときは、芽から育てる。
 import * as THREE from "three";
-import { BREAK_STYLES, breakPose, fallAxis, growth } from "../breaking.js";
+import { BREAK_STYLES, breakPose, fallAxis, growth } from "../breaking.ts";
 import { place } from "../style.js";
 import { stumpGeometry } from "./plants.js";
 

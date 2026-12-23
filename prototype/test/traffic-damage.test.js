@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { shove, slide } from "../src/shove.js";
-import { Traffic } from "../src/traffic.js";
-import { carCircles, ownedCircles } from "../src/vehicle.js";
-import { speechOf, Villagers } from "../src/villagers.js";
+import { shove, slide } from "../src/shove.ts";
+import { Traffic } from "../src/traffic.ts";
+import { carCircles, ownedCircles } from "../src/vehicle.ts";
+import { speechOf, Villagers } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

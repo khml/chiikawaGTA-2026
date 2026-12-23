@@ -2,13 +2,13 @@
 import { listenButtons } from "../audio.js";
 import { heardAt } from "../sounds.js";
 import { onPress } from "../touch.js";
-import { MAX_SPEED } from "../vehicle.js";
+import { MAX_SPEED } from "../vehicle.ts";
 import { onKey } from "./keys.js";
 
 /**
  * @param {{
  *   audio: ReturnType<typeof import("../audio.js").createAudio>, listener: import("../sounds.js").Listener, crew: import("./crew.js").Crew,
- *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, lending: import("../borrow.js").Lending,
+ *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, lending: import("../borrow.ts").Lending,
  *   view: import("./build.js").View, wallet: any, addItem: (action: () => void) => HTMLElement, takeNews: () => object,
  * }} parts
  */

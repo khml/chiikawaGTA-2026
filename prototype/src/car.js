@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { addInk, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { CarDamage } from "./damage.js";
-import { CAR_TYPES, plainStyle } from "./car-types.js";
+import { CarDamage } from "./damage.ts";
+import { CAR_TYPES, plainStyle } from "./car-types.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
-import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.js";
+import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.ts";
 
 const WHEEL_RADIUS = 0.27;
 

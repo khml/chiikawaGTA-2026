@@ -4,12 +4,30 @@
 const golden = (i) => (i * 0.618034) % 1;
 const SPIN = 7;
 
+import type { RigidBody, Rotation } from "@dimforge/rapier3d-compat";
+
+interface Point3 { x: number; y: number; z: number }
+export interface Burst {
+  colors: any[]; count?: number; size?: number; stretch?: number[]; radius?: number;
+  speed?: number; up?: number; push?: { x: number; z: number }; gravity?: number; drag?: number; life?: number;
+}
+export interface Particle extends Point3 {
+  vx: number; vy: number; vz: number; angle: number; spin: number;
+  color: any; size: number; stretch: number[];
+  gravity: number; drag: number; life: number; age: number;
+  /** 物理が動かす粒だけが持つ。 */
+  body?: RigidBody; rotation?: Rotation;
+}
+
 export class DebrisPool {
-  constructor(limit) {
+  limit: number;
+  slots: Particle[] = [];
+  /** 次に使う場所。 */
+  next = 0;
+  serial = 0;
+
+  constructor(limit: number) {
     this.limit = limit;
-    this.slots = [];
-    this.next = 0;
-    this.serial = 0;
   }
 
   /**
@@ -17,10 +35,10 @@ export class DebrisPool {
    * radius は出る範囲、speed と up は横と上への速さ、push は全体を流す速度 {x,z}。
    * 上限を超えた分は、いちばん古い粒を置き換える。
    */
-  emit(at, {
+  emit(at: Point3, {
     colors, count = 1, size = 0.13, stretch = [1, 1, 1], radius = 0.3,
     speed = 2, up = 2.5, push = { x: 0, z: 0 }, gravity = 7, drag = 1.4, life = 1.6,
-  }) {
+  }: Burst) {
     for (let i = 0; i < count; i++) {
       const n = ++this.serial;
       const angle = golden(n) * Math.PI * 2;
@@ -41,7 +59,7 @@ export class DebrisPool {
     }
   }
 
-  step(dt) {
+  step(dt: number) {
     for (const p of this.alive) {
       p.age += dt;
       const slow = Math.exp(-p.drag * dt);

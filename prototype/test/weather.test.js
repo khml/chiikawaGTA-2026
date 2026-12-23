@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { remarksFor, RESIDENT_VOICES } from "../src/voices.js";
-import { speechOf } from "../src/villagers.js";
-import { driveCar, MAX_SPEED } from "../src/vehicle.js";
+import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
+import { speechOf } from "../src/villagers.ts";
+import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
 import {
   dropAt, dropCount, FADE_SECONDS, FIRST_SPELL, gripOf, nextWeather, seasonOfDate, SEASONS, skyLook, SPELLS,
   WeatherCycle, WEATHERS,

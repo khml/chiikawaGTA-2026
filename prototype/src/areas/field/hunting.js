@@ -1,5 +1,5 @@
 // 討伐の進み方。描画に依存しない。
-import { turnToward } from "../../movement.js";
+import { turnToward } from "../../movement.ts";
 
 export const LIVES = 3;
 /** さすまたの届く長さ。相手の体の縁まで。 */

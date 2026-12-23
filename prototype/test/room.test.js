@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY_RADIUS } from "../src/movement.js";
+import { BODY_RADIUS } from "../src/movement.ts";
 import {
   blockedReason, ceilingAt, fitCamera, resolveInRoom, ROOM, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS, WALK_RADIUS,
 } from "../src/room.js";

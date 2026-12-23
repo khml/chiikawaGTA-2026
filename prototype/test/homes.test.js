@@ -4,7 +4,7 @@ import { fieldArea } from "../src/areas/field/area.js";
 import { meadow } from "../src/areas/meadow/area.js";
 import { CAVE_FURNITURE, CAVE_WALL_RADIUS, fromHome } from "../src/homes.js";
 import { HALF_SIZE } from "../src/layout.js";
-import { BODY_RADIUS, resolvePosition, square } from "../src/movement.js";
+import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 
 const STEP = 0.1;
 const cave = fieldArea.landmarks.find(({ kind }) => kind === "cave");

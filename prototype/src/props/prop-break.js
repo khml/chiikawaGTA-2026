@@ -1,5 +1,5 @@
 // 車がぶつかった町の小物を、倒す、飛ばす、崩す。動かし方と生え直し（元に戻る動き）は植物と同じ。
-import { PROP_STYLES } from "../breaking.js";
+import { PROP_STYLES } from "../breaking.ts";
 import { PlantBreak } from "./plant-break.js";
 
 const PASTELS = ["#ff8fa3", "#ffd65c", "#8fc9ea", "#b7a1e0", "#9ad17f"];

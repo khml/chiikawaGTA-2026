@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   BOIL, BOIL_LIMIT, LARGE_EVERY, LIMIT, RamenShift, SHIFT_SECONDS, SOUPS, TOPPINGS,
 } from "../src/areas/forest/ramen.js";
-import { VILLAGER_LOOKS } from "../src/villagers.js";
+import { VILLAGER_LOOKS } from "../src/villagers.ts";
 
 /** 乱数の代わり。毎回同じ並びを返す。 */
 const dice = (seed = 1) => () => ((seed = (seed * 48271) % 2147483647) / 2147483647);

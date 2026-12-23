@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.js";
+import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.ts";
 import { HALF_SIZE, outward } from "../src/layout.js";
-import { resolvePosition } from "../src/movement.js";
+import { resolvePosition } from "../src/movement.ts";
 import { isOpenPath } from "../src/scenery.js";
-import { Traffic } from "../src/traffic.js";
-import { CAR_RADIUS, carCircles, collideCar, driveCar, keyOf, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
+import { Traffic } from "../src/traffic.ts";
+import { CAR_RADIUS, carCircles, collideCar, driveCar, keyOf, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;

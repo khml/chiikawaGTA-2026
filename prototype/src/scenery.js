@@ -1,7 +1,7 @@
 // 描画に依存しない、植物などの置き方。
 import { distanceToLine, HALF_SIZE, outward, ROAD_WIDTH } from "./layout.js";
-import { resolvePosition, square } from "./movement.js";
-import { VILLAGER_RADIUS } from "./villagers.js";
+import { resolvePosition, square } from "./movement.ts";
+import { VILLAGER_RADIUS } from "./villagers.ts";
 
 /** 通路の中心から、両側の茂みまで。 */
 export const PASSAGE_HALF = 5.2;

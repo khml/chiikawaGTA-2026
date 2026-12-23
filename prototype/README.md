@@ -6,6 +6,7 @@
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。キャラの交代は左上の丸いボタン、集合と昼夜の切り替えは地図の隣の「☰」（`src/touch-menu.js`。項目は `addItem` で足す。顔の絵は `src/faces.js` がモデルから描く）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
 - スマートフォンの依頼の案内は左上の1行で、押すと元の文が開く（`src/hud.js`）。1行に出すのは依頼の `stages` の `short`（遊びを足す `play` は `short` を返す）で、10文字まで。地図は右上の丸で、自分を中心にする（`src/minimap.js`）
 - 作り直す: `npm install && npm run build`
+- 型の点検: `npm run typecheck`。画面に依存しない計算は TypeScript（`.ts`）で書く。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
 - テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
 モデルは `../assets/models/*.glb` を使う。モデルを作り直したら、もう一度ビルドする。
@@ -13,7 +14,7 @@
 ## ミッションと町の車
 
 - 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.js` にある。
-- 町を走る車の動きは `src/traffic.js`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
+- 町を走る車の動きは `src/traffic.ts`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.js`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
 - 写真は P キー（タッチ画面は「☰」の「写真を撮る」）でカメラを構えて撮る。12枚まで。お金や家具とは別のキーに保存し、「もようがえ」で壁の2か所に飾れる。決まりは `src/photos.js`、進め方は `src/photo-mode.js`、画面は `src/photo-panel.js`、写る姿は `src/pose.js`。
@@ -27,12 +28,12 @@
 - 町を歩くと、エリアごと、昼と夜ごとの曲が流れる。曲だけは K キー（タッチ画面は「☰」の「曲を消す」）で消せる。譜面は `src/town-tunes.js`、流す曲を選ぶ決まりは `src/town-choice.js`、鳴らし方は `src/loop-music.js`。曲はこのゲームのために手で書いたもので、生成の道具も録音も使っていない。
 - 演奏会、キメラ、肝だめし、部屋の中では、町の曲を止める。
 - お店で釣り竿と虫とり網を買うと、水辺で釣り、草木のそばで虫とりができる。見つけた魚、虫、貝は30種類の図鑑（B キー、タッチ画面は「☰」の「図鑑」）に残る。生き物の場所と時間は `src/creatures.js`。
-- ガレージは草原の西の道のそばにある。最初に並ぶ3台の車の種類、色、飾りを選べる。種類ごとの速さ、曲がりやすさ、積める量は `src/car-types.js`。
+- ガレージは草原の西の道のそばにある。最初に並ぶ3台の車の種類、色、飾りを選べる。種類ごとの速さ、曲がりやすさ、積める量は `src/car-types.ts`。
 - 1つの画面で描く三角形は、エリアを分ける前の草原（約74.6万）の1.2倍以内にする。`budget` の確認で、4体が着ぐるみで集まったいちばん重い姿を測る。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
-- 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
-- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
+- 町の住人の動きは `src/villagers.ts`、見た目は `src/villager-view.js` にある。
+- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方
 
@@ -50,7 +51,7 @@
 - 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
 - `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
-- 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.js` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
+- 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.ts` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
 - 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
 - 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
@@ -178,9 +179,9 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 | 操作 | - | `controls.js`（キーとマウス）、`touch.js` |
 | カメラと画質 | `quality.js` | `camera.js`、`style.js` |
 | 昼と夜 | `daytime.js` | `camera.js`、`props/night.js` |
-| キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
-| 車 | `vehicle.js`、`traffic.js` | `car.js` |
-| 住人 | `villagers.js` | `villager-view.js` |
+| キャラクター | `movement.ts`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
+| 車 | `vehicle.ts`、`traffic.ts` | `car.js` |
+| 住人 | `villagers.ts` | `villager-view.js` |
 | 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.js`（曲の音） |
 | 町の曲 | `town-tunes.js`、`town-choice.js` | `loop-music.js`、`features/bgm.js` |
 | 世界のつながり | `world.js` | `area-view.js` |
@@ -216,7 +217,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 
 ## 遊びの決まり
 
-変更しても守る動き。強さや時間の値は `src/tuning.js` にあり、確かめ方は `test/` と `e2e/` にある。
+変更しても守る動き。強さや時間の値は `src/tuning.ts` にあり、確かめ方は `test/` と `e2e/` にある。
 
 ### 演奏会
 

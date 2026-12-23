@@ -1,7 +1,7 @@
 // ラーメン屋の画面。出前かお手伝いかを選び、お手伝いでは注文を見て作る。お客さんの姿も出す。
 import { BOIL_LIMIT, LIMIT, RamenShift, SOUPS, TOPPINGS } from "./areas/forest/ramen.js";
 import { VillagerView } from "./villager-view.js";
-import { VILLAGER_LOOKS } from "./villagers.js";
+import { VILLAGER_LOOKS } from "./villagers.ts";
 
 const byId = (id) => document.getElementById(id);
 const ENTER_SECONDS = 0.6;

@@ -1,7 +1,7 @@
 // 入れる部屋の一覧。寸法、家具、立つ場所、色、飾れるかを部屋ごとに持ち、判定と見た目はここを読む。描画には依存しない。
 // 座標は部屋の中心が原点で、扉は +Z の側。町のどこに扉があるかは、エリアの landmarks の room に部屋の id を書く。
 import { SPOTS, WIDE_SPOTS } from "./decor.js";
-import { resolvePosition } from "./movement.js";
+import { resolvePosition } from "./movement.ts";
 
 // 歩ける丸を壁よりかなり内側にするのは、壁ぎわでもカメラがキャラの後ろに回れるようにするため
 export const ROUND_SIZE = { radius: 4.6, walkRadius: 3, wallHeight: 3, height: 5 };

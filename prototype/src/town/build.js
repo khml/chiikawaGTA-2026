@@ -6,14 +6,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { AreaView } from "../area-view.js";
 import { createScene } from "../camera.js";
 import { Car } from "../car.js";
-import { COLORS, GARAGE_CARS } from "../car-types.js";
+import { COLORS, GARAGE_CARS } from "../car-types.ts";
 import { CAST, VILLAGERS } from "../cast.js";
 import { Character } from "../character.js";
 import { createHills, createSky } from "../props/backdrop.js";
 import { createHeadlights } from "../props/night.js";
 import { createSea } from "../sea.js";
 import { toon } from "../style.js";
-import { villagerLooks } from "../villagers.js";
+import { villagerLooks } from "../villagers.ts";
 import { createWorld } from "../world.js";
 
 const GROUND_SIZE = 420;

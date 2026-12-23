@@ -1,11 +1,13 @@
 // 描画に依存しない、壊れる物の決まりと、壊れた物の状態。状態はページを閉じるまでで、保存しない。
-import { FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS } from "./tuning.js";
-import { idOf } from "./vehicle.js";
+import type { Circle, Obstacle, Point } from "./movement.ts";
+import { FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS } from "./tuning.ts";
+import type { Hit } from "./vehicle.ts";
+import { idOf } from "./vehicle.ts";
 
 export { FRAGILITY, RESTORE_DISTANCE, RESTORE_SECONDS };
 
 /** 植物の種類ごとの壊れやすさ。ここに無い種類（岩、切り株、囲いの茂み hedge など）は壊れない。 */
-export const PLANT_FRAGILITY = {
+export const PLANT_FRAGILITY: Record<string, string> = {
   hibiscus: "small", toadstool: "small", balloons: "small", tub: "small",
   bush: "bush",
   tree: "tree", palm: "tree", wood: "tree",
@@ -14,14 +16,23 @@ export const PLANT_FRAGILITY = {
 // 戻した物に体が触れないための余白
 const CLEARANCE = 0.5;
 
-const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
+/** 見た目へ知らせる出来事。restored には、当たり方が付かない。 */
+export interface BreakEvent {
+  id: any; kind: string; target: Obstacle;
+  speed?: number; direction?: Point; point?: Point;
+}
+export interface BreakView {
+  broke?(event: BreakEvent): void;
+  hit?(event: BreakEvent): void;
+  restored?(event: BreakEvent): void;
+}
+
+const gapTo = (p: Point, o: Obstacle) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
   Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
 
 export class Destruction {
-  constructor() {
-    this.views = new Map();
-    this.broken = new Map();
-  }
+  views = new Map<string, BreakView[]>();
+  broken = new Map<unknown, { parts: Obstacle[]; seconds: number }>();
 
   /**
    * kinds の見た目を受け持つ。受け持ちのある種類だけが壊れる。
@@ -29,15 +40,15 @@ export class Destruction {
    * view の broke、hit（壊れずに当たった）、restored は { id, kind, target } を受け取り、
    * broke と hit には speed、direction、point も付く。
    */
-  register(kinds, view = {}) {
+  register(kinds: Iterable<string>, view: BreakView = {}) {
     for (const kind of kinds) this.views.set(kind, [...(this.views.get(kind) ?? []), view]);
   }
 
   /** collideCar に渡す。壊れない相手には null。植物でない物は、障害物の fragility に FRAGILITY の名前を書く。 */
-  fragilityOf = (obstacle) => (this.views.has(obstacle.kind)
+  fragilityOf = (obstacle: Obstacle): { speed: number; drag: number } | null => (this.views.has(obstacle.kind)
     ? FRAGILITY[obstacle.fragility ?? PLANT_FRAGILITY[obstacle.kind]] ?? null : null);
 
-  isBroken(id) {
+  isBroken(id: unknown) {
     return this.broken.has(id);
   }
 
@@ -46,12 +57,12 @@ export class Destruction {
   }
 
   /** 当たり判定に使う、壊れていない物。 */
-  standing(obstacles) {
+  standing(obstacles: Obstacle[]) {
     return this.broken.size ? obstacles.filter((o) => !this.broken.has(idOf(o))) : obstacles;
   }
 
   /** collideCar の hits を見た目へ知らせ、壊れた物を記録する。obstacles は collideCar に渡した並び。 */
-  apply(hits, obstacles) {
+  apply(hits: Hit[], obstacles: Obstacle[]) {
     for (const { target, speed, direction, point, broke } of hits) {
       const id = idOf(target);
       const event = { id, kind: target.kind, target, speed, direction, point };
@@ -64,7 +75,7 @@ export class Destruction {
   }
 
   /** player はプレイヤーの位置、occupants は車、人、仲間の円。 */
-  update(dt, player, occupants) {
+  update(dt: number, player: Point, occupants: Circle[]) {
     for (const [id, item] of this.broken) {
       item.seconds += dt;
       if (item.seconds < RESTORE_SECONDS) continue;
@@ -77,7 +88,7 @@ export class Destruction {
     }
   }
 
-  notify(name, event) {
+  notify(name: keyof BreakView, event: BreakEvent) {
     for (const view of this.views.get(event.kind) ?? []) view[name]?.(event);
   }
 }

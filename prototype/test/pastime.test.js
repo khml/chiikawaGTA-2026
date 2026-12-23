@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keepOutOf, makeClear } from "../src/clearing.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { resolvePosition } from "../src/movement.js";
+import { resolvePosition } from "../src/movement.ts";
 import { Pastime, Stroll } from "../src/party.js";
 import { doorsOf } from "../src/rooms.js";
 import { createWorld } from "../src/world.js";

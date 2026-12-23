@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { CAR_TYPES } from "../src/car-types.js";
+import { CAR_TYPES } from "../src/car-types.ts";
 import { MissionBoard } from "../src/missions.js";
-import { MAX_SPEED } from "../src/vehicle.js";
+import { MAX_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const meadow = createWorld(Object.values(AREAS)).areas.find((area) => area.id === "meadow");

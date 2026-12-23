@@ -1,4 +1,4 @@
-import { RESIDENT_VOICES, retryHint } from "./voices.js";
+import { RESIDENT_VOICES, retryHint } from "./voices.ts";
 import { popup } from "./touch-menu.js";
 
 const byId = (id) => document.getElementById(id);

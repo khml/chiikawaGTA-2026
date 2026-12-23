@@ -1,6 +1,6 @@
 // 4体のうちだれを操作していて、だれが付いてきて、どの車に乗っているか。
 import { CAST } from "../cast.js";
-import { exitSpots } from "../exit.js";
+import { exitSpots } from "../exit.ts";
 import { overhead } from "../flying.js";
 import { Stroll } from "../party.js";
 

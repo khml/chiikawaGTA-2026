@@ -9,7 +9,7 @@ import {
   mealRefusal, mealSpotAt, mealSpotsIn,
 } from "../src/meal.js";
 import { MissionBoard } from "../src/missions.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Shop, SNACK_SECONDS } from "../src/shop.js";
 import { createWorld } from "../src/world.js";
 

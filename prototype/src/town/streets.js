@@ -1,13 +1,13 @@
 // 操作していない車と住人、車の貸し借りと傷み、壊れた物。買い物やお手伝いの間は、まとめて止まる。
-import { createDamageSounds } from "../impact-sounds.js";
+import { createDamageSounds } from "../impact-sounds.ts";
 import { sightOf } from "../sight.js";
-import { poseOf, slide } from "../shove.js";
+import { poseOf, slide } from "../shove.ts";
 
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, spare: import("../car.js").Car,
- *   lending: import("../borrow.js").Lending, borrowView: import("../borrow-view.js").BorrowView,
- *   destruction: import("../destruction.js").Destruction, debris: import("../props/debris.js").Debris,
+ *   lending: import("../borrow.ts").Lending, borrowView: import("../borrow-view.js").BorrowView,
+ *   destruction: import("../destruction.ts").Destruction, debris: import("../props/debris.js").Debris,
  *   plantBreak: import("../props/plant-break.js").PlantBreak, propBreak: import("../props/prop-break.js").PropBreak,
  *   damageLooks: import("../props/car-damage.js").DamageLook[], shop: import("../shop.js").Shop,
  *   clock: import("../daytime.js").DayClock, camera: any, listener: import("../sounds.js").Listener,

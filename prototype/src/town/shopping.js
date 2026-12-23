@@ -1,9 +1,9 @@
 // お店とガレージ。買った物と着けた物を、キャラと車の姿に写す。
 import * as THREE from "three";
 import { CAST } from "../cast.js";
-import { Garage, topSpeedOf } from "../car-types.js";
+import { Garage, topSpeedOf } from "../car-types.ts";
 import { openDrawer } from "../drawer.js";
-import { turnToward } from "../movement.js";
+import { turnToward } from "../movement.ts";
 import { openStorage, Shop } from "../shop.js";
 import { ShopPanel } from "../shop-panel.js";
 

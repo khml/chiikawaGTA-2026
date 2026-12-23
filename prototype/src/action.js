@@ -1,5 +1,5 @@
 // 行動ボタンの相手が重なったときの決まり。描画は扱わない。
-import { VILLAGER_RADIUS } from "./villagers.js";
+import { VILLAGER_RADIUS } from "./villagers.ts";
 
 /**
  * 行動ボタンの相手が重なったときに、いちばん近いものを選ぶ。

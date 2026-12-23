@@ -1,8 +1,14 @@
 // 車の高さ、傾き、横転。ふだんの進み方は vehicle.js が決め、ここは車体の重さと足まわりだけを受け持つ。
 // 進み方まで物理に任せないのは、依頼の時間や車の種類の性能が、今の走り方に合わせて決めてあるため。
+import type { Collider, DynamicRayCastVehicleController, Quaternion, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.js";
-import { TICK_SECONDS } from "./ticks.js";
+import type { Point } from "./movement.ts";
+import type { Physics } from "./physics.ts";
+import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.ts";
+import { TICK_SECONDS } from "./ticks.ts";
+import type { Pose } from "./vehicle.ts";
+
+type Rotation = Pick<Quaternion, "x" | "y" | "z" | "w">;
 
 const MASS = 300;
 const HALF = { x: 0.7, y: 0.28, z: 1.2 };
@@ -20,23 +26,29 @@ const JUMP_METERS = 1;
 const HIT_ROLL = 0.22;
 const HIT_LIFT = 0.14;
 
-const yaw = (heading) => ({ x: 0, y: Math.sin(heading / 2), z: 0, w: Math.cos(heading / 2) });
-const upOf = ({ x, z }) => 1 - 2 * (x * x + z * z);
-export const headingOf = ({ x, y, z, w }) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
+const yaw = (heading: number): Rotation => ({ x: 0, y: Math.sin(heading / 2), z: 0, w: Math.cos(heading / 2) });
+const upOf = ({ x, z }: Point) => 1 - 2 * (x * x + z * z);
+export const headingOf = ({ x, y, z, w }: Rotation) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
 
-const multiply = (a, b) => ({
+const multiply = (a: Rotation, b: Rotation): Rotation => ({
   x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
   y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
   z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
   w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
 });
-const turned = (q, { x, y, z }) => {
+const turned = (q: Rotation, { x, y, z }: Point & { y: number }) => {
   const { x: rx, y: ry, z: rz } = multiply(multiply(q, { x, y, z, w: 0 }), { x: -q.x, y: -q.y, z: -q.z, w: q.w });
   return { x: rx, y: ry, z: rz };
 };
 
 export class CarBody {
-  constructor(physics, { x, z, heading }) {
+  world: World;
+  body: RigidBody;
+  collider: Collider;
+  wheels: DynamicRayCastVehicleController;
+  tumbling = false;
+
+  constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
     this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, REST_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
@@ -50,7 +62,6 @@ export class CarBody {
       this.wheels.setWheelSuspensionRelaxation(i, 4);
       this.wheels.setWheelFrictionSlip(i, 0);
     });
-    this.tumbling = false;
   }
 
   /** 車体の上向き。1で水平、0で真横、-1で裏返し。 */
@@ -73,7 +84,7 @@ export class CarBody {
   }
 
   /** 計算を進める前に呼ぶ。pose は vehicle.js が決めた、このコマの行き先。 */
-  follow({ x, z, heading }) {
+  follow({ x, z, heading }: Pose) {
     if (this.tumbling) return;
     const from = this.body.translation();
     const rotation = this.body.rotation();
@@ -96,14 +107,14 @@ export class CarBody {
     else if (this.tumbling && this.up > UPRIGHT_ABOVE && this.isStill()) this.setTumbling(false);
   }
 
-  setTumbling(tumbling) {
+  setTumbling(tumbling: boolean) {
     this.tumbling = tumbling;
     // ふだんの壁は vehicle.js が受け持つ。転がる間は任せられないので、壁にも当てる
     this.collider.setCollisionGroups(tumbling ? TUMBLING_GROUPS : CAR_GROUPS);
   }
 
   /** ぶつかった反動。direction は相手へ向かう水平の向き、speed は当たった速さ（m/s）。 */
-  jolt(direction, speed) {
+  jolt(direction: Point, speed: number) {
     const push = MASS * speed;
     this.body.applyImpulse({ x: 0, y: push * HIT_LIFT, z: 0 }, true);
     // 相手の側が沈み、反対の側が浮く
@@ -116,7 +127,7 @@ export class CarBody {
     this.place({ x, z, heading: headingOf(this.body.rotation()) });
   }
 
-  place({ x, z, heading }) {
+  place({ x, z, heading }: Pose) {
     this.setTumbling(false);
     this.body.setTranslation({ x, y: REST_HEIGHT + 0.05, z }, true);
     this.body.setRotation(yaw(heading), true);

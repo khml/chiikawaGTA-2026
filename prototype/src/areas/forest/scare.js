@@ -1,5 +1,5 @@
 // 夜の森の肝だめしの進み方。見回りの道、明かりの届く範囲、隠れ方を決める。描画に依存しない。
-import { turnToward } from "../../movement.js";
+import { turnToward } from "../../movement.ts";
 
 /** 明かりの届く距離と、正面からの開き。床に描く明かりも同じ値で作る。 */
 export const SIGHT = 4.5;

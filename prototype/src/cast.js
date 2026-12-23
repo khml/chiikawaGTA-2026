@@ -1,6 +1,6 @@
 // 登場するキャラクターと住人。
-import { VILLAGER_LOOKS } from "./villagers.js";
-import { ARMOR_VOICE, RESIDENT_VOICES } from "./voices.js";
+import { VILLAGER_LOOKS } from "./villagers.ts";
+import { ARMOR_VOICE, RESIDENT_VOICES } from "./voices.ts";
 import chiikawa from "../../assets/models/chiikawa.glb";
 import hachiware from "../../assets/models/hachiware.glb";
 import momonga from "../../assets/models/momonga.glb";

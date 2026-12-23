@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { FURNITURE } from "../src/decor.js";
 import { createFriendship, FRIEND_LEVELS, GAINS, RESTS } from "../src/friendship.js";
-import { resolvePosition } from "../src/movement.js";
+import { resolvePosition } from "../src/movement.ts";
 import { openWater } from "../src/sea.js";
 import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, STEPS, TALK_REACH, TALK_SPOTS, UNLOCK } from "../src/stories.js";
 import { LETTERS, PICNIC_WORDS, STORY_TEXT } from "../src/story-text.js";

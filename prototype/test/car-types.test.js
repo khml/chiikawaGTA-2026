@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Car } from "../src/car.js";
-import { CAR_TYPES, COLORS, Garage, GARAGE_CARS, GOLD, SLOTS, topSpeedOf } from "../src/car-types.js";
+import { CAR_TYPES, COLORS, Garage, GARAGE_CARS, GOLD, SLOTS, topSpeedOf } from "../src/car-types.ts";
 import { openDrawer } from "../src/drawer.js";
 import * as AREAS from "../src/areas/index.js";
 import { CHASE_SECONDS } from "../src/areas/field/boss.js";
 import { MissionBoard } from "../src/missions.js";
-import { carCircles, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+import { carCircles, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;

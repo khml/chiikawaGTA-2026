@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { doorsOf } from "../src/rooms.js";
 import { BOX, emptyWorks, give, isBuilt, restoreWorks, WORKS, worksSolids } from "../src/town-works.js";
-import { CAR_RADIUS, carCircles, collideCar } from "../src/vehicle.js";
-import { VILLAGER_RADIUS, Villagers, residentsIn } from "../src/villagers.js";
+import { CAR_RADIUS, carCircles, collideCar } from "../src/vehicle.ts";
+import { VILLAGER_RADIUS, Villagers, residentsIn } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 // cast.js はモデルを読み込むので、node からは読めない。始めの立ち位置だけを写す

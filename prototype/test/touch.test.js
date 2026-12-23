@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inputDirection } from "../src/movement.js";
+import { inputDirection } from "../src/movement.ts";
 import { LEVELS, Quality } from "../src/quality.js";
 import { drivingInput, stickVector } from "../src/touch.js";
-import { driveCar } from "../src/vehicle.js";
+import { driveCar } from "../src/vehicle.ts";
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
 

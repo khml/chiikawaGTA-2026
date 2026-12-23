@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { coversHead, Wardrobe } from "./clothes.js";
 import { createHat } from "./hats.js";
 import { addInk, toon } from "./style.js";
-import { resolvePosition, turnToward } from "./movement.js";
+import { resolvePosition, turnToward } from "./movement.ts";
 import { SWIM_FROM } from "./sea.js";
 
 const GRAVITY = 9;

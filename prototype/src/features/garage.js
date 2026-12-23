@@ -1,7 +1,7 @@
 // 車の種類、色、飾りを選ぶガレージ。選んでいる間は、その車を車庫の前に映す。
 import * as THREE from "three";
 import { placeCamera } from "../camera.js";
-import { CAR_TYPES, COLORS, GARAGE_CARS, SLOTS, topSpeedOf } from "../car-types.js";
+import { CAR_TYPES, COLORS, GARAGE_CARS, SLOTS, topSpeedOf } from "../car-types.ts";
 import { createSheet, element } from "../sheet.js";
 import { place, Sculpture, signTexture } from "../style.js";
 

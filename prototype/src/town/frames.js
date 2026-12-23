@@ -1,6 +1,6 @@
 // 画面を1回描くごとに、たまった時間の分だけ刻みを進め、刻みの間を補って描く。
 import { createMeter } from "../meter.js";
-import { Between, Ticker, TICK_SECONDS } from "../ticks.js";
+import { Between, Ticker, TICK_SECONDS } from "../ticks.ts";
 
 const CAMERA_CLEARANCE = 2.6;
 

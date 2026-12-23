@@ -1,6 +1,6 @@
 // 葉、花びら、かけらなどの粒を、形ごとに1回の描画でまとめて描く。壊れる物の見た目で共有する。
 import * as THREE from "three";
-import { DebrisPool } from "../debris.js";
+import { DebrisPool } from "../debris.ts";
 import { toon } from "../style.js";
 
 /** 同時に出る数の上限。遠景の余裕が少ないので、1粒の面も少なくする。 */

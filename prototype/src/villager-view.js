@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
-import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.js";
+import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
 
 const BUBBLE_HEIGHT = 0.34;
 

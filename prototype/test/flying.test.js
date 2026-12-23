@@ -4,7 +4,7 @@ import * as AREAS from "../src/areas/index.js";
 import {
   FLY_HEIGHT, FLY_SECONDS, Flight, flightWalls, landingSpot, mayFly, overhead, REST_SECONDS,
 } from "../src/flying.js";
-import { resolvePosition } from "../src/movement.js";
+import { resolvePosition } from "../src/movement.ts";
 import { createSea } from "../src/sea.js";
 import { createWorld } from "../src/world.js";
 

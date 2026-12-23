@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   arrange, blocksView, choicesFor, FLOOR_RADIUS, FURNITURE, PAINTING_WIDTH, plainRoom, restoreRoom, SPOTS, WIDE_SPOTS,
 } from "../src/decor.js";
-import { BODY_RADIUS } from "../src/movement.js";
+import { BODY_RADIUS } from "../src/movement.ts";
 import {
   DOOR_WIDTH, ROOM, ROOM_DOOR, ROOM_FURNITURE, SHELF_WIDTH, WALK_RADIUS, WINDOW_ANGLES, WINDOW_WIDTH, ceilingAt, fitCamera,
 } from "../src/room.js";

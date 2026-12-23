@@ -1,8 +1,38 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
 import { pointOn as pointAlong } from "./layout.js";
-import { resolvePosition, turnToward } from "./movement.js";
-import { poseOf } from "./shove.js";
-import { carCircles, forwardOf } from "./vehicle.js";
+import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
+import { resolvePosition, turnToward } from "./movement.ts";
+import type { CarOwner, Push } from "./shove.ts";
+import { poseOf } from "./shove.ts";
+import type { Pose } from "./vehicle.ts";
+import { carCircles, forwardOf } from "./vehicle.ts";
+import type { Voice } from "./voices.ts";
+
+type Car = Pose & { speed?: number; push?: Push };
+/** 散歩道。点の列と、始点から各点までの長さ。 */
+interface Circuit { points: Point[]; lengths: number[]; length: number }
+/** エリアに書く、居場所のある住人。thing は、持ち場に置く物。 */
+export interface Resident extends Point {
+  who: string; face: number;
+  lift?: number; reach?: number; hop?: number;
+  thing?: Point & Record<string, any>;
+}
+interface PopulatedArea { residents?: Resident[]; villagers?: number; side?: string }
+/** 演奏会の客になった住人の、席と帰り道。 */
+interface Audience {
+  seat: Point; front: boolean; face: Point; walls: Obstacle[]; bounds: Bounds;
+  trail: Point[]; leaving?: boolean; clock?: number;
+}
+/** 歩く住人は circuit、distance、way、waiting を、持ち場の住人は who、post、lift、reach、hop、hailed を持つ。 */
+export interface Villager extends Pose {
+  moving: boolean; talking: boolean; talks: number; greeting: number; height: number;
+  circuit?: Circuit; distance?: number; way?: number; waiting?: number;
+  who?: string; post?: { face: number }; lift?: number; reach?: number; hop?: number; hailed?: boolean;
+  dodging?: boolean; startled?: number; scared?: boolean; hurry?: boolean;
+  friend?: Villager;
+  cheer?: { text: string | null; hop?: number; left?: number } | null;
+  audience?: Audience;
+}
 
 export const VILLAGER_SPEED = 0.55;
 export const VILLAGER_RADIUS = 0.36;
@@ -29,8 +59,8 @@ const HAIL_MARGIN = 1.5;
 export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain"];
 
 /** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
-export function residentsIn({ residents = [], center = { x: 0, z: 0 } }) {
-  const move = (p) => ({ ...p, x: p.x + center.x, z: p.z + center.z });
+export function residentsIn({ residents = [], center = { x: 0, z: 0 } }: { residents?: Resident[]; center?: Point }): Resident[] {
+  const move = <T extends Point>(p: T): T => ({ ...p, x: p.x + center.x, z: p.z + center.z });
   return residents.map((r) => ({ ...move(r), thing: r.thing && move(r.thing) }));
 }
 
@@ -39,7 +69,7 @@ export function residentsIn({ residents = [], center = { x: 0, z: 0 } }) {
  * 歩く住人には、持ち場のない姿を、草原（side を持たないエリア）から順に繰り返し配る。
  * 持ち場のある姿は、同じ子が2か所にいないように、そのエリアの持ち場にだけ出る。
  */
-export function villagerLooks(areas) {
+export function villagerLooks(areas: PopulatedArea[]) {
   const posted = areas.map(({ residents = [] }) => residents.map(({ who }) => VILLAGER_LOOKS.indexOf(who)));
   const free = VILLAGER_LOOKS.map((_, i) => i).filter((i) => !posted.flat().includes(i));
   let next = 0;
@@ -49,7 +79,10 @@ export function villagerLooks(areas) {
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, startled, scared, cheer, talking, talks, greeting, remarks, post }, index, areaLines, voice, night) {
+export function speechOf(
+  { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post }: Partial<Villager> & { remarks?: string[] },
+  index: number, areaLines: string[], voice?: Partial<Voice>, night?: boolean,
+): string | null {
   if (dodging) return "わっ！";
   if (startled > 0) return "びっくりした！";
   if (scared) return "こわいよ〜！";
@@ -65,14 +98,14 @@ export function speechOf({ dodging, startled, scared, cheer, talking, talks, gre
 }
 
 /** 散歩道を distance だけ進んだ点。何周しても続く。 */
-const pointOn = (circuit, distance) =>
+const pointOn = (circuit: Circuit, distance: number): Point =>
   pointAlong(circuit, ((distance % circuit.length) + circuit.length) % circuit.length);
 
-const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const headingTo = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z);
 
 /** 走っている車が、もうすぐ v のいる所を通るか。 */
-export function isInPath(v, car) {
+export function isInPath(v: Point, car: Car) {
   const f = forwardOf(car.heading);
   // 押されて滑る車や、線へ戻る車は、向いている方へは進まない
   const motion = car.push
@@ -87,25 +120,27 @@ export function isInPath(v, car) {
 }
 
 // 押されたまま止まった車は通り過ぎない。よける相手にすると、下を通す扱いが続いて、車の中に着地する
-const halted = (car) => car.push && !car.speed && !car.push.vx && !car.push.vz;
+const halted = (car: Car) => car.push && !car.speed && !car.push.vx && !car.push.vz;
 
 /** position の人がよけるべき車。cars には null が混ざってよい。 */
-export const threatsTo = (position, cars) =>
+export const threatsTo = <T extends Car>(position: Point, cars: (T | null)[]) =>
   cars.filter((car) => car && !halted(car) && isInPath(position, car));
 
 /** よけている車の円を外す。残すと、跳んでいる間に足元から押し出される。 */
-export const passable = (circles, threats) => circles.filter((o) => !o.owner || !threats.includes(poseOf(o.owner)));
+export const passable = <T extends Obstacle>(circles: T[], threats: Car[]) =>
+  circles.filter((o) => !o.owner || !threats.includes(poseOf(o.owner as CarOwner)));
 
 export class Villagers {
+  list: Villager[];
+
   /** count は、residents（居場所のある住人）を含めたエリアの人数。 */
-  constructor(circuits, count, residents = []) {
-    /** @type {any[]} 歩く住人と持ち場の住人は、持つ項目が違う。 */
+  constructor(circuits: Circuit[], count: number, residents: Resident[] = []) {
     this.list = Array.from({ length: count - residents.length }, (_, i) => {
       const circuit = circuits[i % circuits.length];
       const lap = Math.floor(i / circuits.length);
       const distance = circuit.length * (0.12 + (i % circuits.length) * 0.2 + lap * 0.45);
       const way = lap % 2 ? -1 : 1;
-      const villager = { circuit, distance, way, moving: false, talking: false, talks: 0, greeting: 0, waiting: 0, height: 0 };
+      const villager = { circuit, distance, way, moving: false, talking: false, talks: 0, greeting: 0, waiting: 0, height: 0 } as Villager;
       Object.assign(villager, pointOn(circuit, distance));
       villager.heading = headingTo(villager, pointOn(circuit, distance + way * LOOK_AHEAD));
       return villager;
@@ -116,7 +151,7 @@ export class Villagers {
     })));
   }
 
-  get circles() {
+  get circles(): Circle[] {
     return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
   }
 
@@ -129,7 +164,7 @@ export class Villagers {
    * people は人の円、cars はプレイヤーの車すべての状態。
    * visitor は話しかけられる相手（車に乗っている間は null）。scary は、住人が離れたがる相手の場所。
    */
-  update(dt, people, cars, visitor, scary = []) {
+  update(dt: number, people: Circle[], cars: Car[], visitor: Point | null, scary: Point[] = []) {
     const obstacles = [...people, ...cars.flatMap(carCircles)];
     for (const v of this.list) {
       v.moving = false;
@@ -165,8 +200,8 @@ export class Villagers {
    * 歩く住人を、近い順に客席へ呼ぶ。face は見る先、walls と bounds はよける物と歩ける範囲。
    * 物をよけて進んだ所を覚え、帰りは逆にたどる。帰り道を改めて探すと、物につかえて戻れないことがある。
    */
-  gather(seats, face, walls, bounds) {
-    const gap = (v) => between(v, face);
+  gather(seats: Point[], face: Point, walls: Obstacle[], bounds: Bounds) {
+    const gap = (v: Villager) => between(v, face);
     this.list.filter((v) => !v.post).sort((a, b) => gap(a) - gap(b)).slice(0, seats.length).forEach((v, i) => {
       v.audience = { seat: seats[i], front: i < 2, face, walls, bounds, trail: v.audience?.trail ?? [{ x: v.x, z: v.z }] };
       v.greeting = 0;
@@ -174,7 +209,7 @@ export class Villagers {
   }
 
   /** 客席の住人を喜ばせる。hop は跳ねる高さ。null で落ち着かせる。 */
-  cheer(text, hop) {
+  cheer(text: string | null, hop?: number) {
     for (const v of this.list.filter((o) => o.audience && !o.audience.leaving)) {
       // 全員が話すと吹き出しが重なって読めないので、舞台の脇の2人だけが話す
       v.cheer = text && { text: v.audience.front ? text : null, hop };
@@ -189,7 +224,7 @@ export class Villagers {
     }
   }
 
-  attend(v, people, dt) {
+  attend(v: Villager, people: Circle[], dt: number) {
     const { seat, face, walls, bounds, trail, leaving } = v.audience;
     const goal = leaving ? trail.at(-1) : seat;
     const away = between(v, goal);
@@ -215,7 +250,7 @@ export class Villagers {
   }
 
   /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */
-  tend(v, visitor, dt) {
+  tend(v: Villager, visitor: Point | null, dt: number) {
     const near = Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
     if (near && !v.hailed) v.greeting = GREET_SECONDS;
     v.hailed = near;
@@ -225,14 +260,14 @@ export class Villagers {
   }
 
   /** at の近くで大きな音がしたとき、そばの住人が驚く。 */
-  startle(at) {
+  startle(at: Point) {
     for (const v of this.list) if (between(v, at) < STARTLE_DISTANCE) v.startled = STARTLE_SECONDS;
   }
 
   /** 散歩道の上を、怖い相手からいちばん離れられる方へ走る。道を外れると、道路や木へ入ってしまう。 */
-  flee(v, scary, obstacles, dt) {
+  flee(v: Villager, scary: Point[], obstacles: Circle[], dt: number) {
     Object.assign(v, { greeting: 0, waiting: 0 });
-    const room = (p) => Math.min(...scary.map((foe) => between(p, foe)));
+    const room = (p: Point) => Math.min(...scary.map((foe) => between(p, foe)));
     const [way, best] = [1, -1].map((side) => [side, room(pointOn(v.circuit, v.distance + side * LOOK_AHEAD))])
       .sort((a, b) => b[1] - a[1])[0];
     const ahead = pointOn(v.circuit, v.distance + way * LOOK_AHEAD);
@@ -246,14 +281,14 @@ export class Villagers {
     this.face(v, ahead, dt);
   }
 
-  face(v, target, dt) {
+  face(v: Villager, target: Point, dt: number) {
     v.heading = turnToward(v.heading, headingTo(v, target), dt * 8);
   }
 
-  walk(v, obstacles, dt) {
+  walk(v: Villager, obstacles: Circle[], dt: number) {
     const ahead = pointOn(v.circuit, v.distance + v.way * LOOK_AHEAD);
     // 近づく向きだけを止める。離れる向きまで止めると、触れた相手から動けなくなる
-    const closing = (o) => between(ahead, o) < between(v, o);
+    const closing = (o: Point) => between(ahead, o) < between(v, o);
     const friend = this.list.find((o) => o !== v && !o.post && !o.talking && o.greeting <= 0
       && between(ahead, o) < GREET_DISTANCE && closing(o));
     if (friend) {

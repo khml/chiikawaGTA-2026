@@ -1,9 +1,27 @@
 // 止まった町の車を代わってもらう、返すの決まりと、車を貸して道の脇で待つ住人の動き。描画は扱わない。
 import { pointOn, ROAD_WIDTH } from "./layout.js";
-import { resolvePosition, turnToward } from "./movement.js";
-import { REST_SPEED, slidingSpeed } from "./shove.js";
-import { carCircles, leftOf } from "./vehicle.js";
-import { isInPath, TALK_DISTANCE, VILLAGER_RADIUS } from "./villagers.js";
+import type { CarDamage } from "./damage.ts";
+import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
+import { resolvePosition, turnToward } from "./movement.ts";
+import { REST_SPEED, slidingSpeed } from "./shove.ts";
+import type { Traffic, TrafficCar } from "./traffic.ts";
+import type { CarState, Pose } from "./vehicle.ts";
+import { carCircles, leftOf } from "./vehicle.ts";
+import type { Villager } from "./villagers.ts";
+import { isInPath, TALK_DISTANCE, VILLAGER_RADIUS } from "./villagers.ts";
+
+/** 停めてある車と同じ扱いの車。 */
+interface ParkedCar { state: CarState; damage?: CarDamage }
+interface RoadArea { distanceToRoad(p: Point): number }
+interface Town { area: RoadArea; traffic: Traffic }
+interface Offer { town: Town; car: TrafficCar; gap?: number }
+/** 町へ戻す車。source は、借りる前の町の車。 */
+interface Waiting { town: Town; source: TrafficCar }
+type Owner = Villager & { goal: Point };
+interface Loan extends Waiting { resident: Owner; away: number; returned: boolean }
+/** 貸し借りで、見た目を入れ替える所。 */
+interface Hooks { lend?(car: TrafficCar): void; back?(car: TrafficCar): void }
+type Seen = (p: Point) => boolean;
 
 // 町の車は人の手前で間を空けて止まるので、停めてある車に乗る距離より広くする
 export const ASK_DISTANCE = 1.9;
@@ -16,20 +34,20 @@ const STOPPED_SPEED = 0.05;
 const STEP_ASIDE_SPEED = 1.2;
 const THANKS_SECONDS = 3;
 
-const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
-const circleGap = (car, p) => Math.min(...carCircles(car).map((c) => between(c, p) - c.r));
+const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const headingTo = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z);
+const circleGap = (car: Pose, p: Point) => Math.min(...carCircles(car).map((c) => between(c, p) - c.r));
 
-const stopped = (car) => car.speed < STOPPED_SPEED && !(car.push && slidingSpeed(car) > REST_SPEED);
+const stopped = (car: TrafficCar) => car.speed < STOPPED_SPEED && !(car.push && slidingSpeed(car) > REST_SPEED);
 
 /**
  * 住人が待つ場所。車の周りから、車道に出ず物にも埋まらない所を、道の端になる左から順に探す。
  * どこにもなければ車の左脇にする。
  */
-export function roadsideSpot(car, area, walls, bounds) {
+export function roadsideSpot(car: Pose, area: RoadArea, walls: Obstacle[], bounds: Bounds): Point {
   const left = leftOf(car.heading);
   const side = Math.atan2(left.x, left.z);
-  const spot = (reach, turn) => ({
+  const spot = (reach: number, turn: number) => ({
     x: car.x + Math.sin(side + turn) * reach, z: car.z + Math.cos(side + turn) * reach,
   });
   for (const reach of [2.2, 2.8, 3.4, 4.2, 5]) {
@@ -42,7 +60,7 @@ export function roadsideSpot(car, area, walls, bounds) {
   return spot(2.2, 0);
 }
 
-function createResident(car, goal) {
+function createResident(car: Pose, goal: Point): Owner {
   const left = leftOf(car.heading);
   // 降りた所は車体の外。車の中から歩き出すと、屋根を突き抜けて見える
   const out = between(goal, car) > 0 && (goal.x - car.x) * left.x + (goal.z - car.z) * left.z < 0 ? -1.3 : 1.3;
@@ -52,7 +70,7 @@ function createResident(car, goal) {
     greeting: THANKS_SECONDS, height: 0, dodging: false };
 }
 
-function stepResident(v, dt, car, cars, visitor) {
+function stepResident(v: Owner, dt: number, car: Point, cars: CarState[], visitor: Point | null) {
   // 町の住人と同じく、走ってくる車は跳んでよける
   v.dodging = cars.some((other) => isInPath(v, other));
   v.height = v.dodging ? Math.min(1.45, v.height + 6 * dt) : Math.max(0, v.height - 3 * dt);
@@ -76,20 +94,25 @@ function stepResident(v, dt, car, cars, visitor) {
  * towns は { area, traffic } の並び。hooks の lend(元の町の車) と back(元の町の車) で見た目を入れ替える。
  */
 export class Lending {
-  constructor(cars, spare, towns, hooks = {}) {
+  cars: ParkedCar[];
+  spare: ParkedCar;
+  towns: Town[];
+  hooks: Hooks;
+  loan: Loan | null = null;
+  /** 戻す車線の空きを待っている車。 */
+  returning: Waiting[] = [];
+  seen: Seen = () => false;
+
+  constructor(cars: ParkedCar[], spare: ParkedCar, towns: Town[], hooks: Hooks = {}) {
     this.cars = cars;
     this.spare = spare;
     this.towns = towns;
     this.hooks = hooks;
-    this.loan = null;
-    this.returning = [];
-    /** @type {(p: { x: number, z: number }) => boolean} */
-    this.seen = () => false;
   }
 
   /** position のそばで止まっていて、代わってもらえる町の車。なければ null。 */
-  offer(position) {
-    let best = null;
+  offer(position: Point): Offer | null {
+    let best: Offer | null = null;
     let nearest = ASK_DISTANCE;
     for (const town of this.towns) {
       for (const car of town.traffic.cars) {
@@ -101,7 +124,7 @@ export class Lending {
     return best;
   }
 
-  lend({ town, car }, walls, bounds, player) {
+  lend({ town, car }: Offer, walls: Obstacle[], bounds: Bounds, player: Point) {
     // 続けて別の車を借りるときだけは、前の車が画面に映っていても、ここから姿を消す。
     // 映る間は借りるボタンを出さないやり方は、遊ぶ人に理由が分からず迷わせるので採らない
     if (this.loan && !this.giveBack(player)) {
@@ -121,20 +144,20 @@ export class Lending {
   }
 
   /** 待っている住人の円。 */
-  get circles() {
+  get circles(): Circle[] {
     if (!this.loan) return [];
     const { x, z } = this.loan.resident;
     return [{ x, z, r: VILLAGER_RADIUS }];
   }
 
   /** 借りた車を町へ戻す。戻す車線に空きがなければ、借りたままにして false を返す。 */
-  giveBack(player) {
+  giveBack(player: Point) {
     if (!this.place(this.loan, player)) return false;
     this.release();
     return true;
   }
 
-  release() {
+  release(): Waiting {
     const { town, source } = this.loan;
     this.cars.splice(this.cars.indexOf(this.spare), 1);
     this.loan = null;
@@ -142,7 +165,7 @@ export class Lending {
   }
 
   /** 町の車を、プレイヤーから離れた車線へ戻せたら true。 */
-  place({ town: { traffic }, source }, player) {
+  place({ town: { traffic }, source }: Waiting, player: Point) {
     const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles);
     // Traffic.respawn は傷みを直すので使わない。持ち帰った傷みは、返したあとも残す
     const free = traffic.lanes.filter((lane) => {
@@ -163,10 +186,10 @@ export class Lending {
    * player はプレイヤー（車に乗っていれば車）の位置、driving は借りた車を運転中か。
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
    * seen は、その場所の車が画面に映るか。町の車の片付けと同じく、見えている所では車を消さず、出さない。
-   * @param {number} dt
-   * @param {{ player: any, driving: boolean, visitor: any, seen?: (p: { x: number, z: number }) => boolean }} now
    */
-  update(dt, { player, driving, visitor, seen = () => false }) {
+  update(dt: number, { player, driving, visitor, seen = () => false }: {
+    player: Point; driving: boolean; visitor: Point | null; seen?: Seen;
+  }) {
     this.seen = seen;
     this.returning = this.returning.filter((waiting) => !this.place(waiting, player));
     const { loan } = this;

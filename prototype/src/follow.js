@@ -1,6 +1,6 @@
 // 集合中の仲間が、操作中のキャラについて行く動き。
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
-import { resolvePosition } from "./movement.js";
+import { resolvePosition } from "./movement.ts";
 import { FOLLOW_SLOTS } from "./party.js";
 
 const FOLLOW_START = 0.6;

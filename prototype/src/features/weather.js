@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { openDrawer } from "../drawer.js";
 import { createFalling, createFootprints, createPainter, createPuddles, createScatter, createUmbrella, hangLights } from "../props/weather.js";
 import { createSheet, element } from "../sheet.js";
-import { remarksFor } from "../voices.js";
+import { remarksFor } from "../voices.ts";
 import {
   dropCount, gripOf, SEASON_NAMES, seasonOfDate, SEASONS, skyLook, WEATHER_NAMES, WeatherCycle,
 } from "../weather.js";

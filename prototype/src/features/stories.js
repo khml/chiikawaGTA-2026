@@ -10,7 +10,7 @@ import { createFireworks, createFlame, createStoryThing } from "../props/story-t
 import { createSheet, element } from "../sheet.js";
 import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.js";
 import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.js";
-import { VILLAGER_LOOKS } from "../villagers.js";
+import { VILLAGER_LOOKS } from "../villagers.ts";
 import { createBubble, VillagerView } from "../villager-view.js";
 
 const PICKUP = 1.1;

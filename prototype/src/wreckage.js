@@ -1,7 +1,7 @@
 // 車が壊した小物とかけらを、物理エンジンで倒し、飛ばし、転がす。
 import * as THREE from "three";
-import { fallAxis } from "./breaking.js";
-import { DebrisPool } from "./debris.js";
+import { fallAxis } from "./breaking.ts";
+import { DebrisPool } from "./debris.ts";
 
 /**
  * 物理で倒れる小物。mass は kg、carry は車の速さのうち物に移る割合、up は跳ね上がる速さ（m/s）。

@@ -3,10 +3,10 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { MissionBoard } from "../src/missions.js";
 import { fight } from "../e2e/hunter.mjs";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { CAR_RADIUS } from "../src/vehicle.js";
-import { RESIDENT_VOICES, retryHint } from "../src/voices.js";
-import { residentsIn, TALK_DISTANCE } from "../src/villagers.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
+import { CAR_RADIUS } from "../src/vehicle.ts";
+import { RESIDENT_VOICES, retryHint } from "../src/voices.ts";
+import { residentsIn, TALK_DISTANCE } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const registered = Object.values(AREAS);

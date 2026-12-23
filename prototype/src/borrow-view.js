@@ -1,6 +1,6 @@
 // 代わってもらった車の見た目の入れ替えと、待つ住人の姿。
 import { VillagerView } from "./villager-view.js";
-import { CAR_TYPES, topSpeedOf } from "./car-types.js";
+import { CAR_TYPES, topSpeedOf } from "./car-types.ts";
 
 const VOICE = { greeting: "どうぞ〜", lines: ["ドライブ、いってらっしゃい", "ゆっくり使ってね"] };
 

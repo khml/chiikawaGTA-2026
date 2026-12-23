@@ -6,8 +6,8 @@ import {
 } from "../src/areas/field/boss.js";
 import { pointOn } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.js";
-import { Traffic } from "../src/traffic.js";
-import { MAX_SPEED } from "../src/vehicle.js";
+import { Traffic } from "../src/traffic.ts";
+import { MAX_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 30;

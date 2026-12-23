@@ -1,13 +1,13 @@
 // 町の部品を作る順に組み立てて、つなぐ。動きの中身は town/ の各ファイルにある。
 import * as AREAS from "./areas/index.js";
 import { createAudio } from "./audio.js";
-import { Lending } from "./borrow.js";
+import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
 import { TOUCH_START_DISTANCE } from "./camera.js";
 import { ConcertView } from "./concert-view.js";
 import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.js";
-import { Destruction } from "./destruction.js";
+import { Destruction } from "./destruction.ts";
 import { createDrawing } from "./drawing.js";
 import { drawFaces } from "./faces.js";
 import { Features } from "./features.js";
@@ -29,7 +29,7 @@ import { WaterMarks } from "./props/water.js";
 import { LEVELS, Quality } from "./quality.js";
 import { createRepair } from "./repair.js";
 import { ScareView } from "./scare-view.js";
-import { Shake } from "./shake.js";
+import { Shake } from "./shake.ts";
 import { openStorage } from "./shop.js";
 import { Listener } from "./sounds.js";
 import { createTouchControls, isTouchMode, startsWithTouch } from "./touch.js";

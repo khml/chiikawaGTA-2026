@@ -1,8 +1,8 @@
 // 車を運転する。
 import { ROAD_WIDTH } from "../layout.js";
-import { hitSounds } from "../impact-sounds.js";
-import { turnToward } from "../movement.js";
-import { shove } from "../shove.js";
+import { hitSounds } from "../impact-sounds.ts";
+import { turnToward } from "../movement.ts";
+import { shove } from "../shove.ts";
 import { drivingInput } from "../touch.js";
 
 // 視点を手で動かした直後は、カメラを勝手に車の後ろへ戻さない
@@ -11,7 +11,7 @@ const CAMERA_REST_SECONDS = 1.5;
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, spare: import("../car.js").Car,
- *   destruction: import("../destruction.js").Destruction, shake: import("../shake.js").Shake, listener: import("../sounds.js").Listener,
+ *   destruction: import("../destruction.ts").Destruction, shake: import("../shake.ts").Shake, listener: import("../sounds.js").Listener,
  *   hud: import("../hud.js").MissionHud, view: import("./build.js").View, held: any,
  * }} parts
  */

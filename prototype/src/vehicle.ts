@@ -1,5 +1,7 @@
 // 描画に依存しない車の動き。向き0は+Z方向で、増えると左へ曲がる。
-import { resolvePosition } from "./movement.js";
+import type { Bounds, Circle, MoveInput, Obstacle, Point } from "./movement.ts";
+import { resolvePosition } from "./movement.ts";
+import type { Push } from "./shove.ts";
 
 export const MAX_SPEED = 8;
 export const TURBO_SPEED = 11;
@@ -17,14 +19,39 @@ const CIRCLE_OFFSET = 0.55;
 // 押し戻した直後は相手とのすき間が0になるので、少し離れるまでは同じ衝突とみなす
 const CONTACT_MARGIN = 0.15;
 
-const approach = (value, target, amount) =>
+export interface Pose extends Point { heading: number }
+export interface DriveInput extends MoveInput { brake?: boolean; steer?: number }
+/** 車の種類ごとの、走り方の倍率。 */
+export interface Traits { accel?: number; turn?: number; grip?: number }
+/** 車が当たった相手1つ分。 */
+export interface Contact {
+  target: Obstacle;
+  /** 相手へ向かう速さ。 */
+  speed: number;
+  /** 相手も動くときの、相対の速さ。 */
+  impact: number;
+  direction: Point;
+  /** 相手の表面の、当たった位置。 */
+  point: Point;
+  depth: number;
+}
+export interface Hit extends Contact { broke: boolean }
+export interface CarState extends Pose {
+  speed: number;
+  steer?: number;
+  push?: Push;
+  /** 触れ続けている相手。離れるまで、同じ衝突を数え直さない。 */
+  touching?: Set<unknown>;
+}
+
+const approach = (value: number, target: number, amount: number) =>
   value < target ? Math.min(target, value + amount) : Math.max(target, value - amount);
 
-export const forwardOf = (heading) => ({ x: Math.sin(heading), z: Math.cos(heading) });
-export const leftOf = (heading) => ({ x: Math.cos(heading), z: -Math.sin(heading) });
+export const forwardOf = (heading: number): Point => ({ x: Math.sin(heading), z: Math.cos(heading) });
+export const leftOf = (heading: number): Point => ({ x: Math.cos(heading), z: -Math.sin(heading) });
 
 /** 車が占める場所を、ほかの物から見た障害物として返す。 */
-export function carCircles({ x, z, heading }) {
+export function carCircles({ x, z, heading }: Pose): Circle[] {
   const f = forwardOf(heading);
   return [1, -1].map((side) => ({
     x: x + f.x * CIRCLE_OFFSET * side,
@@ -33,7 +60,8 @@ export function carCircles({ x, z, heading }) {
   }));
 }
 
-function nextSpeed(speed, { forward, back, brake }, dt, topSpeed, { accel = 1, grip = 1 }, road) {
+function nextSpeed(speed: number, { forward, back, brake }: DriveInput, dt: number, topSpeed: number,
+  { accel = 1, grip = 1 }: Traits, road: number) {
   if (brake) return approach(speed, 0, HANDBRAKE * grip * road * dt);
   const throttle = (forward ? 1 : 0) - (back ? 1 : 0);
   if (!throttle) return approach(speed, 0, DRAG * road * dt);
@@ -45,7 +73,7 @@ function nextSpeed(speed, { forward, back, brake }, dt, topSpeed, { accel = 1, g
  * traits は車の種類の倍率（car-types.js）。省くと、いつもの車の動き。
  * road は路面での減速の効き。1より小さいと、雨や雪の日のように止まりにくくなる。
  */
-export function driveCar(car, input, dt, topSpeed = MAX_SPEED, traits = {}, road = 1) {
+export function driveCar<T extends CarState>(car: T, input: DriveInput, dt: number, topSpeed = MAX_SPEED, traits: Traits = {}, road = 1): T {
   const { turn: handling = 1, grip = 1 } = traits;
   const speed = nextSpeed(car.speed, input, dt, topSpeed, traits, road);
   const turn = input.steer ?? (input.left ? 1 : 0) - (input.right ? 1 : 0);
@@ -62,23 +90,25 @@ export function driveCar(car, input, dt, topSpeed = MAX_SPEED, traits = {}, road
  * 車の円に、何の車かを付ける。owner は車そのもので、ぶつかった相手を見分けるのに使う。
  * 列挙されると、ブラウザの確認が円を値で受け取るときに、見た目の部品まで辿って失敗する。
  */
-export const ownedCircles = (circles, kind, owner) =>
+export const ownedCircles = (circles: Circle[], kind: string, owner: object): Circle[] =>
   circles.map((c) => Object.defineProperty({ ...c, kind }, "owner", { value: owner }));
 
 /** 壊す、戻すの単位。いくつかの円でできた物や車は、同じ値になる。 */
-export const idOf = (obstacle) => obstacle.owner ?? obstacle.id ?? obstacle;
+export const idOf = (obstacle: Obstacle) => obstacle.owner ?? obstacle.id ?? obstacle;
 
 /** 衝突を数える単位。円を並べた壁は、円ごとに数えないよう group でまとめる。 */
-export const keyOf = (obstacle) => obstacle.owner ?? obstacle.group ?? obstacle.id ?? obstacle;
+export const keyOf = (obstacle: Obstacle) => obstacle.owner ?? obstacle.group ?? obstacle.id ?? obstacle;
+
+const radiusOf = (o: Obstacle) => ("r" in o ? o.r : 0);
 
 /** 車の円から相手の表面までのすき間（重なると負）と、相手へ向かう向き。 */
-function reachTo(c, o) {
+function reachTo(c: Point, o: Obstacle) {
   const inBox = !("r" in o) && c.x > o.minX && c.x < o.maxX && c.z > o.minZ && c.z < o.maxZ;
   const near = "r" in o ? o : inBox ? { x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2 }
     : { x: Math.max(o.minX, Math.min(c.x, o.maxX)), z: Math.max(o.minZ, Math.min(c.z, o.maxZ)) };
   const distance = Math.hypot(near.x - c.x, near.z - c.z) || 1e-9;
   return {
-    gap: (inBox ? 0 : distance - (o.r ?? 0)) - CAR_RADIUS,
+    gap: (inBox ? 0 : distance - radiusOf(o)) - CAR_RADIUS,
     direction: { x: (near.x - c.x) / distance, z: (near.z - c.z) / distance },
   };
 }
@@ -86,16 +116,16 @@ function reachTo(c, o) {
 // 車の中心から、これより遠い物はどちらの円も届かない。毎コマの割り当てを減らすために先に捨てる
 const REACH = CIRCLE_OFFSET + CAR_RADIUS + CONTACT_MARGIN;
 
-function isFar({ x, z }, o) {
+function isFar({ x, z }: Point, o: Obstacle) {
   const dx = ("r" in o ? o.x : Math.max(o.minX, Math.min(x, o.maxX))) - x;
   const dz = ("r" in o ? o.z : Math.max(o.minZ, Math.min(z, o.maxZ))) - z;
-  return dx * dx + dz * dz > (REACH + (o.r ?? 0)) ** 2;
+  return dx * dx + dz * dz > (REACH + radiusOf(o)) ** 2;
 }
 
 /** 車の近くにある物ごとに、一番強く向かっている所を調べる。重なっていない物の hit は null。 */
-function contactsOf(car, obstacles) {
+function contactsOf(car: CarState, obstacles: Obstacle[]) {
   const near = obstacles.filter((o) => !isFar(car, o));
-  const found = new Map();
+  const found = new Map<unknown, { key: unknown; hit: Contact | null }>();
   if (!near.length) return found;
   const f = forwardOf(car.heading);
   for (const c of carCircles(car)) {
@@ -124,7 +154,7 @@ function contactsOf(car, obstacles) {
  * 車の位置と向き pose を、障害物に重ならないように直す。pose を書き換える。
  * onPush は押し戻しのたびに、その向きと大きさを受け取る。
  */
-export function settleCar(pose, obstacles, bounds, onPush) {
+export function settleCar(pose: Pose, obstacles: Obstacle[], bounds: Bounds, onPush: (push: Point, facing: number) => void) {
   for (let i = 0; i < 3; i++) {
     const [front, back] = carCircles(pose).map((c) => {
       const p = resolvePosition(c, obstacles, bounds, CAR_RADIUS);
@@ -132,8 +162,8 @@ export function settleCar(pose, obstacles, bounds, onPush) {
     });
     const f = forwardOf(pose.heading);
     const l = leftOf(pose.heading);
-    const along = (d) => d.x * f.x + d.z * f.z;
-    const across = (d) => d.x * l.x + d.z * l.z;
+    const along = (d: Point) => d.x * f.x + d.z * f.z;
+    const across = (d: Point) => d.x * l.x + d.z * l.z;
     const push = { x: front.x + back.x, z: front.z + back.z };
     if (Math.hypot(push.x, push.z) < 1e-6) break;
 
@@ -155,21 +185,20 @@ export function settleCar(pose, obstacles, bounds, onPush) {
  * （動かない相手は speed と同じ）、相手の表面の当たった位置が point。
  * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, impact, direction, point }。触れている間は毎コマ入る
  * - hits: このコマで起きた衝突の { target, speed, impact, direction, point, broke }。触れ続けている相手は二度は入らない
- * @param {any} car
- * @param {any[]} obstacles
- * @param {any} bounds
- * @param {(obstacle: any) => ({ speed: number, drag: number } | null)} [fragilityOf]
- * @param {(contact: any, car: any) => ({ impact: number, circles?: any[], keep?: number } | null)} [yields]
  */
-export function collideCar(car, obstacles, bounds, fragilityOf = () => null, yields = () => null) {
+export function collideCar<T extends CarState>(
+  car: T, obstacles: Obstacle[], bounds: Bounds,
+  fragilityOf: (obstacle: Obstacle) => { speed: number; drag: number } | null = () => null,
+  yields: (contact: Contact, car: T) => { impact: number; circles?: Circle[]; keep?: number } | null = () => null,
+) {
   let { speed } = car;
   const pose = { x: car.x, z: car.z, heading: car.heading };
-  const moved = new Map();
-  const hits = [];
-  const contacts = [];
-  const touching = new Set();
-  const broken = new Set();
-  const fresh = new Map();
+  const moved = new Map<unknown, Circle[]>();
+  const hits: Hit[] = [];
+  const contacts: Contact[] = [];
+  const touching = new Set<unknown>();
+  const broken = new Set<unknown>();
+  const fresh = new Map<unknown, Contact>();
   for (const [id, { key, hit }] of contactsOf(car, obstacles)) {
     const fragility = hit && fragilityOf(hit.target);
     if (fragility && hit.speed >= fragility.speed) {

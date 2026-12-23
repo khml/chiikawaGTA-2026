@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { footTargetOf, jumpActionOf, nearest } from "../src/action.js";
-import { VILLAGER_RADIUS } from "../src/villagers.js";
+import { VILLAGER_RADIUS } from "../src/villagers.ts";
 
 test("行動ボタンは、重なった相手のうちいちばん近いものに働き、同じ近さなら先の相手を選ぶ", () => {
   const [car, client, offer] = [{ gap: 1, car: true }, { gap: 0.6, client: true }, { gap: 1, offer: true }];

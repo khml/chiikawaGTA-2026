@@ -2,13 +2,13 @@
 import { DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "../character.js";
 import { flightWalls, FLY_SPEED, overhead } from "../flying.js";
 import { followDirection, followSlots } from "../follow.js";
-import { inputDirection } from "../movement.js";
+import { inputDirection } from "../movement.ts";
 import { chooseOrder } from "../party.js";
 import { createPropeller } from "../props/propeller.js";
 import { openWater } from "../sea.js";
 import { runSpeedFor, talentOf } from "../talents.js";
 import { RUN_TILT } from "../touch.js";
-import { passable, threatsTo } from "../villagers.js";
+import { passable, threatsTo } from "../villagers.ts";
 import { circleOf } from "./crew.js";
 
 /**

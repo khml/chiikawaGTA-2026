@@ -1,5 +1,15 @@
 // 車の種類、色、飾りの表と、走る性能の決まり。描画に依存しない。
-import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
+import { MAX_SPEED, TURBO_SPEED } from "./vehicle.ts";
+
+type Slot = "type" | "color" | "flag" | "rack" | "sticker" | "light";
+/** 項目ごとに選んだ品の id。null は、何も付けない。 */
+export type CarStyle = Record<Slot, string | null>;
+interface GarageItem { id: string | null; name: string; price: number; hex?: string; needs?: string }
+interface CarType {
+  name: string; price: number; note: string; maxSpeed: number;
+  accel: number; turn: number; grip: number; cargo: number; offroad: number; plow: number;
+}
+interface GarageRecord { owned: string[]; cars: CarStyle[]; gold: boolean }
 
 /**
  * 性能は maxSpeed（m/s）のほかは、いつもの車を1とした倍率。
@@ -11,7 +21,7 @@ import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
  * cargo は、一度に積める荷物の数。
  * 当たり判定の大きさは種類で変えない。道の幅、駐車、降りる場所、町の車とのすれ違いが保てなくなる。
  */
-export const CAR_TYPES = {
+export const CAR_TYPES: Record<string, CarType> = {
   standard: { name: "いつもの車", price: 0, note: "どこでも走りやすい", maxSpeed: MAX_SPEED, accel: 1, turn: 1, grip: 1, cargo: 1, offroad: 1, plow: 1 },
   mame: { name: "まめ車", price: 600, note: "小回りがきく。ゆっくりめ", maxSpeed: 7.4, accel: 1.2, turn: 1.3, grip: 1.1, cargo: 1, offroad: 0.85, plow: 1.2 },
   nimotsu: { name: "にもつ車", price: 700, note: "荷物を2つ積める。ゆっくりめ", maxSpeed: 7.2, accel: 0.85, turn: 0.9, grip: 1.15, cargo: 2, offroad: 0.9, plow: 0.8 },
@@ -20,12 +30,12 @@ export const CAR_TYPES = {
 };
 
 /** ターボは、どの種類も同じ割合で速くする。いつもの車は、これまでと同じ速さになる。 */
-export const topSpeedOf = (type, turbo) => type.maxSpeed * (turbo ? TURBO_SPEED / MAX_SPEED : 1);
+export const topSpeedOf = (type: Pick<CarType, "maxSpeed">, turbo: boolean) => type.maxSpeed * (turbo ? TURBO_SPEED / MAX_SPEED : 1);
 
 export const GOLD = "#ffc21a";
 
 /** 先頭の3色は、乗れる車3台の元の色で、順番も同じ。needs は、お店で持っていないと選べない品。 */
-export const COLORS = [
+export const COLORS: GarageItem[] = [
   { id: "pink", name: "もも", hex: "#f7a8b8", price: 0 },
   { id: "sky", name: "そら", hex: "#8cc6ee", price: 0 },
   { id: "yellow", name: "きいろ", hex: "#f9d977", price: 0 },
@@ -36,10 +46,10 @@ export const COLORS = [
   { id: "gold", name: "金色", hex: GOLD, price: 0, needs: "gold" },
 ];
 
-const none = (name = "なし") => ({ id: null, name, price: 0 });
+const none = (name = "なし"): GarageItem => ({ id: null, name, price: 0 });
 
 /** ガレージで選ぶ順の項目。id が null の物は、何も付けない状態。 */
-export const SLOTS = {
+export const SLOTS: Record<Slot, { name: string; items: GarageItem[] }> = {
   type: { name: "車", items: Object.entries(CAR_TYPES).map(([id, { name, price }]) => ({ id, name, price })) },
   color: { name: "色", items: COLORS },
   flag: { name: "屋根の旗", items: [none(), { id: "on", name: "旗", price: 150 }] },
@@ -55,25 +65,31 @@ export const SLOTS = {
 export const GARAGE_CARS = 3;
 
 /** 何も変えていない車の姿。 */
-export const plainStyle = () => ({ type: "standard", color: null, flag: null, rack: null, sticker: null, light: null });
-const itemOf = (slot, id) => SLOTS[slot]?.items.find((item) => item.id === id);
-const keyOf = (slot, id) => `${slot}:${id}`;
+export const plainStyle = (): CarStyle => ({ type: "standard", color: null, flag: null, rack: null, sticker: null, light: null });
+const itemOf = (slot: string, id: string | null) => SLOTS[slot as Slot]?.items.find((item) => item.id === id);
+const keyOf = (slot: string, id: string | null) => `${slot}:${id}`;
 
 /** 3台の車の姿と、ガレージで買った物。wallet は money を持つもの、drawer は drawer.js の引き出し。 */
 export class Garage {
-  constructor(wallet, drawer = null) {
+  wallet: { money: number };
+  drawer: { read(): any; write(record: GarageRecord): void } | null;
+  owned: Set<string>;
+  cars: CarStyle[];
+  gold: boolean;
+
+  constructor(wallet: Garage["wallet"], drawer: Garage["drawer"] = null) {
     this.wallet = wallet;
     this.drawer = drawer;
     this.load(drawer?.read());
   }
 
-  load(saved) {
+  load(saved: any) {
     const owned = Array.isArray(saved?.owned) ? saved.owned : [];
     this.owned = new Set(Object.entries(SLOTS).flatMap(([slot, { items }]) =>
       items.filter(({ id, price }) => price && owned.includes(keyOf(slot, id))).map(({ id }) => keyOf(slot, id))));
     this.cars = Array.from({ length: GARAGE_CARS }, (_, i) => {
       const style = plainStyle();
-      for (const slot of Object.keys(style)) {
+      for (const slot of Object.keys(style) as Slot[]) {
         const item = itemOf(slot, saved?.cars?.[i]?.[slot]);
         if (item && this.has(slot, item)) style[slot] = item.id;
       }
@@ -86,12 +102,12 @@ export class Garage {
     this.drawer?.write({ owned: [...this.owned], cars: this.cars, gold: this.gold });
   }
 
-  has(slot, { id, price }) {
+  has(slot: string, { id, price }: Pick<GarageItem, "id" | "price">) {
     return !price || this.owned.has(keyOf(slot, id));
   }
 
   /** 3台以外の車と、借りた車は、何も変えていない姿。 */
-  styleOf(index) {
+  styleOf(index: number) {
     return this.cars[index] ?? plainStyle();
   }
 
@@ -99,7 +115,7 @@ export class Garage {
    * お店の金色の塗装を使い始めたら、ガレージで選んだ色を外して3台とも金色にする。
    * 外さないと、色を選んだ車は、金色を使っても見た目が変わらない。
    */
-  syncGold(on) {
+  syncGold(on: boolean) {
     if (on === this.gold) return;
     if (on) this.cars.forEach((style) => (style.color = null));
     this.gold = on;
@@ -107,7 +123,7 @@ export class Garage {
   }
 
   /** 車の塗りの色。金色を持っていない記録で金色が残っていても、元の色にする。 */
-  paintOf(index, { goldOn, goldOwned }) {
+  paintOf(index: number, { goldOn, goldOwned }: { goldOn: boolean; goldOwned: boolean }) {
     const chosen = COLORS.find(({ id }) => id === this.styleOf(index).color);
     if (chosen && (!chosen.needs || goldOwned)) return chosen.hex;
     return goldOn ? GOLD : COLORS[index % GARAGE_CARS].hex;
@@ -116,9 +132,8 @@ export class Garage {
   /**
    * index の車の slot を id にする。持っていなければ代金を払ってから。買った物は3台で使える。
    * owns(品の id) はお店の持ち物を返す。変えたら "bought" か "set"、できなければ null。
-   * @param {(id: string) => boolean} [owns]
    */
-  choose(index, slot, id, owns = () => false) {
+  choose(index: number, slot: Slot, id: string | null, owns: (id: string) => boolean = () => false): "bought" | "set" | null {
     const style = this.cars[index];
     const item = itemOf(slot, id);
     if (!style || !item || (item.needs && !owns(item.needs))) return null;

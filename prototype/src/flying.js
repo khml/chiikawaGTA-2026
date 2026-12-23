@@ -1,5 +1,5 @@
 // 描画に依存しない、プロペラで飛ぶ決まり。横の移動はキャラの update に任せ、ここは高さと下りる所を受け持つ。
-import { BODY_RADIUS, resolvePosition } from "./movement.js";
+import { BODY_RADIUS, resolvePosition } from "./movement.ts";
 
 export const FLY_HEIGHT = 4;
 export const FLY_SECONDS = 8;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Shake, SHAKE_REACH, SHAKE_SECONDS } from "../src/shake.js";
-import { hitSounds } from "../src/impact-sounds.js";
-import { collideCar, driveCar } from "../src/vehicle.js";
+import { Shake, SHAKE_REACH, SHAKE_SECONDS } from "../src/shake.ts";
+import { hitSounds } from "../src/impact-sounds.ts";
+import { collideCar, driveCar } from "../src/vehicle.ts";
 
 const DT = 1 / 60;
 const crash = (impact) => [{ target: { kind: "rock" }, impact, broke: false }];

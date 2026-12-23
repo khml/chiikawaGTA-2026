@@ -1,5 +1,5 @@
 // 部屋の中の、描画に依存しない判定。座標は部屋の中心が原点で、扉は +Z の側。寸法と家具は rooms.js が持つ。
-import { BODY_RADIUS } from "./movement.js";
+import { BODY_RADIUS } from "./movement.ts";
 import { exitOf, HOME } from "./rooms.js";
 
 // 丸いおうちの値。部屋を指定しない所は、これを使う

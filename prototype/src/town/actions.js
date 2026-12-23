@@ -13,7 +13,7 @@ const STAGE_REACH = 1.5;
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, flight: import("../flying.js").Flight, lending: import("../borrow.js").Lending,
+ *   features: import("../features.js").Features, flight: import("../flying.js").Flight, lending: import("../borrow.ts").Lending,
  *   waterside: ReturnType<typeof import("./water.js").createWaterside>, shop: import("../shop.js").Shop, listener: import("../sounds.js").Listener,
  *   counter: { x: number, z: number, r: number }, noticeSpot: { x: number, z: number, r: number }, kitchen: any, say: (text: string) => void,
  * }} parts

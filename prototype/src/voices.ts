@@ -1,5 +1,11 @@
 // 姿ごとの専用のあいさつとせりふ。無い姿の住人は、いるエリアのせりふを話す。
-export const ARMOR_VOICE = {
+/** 住人の声。ask から後ろは、依頼や食事の場面がある子だけが持つ。 */
+export interface Voice {
+  greeting: string; lines: string[]; night?: string;
+  name?: string; ask?: string; thanks?: string; eat?: string; full?: string;
+}
+
+export const ARMOR_VOICE: Voice = {
   greeting: "ガシャッと、どうも",
   lines: [
     "兜の若葉、育ってるんだ", "歩くとガシャガシャ鳴るの", "マント、お気に入りなんだ",
@@ -8,7 +14,7 @@ export const ARMOR_VOICE = {
 };
 
 /** 居場所のある4人の声。night は夜にだけ話し、ask と thanks は依頼の始めと終わりに話す。 */
-export const RESIDENT_VOICES = {
+export const RESIDENT_VOICES: Record<string, Voice> = {
   cook: {
     name: "料理番", ask: "熱いうちにね！", thanks: "さすが、早いね！",
     eat: "熱いうちにどうぞ！", full: "いい食べっぷり！",
@@ -37,19 +43,19 @@ export const RESIDENT_VOICES = {
   },
 };
 
-const WEATHER_REMARKS = {
+const WEATHER_REMARKS: Record<string, string> = {
   sunny: "おひさま、ぽかぽか", cloudy: "雲が出てきたね", rain: "雨の音、いいね", snow: "雪だよ、ふわふわ",
 };
-const SEASON_REMARKS = {
+const SEASON_REMARKS: Record<string, string> = {
   spring: "お花がきれいだね", summer: "日ざしがまぶしい", autumn: "葉っぱが色づいた", winter: "灯りがきれいだね",
 };
 // 本屋は「雨の日は店じまい」と話すので、雨をよろこぶ言葉にしない
-const OWN_REMARKS = { bookseller: { rain: "今日は早じまいかな" } };
+const OWN_REMARKS: Record<string, Record<string, string>> = { bookseller: { rain: "今日は早じまいかな" } };
 
 /** 住人がはさむ、天気と季節の一言。 */
-export const remarksFor = (who, { weather, season }) =>
+export const remarksFor = (who: string, { weather, season }: { weather: string; season: string }) =>
   [OWN_REMARKS[who]?.[weather] ?? WEATHER_REMARKS[weather], SEASON_REMARKS[season]];
 
 /** 時間切れのあと、もう一度受ける方法。住人の依頼は、開始の光に入っても始まらない。 */
-export const retryHint = (from) => (RESIDENT_VOICES[from]
+export const retryHint = (from: string) => (RESIDENT_VOICES[from]
   ? `${RESIDENT_VOICES[from].name}に話しかけて受け直してね` : "黄色い光に入り直すと再挑戦できるよ");

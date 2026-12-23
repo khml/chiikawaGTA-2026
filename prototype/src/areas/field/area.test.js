@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MissionBoard } from "../../missions.js";
-import { BODY_RADIUS, resolvePosition, square } from "../../movement.js";
+import { BODY_RADIUS, resolvePosition, square } from "../../movement.ts";
 import { HALF_SIZE } from "../../layout.js";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
