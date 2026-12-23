@@ -1,6 +1,5 @@
 // 原作の絵に近づけるための、2段階の塗りと茶色い輪郭線。
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { coarsePart, rememberCoarse } from "./coarse.js";
 import { InkMaterial } from "./materials.js";
 
@@ -46,14 +45,37 @@ export function evenColor(count, { r, g, b }) {
   return new THREE.BufferAttribute(values, 3);
 }
 
-function mergeParts(recipes) {
-  const merged = mergeGeometries(recipes.map(({ geometry, color, matrix }) => {
-    // clone は、角の丸い箱を一から組み立て直してから写すので、使わない
-    const part = geometry.index ? geometry.toNonIndexed() : new THREE.BufferGeometry().copy(geometry);
-    for (const name of Object.keys(part.attributes)) if (!["position", "normal"].includes(name)) part.deleteAttribute(name);
-    part.applyMatrix4(matrix);
-    return part.setAttribute("color", evenColor(part.attributes.position.count, new THREE.Color(color)));
-  }));
+const colors = new Map();
+/** 色の名前を読み解いたもの。同じ色を、起動のたびに何千回も読み解かない。返した値は書き換えないこと。 */
+function colorOf(name) {
+  if (typeof name !== "string") return new THREE.Color(name);
+  if (!colors.has(name)) colors.set(name, new THREE.Color(name));
+  return colors.get(name);
+}
+
+// mergeGeometries に渡すと、部品ごとに配列を何度も作り直す。起動のたびに町じゅうの物で使うので、まとめた先へ直接書く
+export function mergeParts(recipes) {
+  const total = recipes.reduce((sum, { geometry }) => sum + (geometry.index ?? geometry.attributes.position).count, 0);
+  const [positions, normals, tints] = [0, 1, 2].map(() => new Float32Array(total * 3));
+  const point = new THREE.Vector3();
+  const upright = new THREE.Matrix3();
+  let at = 0;
+  for (const { geometry, color, matrix } of recipes) {
+    const { index, attributes: { position, normal } } = geometry;
+    const { r, g, b } = colorOf(color);
+    upright.getNormalMatrix(matrix);
+    const count = (index ?? position).count;
+    for (let i = 0; i < count; i++, at += 3) {
+      const from = index ? index.getX(i) : i;
+      point.fromBufferAttribute(position, from).applyMatrix4(matrix).toArray(positions, at);
+      point.fromBufferAttribute(normal, from).applyNormalMatrix(upright).toArray(normals, at);
+      tints[at] = r;
+      tints[at + 1] = g;
+      tints[at + 2] = b;
+    }
+  }
+  const merged = new THREE.BufferGeometry();
+  for (const [name, values] of Object.entries({ position: positions, normal: normals, color: tints })) merged.setAttribute(name, new THREE.BufferAttribute(values, 3));
   merged.computeBoundingSphere();
   return merged;
 }
