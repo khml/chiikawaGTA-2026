@@ -34,13 +34,17 @@ const landmarks = [
   { kind: "table", x: -2.6, z: -3.4, r: 0.85, id: "table", breaks: "bush" },
   { kind: "stall", x: 12.6, z: -4.1, r: 1.1 },
   { kind: "taiyaki", x: 7.6, z: -14.4, r: 1.2 },
-  { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0 },
+  { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0, room: "home" },
   { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
+  // room のある家は、その子の部屋に入れる
   ...[
-    [-15.8, -12.6, "#f3a6b4", 0.35], [15.8, -14.1, "#8fc3e6", 0.2], [16.6, 5, "#f5cd6b", 3.0],
-    [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4],
-  ].map(([x, z, color, face]) => ({ kind: "house", x, z, r: 1.6, color, face })),
+    [-15.8, -12.6, "#f3a6b4", 0.35, "chiikawa"], [15.8, -14.1, "#8fc3e6", 0.2, "hachiware"], [16.6, 5, "#f5cd6b", 3.0, "usagi"],
+    [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4, "momonga"],
+  ].map(([x, z, color, face, room]) => ({ kind: "house", x, z, r: 1.6, color, face, room })),
 ];
+
+// 本屋の住人の持ち場の近くに建てる店。scatter の後で足すのは、先に足すと町じゅうの植物の並びが変わるため
+const bookshop = { kind: "bookshop", x: -1.75, z: -10.5, r: 1.15, face: -0.4, room: "bookshop" };
 
 const missions = [
   {
@@ -105,7 +109,13 @@ const quests = [{
   finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];
 
-const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
+const doorOf = ({ x, z, r, face }) => ({ x: x + Math.sin(face) * (r + 0.6), z: z + Math.cos(face) * (r + 0.6) });
+// 扉の正面の木は、枝葉が入れる目印を隠すので植えない
+const entrances = [...landmarks.filter(({ kind }) => kind === "house"), bookshop].filter(({ room }) => room).map(doorOf);
+const inTheWay = (p) => Math.hypot(p.x - bookshop.x, p.z - bookshop.z) < p.r + bookshop.r
+  || entrances.some((door) => Math.hypot(p.x - door.x, p.z - door.z) < (p.kind === "tree" ? 3.5 : p.solid + 0.8));
+
+const scattered = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   { kind: "tree", count: 26, r: 0.95, solid: 0.32 }, { kind: "bush", count: 22, r: 1 },
   { kind: "stump", count: 9, r: 0.45 }, { kind: "rock", count: 10, r: 0.4 },
 ], [
@@ -114,12 +124,13 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
   ...residentSpots(residents), { ...atTable, r: 1.3 },
 ])];
+const plants = scattered.filter((p) => p.fence || !inTheWay(p));
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [
   { x: notice.x, z: notice.z + notice.back, r: 0.55 },
   ...residents.filter(({ thing }) => thing).map(({ thing: { x, z, r } }) => ({ x, z, r })),
-  ...solidsOf(landmarks.filter(({ kind }) => kind !== "hut")),
+  ...solidsOf([...landmarks.filter(({ kind }) => kind !== "hut"), bookshop]),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
   ...across(4, pond.rx - 2.1).flatMap((dx) => across(2, 0.75).map((dz) => ({ x: pond.x + dx, z: pond.z + dz, r: 2.1 }))),
   ...across(5, log.length / 2 - log.r).map((d) => ({
@@ -134,7 +145,7 @@ export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
-  landmarks, plants, solids, residents, meals, quests, missions, villagers: 8, traffic: 4,
+  landmarks: [...landmarks, bookshop], plants, solids, residents, meals, quests, missions, villagers: 8, traffic: 4,
   lines: [
     "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
     "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",

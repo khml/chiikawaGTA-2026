@@ -1,52 +1,62 @@
-// 丸いおうちへの出入りと、部屋の中の時間の進め方。部屋は町とは別の scene にして、町の光と霧を受けないようにする。
+// 部屋への出入りと、部屋の中の時間の進め方。部屋は町とは別の scene にして、町の光と霧を受けないようにする。
 import * as THREE from "three";
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
-import { blocksView, SPOTS } from "./decor.js";
+import { blocksView, plainRoom } from "./decor.js";
 import { followDirection, followSlots } from "./follow.js";
 import { inputDirection, square } from "./movement.js";
 import { chooseOrder } from "./party.js";
+import { applyPose, releasePose } from "./pose.js";
 import { createFurniture } from "./props/furniture.js";
 import { createPhotoFrames } from "./props/photo-frames.js";
 import { buildRoom } from "./props/room.js";
-import { blockedReason, fitCamera, resolveInRoom, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS } from "./room.js";
+import { blockedReason, fitCamera, resolveInRoom } from "./room.js";
+import { doorsOf, exitOf, HOME, outsideSpot, restingPose } from "./rooms.js";
 import { unlitShade } from "./style.js";
 import { RUN_TILT } from "./touch.js";
 
 const DOOR_REACH = 1.1;
 const ROOM_BOUNDS = [square(10)];
+const STILL = 0.05;
 
-/** 町にある丸いおうちの扉の前。位置はエリアの情報から読み、決め打ちしない。 */
-function doorOf(areas) {
-  for (const { center, local } of areas) {
-    const home = local.landmarks.find(({ kind }) => kind === "home");
-    if (!home) continue;
-    const face = home.face ?? 0;
-    return {
-      x: center.x + home.x + Math.sin(face) * (home.r + 0.6),
-      z: center.z + home.z + Math.cos(face) * (home.r + 0.6),
-      face,
-    };
-  }
-  return null;
-}
-
-export function createIndoors({ areas, characters, camera, view, town }) {
-  const door = doorOf(areas);
+/**
+ * decorOf(id) はその部屋の飾り、photos() は丸いおうちの壁の写真。
+ * obstacles() と bounds は、外へ出た人が町の物にめり込まないようにするため。
+ */
+export function createIndoors({ areas, characters, camera, view, town, decorOf, photos, obstacles, bounds }) {
+  const doors = doorsOf(areas);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#e3efd9");
   const sun = new THREE.DirectionalLight("#fff6e6", 1);
   sun.position.set(3, 8, 5);
   scene.add(new THREE.HemisphereLight("#ffffff", "#fbf6ea", 2.35), sun);
-  const room = buildRoom();
-  scene.add(room.group);
-  const furniture = createFurniture(scene);
-  const showPhotos = createPhotoFrames(scene);
-  let placed = [];
+
+  // 部屋の形は、初めて入るときに作る。町を歩いている間の準備と描く量を増やさない
+  const built = new Map();
+  function buildOnce(room) {
+    if (!built.has(room.id)) {
+      const group = new THREE.Group();
+      const shape = buildRoom(room);
+      group.add(shape.group);
+      built.set(room.id, {
+        group, shape, furniture: createFurniture(group),
+        showPhotos: room === HOME ? createPhotoFrames(group, room.decorSpots) : () => {},
+      });
+    }
+    return built.get(room.id);
+  }
 
   const guests = new Set();
   let order;
-  let inside = false;
+  let current = null;
+  let door;
+  let shown;
   let outside;
+  let placed = [];
+  /** 呼ばれていないのに、自分の部屋で待っている持ち主。出るときは元の場所へ戻す。 */
+  let host = null;
+  let still = 0;
+  let resting = null;
+  let time = 0;
 
   const curtain = document.createElement("div");
   curtain.style.cssText = "position:fixed;inset:0;background:#2b211c;opacity:0;pointer-events:none;z-index:5";
@@ -60,62 +70,108 @@ export function createIndoors({ areas, characters, camera, view, town }) {
     curtain.style.opacity = "0";
   }
 
-  function bringIn(character, spot) {
+  function bringIn(character, spot, turn = Math.PI) {
     guests.add(character);
     scene.add(character.object);
     character.object.visible = true;
     character.position.set(spot.x, 0, spot.z);
-    character.object.rotation.y = Math.PI;
+    character.object.rotation.y = turn;
     character.speed = 0;
     character.following = false;
     character.setNight(0);
   }
 
   function nextSpot() {
-    return ROOM_SPOTS.find((s) => [...guests].every((c) => Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.6))
-      ?? ROOM_SPOTS[0];
+    return current.standing.find((s) => [...guests].every((c) => Math.hypot(c.position.x - s.x, c.position.z - s.z) > 0.6))
+      ?? current.standing[0];
+  }
+
+  function takeOut(character, position, turn) {
+    town.add(character.object);
+    character.position.copy(position);
+    character.object.rotation.y = turn;
+  }
+
+  const ownerHere = () => {
+    const owner = current.owner === null ? null : characters[current.owner];
+    return guests.has(owner) ? owner : null;
+  };
+
+  const doorAt = ({ x, z }) => doors.find((d) => Math.hypot(x - d.x, z - d.z) < DOOR_REACH);
+  const circle = ({ position }) => ({ x: position.x, z: position.z, r: 0.38 });
+
+  /** 飾りを、記録のとおりに置き直す。写真のある壁には、かべの絵を重ねない。 */
+  function decorate() {
+    if (!current) return;
+    const { shape, furniture, showPhotos } = shown;
+    const decor = current.decorable ? decorOf(current.id) : plainRoom();
+    const walls = current === HOME ? photos() : {};
+    shape.decorate(decor);
+    showPhotos(walls);
+    placed = current.decorSpots.filter(({ id }) => decor.spots[id] && !walls[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
+    for (const id of furniture.pieces.keys()) furniture.place(id, placed.find((p) => p.id === id)?.spot);
   }
 
   return {
     scene,
+    decorate,
 
-    /** 飾りを、記録のとおりに置き直す。写真のある壁には、かべの絵を重ねない。 */
-    decorate(decor, photos) {
-      room.decorate(decor);
-      showPhotos(photos);
-      placed = SPOTS.filter(({ id }) => decor.spots[id] && !photos[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
-      for (const id of furniture.pieces.keys()) furniture.place(id, placed.find((p) => p.id === id)?.spot);
+    get active() { return current !== null; },
+    /** 入っている部屋。外では null。 */
+    get room() { return current; },
+    get decorable() { return Boolean(current?.decorable); },
+    spotAt: (id) => current.decorSpots.find((spot) => spot.id === id),
+    nearDoor: (position) => !current && Boolean(doorAt(position)),
+    doorLabel: (position) => doorAt(position)?.room.enterLabel,
+    atExit({ x, z }) {
+      if (!current) return false;
+      const exit = exitOf(current);
+      return Math.hypot(x - exit.x, z - exit.z) < DOOR_REACH;
     },
 
-    get active() { return inside; },
-    nearDoor: ({ x, z }) => !inside && door !== null && Math.hypot(x - door.x, z - door.z) < DOOR_REACH,
-    atExit: ({ x, z }) => inside && Math.hypot(x - ROOM_DOOR.x, z - ROOM_DOOR.z) < DOOR_REACH,
-
-    /** 入れたら null、入れなければ理由を返す。 */
+    /** nearDoor の前で呼ぶ。入れたら null、入れなければ理由を返す。 */
     enter(leader, together, board) {
-      const reason = blockedReason(board);
+      const found = doorAt(leader.position);
+      const reason = blockedReason(board, found.room);
       if (reason) return reason;
       outside = { yaw: view.yaw, pitch: view.pitch };
-      inside = true;
+      door = found;
+      current = found.room;
+      shown = buildOnce(current);
+      scene.add(shown.group);
+      decorate();
       for (const [i, c] of (together ? [leader, ...characters.filter((c) => c !== leader)] : [leader]).entries()) {
-        bringIn(c, ROOM_SPOTS[i]);
+        bringIn(c, current.standing[i]);
       }
+      const owner = current.owner === null ? null : characters[current.owner];
+      if (owner && !guests.has(owner)) {
+        host = { character: owner, position: owner.position.clone(), turn: owner.object.rotation.y };
+        bringIn(owner, current.rest, 0);
+      }
+      still = 0;
       view.yaw = 0;
       blink();
       return null;
     },
 
-    /** 部屋にいる全員を扉の前へ出す。 */
+    /** 部屋にいる全員を扉の前へ出す。待っていた持ち主は、入る前の場所へ戻す。 */
     leave(leader) {
+      guests.forEach(releasePose);
+      resting = null;
+      if (host && host.character !== leader) {
+        takeOut(host.character, host.position, host.turn);
+        guests.delete(host.character);
+      }
+      host = null;
       const group = [leader, ...[...guests].filter((c) => c !== leader)];
+      const walls = obstacles();
       for (const [i, c] of group.entries()) {
-        town.add(c.object);
-        const side = i ? (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.8 : 0;
-        c.position.set(door.x + Math.cos(door.face) * side, 0, door.z - Math.sin(door.face) * side);
-        c.object.rotation.y = door.face;
+        const { x, z } = outsideSpot(door, i, walls, bounds);
+        takeOut(c, new THREE.Vector3(x, 0, z), door.face);
       }
       guests.clear();
-      inside = false;
+      scene.remove(shown.group);
+      current = null;
       Object.assign(view, outside, { target: null });
       blink();
     },
@@ -127,36 +183,55 @@ export function createIndoors({ areas, characters, camera, view, town }) {
 
     /** gaze は { x, z, share }。share の割合だけ、視線を操作中のキャラからその場所へ寄せる。 */
     step(dt, leader, together, input, gaze) {
+      // 交代や呼びかけで一緒になった持ち主は、そのあと一緒に外へ出る
+      if (host && (together || host.character === leader)) host = null;
       const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
       const present = [...guests];
       const followers = together ? present.filter((c) => c !== leader) : [];
-      const circle = ({ position }) => ({ x: position.x, z: position.z, r: 0.38 });
-      const slots = followSlots(leader, ROOM_FURNITURE, ROOM_BOUNDS);
+      const walls = current.furniture;
+      const slots = followSlots(leader, walls, ROOM_BOUNDS);
       if (together && followers.length === 3) order = chooseOrder(followers.map((f) => f.position), slots, order);
       for (const c of present) {
         const i = followers.indexOf(c);
         const { direction, speed } = c === leader
           ? { direction: inputDirection(input, view.yaw), speed: running ? RUN_SPEED : WALK_SPEED }
           : i < 0 ? { direction: { x: 0, z: 0 }, speed: 0 } : followDirection(c, slots[order?.[i] ?? i]);
-        const crowd = c === leader ? [] : present.filter((o) => o !== c).map(circle);
-        c.update(dt, direction, speed, [...ROOM_FURNITURE, ...crowd], ROOM_BOUNDS);
-        const p = resolveInRoom(c.position);
+        const crowd = c !== leader ? present.filter((o) => o !== c).map(circle) : host ? [circle(host.character)] : [];
+        c.update(dt, direction, speed, [...walls, ...crowd], ROOM_BOUNDS);
+        const p = resolveInRoom(c.position, current);
         c.position.x = p.x;
         c.position.z = p.z;
       }
+      const owner = ownerHere();
+      still = owner && owner.speed < STILL && owner.position.y === 0 ? still + dt : 0;
       const { x, y, z } = leader.position;
       const focus = { x, y: y * 0.5 + 0.75, z };
-      const fitted = fitCamera(focus, view.yaw, view.pitch, view.distance);
+      const fitted = fitCamera(focus, view.yaw, view.pitch, view.distance, current);
       const flat = Math.cos(fitted.pitch) * fitted.distance;
       camera.position.set(x + Math.sin(view.yaw) * flat, focus.y + Math.sin(fitted.pitch) * fitted.distance,
         z + Math.cos(view.yaw) * flat);
       camera.lookAt(x + (gaze.x - x) * gaze.share, focus.y, z + (gaze.z - z) * gaze.share);
-      for (const { spot, id } of placed) furniture.pieces.get(id).visible = !blocksView(spot, id, camera.position, focus);
+      for (const { spot, id } of placed) shown.furniture.pieces.get(id).visible = !blocksView(spot, id, camera.position, focus);
+    },
+
+    /**
+     * 持ち主のくつろぐ姿。写真の構えより後に呼ぶ。先に呼ぶと、写らない持ち主の姿が構えの側に戻される。
+     * posed は、写真の姿を付けている相手かどうか。
+     */
+    relax(dt, posed) {
+      time += dt;
+      const owner = ownerHere();
+      if (!owner) return;
+      const pose = posed(owner) ? null : restingPose(still, owner === host?.character);
+      if (pose) applyPose(owner, pose, time);
+      // 写真の側が付けた姿は、こちらで戻さない
+      else if (resting === owner && !posed(owner)) releasePose(owner);
+      resting = pose ? owner : null;
     },
 
     /** 昼と夜で変わるのは窓の外の色だけにする。 */
     setNight(amount) {
-      room.setNight(amount);
+      shown.shape.setNight(amount);
       unlitShade.value.setRGB(1, 1, 1);
       characters.forEach((c) => c.setNight(0));
     },

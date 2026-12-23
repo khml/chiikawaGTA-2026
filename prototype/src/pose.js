@@ -12,6 +12,14 @@ const step = new THREE.Vector3();
 /** 腕は短く、上へ伸ばすと大きな頭に埋まるので、横へ開いて肩を外と前へ出す。side は左手が 1、右手が -1。 */
 const raised = (side, swing = 0) => ({ turns: [[Z, side * (1.45 + swing)], [Y, -side * 0.6]], move: [side * 0.07, 0, 0.09] });
 
+const sitting = () => ({
+  Body: { move: [0, -SIT_DROP, 0] },
+  ArmL: { turns: [[X, -0.7]] },
+  ArmR: { turns: [[X, -0.7]] },
+  LegL: { move: [0.03, -SIT_DROP, 0.07], turns: [[X, -1.5], [Y, 0.5]] },
+  LegR: { move: [-0.03, -SIT_DROP, 0.07], turns: [[X, -1.5], [Y, -0.5]] },
+});
+
 const SHAPES = {
   wave: (t) => ({ ArmR: raised(-1, 0.4 * Math.sin(t * 8)), Head: { turns: [[Z, 0.12]] } }),
   // 食事の姿。写真で選ぶ POSES には入れない
@@ -26,13 +34,9 @@ const SHAPES = {
     LegL: { turns: [[Z, 0.5]] },
     LegR: { turns: [[Z, -0.5]] },
   }),
-  sit: () => ({
-    Body: { move: [0, -SIT_DROP, 0] },
-    ArmL: { turns: [[X, -0.7]] },
-    ArmR: { turns: [[X, -0.7]] },
-    LegL: { move: [0.03, -SIT_DROP, 0.07], turns: [[X, -1.5], [Y, 0.5]] },
-    LegR: { move: [-0.03, -SIT_DROP, 0.07], turns: [[X, -1.5], [Y, -0.5]] },
-  }),
+  sit: () => sitting(),
+  // 部屋でうとうとする姿。写真で選ぶ POSES には入れない
+  doze: (t) => ({ ...sitting(), Head: { turns: [[X, 0.3 + 0.1 * Math.sin(t * 1.8)], [Z, 0.18]] } }),
 };
 
 const posed = new WeakMap();
