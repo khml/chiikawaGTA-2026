@@ -1,25 +1,53 @@
-// 共有用の1ファイルを、共有先と同じく、Blobから、WASMとlocalStorageなしで開いて確かめる。
-import { readFileSync } from "node:fs";
+// 配る版（dist/site/）を、デプロイ先と同じ約束で配り、分けたファイルから始まるかを確かめる。
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname } from "node:path";
 import * as AREAS from "../src/areas/index.js";
 import { SIDES } from "../src/layout.js";
 
-const { PAGE = "index" } = process.env;
+const SITE = new URL("../dist/site/", import.meta.url);
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary" };
 const LOAD_TRIES = 120;
-const LIKE_SHARED_PLACE = `delete window.WebAssembly;
-Object.defineProperty(window, "localStorage", { get() { throw new DOMException("使えません", "SecurityError"); } });`;
 
 export default async function ({ adv, check, cmd, down, ev, ok, shot, up, wait }) {
-  const html = readFileSync(new URL(`../dist/${PAGE}.packed.html`, import.meta.url), "utf8");
-  await cmd("Page.addScriptToEvaluateOnNewDocument", { source: LIKE_SHARED_PLACE });
-  await ev(`location.href = URL.createObjectURL(new Blob([${JSON.stringify(html)}], { type: "text/html" }))`);
-  let started = false;
-  for (let i = 0; i < LOAD_TRIES && !started; i++) {
-    await wait(250);
-    started = await ev("location.protocol === 'blob:' && !!window.game").catch(() => false);
+  let asked = [];
+  const server = createServer(async (request, response) => {
+    const path = request.url.split("?")[0].slice(1) || "index.html";
+    if (path === "favicon.ico") return response.writeHead(204).end();
+    asked.push(path);
+    const data = await readFile(new URL(path, SITE)).catch(() => null);
+    if (!data) return response.writeHead(404).end();
+    response.writeHead(200, {
+      "Content-Type": TYPES[extname(path)],
+      "Cache-Control": path.startsWith("assets/") ? "public, max-age=31536000, immutable" : "no-cache",
+    }).end(data);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  async function open() {
+    asked = [];
+    await cmd("Page.navigate", { url });
+    let started = false;
+    for (let i = 0; i < LOAD_TRIES && !started; i++) {
+      await wait(250);
+      started = await ev(`location.href === '${url}' && !!window.game`).catch(() => false);
+    }
+    return started;
   }
-  check("共有用のファイルが、Blobから始まる", started);
-  if (!started) return;
-  await ok("WASMとlocalStorageが使えない", "typeof WebAssembly === 'undefined' && (() => { try { localStorage; } catch { return true; } })()");
+  try {
+    check("分けたファイルから、遊び始められる", await open());
+    check("プログラムとモデルを、別々に読み込む", asked.some((path) => path.endsWith(".js")) && asked.some((path) => path.endsWith(".glb")));
+    await cmd("Page.navigate", { url: "about:blank" });
+    const again = await open();
+    check(`2回目は、変わっていないファイルを読み込み直さない（${asked.join("、")}）`, again && asked.every((path) => path === "index.html"));
+    if (again) await tour({ adv, check, down, ev, ok, shot, up });
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+async function tour({ adv, check, down, ev, ok, shot, up }) {
   await ev("window.__render = false; game.advance(0.1); game.views.forEach((view) => (view.traffic.cars.length = 0))");
   await ok("4体と住人が、草原にいる", "game.characters.length === 4 && game.area.id === 'meadow' && game.villagers.circles.length > 0");
   await shot("start");

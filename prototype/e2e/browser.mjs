@@ -4,6 +4,9 @@ import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync }
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
+// 画面なしのChromeではWebGPUが使えず、WebGLで描く。そのお知らせは不具合ではない
+const EXPECTED = /WebGPU is not available, running under WebGL2 backend/;
+
 const LOAD_TRIES = 60;
 
 function findChrome() {
@@ -121,7 +124,7 @@ export async function runSuite(suite, { page, shots, phone }) {
         else resolve(result);
       } else if (
         method === "Runtime.exceptionThrown" ||
-        (method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(params.type)) ||
+        (method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(params.type) && !EXPECTED.test(params.args[0]?.value)) ||
         (method === "Log.entryAdded" && params.entry.level === "error")
       )
         errors.push(JSON.stringify(params).slice(0, 300));

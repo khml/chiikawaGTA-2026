@@ -1,7 +1,8 @@
-// サーバーなしで開けるよう、Three.jsとモデルをすべて1つのHTMLに埋め込む。
-// file:// で開いたページからは、別ファイルのモデルを読み込めないため。
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, relative } from "node:path";
+// 2通りに作る。dist/site/ は配る版で、プログラムとモデルを分ける。
+// dist/index.html は手元の確認用で、file:// では別ファイルを読めないため、すべてを埋め込む。
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -10,7 +11,7 @@ import { build } from "esbuild";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import { MeshoptSimplifier } from "meshoptimizer/simplifier";
 import sharp from "sharp";
-import { breakdown, pack, unpack } from "./pack.mjs";
+import { breakdown } from "./breakdown.mjs";
 
 // npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
 const [extra] = process.argv.slice(2);
@@ -30,7 +31,7 @@ const io = new NodeIO()
 const ROUGH = /\/(creature|item)_[^/]+\.glb$/;
 const roughen = simplify({ simplifier: MeshoptSimplifier, ratio: 0.25, error: 0.03 });
 
-/** 共有先の1MiBに収めるため、埋め込む直前にモデルを軽くする。assets/ の元モデルは変えない。 */
+/** 読み込みを短くするため、配る直前にモデルを軽くする。assets/ の元モデルは変えない。 */
 const compacted = new Map();
 const compactModels = {
   name: "compact-models",
@@ -102,20 +103,52 @@ await emit(`${extra ?? "index"}.html`, `<script>
 </script>
 <script>${script}</script>`);
 
-// 1ファイル1MiBまでの共有先に置くための版。中身は同じで、開いたときに展開する。
-await emit(`${extra ?? "index"}.packed.html`, `<script>
-(async () => {
-  ${decode}
-  const stream = new Blob([decode("${base64(gzipSync(pack(script, models), { level: 9 }))}")]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const { code, models } = (${unpack})(new Uint8Array(await new Response(stream).arrayBuffer()));
-  globalThis.MODELS = models;
-  const script = document.createElement("script");
-  script.textContent = code;
-  document.body.append(script);
-})().catch((error) => {
-  document.getElementById("message").textContent = "起動できませんでした: " + error.message;
-});
-</script>`);
+if (!extra) {
+  const site = at("dist/site/");
+  // 前のビルドの、名前の違うファイルが残って一緒に配られるのを防ぐ
+  await rm(site, { recursive: true, force: true });
+  await mkdir(new URL("assets/", site), { recursive: true });
+  let total = 0;
+  /** 名前に中身の印を付け、変わらないファイルを、ブラウザがずっと使い回せるようにする。 */
+  const put = async (name, data) => {
+    const [stem, type] = name.split(".");
+    const path = `assets/${stem}-${createHash("sha256").update(data).digest("hex").slice(0, 10)}.${type}`;
+    await writeFile(new URL(path, site), data);
+    total += gzipSync(data).length;
+    return path;
+  };
+  const program = await put("town.js", script);
+  const places = {};
+  for (const [name, glb] of models) places[name] = await put(basename(name), glb);
 
-console.log("\n共有用のファイルの内訳");
+  const html = `${before}<script>
+(async () => {
+  const places = ${JSON.stringify(places)};
+  const message = document.getElementById("message");
+  // モデルを待つ間に、プログラムも取り寄せておく
+  document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: "${program}" }));
+  const names = Object.keys(places);
+  let done = 0;
+  globalThis.MODELS = {};
+  try {
+    await Promise.all(names.map(async (name) => {
+      const response = await fetch(places[name]);
+      if (!response.ok) throw new Error(places[name] + " を読めません（" + response.status + "）");
+      MODELS[name] = new Uint8Array(await response.arrayBuffer());
+      message.textContent = "読み込み中… " + Math.round((++done / names.length) * 100) + "%";
+    }));
+    const script = Object.assign(document.createElement("script"), { src: "${program}" });
+    script.onerror = () => (message.textContent = "起動できませんでした。もう一度開いてください");
+    document.body.append(script);
+  } catch (error) {
+    message.textContent = "起動できませんでした: " + error.message;
+  }
+})();
+</script>${after}`;
+  await writeFile(new URL("index.html", site), html);
+  total += gzipSync(html).length;
+  console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + 2}ファイル`);
+}
+
+console.log("\n内訳（圧縮して）");
 for (const [kind, kib] of Object.entries(breakdown(script, models))) console.log(`  ${kind}: ${kib.toFixed(0)} KiB`);

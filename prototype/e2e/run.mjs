@@ -110,7 +110,7 @@ export const SUITES = [
   ...[undefined, ...PHONES].map((phone) => ({ name: ["clothes", phone?.join("x")].filter(Boolean).join("-"), file: "clothes", phone })),
   ...[undefined, ...SCREENS, PHONES[1], PHONES[2]].map((phone) => ({ name: ["photo", phone?.join("x")].filter(Boolean).join("-"), file: "photo", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["notice", phone?.join("x")].filter(Boolean).join("-"), file: "notice", phone })),
-  { name: "share" },
+  { name: "site" },
 ];
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));

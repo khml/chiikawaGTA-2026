@@ -1,20 +1,23 @@
 // 実機で描き方の速さを見比べるための表示。遊ぶときは出さない。
 const SAMPLE_SECONDS = 1;
 
-/** 1コマの秒数を渡すたびに集め、1秒ごとに「描き方、コマ数、遅いほうの5%にあたる1コマの時間、描画の回数」を書く。 */
+/** 1コマの秒数を渡すたびに集め、1秒ごとに「描き方、コマ数、遅いほうの5%にあたる1コマの時間、描画の回数、起動にかかった時間」を書く。 */
 export function createMeter(name, drawn) {
   const label = document.body.appendChild(document.createElement("output"));
   label.id = "meter";
   label.style.cssText = "position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:9;padding:2px 8px;font:12px monospace;color:#fff;background:#000a;pointer-events:none";
   let times = [];
   let total = 0;
+  let started;
   return (seconds) => {
+    // ページを開いてから、最初の1コマを描くまで
+    started ??= `起動${(performance.now() / 1000).toFixed(1)}秒`;
     if (seconds <= 0) return;
     times.push(seconds);
     total += seconds;
     if (total < SAMPLE_SECONDS) return;
     const slow = times.sort((a, b) => a - b)[Math.floor(times.length * 0.95)];
-    label.textContent = `${name} ${(times.length / total).toFixed(0)}fps ${(slow * 1000).toFixed(0)}ms ${drawn.calls}回`;
+    label.textContent = `${name} ${(times.length / total).toFixed(0)}fps ${(slow * 1000).toFixed(0)}ms ${drawn.calls}回 ${started}`;
     times = [];
     total = 0;
   };

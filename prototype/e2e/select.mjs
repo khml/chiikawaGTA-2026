@@ -21,7 +21,8 @@ const RULES = [
   [/^(?!prototype\/|assets\/)/, []],
   [/\.(md|txt)$/, []],
   [/^prototype\/test\/|\.test\.js$/, []],
-  [/^prototype\/(package(-lock)?\.json|build\.mjs|pack\.mjs)$/, WIDE],
+  [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
+  [/^prototype\/deploy\//, ["site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
   [/^prototype\/src\/(main|ticks|style|materials|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
@@ -39,7 +40,7 @@ const RULES = [
   [/^prototype\/src\/(photos|photo-mode|photo-panel|pose|props\/photo-frames)\.js$/, ["photo", "decor"]],
   [/^prototype\/src\/(homes|props\/homes)\.js$/, ["room", "world", "budget"]],
   [/^prototype\/src\/touch(-menu)?\.js$/, ["touch", "room", "party", "menu", "compact", "sound"]],
-  [/^prototype\/src\/faces\.js$/, ["touch", "menu", "share"]],
+  [/^prototype\/src\/faces\.js$/, ["touch", "menu", "site"]],
   [/^prototype\/src\/(breaking|debris|destruction|shove|props\/(debris|plant-break|breakable|prop-break))\.js$/,
     ["car", "traffic", "break", "broken-play", "props", "budget"]],
   [/^prototype\/src\/(damage|props\/car-damage)\.js$/, ["car", "damage", "budget"]],
@@ -48,7 +49,7 @@ const RULES = [
   [/^prototype\/src\/shake\.js$/, ["car", "damage", "shake"]],
   [/^prototype\/src\/exit\.js$/, ["car", "party", "damage", "borrow"]],
   [/^prototype\/src\/sight\.js$/, ["traffic", "wreck"]],
-  [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "share", "concert"]],
+  [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "site", "concert"]],
   [/^prototype\/src\/impact-sounds\.js$/, ["impact-sound"]],
   [/^prototype\/src\/action\.js$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.js$/, ["hunt", "boss", "boss-again", "budget"]],
@@ -71,7 +72,7 @@ const RULES = [
   [/^prototype\/src\/sea\.js$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.js$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.js$/, ["world", "budget", "night"]],
-  [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "share"]],
+  [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 
 const fileOf = ({ name, file = name }) => file;
