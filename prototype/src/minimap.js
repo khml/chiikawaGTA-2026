@@ -1,4 +1,4 @@
-import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES } from "./layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf, SIDES } from "./layout.js";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { isTouchMode } from "./touch.js";
 
@@ -88,9 +88,10 @@ export class Minimap {
     c.translate(center.x, center.z);
     area.paintMap?.(c, disc);
     c.restore();
-    c.lineWidth = ROAD_WIDTH;
     c.strokeStyle = "#f3e2c0";
-    for (const points of [...area.roads.map((r) => r.points), ...area.passages]) {
+    for (const road of [...area.roads, ...area.passages.map((points) => ({ points }))]) {
+      const { points } = road;
+      c.lineWidth = roadHalfOf(road) * 2;
       c.beginPath();
       points.forEach((p) => c.lineTo(p.x, p.z));
       c.stroke();

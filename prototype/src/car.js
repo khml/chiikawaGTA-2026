@@ -4,6 +4,7 @@ import { addInk, Sculpture, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CarDamage } from "./damage.ts";
 import { CAR_TYPES, plainStyle } from "./car-types.ts";
+import { BOULEVARD_BOOST } from "./tuning.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
 import { gradeAlong, groundAt } from "./terrain.ts";
@@ -209,6 +210,10 @@ export class Car {
     this.roofed = roofed;
     /** @type {number | undefined} ターボなどで変えた最高速。undefined なら MAX_SPEED。 */
     this.topSpeed = undefined;
+    /** 速く走れる道にいる間の、最高速の倍率。town/driving.js が決める。 */
+    this.boost = 1;
+    /** 直前の運転で、速く走れる道の分だけ元の最高速を超えていた倍率。超えていなければ1。 */
+    this.overspeed = 1;
     /** @type {number | undefined} 路面の滑りにくさ。雨や雪の日に features/weather.js が下げる。 */
     this.grip = undefined;
     /** 組み立てた姿を比べるための控え。 */
@@ -261,8 +266,11 @@ export class Car {
       return;
     }
     const { offroad, plow } = this.traits;
+    // 下の damage.apply の上限には倍率を掛けない。掛けると、大通りでの衝突だけ傷みが大きくなる
+    const top = Math.min((this.topSpeed ?? MAX_SPEED) * this.boost, BOULEVARD_BOOST.max);
+    this.overspeed = Math.max(1, Math.abs(this.state.speed) / (this.topSpeed ?? MAX_SPEED));
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
+      top * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
     // 壊れる速さは変えず、失う速さだけを種類で変える
     const plowed = fragilityOf && ((obstacle) => {
       const fragility = fragilityOf(obstacle);

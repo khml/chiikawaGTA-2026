@@ -4,6 +4,8 @@
 /** エリアの半分の幅。定義に half を書いていないエリアは、この広さになる。 */
 export const HALF_SIZE = 30;
 export const ROAD_WIDTH = 5;
+/** 道の幅の半分。ROAD_WIDTH より広い道だけが half を持つ。 */
+export const roadHalfOf = ({ half = ROAD_WIDTH / 2 }) => half;
 /** となりのエリアへの通路の道の、幅の半分。町の車は通らないので、道どうしの決まりには使わない。 */
 export const PASSAGE_ROAD_HALF = 4;
 /** 町の車が走る線の、道の中心からのずれ。左右の車線の真ん中を走る。 */
@@ -116,12 +118,12 @@ function nearer(p, points, least) {
 export const distanceToLine = (p, points) => Math.sqrt(nearer(p, points, Infinity));
 
 /**
- * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ] の並び。
+ * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ, 広い道の幅の半分（省略可）] の並び。
  * どの分かれ目も2本以上の道につなぐこと。行き止まりがあると、走る車が引き返せない。
  */
 export function createNetwork(junctions, links) {
   const nodes = Object.fromEntries(Object.entries(junctions).map(([id, [x, z]]) => [id, { id, x, z }]));
-  return networkOf(nodes, links.map(([from, to, bend]) => ({ from, to, points: curve(nodes[from], nodes[to], bend) })));
+  return networkOf(nodes, links.map(([from, to, bend, half]) => ({ from, to, points: curve(nodes[from], nodes[to], bend), ...(half && { half }) })));
 }
 
 /** passages は走る車が通らない、よそのエリアへの通路の線。 */
@@ -144,7 +146,14 @@ export function networkOf(nodes, roads, passages = []) {
   const lines = [...roads.map(({ points }) => points), ...passages];
   const distanceToRoad = (p) => Math.sqrt(lines.reduce((least, points) => nearer(p, points, least), Infinity));
 
-  return { nodes, roads, passages, roadBetween, roadside, distanceToRoad };
+  // 起動で何万回も呼ぶので、道ごとの幅を全部の線で調べず、広い道だけを調べ直す
+  const wide = roads.filter((road) => roadHalfOf(road) > ROAD_WIDTH / 2);
+  /** 道の端までの距離。道の上は負。 */
+  const roadGap = (p) => wide.reduce(
+    (gap, { points, half }) => Math.min(gap, Math.sqrt(nearer(p, points, (gap + half) ** 2)) - half),
+    distanceToRoad(p) - ROAD_WIDTH / 2);
+
+  return { nodes, roads, passages, roadBetween, roadside, distanceToRoad, roadGap };
 }
 
 /** 住人の散歩道。少しゆがんだ輪。 */

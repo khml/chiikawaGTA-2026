@@ -1,13 +1,21 @@
 // 車を運転する。
-import { ROAD_WIDTH } from "../layout.js";
 import { hitSounds } from "../impact-sounds.ts";
+import { distanceToLine } from "../layout.js";
 import { turnToward } from "../movement.ts";
 import { shove } from "../shove.ts";
 import { groundAt } from "../terrain.ts";
 import { drivingInput } from "../touch.js";
+import { BOULEVARD_BOOST } from "../tuning.ts";
 
 // 視点を手で動かした直後は、カメラを勝手に車の後ろへ戻さない
 const CAMERA_REST_SECONDS = 1.5;
+
+/** 速く走れるのは、幅の広い道（half を持つ道）の上の、角から離れた所だけ。 */
+function boostAt(area, p) {
+  const fast = area && Math.abs(p.x - area.center.x) <= BOULEVARD_BOOST.reach
+    && area.roads.some(({ half, points }) => half && distanceToLine(p, points) <= half);
+  return fast ? BOULEVARD_BOOST.ratio : 1;
+}
 
 /**
  * @param {{
@@ -24,10 +32,11 @@ export function createDriving({ crew, around, spare, destruction, shake, listene
     const { driving, seated } = crew;
     const walls = around.obstacles();
     const solid = [...walls, ...crew.parked.flatMap((c) => c.circles), ...around.near.flatMap(({ traffic }) => traffic.circles)];
-    const roadGap = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
+    const toCenterLine = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
     const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
-      { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
-    driving.onRough = roadGap(driving.state) > ROAD_WIDTH / 2;
+      { walls, bounds, weight: driving.traits.weight, roadGap: toCenterLine, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
+    driving.onRough = (world.areaAt(driving.state)?.roadGap(driving.state) ?? 0) > 0;
+    driving.boost = boostAt(world.areaAt(driving.state), driving.state);
     driving.update(dt, crew.leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits);

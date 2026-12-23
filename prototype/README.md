@@ -192,7 +192,14 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 
 ## 広げた草原を試す
 
-草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、あとで作る商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
+草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
+
+## 大通りと信号
+
+- 北の大通りは幅10mで、まっすぐな区間だけ最高速が上がる。倍率、上限、効く範囲は `src/tuning.ts` の `BOULEVARD_BOOST`。
+- 2つの交差点に信号がある。町の車とバスは赤と黄で停止線に止まり、住人2人は渡りきれる青のときだけ横断歩道を渡る。色は時間だけで決まる（`src/signals.ts`）。渡り方は `src/crossing.ts`、表示は `src/features/boulevard.js` と `src/areas/meadow/boulevard-view.js`。
+- 草原の順番の依頼の4番目は、大通りを往復するタイムトライアル（`src/areas/meadow/time-trial.ts`）。最高記録は保存する。
+- ブラウザでの確認は `npm run test:browser -- boulevard`（PCと390×844）。走り抜けと最高速、町の車の赤と青、タイムトライアルを確かめる。
 
 ## 主なファイル
 

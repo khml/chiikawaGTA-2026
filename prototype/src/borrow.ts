@@ -1,5 +1,5 @@
 // 止まった町の車を代わってもらう、返すの決まりと、車を貸して道の脇で待つ住人の動き。描画は扱わない。
-import { pointOn, ROAD_WIDTH } from "./layout.js";
+import { pointOn } from "./layout.js";
 import type { CarDamage } from "./damage.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
@@ -12,7 +12,7 @@ import { isInPath, TALK_DISTANCE, VILLAGER_RADIUS } from "./villagers.ts";
 
 /** 停めてある車と同じ扱いの車。 */
 interface ParkedCar { state: CarState; damage?: CarDamage }
-interface RoadArea { distanceToRoad(p: Point): number }
+interface RoadArea { roadGap(p: Point): number }
 interface Town { area: RoadArea; traffic: Traffic }
 interface Offer { town: Town; car: TrafficCar }
 /** 町へ戻す車。source は、借りる前の町の車。 */
@@ -54,7 +54,7 @@ export function roadsideSpot(car: Pose, area: RoadArea, walls: Obstacle[], bound
     for (const turn of [0, 0.5, -0.5, 1, -1, Math.PI, Math.PI - 0.6, Math.PI + 0.6]) {
       const p = spot(reach, turn);
       const free = resolvePosition(p, walls, bounds, VILLAGER_RADIUS);
-      if (area.distanceToRoad(p) > ROAD_WIDTH / 2 + VILLAGER_RADIUS && between(free, p) < 0.01) return p;
+      if (area.roadGap(p) > VILLAGER_RADIUS && between(free, p) < 0.01) return p;
     }
   }
   return spot(2.2, 0);
