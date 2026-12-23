@@ -5,10 +5,10 @@ const SAMPLE_SECONDS = 2;
 const PAUSE_SECONDS = 0.25;
 
 export const LEVELS = [
-  { pixelRatio: 2, shadows: true },
-  { pixelRatio: 1.5, shadows: true },
-  { pixelRatio: 1.25, shadows: false },
-  { pixelRatio: 1, shadows: false },
+  { pixelRatio: 2, shadows: true, glow: true },
+  { pixelRatio: 1.5, shadows: true, glow: false },
+  { pixelRatio: 1.25, shadows: false, glow: false },
+  { pixelRatio: 1, shadows: false, glow: false },
 ];
 
 export class Quality {
@@ -19,6 +19,13 @@ export class Quality {
     apply(LEVELS[0]);
   }
 
+  /** 効果ごとの重さを実機で比べられるよう、段階を固定する。 */
+  pin(level) {
+    this.level = level;
+    this.pinned = true;
+    this.apply(LEVELS[level]);
+  }
+
   reset() {
     this.seconds = 0;
     this.frames = 0;
@@ -26,7 +33,7 @@ export class Quality {
 
   /** 1コマにかかった秒数を受け取る。 */
   frame(seconds) {
-    if (seconds <= 0 || seconds > PAUSE_SECONDS) return;
+    if (this.pinned || seconds <= 0 || seconds > PAUSE_SECONDS) return;
     this.seconds += seconds;
     this.frames++;
     if (this.seconds < SAMPLE_SECONDS) return;

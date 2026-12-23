@@ -34,10 +34,12 @@ import { createNoticeBoard, createParcel, createShopfront, Markers } from "./mar
 import { DISHES, mealSpotAt, mealSpotsIn } from "./meal.js";
 import { MealView } from "./meal-view.js";
 import { Minimap } from "./minimap.js";
+import { createMeter } from "./meter.js";
 import { MissionBoard } from "./missions.js";
 import { countDone, KITCHEN_TITLE } from "./notice-board.js";
 import { createNotice } from "./notice-panel.js";
-import { Quality } from "./quality.js";
+import { createDrawing } from "./drawing.js";
+import { LEVELS, Quality } from "./quality.js";
 import { RamenPanel } from "./ramen-panel.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createPhotoMode } from "./photo-mode.js";
@@ -50,6 +52,7 @@ import { createPropeller } from "./props/propeller.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { createSwimRing, WaterMarks } from "./props/water.js";
+import { flowWater } from "./water-surface.js";
 import { createSea, openWater, SwimRing } from "./sea.js";
 import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
@@ -61,6 +64,7 @@ import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
 import { jumpSpeedFor, runSpeedFor, talentOf } from "./talents.js";
+import { Between, Ticker, TICK_SECONDS } from "./ticks.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { createGuide } from "./guide.js";
@@ -98,7 +102,7 @@ function chosenAreas() {
 }
 
 async function start() {
-  const { renderer, scene, camera, sun, daylight } = createScene();
+  const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL: chosen("renderer") === "webgl" });
   const world = createWorld(chosenAreas());
   const { areas, bounds } = world;
   const counter = areas.find((area) => area.shop).shop;
@@ -464,10 +468,13 @@ async function start() {
   quitItem.textContent = "依頼をやめる";
   touchMenu.addItem(() => photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
-  const quality = new Quality(({ pixelRatio, shadows }) => {
+  const drawing = createDrawing(renderer, scene, camera);
+  const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     sun.castShadow = shadows;
+    drawing.glow = glow;
   });
+  if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
   let order;
   const cookingArea = areas.find((area) => area.kitchen);
   const kitchen = cookingArea?.kitchen;
@@ -509,7 +516,7 @@ async function start() {
     refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : flight.flyer ? "下りてから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || notice.open || features.open || features.busy || meal.active || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
-      renderer.render(indoors.active ? indoors.scene : scene, camera);
+      drawing.draw(indoors.active ? indoors.scene : scene);
       return renderer.domElement;
     },
     onAlbumChange: redecorate,
@@ -542,6 +549,7 @@ async function start() {
     openWater(obstacles(), sea.reachOf(character.position, wants));
 
   function stepWater(dt) {
+    flowWater(dt);
     if (swimRing.update({ who: active, position: characters[active].position, driving: Boolean(driving) })) {
       wearRing();
       hud.say("うきわは、海の家にもどしたよ");
@@ -810,6 +818,7 @@ async function start() {
     sky.position.set(focus.x, 0, focus.z);
     sky.userData.night(amount);
     setLamps(amount);
+    drawing.setNight(amount);
     views.forEach((v) => v.setNight(amount));
     characters.forEach((c) => c.setNight(amount));
     showDayButton(amount);
@@ -954,14 +963,29 @@ async function start() {
     hear(dt);
   };
 
+  const rendererName = renderer.backend.isWebGPUBackend ? "webgpu" : "webgl";
+  const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
+  const meter = chosen("meter") ? createMeter(rendererName, drawn) : () => {};
+  const ticker = new Ticker();
+  const between = new Between();
+  const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
+    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object))];
+  const tick = () => {
+    between.remember(movingObjects());
+    step(TICK_SECONDS);
+  };
   let previous;
   renderer.setAnimationLoop((now) => {
-    // タブを離れて戻ったときの大きな時間差で、壁を突き抜けないようにする
     const elapsed = (now - (previous ?? now)) / 1000;
-    const dt = Math.min(0.05, elapsed);
     quality.frame(elapsed);
     previous = now;
-    step(dt);
+    if (elapsed > 0) for (let ticks = ticker.take(elapsed); ticks > 0; ticks--) tick();
+    else {
+      // 時間を止めて描く確認では、置き直したキャラにカメラを合わせるだけにする
+      between.forget();
+      step(0);
+    }
+    between.show(ticker.progress);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
     for (const { object } of near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
@@ -974,7 +998,9 @@ async function start() {
       camera.setViewOffset(innerWidth, innerHeight,
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);
     } else if (camera.view?.enabled) camera.clearViewOffset();
-    renderer.render(indoors.active ? indoors.scene : scene, camera);
+    drawing.draw(indoors.active ? indoors.scene : scene);
+    between.restore();
+    meter(elapsed);
   });
 
   /** 足した遊びに渡す、町の窓口。 */
@@ -1021,12 +1047,13 @@ async function start() {
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
     characters, cars, view, views, areas, bounds, flight, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
-    drawn: renderer.info.render, notice, features,
+    drawn, notice, features,
+    renderer: rendererName,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     get room() { return indoors.room?.id ?? null; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
-    advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
+    advance(seconds) { for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS); between.forget(); },
     get area() { return areas[here]; },
     get board() { return board; },
     get obstacles() { return obstacles(); },
