@@ -28,7 +28,14 @@ export default async function (tools) {
   }
 
   /** 受けた依頼を画面の操作でやめ、開始の光を離れてから同じ依頼を受け直す。 */
-  async function quitAndRetake(start, ask) {
+  /** 料理番だけは、話しかけたあとに出前を選ぶと始まる。 */
+  async function take(from) {
+    await pilot.use();
+    await adv(0.2);
+    if (from === "cook") await press("#ramen-items button");
+  }
+
+  async function quitAndRetake(start, ask, from) {
     const money = await ev("game.board.money");
     if (phone) {
       await press("#menu-button");
@@ -37,8 +44,7 @@ export default async function (tools) {
     } else await press("#quit");
     await ok("「依頼をやめる」を押すと、報酬なしで待機に戻る", `!game.board.active&&game.board.money===${money}`);
     await pilot.go(start, { until: ask });
-    await pilot.use();
-    await adv(0.2);
+    await take(from);
   }
 
   async function board() {
@@ -85,13 +91,12 @@ export default async function (tools) {
     const ask = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";
     await pilot.go(start, { until: ask });
     await ok(`「${title}」は、光に入っただけでは始まらない`, "!game.board.active");
-    await pilot.use();
-    await adv(0.2);
+    await take(from);
     const began = await toast();
     check(`「${title}」が${voice.name}の前で始まり、一言話す`,
       (await ev("game.board.mission.title")) === title && began.includes(voice.ask), `${i} ${began}`);
     await shot(`${n}start`);
-    if (!n) await quitAndRetake(start, ask);
+    if (!n) await quitAndRetake(start, ask, from);
     const money = await ev("game.board.money");
     for (let left = 0; left < 20 && await ev("game.board.active"); left++) {
       const { onFoot, targets } = await ev("({onFoot:Boolean(game.board.stage.onFoot),targets:game.board.targets.map(({x,z})=>({x,z}))})");

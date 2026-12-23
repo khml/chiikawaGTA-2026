@@ -1,5 +1,6 @@
 // エリアをまたぐ配達を、車のキー（PC）かタッチ（スマートフォン）の操作だけで、開始から報酬まで行う。
 import { createPilot, watchDamage } from "./pilot.mjs";
+import { press } from "./ramen.mjs";
 
 /** takeCar を渡すと、依頼を受けたあと、車へ向かう前に呼ぶ。 */
 export default async function (tools) {
@@ -24,6 +25,8 @@ export default async function (tools) {
     await pilot.go(start, { until: "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')" });
     await pilot.use();
     await adv(0.3);
+    // 料理番だけは、話しかけたあとに出前を選ぶと始まる
+    if (from_ === "cook") await press(tools, "#ramen-items button");
   }
 
   if (takeCar) {
