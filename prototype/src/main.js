@@ -951,7 +951,7 @@ async function start() {
   /** 足した遊びに渡す、町の窓口。 */
   const town = {
     scene, camera, view, areas, world, views, characters, cars, sea, clock, wallet, shop, album, hud, markers, minimap, debris, destruction,
-    audio, listener, held, load, indoors, villagerModels, boards, notice, faces, bounds, flight, daylight, sun, sky,
+    audio, listener, held, load, indoors, villagerModels, boards, notice, faces, bounds, flight, daylight, sun, sky, quality,
     storage: openStorage(),
     get active() { return active; },
     get leader() { return characters[active]; },
