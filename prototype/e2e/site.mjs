@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import * as AREAS from "../src/areas/index.js";
-import { SIDES } from "../src/layout.js";
+import { halfOf, outward, SIDES } from "../src/layout.js";
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };
@@ -67,11 +67,14 @@ async function tour({ adv, check, down, ev, ok, shot, up }) {
     return arrived;
   }
 
-  for (const { id, name, side } of Object.values(AREAS).filter((area) => area.side)) {
-    const { x, z, at } = SIDES[side];
-    await ev(`game.characters[game.active].position.set(${x * 23 + Math.abs(z) * at}, 0, ${z * 23 + Math.abs(x) * at}); game.view.target = null`);
+  for (const { id, name, side, beyond = "meadow" } of Object.values(AREAS).filter((area) => area.side)) {
+    const from = AREAS[beyond];
+    // 山は野原の先にあるので、つながっている元のエリアの出口から走り出す
+    const start = outward(side, halfOf(from) - 7);
+    await ev(`(() => { const { center } = game.areas.find((area) => area.id === '${beyond}');
+      game.characters[game.active].position.set(center.x + ${start.x}, 0, center.z + ${start.z}); game.view.target = null; })()`);
     check(`${name}へ行ける`, await run(SIDES[side], 1, id));
     await shot(id);
-    check(`${name}から草原へ戻れる`, await run(SIDES[side], -1, "meadow"));
+    check(`${name}から${from.name}へ戻れる`, await run(SIDES[side], -1, beyond));
   }
 }
