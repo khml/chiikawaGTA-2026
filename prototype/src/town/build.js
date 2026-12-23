@@ -12,6 +12,7 @@ import { Character } from "../character.js";
 import { createHills, createSky } from "../props/backdrop.js";
 import { createHeadlights } from "../props/night.js";
 import { createSea } from "../sea.ts";
+import { reach } from "../loading.js";
 import { plainGround } from "../snowy-ground.js";
 import { villagerLooks } from "../villagers.ts";
 import { createWorld } from "../world.js";
@@ -24,6 +25,7 @@ const GROUND_SIZE = 420;
 /** @param {{ forceWebGL: boolean, chosenAreas: any[] }} options */
 export async function buildTown({ forceWebGL, chosenAreas }) {
   const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL });
+  await reach(0.25, "空と海を用意しています…");
   const world = createWorld(chosenAreas);
   const { areas, bounds } = world;
   const sea = createSea(areas);
@@ -34,6 +36,7 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });
   const load = (data) =>
     loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), "");
+  await reach(0.3, "みんなを呼んでいます…");
   const characters = await Promise.all(CAST.map(async ({ name, data, x, z }) => {
     const gltf = await load(data);
     scene.add(gltf.scene);
@@ -50,7 +53,11 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   const villagerModels = await Promise.all(
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
   const looks = villagerLooks(areas);
-  const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
+  const views = [];
+  for (const [i, area] of areas.entries()) {
+    await reach(0.4 + (i / areas.length) * 0.4, `町を組み立てています…（${i + 1}/${areas.length}）`);
+    views.push(new AreaView(area, villagerModels, looks[i], scene));
+  }
   return { renderer, scene, camera, sun, daylight, sky, world, areas, bounds, sea, load, characters, cars, villagerModels, views };
 }
 

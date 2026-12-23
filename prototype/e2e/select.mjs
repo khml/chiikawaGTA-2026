@@ -23,6 +23,7 @@ const RULES = [
   [/^prototype\/test\/|\.test\.js$/, []],
   [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
   [/^prototype\/deploy\//, ["site"]],
+  [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
   [/^prototype\/src\/(main|ticks|style|coarse|materials|drawing|water-surface|layout|movement|scenery|world|area-view|character|camera|cast)\.[jt]s$/, WIDE],
