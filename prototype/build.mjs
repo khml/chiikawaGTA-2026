@@ -5,9 +5,10 @@ import { dirname, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 import { Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, resample, textureCompress, weld } from "@gltf-transform/functions";
+import { dedup, meshopt, prune, resample, simplify, textureCompress, weld } from "@gltf-transform/functions";
 import { build } from "esbuild";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
+import { MeshoptSimplifier } from "meshoptimizer/simplifier";
 import sharp from "sharp";
 import { breakdown, pack, unpack } from "./pack.mjs";
 
@@ -16,11 +17,18 @@ const [extra] = process.argv.slice(2);
 
 const at = (path) => new URL(path, import.meta.url);
 
-await MeshoptEncoder.ready;
+await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
   .setLogger(new Logger(Logger.Verbosity.WARN))
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+
+/**
+ * 依頼の間だけ出る相手と道具は、住人より粗くする。同じ細かさのまま入れると、あとの遊びを入れる余地が無くなるため。
+ * 町にいつもいる姿は近くで見られるので、対象にしない。
+ */
+const ROUGH = /\/(creature|item)_[^/]+\.glb$/;
+const roughen = simplify({ simplifier: MeshoptSimplifier, ratio: 0.25, error: 0.03 });
 
 /** 共有先の1MiBに収めるため、埋め込む直前にモデルを軽くする。assets/ の元モデルは変えない。 */
 const compacted = new Map();
@@ -30,7 +38,7 @@ const compactModels = {
     onLoad({ filter: /\.glb$/ }, async ({ path }) => {
       const model = await io.read(path);
       await model.transform(
-        dedup(), weld(), resample(), prune(),
+        dedup(), weld(), ...(ROUGH.test(path) ? [roughen] : []), resample(), prune(),
         textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88 }),
         meshopt({ encoder: MeshoptEncoder, level: "high" }));
       const name = relative(at("..").pathname, path);
