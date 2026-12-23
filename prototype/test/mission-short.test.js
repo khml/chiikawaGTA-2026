@@ -47,7 +47,7 @@ test("草むしり検定の短い文は、抜いた本数を伝える", () => {
   const game = weeding(spots);
   assert.equal(game.short, "草をぬく");
   game.update(0.1, { x: 0, z: 0 });
-  assert.equal(game.short, "1本ぬいた");
+  assert.equal(game.short, "1/8本");
 });
 
 test("宝探しの短い文は、探しているあいだ、しんごうを伝える", () => {

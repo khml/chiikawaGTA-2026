@@ -24,9 +24,11 @@ import { MissionHud } from "./hud.js";
 import { HuntView } from "./hunt-view.js";
 import { DecorPanel } from "./decor-panel.js";
 import { createIndoors } from "./indoors.js";
-import { createParcel, createShopfront, Markers } from "./markers.js";
+import { createNoticeBoard, createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
+import { countDone, KITCHEN_TITLE } from "./notice-board.js";
+import { createNotice } from "./notice-panel.js";
 import { Quality } from "./quality.js";
 import { RamenPanel } from "./ramen-panel.js";
 import { chooseOrder, Stroll } from "./party.js";
@@ -116,7 +118,7 @@ async function start() {
     VILLAGERS.map(async ({ data, ...look }) => ({ ...look, gltf: await load(data) })));
   const looks = villagerLooks(areas);
   const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
-  const wallet = { money: 0 };
+  const wallet = { money: 0, done: {}, rank: 0 };
   const boards = areas.map((area) => new MissionBoard(area.missions, wallet));
   // 今いるエリア。通路にいる間は、最後にいたエリアのまま
   let here = 0;
@@ -165,6 +167,13 @@ async function start() {
   const shop = new Shop(wallet, CAST.length, openStorage());
   const shopPanel = new ShopPanel(shop, { onChange: applyPurchases, onClose: () => shopPanel.hide() });
   scene.add(createShopfront(counter));
+  const noticeSpot = areas.find((area) => area.notice).notice;
+  scene.add(createNoticeBoard(noticeSpot));
+  const notice = createNotice({
+    areas, boards, wallet, say: (text) => hud.say(text),
+    // 空の文字は、何も言わずに開かない
+    refusal: () => (indoors.active ? "外に出てから、掲示板を見よう" : concert.active || shopPanel.open || ramen.open || photo.open || decorPanel.open ? "" : null),
+  });
   function applyPurchases() {
     characters.forEach((character, i) => character.wear(shop.outfit(i, i === active ? shopPanel.trying : null)));
     cars.forEach((car, i) => {
@@ -197,6 +206,7 @@ async function start() {
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
     if (ramen?.open) return ramen.press(index);
+    if (notice.open) return;
     if (decorPanel?.open || photo?.open) return;
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
@@ -247,7 +257,7 @@ async function start() {
     touchMenu.showTogether(together);
   }
   function toggleTogether() {
-    if (shopPanel.open || decorPanel.open || ramen.open || photo.open) return;
+    if (shopPanel.open || decorPanel.open || ramen.open || photo.open || notice.open) return;
     together = !together;
     strolls.forEach((stroll) => stroll.stop());
     characters.forEach((c) => (c.following = false));
@@ -282,6 +292,11 @@ async function start() {
     return !driving && Math.hypot(x - counter.x, z - counter.z) < counter.r;
   };
 
+  const atNotice = () => {
+    const { x, z } = characters[active].position;
+    return !driving && Math.hypot(x - noticeSpot.x, z - noticeSpot.z) < noticeSpot.r;
+  };
+
   /** 依頼を持ち、いま話しかけている住人。 */
   const talkingClient = () => (driving || board.active ? undefined
     : near.flatMap(({ villagers }) => villagers.list).find((v) => v.post && v.talking && board.questOf(v.who)));
@@ -298,10 +313,12 @@ async function start() {
     return spot && gap < STAGE_REACH && { gap };
   };
   /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
-  const askingClient = () => (driving || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
+  const askingClient = () => (driving || indoors.active || atShop() || atNotice() || indoors.nearDoor(characters[active].position)
     ? undefined : footTarget()?.client);
 
   function quit() {
+    // 依頼の途中でなければ、同じボタンは掲示板の案内をやめる
+    if (!board.active) return notice.cancel();
     const event = board.cancel();
     if (event) hud.announce(event);
   }
@@ -310,6 +327,7 @@ async function start() {
 
   function use() {
     if (concert?.active) return;
+    if (notice.open) return notice.hide();
     if (shopPanel.open) return shopPanel.hide();
     if (ramen.open) return ramen.hide();
     if (decorPanel.open) return decorPanel.hide();
@@ -325,6 +343,7 @@ async function start() {
       return;
     }
     if (atShop()) return shopPanel.show(active, CAST[active].name);
+    if (atNotice()) return notice.show();
     // 走行中に押されたら、先に止まってから降りる
     if (driving) {
       leaving = true;
@@ -334,6 +353,7 @@ async function start() {
     if (target?.client) {
       const { who } = target.client;
       if (who !== kitchen?.who) return board.accept(who);
+      notice.started(KITCHEN_TITLE);
       return ramen.offer({ name: "出前", note: board.questOf(who).title, pick: () => board.accept(who) });
     }
     if (target?.stage) return board.begin();
@@ -354,7 +374,7 @@ async function start() {
     cars, shop,
     reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
     say: (text) => hud.say(text),
-    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || ramen.open || indoors.active || photo.open }),
+    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || ramen.open || indoors.active || photo.open || notice.open }),
   });
 
   const closePanels = () => {
@@ -362,6 +382,7 @@ async function start() {
     decorPanel.hide();
     photo.cancel();
     ramen.hide();
+    notice.hide();
   };
   const decorateButton = document.getElementById("decorate");
   function decorate() {
@@ -375,7 +396,7 @@ async function start() {
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
   const jump = (repeated) => {
     if (photo.open) return repeated || photo.shoot();
-    if (driving || shopPanel.open || decorPanel.open || ramen.open) return;
+    if (driving || shopPanel.open || decorPanel.open || ramen.open || notice.open) return;
     if (concert?.active && !repeated) listener.emit("drum");
     (jumpAction()?.use ?? (() => characters[active].jump()))(repeated);
   };
@@ -399,6 +420,10 @@ async function start() {
   ramen = new RamenPanel({
     scene, looks: villagerModels, spot: guestSpot, wallet,
     onPay: () => shop.save(), onClose: () => ramen.hide(), say: (text) => hud.say(text),
+    onFinish: () => {
+      countDone(wallet, KITCHEN_TITLE);
+      shop.save();
+    },
   });
   indoors = createIndoors({ areas, characters, camera, view, town: scene });
   redecorate();
@@ -419,7 +444,7 @@ async function start() {
     album, view, characters,
     together: () => together,
     // 空の文字は、何も言わずに構えない
-    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || touchMenu.open ? "" : null),
+    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || notice.open || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
       renderer.render(indoors.active ? indoors.scene : scene, camera);
@@ -538,8 +563,8 @@ async function start() {
     }
     const atHome = !driving && indoors.nearDoor(characters[active].position);
     const target = !driving && footTarget();
-    prompt.hidden = shopPanel.open || concert.active || !(driving || atShop() || atHome || target);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
+    prompt.hidden = shopPanel.open || concert.active || !(driving || atShop() || atNotice() || atHome || target);
+    const action = driving ? "降りる" : atShop() ? "お店に入る" : atNotice() ? "掲示板を見る" : atHome ? "おうちに入る"
       : target?.client ? "依頼をきく" : target?.stage ? "演奏する" : target?.ring ? (swimRing.wearer === null ? "うきわを借りる" : "うきわを返す")
         : target?.offer ? "代わってもらう" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
@@ -617,10 +642,14 @@ async function start() {
     touchMenu.holdNight(clock.held);
     if (event?.gift) shop.receive(event.gift);
     if (event?.type === "completed") shop.save();
-    hud.update(dt, board, player, askingClient()?.who);
-    quitButton.hidden = quitItem.hidden = !board.active;
+    if (event?.type === "started") notice.started(event.title);
+    const shown = notice.view(board);
+    hud.update(dt, shown, player, askingClient()?.who);
+    quitButton.hidden = quitItem.hidden = !board.active && !notice.picked;
+    const quitText = board.active ? "依頼をやめる" : "案内をやめる";
+    if (quitItem.textContent !== quitText) quitButton.textContent = quitItem.textContent = quitText;
     // 開始の光がお客さんに重なると、姿が見分けにくい
-    markers.update(ramen.open ? { targets: [] } : board, time);
+    markers.update(ramen.open ? { targets: [] } : shown, time);
 
     parcel.visible = Boolean(board.stage?.carry);
     if (driving) {
@@ -635,7 +664,7 @@ async function start() {
     minimap.draw({
       player, heading: driving ? driving.state.heading : object.rotation.y,
       friends: characters.filter((c, i) => i !== active && !c.riding).map((c) => c.position),
-      parked: cars.filter((car) => car !== driving), traffic: near.flatMap(({ traffic }) => traffic.cars), board,
+      parked: cars.filter((car) => car !== driving), traffic: near.flatMap(({ traffic }) => traffic.cars), board: shown,
     });
   }
 
@@ -726,6 +755,7 @@ async function start() {
     showSound();
   }
   showSound();
+  touchMenu.addItem(() => notice.show()).textContent = "依頼の掲示板";
   onPress(soundButton, toggleSound);
   addEventListener("keydown", (event) => {
     if (event.code === "KeyM" && !(event.repeat || event.metaKey || event.ctrlKey || event.altKey || decorPanel.open)) toggleSound();
@@ -766,6 +796,8 @@ async function start() {
 
   const stepWorld = (dt) => {
     if (indoors.active) return stepIndoors(dt);
+    // 掲示板を読む間は町ごと止める。依頼の残り時間も減らさない
+    if (notice.open) return hud.tick(dt);
     const shopping = shopPanel.open;
     const cooking = ramen.open;
     visit(characters[active].position);
@@ -824,7 +856,7 @@ async function start() {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
     // お店やもようがえの画面に隠れない場所へ、キャラを寄せる
-    const panel = [shopPanel, decorPanel, ramen].find(({ open }) => open);
+    const panel = [shopPanel, decorPanel, ramen, notice].find(({ open }) => open);
     if (panel) {
       const { left, top } = panel.box;
       const below = left < innerWidth * 0.2;
@@ -839,7 +871,7 @@ async function start() {
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
     characters, cars, view, views, areas, bounds, lending, shop, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
-    drawn: renderer.info.render,
+    drawn: renderer.info.render, notice,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

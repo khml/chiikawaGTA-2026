@@ -1,5 +1,5 @@
 import { HALF_SIZE, PITCH, ROAD_WIDTH } from "./layout.js";
-import { SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
+import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { isTouchMode } from "./touch.js";
 
 const LAND = "#c4dd9b";
@@ -101,8 +101,8 @@ export class Minimap {
       const k = Math.min(1, (span / 2 - inset) / Math.hypot(dx, dz));
       return { x: middle.x + dx * k, z: middle.z + dz * k };
     };
-    board.targets.filter((t) => !t.hidden).forEach((t) =>
-      this.dot(edge(t), (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR));
+    board.targets.filter((t) => !t.hidden).forEach((t) => (t.kind === "picked" ? this.dot(edge(t), 12 * small, PICK_COLOR)
+      : this.dot(edge(t), (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR)));
 
     c.save();
     c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);

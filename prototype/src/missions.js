@@ -1,4 +1,5 @@
 // 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
+import { countDone } from "./notice-board.js";
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
@@ -18,6 +19,8 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
  *                      { type: "failed", text } を返すと、時間が残っていても失敗になる（text は理由）
  *   action             ジャンプのボタンの役目を替える { label, use() }。省くとジャンプのまま
+ *   seconds            依頼の seconds の代わりにする制限時間。周が進んでも縮めない
+ * exam: true の依頼の play には、2つ目にお財布も渡る。done に note を付けると、成功の知らせに添える。
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる。
  *                      { again: true, text } を返すと、同じ段階を、時間を戻してやり直す
  *
@@ -65,9 +68,9 @@ export class MissionBoard {
     return this.current ?? this.special ?? this.missions[this.index];
   }
 
-  /** その題の依頼を終えた回数。 */
+  /** その題の依頼を終えた回数。保存した記録があれば、開き直す前の分も数える。 */
   timesOf(title) {
-    return this.finished.get(title) ?? 0;
+    return Math.max(this.finished.get(title) ?? 0, this.wallet.done?.[title] ?? 0);
   }
 
   /** 住人がいま渡せる依頼。 */
@@ -98,6 +101,23 @@ export class MissionBoard {
     if (!this.active) this.requested = this.spot;
   }
 
+  /** 掲示板で選んだ依頼を、順番を飛ばして次に始められるようにする。始めるのは、いつもの光や会話。 */
+  choose(mission) {
+    if (this.active || mission.spot) return;
+    const next = this.mission;
+    if (mission.from) {
+      const offer = this.offers.get(mission.from);
+      offer.turn = offer.list.indexOf(mission);
+    } else if (mission.night) {
+      if (this.dark && !this.nightDone) this.special = mission;
+    } else {
+      this.index = this.missions.indexOf(mission);
+      this.special = undefined;
+    }
+    // 開始の光の上で選んでも、その場では始めない
+    if (this.mission !== next) this.armed = false;
+  }
+
   /** 受けている依頼を、報酬なしでやめる。 */
   cancel() {
     if (!this.active) return null;
@@ -112,7 +132,8 @@ export class MissionBoard {
 
   get seconds() {
     const { title, from, cycled, seconds = Infinity } = this.mission;
-    const round = from && !cycled ? this.timesOf(title) : this.round;
+    // 縮めるのは遊び始めてからの周だけ。保存した回数で縮めると、開き直すたびに厳しいまま始まる
+    const round = from && !cycled ? this.finished.get(title) ?? 0 : this.round;
     return this.special ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
   }
 
@@ -155,7 +176,8 @@ export class MissionBoard {
     this.stageIndex = index;
     const { targets, play } = this.mission.stages[index];
     this.remaining = [...targets];
-    this.play = play?.(targets) ?? null;
+    // 2つ目の引数に乱数を受ける遊びがあるので、お財布は検定にだけ渡す
+    this.play = (this.mission.exam ? play?.(targets, this.wallet) : play?.(targets)) ?? null;
   }
 
   /** 進行に変化があれば、その内容を返す。 */
@@ -173,6 +195,7 @@ export class MissionBoard {
       this.active = true;
       this.timeLeft = this.seconds;
       this.enterStage(0);
+      if (this.play?.seconds) this.timeLeft = this.play.seconds;
       return { type: "started", title: next.title, from: next.from, words: next.ask };
     }
 
@@ -194,7 +217,7 @@ export class MissionBoard {
     const { stage } = this;
     if (this.play) {
       const event = this.play.update(dt, player);
-      if (event?.type === "done") return this.finishStage(event.bonus);
+      if (event?.type === "done") return this.finishStage(event.bonus, event.note);
       if (event?.type !== "failed") return event;
       const { title, from } = this.mission;
       this.wait();
@@ -208,7 +231,7 @@ export class MissionBoard {
     return this.finishStage();
   }
 
-  finishStage(bonus = 0) {
+  finishStage(bonus = 0, note) {
     if (this.stageIndex + 1 < this.mission.stages.length) {
       this.enterStage(this.stageIndex + 1);
       return { type: "stage" };
@@ -218,13 +241,14 @@ export class MissionBoard {
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
-    this.finished.set(title, this.timesOf(title) + 1);
+    countDone(this.wallet, title, this.timesOf(title) + 1);
+    this.finished.set(title, (this.finished.get(title) ?? 0) + 1);
     const offer = this.offers.get(from);
     if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
     else if (this.special) this.nightDone = true;
     else if (!spot) this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
-    return { type: "completed", title, earned, from, words: thanks, gift };
+    return { type: "completed", title, earned, from, words: thanks, gift, note };
   }
 }

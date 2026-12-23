@@ -1,4 +1,4 @@
-// 草むしり検定を開始から報酬まで行い、干し草はこびも最後まで回る。
+// 草むしり検定の5級を開始から合格まで行い、干し草はこびも最後まで回る。
 export default async function ({ adv, ev, go, ok, shot, tap }) {
   await ok("野原から始まる", "game.area.id==='field'");
   await ev("game.traffic.cars.length=0");
@@ -43,9 +43,8 @@ export default async function ({ adv, ev, go, ok, shot, tap }) {
   await ok("車を降りられる", "game.driving===-1");
 
   const before = await ev("game.board.money");
-  await go(missions[0].start.x, missions[0].start.z);
-  await adv(await ev("game.board.timeLeft+0.2"));
-  await ok("時間切れで、抜いた分の報酬がもらえる", `!game.board.active&&game.board.money>=${before}+100+7*8`);
+  await spot(await nextWeed());
+  await ok("8本抜くと5級に合格して、抜いた分と祝い金がもらえる", `!game.board.active&&game.board.money>=${before}+100+8*8+100&&game.board.wallet.rank===1`);
   await ok("次は干し草はこび", `${title}.includes('干し草')`);
   await shot("3result");
 

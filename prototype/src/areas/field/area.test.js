@@ -7,10 +7,12 @@ import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
 import { field as ground, spots } from "./area.js";
 import { field } from "./index.js";
+import { RANKS } from "../../notice-board.js";
 import { CHAIN_SECONDS, GOLD_YEN, MIN_SPAWN_DISTANCE, PICK_RADIUS, WEED_COUNT, WEED_YEN, weeding } from "./weeding.js";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const onFoot = ({ x, z }) => ({ x, z, driving: false });
+const bonusOf = (play) => Number(play.text.match(/おまけ\+(\d+)/)[1]);
 
 /** 一番近い草へ行って抜くことを times 回くり返す。 */
 function pickNearest(play, times, dt = 1) {
@@ -64,7 +66,7 @@ test("抜くたびに本数が増え、今いる場所から離れた所に新�
     assert.equal(play.targets.length, WEED_COUNT);
     assert.equal(new Set(play.targets.map((t) => `${t.x},${t.z}`)).size, WEED_COUNT);
   }
-  assert.match(play.text, /100本/);
+  assert.match(play.text, /100\/8本/);
 });
 
 test("同じように遊ぶと、草は同じ順に生える", () => {
@@ -73,19 +75,18 @@ test("同じように遊ぶと、草は同じ順に生える", () => {
 });
 
 test("金色の草はたまに生え、抜くと高い", () => {
-  const picked = pickNearest(weeding(spots), 60, CHAIN_SECONDS + 1);
+  const play = weeding(spots);
+  const picked = pickNearest(play, 60, CHAIN_SECONDS + 1);
   const golds = picked.filter(({ weed }) => weed.kind === "goldgrass").length;
   assert.ok(golds > 1 && golds < 15, `${golds}本`);
-  const play = weeding(spots);
-  pickNearest(play, 60, CHAIN_SECONDS + 1);
-  assert.equal(play.timeUp().bonus, 60 * WEED_YEN + golds * GOLD_YEN);
+  assert.equal(bonusOf(play), 60 * WEED_YEN + golds * GOLD_YEN);
 });
 
 test("続けて素早く抜くと、おまけが増える", () => {
   const bonusAt = (dt) => {
     const play = weeding(spots);
     pickNearest(play, 8, dt);
-    return play.timeUp().bonus;
+    return bonusOf(play);
   };
   assert.ok(bonusAt(1) > bonusAt(CHAIN_SECONDS + 1));
 });
@@ -95,30 +96,48 @@ test("車に乗ったままでは抜けない", () => {
   const [weed] = play.targets;
   assert.equal(play.update(1, { ...weed, driving: true }), null);
   assert.equal(play.targets[0], weed);
-  assert.equal(play.timeUp(), null);
 });
 
-test("時間切れは、1本でも抜けば成功、0本なら失敗", () => {
+/** 検定を始めて picks 本抜き、終わらなければ時間切れまで待つ。 */
+function sit(wallet, picks) {
   const [mission] = field.missions;
-  assert.ok(mission.seconds >= 40 && mission.seconds <= 50);
-  const finish = (picks) => {
-    const board = new MissionBoard([mission]);
-    board.update(0, onFoot({ x: 40, z: 40 }));
-    board.update(0, onFoot(mission.start));
-    for (let i = 0; i < picks; i++) board.update(1, onFoot(board.targets[0]));
-    return board.update(mission.seconds, onFoot(mission.start));
-  };
-  assert.equal(finish(0).type, "failed");
-  assert.equal(finish(1).earned, mission.reward + WEED_YEN);
+  const board = new MissionBoard([mission], wallet);
+  board.update(0, onFoot({ x: 40, z: 40 }));
+  board.update(0, onFoot(mission.start));
+  const limit = board.timeLeft;
+  let event;
+  for (let i = 0; i < picks; i++) event = board.update(1, onFoot(board.targets[0]));
+  return { limit, event: board.active ? board.update(limit, onFoot(mission.start)) : event };
+}
+
+test("級の本数を抜くと、時間内に合格して次の級になる", () => {
+  const wallet = { money: 0, done: {}, rank: 0 };
+  const { limit, event } = sit(wallet, RANKS[0].count);
+  assert.equal(limit, RANKS[0].seconds);
+  assert.equal(event.type, "completed");
+  assert.match(event.note, /5級合格！祝い金100円/);
+  assert.equal(wallet.rank, 1);
+  assert.equal(sit(wallet, 0).limit, RANKS[1].seconds);
 });
 
-test("ふつうに抜けば貝ひろいと同じくらい、上手なら上回る報酬になる", () => {
-  const earned = (picks, dt) => {
-    const play = weeding(spots);
-    pickNearest(play, picks, dt);
-    return field.missions[0].reward + play.timeUp().bonus;
-  };
-  // 草の間隔はおよそ4〜5mなので、45秒で、歩きまじりなら16本、走り続ければ24本ほど
-  assert.ok(earned(16, 2.8) >= 260 && earned(16, 2.8) <= 380, `${earned(16, 2.8)}円`);
-  assert.ok(earned(24, 1.8) >= 400, `${earned(24, 1.8)}円`);
+test("本数が足りずに時間が切れると不合格で、お金は減らず、同じ級をすぐ受け直せる", () => {
+  const wallet = { money: 500, done: {}, rank: 0 };
+  assert.equal(sit(wallet, RANKS[0].count - 1).event.type, "failed");
+  assert.deepEqual(wallet, { money: 500, done: {}, rank: 0 });
+  assert.equal(sit(wallet, RANKS[0].count).event.type, "completed");
+});
+
+test("受かった級をもう一度受けても、祝い金は入らない", () => {
+  const first = { money: 0, done: {}, rank: 0 };
+  const again = { money: 0, done: {}, rank: 1, exam: 0 };
+  sit(first, RANKS[0].count);
+  sit(again, RANKS[0].count);
+  assert.equal(first.money - again.money, RANKS[0].cheer);
+  assert.equal(again.rank, 1);
+});
+
+test("合格の報酬は、5級で貝ひろいと同じくらい、級が上がるほど増える", () => {
+  const earned = RANKS.map((grade, i) => sit({ money: 0, rank: i }, grade.count).event.earned - grade.cheer);
+  assert.ok(earned[0] >= 180 && earned[0] <= 320, `${earned[0]}円`);
+  earned.slice(1).forEach((yen, i) => assert.ok(yen > earned[i], `${earned}`));
 });

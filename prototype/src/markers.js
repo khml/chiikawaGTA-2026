@@ -65,13 +65,15 @@ function book() {
 export const SHOP_COLOR = "#2fb8c9";
 export const START_COLOR = "#ffc93c";
 export const TARGET_COLOR = "#ff5c8a";
+/** 掲示板で選んだ依頼の始まる場所。黄色の開始の光と見分ける。 */
+export const PICK_COLOR = "#8a5cf6";
 
 /** ミッションの目的地を町に表示する。 */
 export class Markers {
   /** shapes は、目的地に置く物を作る関数の表。stage か場所の kind で選ぶ。 */
   constructor(scene, shapes) {
     this.scene = scene;
-    this.shapes = { weed, book, tourflag, ...shapes };
+    this.shapes = { weed, book, tourflag, picked: () => beam(PICK_COLOR), ...shapes };
     this.shown = new Map();
   }
 
@@ -123,6 +125,31 @@ export function createShopfront({ x, z }) {
   // お店の看板と輪は、夜の目印になる
   ring.material.userData.glow = sign.material.userData.glow = true;
   return shop;
+}
+
+/** 依頼の掲示板。spot は読む場所。板を南向きにして北に立てるのは、ふだんの視点で読む人を隠さないため。 */
+export function createNoticeBoard({ x, z, back }) {
+  const board = new THREE.Group();
+  board.position.set(x, 0, z);
+  const wood = new THREE.MeshStandardMaterial({ color: "#8a6242", roughness: 0.9 });
+  const add = (geometry, material, px, py, pz) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(px, py, pz);
+    mesh.castShadow = true;
+    board.add(mesh);
+    return mesh;
+  };
+  for (const side of [-0.68, 0.68]) add(new THREE.BoxGeometry(0.12, 1.7, 0.12), wood, side, 0.85, back);
+  add(new THREE.BoxGeometry(1.5, 0.95, 0.08), new THREE.MeshStandardMaterial({ color: "#d9b074", roughness: 1 }), 0, 1.15, back);
+  const paper = new THREE.MeshStandardMaterial({ color: "#fffaf0", roughness: 1 });
+  [[-0.45, 1.3], [0, 1.22], [0.45, 1.32], [-0.22, 0.9], [0.27, 0.94]].forEach(([px, py], i) => {
+    add(new THREE.BoxGeometry(0.34, 0.28, 0.02), paper, px, py, back + 0.05).rotation.z = ((i % 3) - 1) * 0.12;
+  });
+  const sign = add(new THREE.PlaneGeometry(1.5, 0.42), new THREE.MeshBasicMaterial({ map: signTexture("けいじばん") }), 0, 1.86, back + 0.06);
+  const ring = add(new THREE.RingGeometry(0.55, 0.7, 36), new THREE.MeshBasicMaterial({ color: PICK_COLOR, side: THREE.DoubleSide }), 0, 0.03, 0);
+  ring.rotation.x = -Math.PI / 2;
+  ring.material.userData.glow = sign.material.userData.glow = true;
+  return board;
 }
 
 /** 運んでいる荷物。 */

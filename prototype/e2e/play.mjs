@@ -160,7 +160,6 @@ export default async function (tools) {
       const info = await mission();
       const before = await money();
       await begin(info);
-      let count = 0;
       for (let turn = 0; await active(); turn++) {
         const me = await player();
         // 金色の草は、少し遠くても先に抜く
@@ -169,12 +168,10 @@ export default async function (tools) {
         await pilot.go(weed, {
           until: `!game.board.active||!game.board.targets.some(t=>t.x===${weed.x}&&t.z===${weed.z})`, seconds: 15,
         });
-        const text = await ev("document.getElementById('mission-text').textContent");
-        count = Number(text.match(/(\d+)本/)?.[1] ?? count);
         if (turn === 5) await shot("2playing");
       }
-      check("時間いっぱい歩いて、草を10本以上ぬける", count >= 10, `${count}本`);
-      await rewarded(before, { reward: info.reward + count * 8 });
+      await ok("時間内に8本ぬいて、5級に合格する", "game.board.wallet.rank===1");
+      await rewarded(before, { reward: info.reward + 8 * 8 });
       await ride();
     },
   };

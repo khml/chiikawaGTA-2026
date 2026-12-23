@@ -1,6 +1,7 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
 import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.js";
+import { restoreRecord } from "./notice-board.js";
 
 export const SNACK_SECONDS = 60;
 export const SNACK_SPEED = 1.5;
@@ -132,6 +133,7 @@ export class Shop {
     try {
       this.storage.setItem(SAVE_KEY, JSON.stringify({
         money: this.wallet.money, owned: [...this.owned], enabled: [...this.enabled], hats: this.hats, clothes: this.clothes, kits: this.kits, room: this.room,
+        done: this.wallet.done, rank: this.wallet.rank,
       }));
     } catch {
       // 容量切れなどで残せなくても、遊び続けられる方を優先する
@@ -150,6 +152,7 @@ export class Shop {
     // 品ぞろえを変えたあとの古い記録でも起動できるよう、今ある品だけを戻す
     const known = (ids) => (Array.isArray(ids) ? ids.filter((id) => itemOf(id)) : []);
     if (Number.isSafeInteger(saved.money) && saved.money >= 0) this.wallet.money = saved.money;
+    Object.assign(this.wallet, restoreRecord(saved));
     // 使うと減る品は持ち物に数えない。壊れた記録で持っていることになると、代金を払わずに増える
     this.owned = new Set(known(saved.owned).filter((id) => !["snack", "kit"].includes(itemOf(id).kind)));
     this.enabled = new Set(known(saved.enabled).filter((id) => this.owned.has(id)));

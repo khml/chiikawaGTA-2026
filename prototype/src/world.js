@@ -58,6 +58,7 @@ function placeArea(area, center) {
     circuits: area.circuits.map((c) => ({ ...c, points: move(c.points) })),
     parking: move(area.parking), ponds: move(area.ponds), landmarks: move(area.landmarks), plants: move(area.plants),
     shop: area.shop && move([area.shop])[0],
+    notice: area.notice && move([area.notice])[0],
     obstacles: area.obstacles.map((o) => ("r" in o ? move([o])[0] : {
       ...o, minX: o.minX + center.x, maxX: o.maxX + center.x, minZ: o.minZ + center.z, maxZ: o.maxZ + center.z,
     })),

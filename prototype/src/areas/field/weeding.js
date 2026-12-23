@@ -1,4 +1,5 @@
 // 草むしり検定の進み方。描画に依存しない。
+import { gradeOf, passExam } from "../../notice-board.js";
 
 export const WEED_COUNT = 12;
 export const PICK_RADIUS = 0.75;
@@ -15,9 +16,11 @@ const FIRST_GOLD = 3;
 
 /**
  * spots は草の生える候補の場所で、並び順に使う。乱数にしないのは、試験で同じ順を再現するため。
+ * wallet から受ける級を決め、その本数を抜いたら合格。時間切れは不合格で、何も減らない。
  * 返す物の約束は missions.js の MissionBoard を参照。
  */
-export function weeding(spots) {
+export function weeding(spots, wallet = {}) {
+  const grade = gradeOf(wallet);
   const weeds = spots.slice(0, WEED_COUNT).map(({ x, z }) => ({ x, z, kind: "grass" }));
   let cursor = WEED_COUNT;
   let spawned = 0;
@@ -39,13 +42,14 @@ export function weeding(spots) {
 
   return {
     targets: weeds,
+    seconds: grade.seconds,
     get text() {
       if (driving) return "車を降りて、草をぬこう";
-      return count ? `${count}本ぬいた　おまけ+${bonus}円` : "金色の草は高得点！ 草をたくさんぬこう";
+      return count ? `${grade.name}　${count}/${grade.count}本　おまけ+${bonus}円` : `${grade.name}：走って草を${grade.count}本ぬこう！`;
     },
     get short() {
       if (driving) return "車を降りる";
-      return count ? `${count}本ぬいた` : "草をぬく";
+      return count ? `${count}/${grade.count}本` : "草をぬく";
     },
     update(dt, player) {
       sincePick += dt;
@@ -61,9 +65,12 @@ export function weeding(spots) {
       count++;
       bonus += WEED_YEN + (gold ? GOLD_YEN : 0) + extra;
       weeds[at] = spawn(player);
+      if (count === grade.count) {
+        const cheer = passExam(wallet, grade);
+        return { type: "done", bonus: bonus + cheer, note: `　${grade.name}合格！${cheer ? `祝い金${cheer}円` : ""}` };
+      }
       const praise = gold ? "金色の草！" : chain ? `${chain + 1}れんぞく！` : "ぬけた！";
       return { type: "progress", text: `${praise} ${count}本` };
     },
-    timeUp: () => (count ? { bonus } : null),
   };
 }

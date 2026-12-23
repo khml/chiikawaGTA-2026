@@ -1,6 +1,7 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
 import { caveSolids } from "../../homes.js";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
+import { RANKS } from "../../notice-board.js";
 import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { bossMission } from "./boss.js";
 import { hunting } from "./hunting.js";
@@ -61,7 +62,7 @@ const hay = [
 
 const missions = [
   {
-    title: "草むしり検定", start: { x: 0, z: 12 }, seconds: 45, reward: 100,
+    title: "草むしり検定", exam: true, start: { x: 0, z: 12 }, seconds: RANKS[0].seconds, reward: 100,
     stages: [{ text: "草をたくさんぬこう", short: "草をぬく", onFoot: true, targets: spots, play: weeding }],
   },
   {
@@ -109,7 +110,11 @@ export const fieldArea = {
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
   circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
-  adventures: (places) => bossMission(places, places.find(({ id }) => id === "field").missions.find(({ from }) => from === "explorer").start),
+  adventures: (places) => {
+    // ボス戦は討伐を終えると開くので、討伐が無ければ出さない
+    const hunt = places.find(({ id }) => id === "field").missions.find(({ from }) => from === "explorer");
+    return hunt ? bossMission(places, hunt.start) : [];
+  },
   solids: [
     ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する

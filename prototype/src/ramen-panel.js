@@ -38,10 +38,10 @@ function picture(name, parent) {
 export class RamenPanel {
   /**
    * looks は町の住人の姿の並び、spot はお客さんが立つ場所。
-   * onPay は1杯ごとの保存、say は閉じたあとの知らせ。
+   * onPay は1杯ごとの保存、onFinish は時間いっぱい手伝い終えたとき、say は閉じたあとの知らせ。
    */
-  constructor({ scene, looks, spot, wallet, onPay, onClose, say }) {
-    Object.assign(this, { scene, looks, spot, wallet, onPay, say, views: new Map(), guest: null, shift: null, shown: "" });
+  constructor({ scene, looks, spot, wallet, onPay, onFinish, onClose, say }) {
+    Object.assign(this, { scene, looks, spot, wallet, onPay, onFinish, say, views: new Map(), guest: null, shift: null, shown: "" });
     // 途中でやめたときも、作った杯数と稼ぎを見せてから閉じる
     byId("ramen-close").addEventListener("click", () => (this.playing ? this.quit() : onClose()));
   }
@@ -117,7 +117,9 @@ export class RamenPanel {
 
   update(dt, night) {
     if (!this.open) return;
+    const { playing } = this;
     this.shift?.update(dt);
+    if (playing && !this.playing) this.onFinish();
     this.render();
     const { guest } = this;
     if (!guest) return;

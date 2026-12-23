@@ -8,7 +8,7 @@ const ANNOUNCEMENTS = {
   started: (e) => `「${e.title}」スタート！`,
   stage: () => "受け取った！ 次は届け先へ",
   progress: (e) => e.text ?? `あと${e.left}つ！`,
-  completed: (e) => `「${e.title}」成功！ +${e.earned}円`,
+  completed: (e) => `「${e.title}」成功！ +${e.earned}円${e.note ?? ""}`,
   together: () => "みんな集まれ！ いっしょに行こう",
   arrived: (e) => `${e.name}に着いたよ`,
   nightfall: () => "夜になったよ",
@@ -71,16 +71,16 @@ export class MissionHud {
     const quest = !board.active && next.from;
     const targets = board.active ? board.targets.filter((t) => !t.hidden) : [next.start];
     const distance = Math.min(...targets.map((t) => Math.hypot(t.x - player.x, t.z - player.z)));
-    const from = quest ? `${RESIDENT_VOICES[quest].name}の依頼` : "次の依頼";
+    const from = next.lead ?? (quest ? `${RESIDENT_VOICES[quest].name}の依頼` : "次の依頼");
     const title = board.active ? board.mission.title : `${from}：${next.title}`;
-    const hint = quest ? "「依頼をきく」で受けられるよ" : "黄色い光に入ると始まるよ";
+    const hint = next.hint ?? (quest ? "「依頼をきく」で受けられるよ" : "黄色い光に入ると始まるよ");
     const far = targets.length ? Math.round(distance) : null;
     const text = `${board.active ? board.text : hint}${far === null ? "" : `（${far}m）`}`;
     byId("mission-title").textContent = title;
     byId("mission-text").textContent = text;
     // タッチの画面の1行は狭いので、「次の依頼：」は付けず、行き先で待機中と分かるようにする
     byId("mission-name").textContent = next.title;
-    byId("mission-next").textContent = board.active ? board.short : quest ? "依頼をきく" : "黄色い光へ";
+    byId("mission-next").textContent = board.active ? board.short : next.brief ?? (quest ? "依頼をきく" : "黄色い光へ");
     byId("mission-far").textContent = far === null ? "" : `${far}m`;
     const timed = board.active && Number.isFinite(board.timeLeft);
     const seconds = Math.ceil(board.timeLeft);

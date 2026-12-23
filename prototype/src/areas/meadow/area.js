@@ -23,6 +23,8 @@ const circuits = createCircuits([
 const parking = [roadside("E", "B", 0.24, PARKING_OFFSET), roadside("H", "E", 0.42, PARKING_OFFSET), roadside("E", "F", 0.36, -PARKING_OFFSET)];
 // お店の入口の前。買い物ができる場所
 const shop = { x: -6.5, z: 1.4, r: 1.2 };
+// 依頼の掲示板を読む場所。お店の横で、板は back だけ奥に立つ
+const notice = { x: -3.6, z: 1.4, r: 1.1, back: -1 };
 const pond = { x: -10.5, z: 10.9, rx: 4.2, rz: 2.9 };
 const log = { x: -3, z: 6.3, heading: -0.4, length: 3.4, r: 0.5 };
 const arch = { ...roadside("B", "E", 0.45), half: ARCH_HALF };
@@ -112,6 +114,7 @@ const plants = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [
+  { x: notice.x, z: notice.z + notice.back, r: 0.55 },
   ...residents.filter(({ thing }) => thing).map(({ thing: { x, z, r } }) => ({ x, z, r })),
   ...solidsOf(landmarks.filter(({ kind }) => kind !== "hut")),
   { minX: shop.x - 1.7, maxX: shop.x + 1.7, minZ: shop.z + 1.3, maxZ: shop.z + 3.3 },
@@ -125,7 +128,7 @@ const solids = [
 ];
 
 export const meadow = {
-  id: "meadow", name: "草原", ...network, circuits, parking, shop, ponds: [pond], log, arch,
+  id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
   landmarks, plants, solids, residents, quests, missions, villagers: 8, traffic: 4,
