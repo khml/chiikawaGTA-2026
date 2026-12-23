@@ -10,7 +10,7 @@ import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
 import { createDrawing } from "./drawing.js";
-import { drawFaces, readFaces } from "./faces.js";
+import { drawFaces } from "./faces.js";
 import { Features } from "./features.ts";
 import { FEATURES } from "./features/index.js";
 import { Flight } from "./flying.ts";
@@ -126,7 +126,7 @@ async function start() {
   const crew = new Crew({ characters, cars, around, bounds });
 
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
-  const faces = startsWithTouch() ? drawFaces(renderer, characters) : null;
+  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
   // 顔の絵に帽子が入らないよう、描いたあとに着せる
   applyPurchases();
 
@@ -155,6 +155,7 @@ async function start() {
   createTouchControls(held, actions.jump);
   // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
   const { addItem } = touchMenu;
+  faces.forEach((face, i) => face && touchMenu.showFace(i, face));
   const guide = createGuide(renderer.domElement, addItem);
   const showQuitting = createQuitting({ around, notice, hud, addItem });
   addItem(() => screens.photo.toggle()).textContent = "写真を撮る";
@@ -224,9 +225,6 @@ async function start() {
   finish();
   performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
-  // 遊び始めの重いコマと重ねない
-  await frames.next();
-  if (faces) readFaces(faces).forEach((url, i) => url && touchMenu.showFace(i, url));
 }
 
 start().catch((error) => {
