@@ -27,6 +27,7 @@
 - 町を歩くと、エリアごと、昼と夜ごとの曲が流れる。曲だけは K キー（タッチ画面は「☰」の「曲を消す」）で消せる。譜面は `src/town-tunes.js`、流す曲を選ぶ決まりは `src/town-choice.js`、鳴らし方は `src/loop-music.js`。曲はこのゲームのために手で書いたもので、生成の道具も録音も使っていない。
 - 演奏会、キメラ、肝だめし、部屋の中では、町の曲を止める。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
+- V キー（タッチ画面は「☰」の「地図」）で大きな地図を開き、店、部屋、住人、依頼、釣り場の印か、何もない所に置いた印を選ぶと、足元の矢印と地図の線で案内する。歩きは近ければまっすぐ、遠ければ道に沿い、車は道に沿う。依頼の行き先への案内は、自動では始めず、地図で選ぶ（依頼の光と矢印が重なって、遊びのじゃまになるため）。道のりは `src/route.js` の `createRouter(areas).route(from, to, { road })`、案内の進み方と決まった場所は `src/route-guide.js`、画面は `src/features/route.js`。ほかの遊びは `features.get("route")` の `guideTo` と `router` を使える。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
 - 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.js` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。

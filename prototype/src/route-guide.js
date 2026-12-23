@@ -11,6 +11,8 @@ export const STRAY = ROAD_WIDTH;
 const TARGET_MOVED = 1.5;
 // 車を降りる所から行き先が、これより遠ければ、着いたことにせず歩いてもらう
 const PARK_GAP = ROAD_WIDTH * 2;
+// 近い相手が入れ替わり続ける行き先でも、毎コマは求め直さない
+const REPLAN_REST = 0.2;
 // 近くで折り返す道の先へ、案内が飛ばないようにする
 const LOOK_AHEAD = ROAD_WIDTH * 3;
 
@@ -51,13 +53,14 @@ export class Guidance {
     this.goal = null;
     this.planned = null;
     this.parked = false;
+    this.rest = 0;
   }
 
   /**
    * player は { x, z, driving }。起きたことを返す。
    * "arrived" は着いた、"park" は車で行ける所まで来た、"lost" は行き先が無くなった。
    */
-  update(player) {
+  update(player, dt = REPLAN_REST) {
     if (!this.destination) return null;
     const target = this.destination.point();
     if (!target) {
@@ -68,7 +71,10 @@ export class Guidance {
     const mode = player.driving ? "car" : "walk";
     if (between(player, target) <= ARRIVE[mode]) return this.arrive();
     let next = this.points && advance(this.points, player);
-    if (!next || next.gap > STRAY || mode !== this.planned.mode || between(target, this.planned.target) > TARGET_MOVED) {
+    this.rest -= dt;
+    const stale = next && (next.gap > STRAY || mode !== this.planned.mode || between(target, this.planned.target) > TARGET_MOVED);
+    if (!next || (stale && this.rest <= 0)) {
+      this.rest = REPLAN_REST;
       const found = this.router.route(player, target, { road: player.driving });
       if (!found) {
         this.stop();
