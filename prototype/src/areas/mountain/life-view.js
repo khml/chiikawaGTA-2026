@@ -1,10 +1,7 @@
-// 山の池の水面と、番人と花育ての依頼の目印。
+// 番人と花育ての依頼の目印。
 import * as THREE from "three";
-import { pondWater } from "../../props/ground.js";
 import { bead, box, CREAM, DARK_WOOD, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture } from "../../style.js";
-
-export const buildPonds = (area, scene) => area.ponds.forEach((pond) => pondWater(pond, scene));
 
 const RING = "#ff5c8a";
 
