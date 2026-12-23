@@ -14,6 +14,7 @@ import { create as save } from "./save.js";
 import { create as loose } from "./loose.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
+import { create as tower, createSettle as towerSettle } from "./tower.js";
 import { create as weather } from "./weather.js";
 import { create as welcome } from "./welcome.js";
 import { create as works } from "./town-works.js";
@@ -29,6 +30,8 @@ export const FEATURES = [
   bgm,
   bookshop,
   storefronts,
+  // 上にいる間は、仲間の動きと行動ボタンを先に引き受ける
+  tower,
   friends,
   stories,
   works,
@@ -41,4 +44,5 @@ export const FEATURES = [
   bus,
   route,
   save,
+  towerSettle,
 ];
