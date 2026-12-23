@@ -49,15 +49,19 @@ export function villagerLooks(areas) {
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, startled, scared, cheer, talking, talks, greeting }, index, areaLines, voice, night) {
+export function speechOf({ dodging, startled, scared, cheer, talking, talks, greeting, remarks, post }, index, areaLines, voice, night) {
   if (dodging) return "わっ！";
   if (startled > 0) return "びっくりした！";
   if (scared) return "こわいよ〜！";
   const own = voice?.lines ?? areaLines;
   const lines = night && voice?.night ? [...own, voice.night] : own;
   if (cheer) return cheer.text;
+  // 天気と季節の一言は、1回おきにはさむ。持ち場の住人は、専用のせりふを一回り聞いてから
+  if (talking && remarks && talks % 2 === 0 && (!post || talks > lines.length)) return remarks[(talks / 2 - 1) % remarks.length];
   if (talking) return lines[(index + talks) % lines.length];
-  return greeting > 0 ? (voice?.greeting ?? "やあ！") : null;
+  if (greeting <= 0) return null;
+  // 歩く住人どうしのあいさつは、天気の話になる
+  return remarks && !post ? remarks[index % remarks.length] : (voice?.greeting ?? "やあ！");
 }
 
 /** 散歩道を distance だけ進んだ点。何周しても続く。 */

@@ -179,7 +179,7 @@ export class Car {
     delete this.state.push;
     const { offroad, plow } = this.traits;
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits);
+      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
     // 壊れる速さは変えず、失う速さだけを種類で変える
     const plowed = fragilityOf && ((obstacle) => {
       const fragility = fragilityOf(obstacle);

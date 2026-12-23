@@ -6,6 +6,9 @@ const LOG_LIMIT = 300;
 const ENGINE_VOLUME = 0.05;
 const ENGINE_IDLE = 48;
 const ENGINE_RANGE = 80;
+const RAIN_VOLUME = 0.045;
+// 短いと、同じ雨音のくり返しに聞こえる
+const RAIN_LOOP_SECONDS = 2;
 
 function openSaved(storage) {
   try {
@@ -22,6 +25,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
   let master;
   let noise;
   let engine;
+  let shower;
   let broken = !Context;
   // 画面なしの確認では耳で確かめられないので、鳴らした音だけを残す
   const log = [];
@@ -84,6 +88,23 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     tone.connect(soft).connect(gain).connect(master);
     tone.start();
     return { tone, gain };
+  }
+
+  /** 雨音も鳴り続けるので、作り直さずに大きさだけを変える。 */
+  function buildRain() {
+    const loop = context.createBufferSource();
+    loop.buffer = context.createBuffer(1, context.sampleRate * RAIN_LOOP_SECONDS, context.sampleRate);
+    const samples = loop.buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    loop.loop = true;
+    const soft = context.createBiquadFilter();
+    soft.type = "lowpass";
+    soft.frequency.value = 2400;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    loop.connect(soft).connect(gain).connect(master);
+    loop.start();
+    return { gain };
   }
 
   return {
@@ -152,6 +173,17 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
         if (speed !== null) engine.tone.frequency.setTargetAtTime(ENGINE_IDLE + ENGINE_RANGE * speed, context.currentTime, 0.08);
         this.engineLevel = level;
         this.enginePitch = speed;
+      });
+    },
+
+    /** amount は降り方（0〜1）。 */
+    rain(amount) {
+      if (!context || (!amount && !shower)) return;
+      safely(() => {
+        shower ??= buildRain();
+        const level = audible() ? RAIN_VOLUME * amount : 0;
+        shower.gain.gain.setTargetAtTime(level, context.currentTime, 0.2);
+        this.rainLevel = level;
       });
     },
 

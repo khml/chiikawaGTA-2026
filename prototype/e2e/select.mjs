@@ -56,6 +56,7 @@ const RULES = [
   [/^prototype\/src\/(audio|sounds)\.js$/, ["sound", "site", "concert"]],
   [/^prototype\/src\/impact-sounds\.js$/, ["impact-sound"]],
   [/^prototype\/src\/(features\/bgm|loop-music|town-choice|town-tunes)\.js$/, ["bgm", "sound", "concert"]],
+  [/^prototype\/src\/(weather|features\/weather|props\/weather)\.js$/, ["weather", "car", "villagers", "budget"]],
   [/^prototype\/src\/action\.js$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.js$/, ["hunt", "boss", "boss-again", "budget"]],
   [/^prototype\/src\/meal(-view)?\.js$/, ["meal", "shop", "mission", "ramen"]],

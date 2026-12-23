@@ -21,6 +21,8 @@ export async function createScene({ forceWebGL = false } = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
+  // 天気が空の色を変えても、そのまま水面に映るようにする
+  skyColor.value = scene.background;
   scene.fog = new THREE.Fog(SKY, 34, 120);
   const hemi = new THREE.HemisphereLight();
   scene.add(hemi);
@@ -74,7 +76,6 @@ function createDaylight(scene, hemi, sun) {
     const blend = (target, key) => target.set(a[key]).lerp(color.set(b[key]), k);
     blend(scene.background, "sky");
     scene.fog.color.copy(scene.background);
-    skyColor.value.copy(scene.background);
     blend(hemi.color, "hemi");
     blend(hemi.groundColor, "ground");
     blend(sun.color, "sun");
