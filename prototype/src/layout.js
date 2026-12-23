@@ -4,6 +4,8 @@
 /** エリアの半分の幅。定義に half を書いていないエリアは、この広さになる。 */
 export const HALF_SIZE = 30;
 export const ROAD_WIDTH = 5;
+/** となりのエリアへの通路の道の、幅の半分。町の車は通らないので、道どうしの決まりには使わない。 */
+export const PASSAGE_ROAD_HALF = 4;
 /** 町の車が走る線の、道の中心からのずれ。左右の車線の真ん中を走る。 */
 export const LANE_OFFSET = ROAD_WIDTH / 4;
 /** 道ばたに車を停める場所の、道の中心からの距離。車体（半径0.85m）が道にかからない。 */

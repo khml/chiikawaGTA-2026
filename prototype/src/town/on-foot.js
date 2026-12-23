@@ -6,6 +6,7 @@ import { inputDirection } from "../movement.ts";
 import { chooseOrder } from "../party.ts";
 import { createPropeller } from "../props/propeller.js";
 import { openWater } from "../sea.ts";
+import { groundAt } from "../terrain.ts";
 import { runSpeedFor, talentOf } from "../talents.ts";
 import { RUN_TILT } from "../touch.js";
 import { passable, threatsTo } from "../villagers.ts";
@@ -51,7 +52,8 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
     }
     const { x, y, z } = leader.position;
     // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
-    return { focus: { x, y: (aloft ? y : y * 0.5) + 0.75, z }, distance: view.distance };
+    const ground = groundAt(x, z);
+    return { focus: { x, y: (aloft ? y : ground + (y - ground) * 0.5) + 0.75, z }, distance: view.distance };
   }
 
   /** 呼ばれていない仲間は、それぞれ好きに過ごす。 */

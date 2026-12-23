@@ -102,6 +102,8 @@ export class Lending {
   /** 戻す車線の空きを待っている車。 */
   returning: Waiting[] = [];
   seen: Seen = () => false;
+  /** 走る乗り物の円。戻し先に選ぶと重なる。 */
+  vehicles: Circle[] = [];
 
   constructor(cars: ParkedCar[], spare: ParkedCar, towns: Town[], hooks: Hooks = {}) {
     this.cars = cars;
@@ -166,7 +168,7 @@ export class Lending {
 
   /** 町の車を、プレイヤーから離れた車線へ戻せたら true。 */
   place({ town: { traffic }, source }: Waiting, player: Point) {
-    const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles);
+    const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles).concat(this.vehicles);
     // Traffic.respawn は傷みを直すので使わない。持ち帰った傷みは、返したあとも残す
     const free = traffic.lanes.filter((lane) => {
       const p = pointOn(lane, lane.length / 2);
@@ -187,10 +189,11 @@ export class Lending {
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
    * seen は、その場所の車が画面に映るか。町の車の片付けと同じく、見えている所では車を消さず、出さない。
    */
-  update(dt: number, { player, driving, visitor, seen = () => false }: {
-    player: Point; driving: boolean; visitor: Point | null; seen?: Seen;
+  update(dt: number, { player, driving, visitor, seen = () => false, vehicles = [] }: {
+    player: Point; driving: boolean; visitor: Point | null; seen?: Seen; vehicles?: Circle[];
   }) {
     this.seen = seen;
+    this.vehicles = vehicles;
     this.returning = this.returning.filter((waiting) => !this.place(waiting, player));
     const { loan } = this;
     if (!loan) return;

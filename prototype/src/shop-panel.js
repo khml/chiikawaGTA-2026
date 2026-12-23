@@ -1,4 +1,4 @@
-import { isBuyOnce, GOODS, isWorn, KIT_MAX, SHELVES } from "./shop.ts";
+import { isBuyOnce, GOODS, isWorn, KIT_MAX, SHELVES, STORES } from "./shop.ts";
 
 const byId = (id) => document.getElementById(id);
 
@@ -19,6 +19,9 @@ export class ShopPanel {
       byId("shop-shelves").append(tab);
       return tab;
     });
+    this.store = STORES.general;
+    /** 店ごとに、最後に見ていた棚を覚える。 */
+    this.shelves = new Map();
     this.shelf = 0;
     this.tries = new Map();
     this.rows = [];
@@ -68,8 +71,19 @@ export class ShopPanel {
     this.render();
   }
 
-  show(character, name) {
+  stocks(shelf) {
+    return GOODS.some((item) => this.store.sells(item) && SHELVES[shelf].kinds.includes(item.kind));
+  }
+
+  /** store を省くと、開いている店のまま。閉じていれば、おみせ。 */
+  show(character, name, store = this.open ? this.store : STORES.general) {
     this.trying = null;
+    this.shelves.set(this.store.id, this.shelf);
+    this.store = store;
+    const last = this.shelves.get(store.id) ?? Math.max(0, SHELVES.findIndex((shelf) => shelf.name === store.first));
+    this.shelf = this.stocks(last) ? last : SHELVES.findIndex((_, i) => this.stocks(i));
+    byId("shop-name").textContent = store.name;
+    byId("shop").setAttribute("aria-label", store.id === "general" ? "お店" : store.name);
     this.character = character;
     byId("shop-character").textContent = name;
     byId("shop").hidden = false;
@@ -87,9 +101,13 @@ export class ShopPanel {
   render() {
     const { shop, character } = this;
     byId("shop-money").textContent = `${shop.wallet.money}円`;
-    this.tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === this.shelf)));
+    this.tabs.forEach((tab, i) => {
+      tab.hidden = !this.stocks(i);
+      tab.textContent = this.store.labels?.[SHELVES[i].name] ?? SHELVES[i].name;
+      tab.setAttribute("aria-pressed", String(i === this.shelf));
+    });
     GOODS.forEach((item, i) => {
-      this.rows[i].hidden = !SHELVES[this.shelf].kinds.includes(item.kind);
+      this.rows[i].hidden = !this.store.sells(item) || !SHELVES[this.shelf].kinds.includes(item.kind);
       const button = this.buttons[i];
       const owned = shop.owned.has(item.id);
       const on = owned && shop.isOn(item.id, character);

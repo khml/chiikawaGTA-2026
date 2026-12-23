@@ -6,9 +6,12 @@ import { CarDamage } from "./damage.ts";
 import { CAR_TYPES, plainStyle } from "./car-types.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
+import { gradeAlong, groundAt } from "./terrain.ts";
 import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.ts";
 
 const WHEEL_RADIUS = 0.27;
+// 車の中心から車軸まで
+const AXLE = 0.82;
 
 // 車から見た座席 [左, 前]。先頭が運転席。頭が大きいので、前は1人だけにしている
 // 先頭が運転席（右ハンドル）
@@ -187,7 +190,10 @@ export class TrafficView {
     const turn = Math.atan2(Math.sin(heading - this.object.rotation.y), Math.cos(heading - this.object.rotation.y));
     turnWheels(this.model, speed, Math.max(-0.5, Math.min(0.5, turn * 12)), dt);
     this.model.tail.emissiveIntensity = speed < 0.3 ? 2 : 0.25;
-    this.object.position.set(x, 0, z);
+    this.object.position.set(x, groundAt(x, z), z);
+    // 町の車は物理で動かさないので、坂に沿う傾きはここで付ける。向きを回してから前後に傾ける
+    this.object.rotation.order = "YXZ";
+    this.object.rotation.x = -Math.atan(gradeAlong(x, z, Math.sin(heading), Math.cos(heading), AXLE));
     this.object.rotation.y = heading;
   }
 }
@@ -210,7 +216,7 @@ export class Car {
     /** 種類ごとの性能。 */
     this.traits = CAR_TYPES.standard;
     /** 車体のずれと傾き。物理の計算（features/loose.js）が決め、向き（heading）は含まない。 */
-    this.shift = new THREE.Vector3();
+    this.shift = new THREE.Vector3(0, groundAt(x, z), 0);
     this.tilt = new THREE.Quaternion();
     /** 転がっている間と、ひっくり返っている間は true。運転できない。 */
     this.tumbling = false;

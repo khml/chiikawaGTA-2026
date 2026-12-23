@@ -5,6 +5,7 @@ import { TrafficView } from "./car.js";
 import { NearbyDetail } from "./coarse.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
+import { drape, raise, terrainSurface } from "./props/terrain.js";
 import { mixedGround } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
@@ -14,14 +15,15 @@ import { residentsIn, Villagers } from "./villagers.ts";
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
 /** 地面の色を1つの形にまとめる。どのエリアの地面も常に描くので、描く回数を減らす。 */
-function mergeGround(group) {
+function mergeGround(group, heightAt) {
   const parts = group.children.filter((o) => o.userData.ground);
   if (!parts.length) return new THREE.Group();
   const geometries = parts.map((mesh) => {
     group.remove(mesh);
-    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+    let geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
     geometry.deleteAttribute("uv");
     geometry.translate(0, mesh.position.y, 0);
+    if (heightAt) geometry = drape(geometry, heightAt);
     const snow = new Float32Array(geometry.attributes.position.count).fill(mesh.userData.snow);
     return geometry.setAttribute("color", evenColor(geometry.attributes.position.count, mesh.material.color)).setAttribute("snow", new THREE.BufferAttribute(snow, 1));
   });
@@ -39,7 +41,7 @@ function simplify(tall) {
     const plants = tall.filter((o) => o.userData.leaf?.kind === kind);
     const mesh = new THREE.InstancedMesh(blob, toon(plants[0].userData.leaf.color), plants.length);
     plants.forEach(({ position, scale: { x: size } }, i) => {
-      pose.position.set(position.x, kind === "bush" ? size * 0.5 : size * 2.1, position.z);
+      pose.position.set(position.x, position.y + (kind === "bush" ? size * 0.5 : size * 2.1), position.z);
       pose.scale.set(size, size * 0.8, size);
       pose.updateMatrix();
       mesh.setMatrixAt(i, pose.matrix);
@@ -69,8 +71,16 @@ export class AreaView {
     const { center: { x, z }, local } = area;
     this.detail = new Sleeper();
     this.occluders = area.build(local, this.detail);
+    const { heightAt } = local;
+    if (heightAt) raise(this.detail, heightAt);
     this.far = simplify(this.occluders);
-    const ground = mergeGround(this.detail);
+    const ground = mergeGround(this.detail, heightAt);
+    if (heightAt) {
+      // 遠くから見ても坂の形が分かるように、簡略な景色にも同じ面を置く
+      const surface = terrainSurface(local);
+      this.detail.add(surface);
+      this.far.add(surface.clone());
+    }
     for (const group of [this.detail, this.far, ground]) {
       group.position.set(x, 0, z);
       scene.add(group);

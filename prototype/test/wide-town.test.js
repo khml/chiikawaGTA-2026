@@ -1,13 +1,15 @@
+import { BASE_RADIUS, doorOf } from "../src/areas/meadow/tower.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { baseMeadow } from "../src/areas/meadow/area.js";
-import { widen } from "../src/areas/meadow/outskirts.js";
-import { distanceToLine, HALF_SIZE, halfOf, PASSAGE_LENGTH, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.js";
+import { districtOf, RESERVED, widen } from "../src/areas/meadow/outskirts.js";
+import { distanceToLine, HALF_SIZE, halfOf, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.js";
 import { LOOSE_PLACES, SET_RADIUS } from "../src/loose.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
+import { PASSAGE_HALF } from "../src/scenery.js";
 import { createWorld } from "../src/world.js";
 
 const registered = Object.values(AREAS);
@@ -24,6 +26,34 @@ test("草原は120m四方で、ほかの4つのエリアは60m四方", () => {
   assert.equal(TOWN_HALF, 60);
   for (const area of registered.filter(({ side }) => side)) assert.equal(halfOf(area), HALF_SIZE, area.id);
 });
+
+const STEP = 0.5;
+/** 中央から歩いて行ける所。升目で塗り広げて調べる。 */
+function walkable(obstacles, bounds) {
+  const seen = new Set(["0,0"]);
+  const queue = [[0, 0]];
+  const all = [];
+  const reach = Math.max(...bounds.flatMap((b) => [-b.minX, b.maxX, -b.minZ, b.maxZ]));
+  while (queue.length) {
+    const [i, k] = queue.pop();
+    for (const [a, b] of [[i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]]) {
+      const [x, z] = [a * STEP, b * STEP];
+      if (seen.has(`${a},${b}`) || Math.max(Math.abs(x), Math.abs(z)) > reach) continue;
+      seen.add(`${a},${b}`);
+      const around = obstacles.filter((o) => !("r" in o) || Math.hypot(o.x - x, o.z - z) < o.r + 1);
+      const p = resolvePosition({ x, z }, around, bounds, BODY_RADIUS);
+      if (Math.hypot(p.x - x, p.z - z) >= 0.05) continue;
+      all.push(p);
+      queue.push([a, b]);
+    }
+  }
+  const points = new Set(all.map((p) => `${Math.round(p.x / STEP)},${Math.round(p.z / STEP)}`));
+  return {
+    all,
+    has: ({ x, z }) => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => points.has(`${Math.round(x / STEP) + a},${Math.round(z / STEP) + b}`))),
+    some: (test) => all.some(test),
+  };
+}
 
 for (const half of [TOWN_HALF]) {
   const world = worldOf(half);
@@ -56,7 +86,8 @@ for (const half of [TOWN_HALF]) {
 
   test(`${town}：いまの家、お店、依頼の場所は、草原の真ん中に残る`, () => {
     for (const key of ["shop", "notice", "landmarks", "parking", "circuits", "residents", "doorstep"]) {
-      assert.deepEqual(meadow[key], before[key], key);
+      // 住人の散歩道と目印は、後ろに足した分を除いて比べる
+      assert.deepEqual(["circuits", "landmarks"].includes(key) ? meadow[key].slice(0, before[key].length) : meadow[key], before[key], key);
     }
     for (const [name, node] of Object.entries(before.nodes)) assert.deepEqual(meadow.nodes[name], node);
     const own = (list) => list.filter((m) => m.stages.every((s) => s.targets.every((p) => usual.areaAt(p) === before)));
@@ -66,19 +97,81 @@ for (const half of [TOWN_HALF]) {
     }
   });
 
-  test(`${town}：外側の目印は、いまの草原、道、通路をふさがない`, () => {
-    const { houses, groves, plazas } = meadow.outskirts;
-    assert.ok(houses.length >= 8 && groves.length >= 8 && plazas.length === 4, `${houses.length} ${groves.length} ${plazas.length}`);
-    for (const mark of [...houses, ...groves, ...plazas]) {
-      assert.ok(Math.max(Math.abs(mark.x), Math.abs(mark.z)) > HALF_SIZE - 1, JSON.stringify(mark));
+  test(`${town}：街並みの固い物は、真ん中の町、道、通路の道をふさがない`, () => {
+    const { houses, props, solids } = meadow.outskirts;
+    for (const mark of [...houses, ...props]) {
+      assert.ok(Math.max(Math.abs(mark.x), Math.abs(mark.z)) > HALF_SIZE - 3, JSON.stringify(mark));
     }
-    for (const plaza of plazas) {
-      assert.ok(meadow.distanceToRoad(plaza) > ROAD_WIDTH / 2 + plaza.r, JSON.stringify(plaza));
-    }
-    for (const o of meadow.obstacles.filter((o) => "r" in o && !o.kind)) {
-      if (Math.max(Math.abs(o.x), Math.abs(o.z)) <= HALF_SIZE) continue;
+    for (const o of solids) {
       assert.ok(meadow.distanceToRoad(o) > ROAD_WIDTH / 2 + o.r, JSON.stringify(o));
+      for (const line of meadow.passages) assert.ok(distanceToLine(o, line) > PASSAGE_ROAD_HALF + o.r, JSON.stringify(o));
     }
+  });
+
+  test(`${town}：街並みに、体が挟まって動けなくなる狭いすき間は無い`, () => {
+    const circles = meadow.obstacles.filter((o) => "r" in o);
+    for (const a of meadow.outskirts.solids) {
+      for (const b of circles) {
+        const gap = Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r;
+        assert.ok(gap <= 0 || gap > BODY_RADIUS * 2, `${JSON.stringify(a)} ${JSON.stringify(b)}`);
+      }
+    }
+  });
+
+  test(`${town}：住宅地、公園、水辺、畑のどの地区にも、建物か置物と、木、花、街灯、歩く住人の道がある`, () => {
+    const { districts, houses, props, ponds, trees, flowers, lamps } = meadow.outskirts;
+    for (const { id, name } of districts) {
+      const inside = (list) => list.filter((p) => districtOf(p) === id);
+      assert.ok(inside([...houses, ...props, ...ponds]).length >= 4, name);
+      for (const list of [trees, flowers]) assert.ok(inside(list).length >= 8, name);
+      assert.ok(inside(lamps).length >= 3, name);
+      assert.ok(meadow.circuits.slice(before.circuits.length).some(({ points }) => districtOf(points[0]) === id), name);
+    }
+  });
+
+  test(`${town}：外側のどこに立っても、14m以内に何かがある`, () => {
+    const { solids, flowers, fields } = meadow.outskirts;
+    const things = [...solids, ...flowers, ...meadow.outskirts.lots, ...fields].map((o) => ("r" in o || !("minX" in o) ? o
+      : { x: (o.minX + o.maxX) / 2, z: (o.minZ + o.maxZ) / 2 }));
+    for (let x = -50; x <= 50; x += 4) {
+      for (let z = -50; z <= 50; z += 4) {
+        if (Math.max(Math.abs(x), Math.abs(z)) < HALF_SIZE || (x ** 4 + z ** 4) ** 0.25 > half - 5) continue;
+        assert.ok(things.some((o) => Math.hypot(o.x - x, o.z - z) < 14), `(${x}, ${z})`);
+      }
+    }
+  });
+
+  test(`${town}：路地、バス停、大通りに空けた場所には固い物が無く、展望台の場所には塔だけがあり、空けた場所と商店街を道が横切らない`, () => {
+    const { shopping, tower, alleys, busStops, boulevard } = RESERVED;
+    // 路地は塀だけを建てる所になった。塀の位置と通れる幅は nooks.test.js が調べる
+    const circles = meadow.obstacles.filter((o) => "r" in o && o.kind !== "hedge");
+    const gapToRect = (o, b) => Math.hypot(Math.max(b.minX - o.x, 0, o.x - b.maxX), Math.max(b.minZ - o.z, 0, o.z - b.maxZ)) - o.r;
+    for (const o of circles) {
+      for (const box of Object.values(alleys)) assert.ok(gapToRect(o, box) > 0, JSON.stringify({ o, box }));
+      const gap = Math.hypot(o.x - tower.x, o.z - tower.z);
+      assert.ok(gap === 0 ? o.r === BASE_RADIUS : gap - o.r > tower.r, JSON.stringify(o));
+      assert.ok(distanceToLine(o, [boulevard.from, boulevard.to]) - o.r > boulevard.halfWidth, JSON.stringify(o));
+    }
+    for (const box of [shopping, ...Object.values(alleys)]) {
+      for (let x = box.minX; x <= box.maxX; x += 0.5) {
+        for (let z = box.minZ; z <= box.maxZ; z += 0.5) assert.ok(meadow.distanceToRoad({ x, z }) > ROAD_WIDTH / 2, `道 ${x},${z}`);
+      }
+    }
+    assert.ok(busStops.length >= 4 && busStops.length <= 6);
+    for (const stop of busStops) {
+      assert.ok(meadow.distanceToRoad(stop) > ROAD_WIDTH / 2 + 1, stop.id);
+      for (const o of meadow.obstacles.filter((o) => "r" in o)) assert.ok(Math.hypot(o.x - stop.x, o.z - stop.z) - o.r > 1.3, stop.id);
+    }
+    assert.deepEqual(Object.keys(alleys).sort(), meadow.outskirts.districts.map(({ id }) => id).sort());
+  });
+
+  test(`${town}：歩いて、空けた場所とどの地区の住人の道へも行ける`, () => {
+    const { shopping, tower, alleys, busStops } = RESERVED;
+    const middle = (b) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });
+    const spots = [middle(shopping), doorOf(tower), ...Object.values(alleys).map(middle), ...busStops,
+      ...meadow.circuits.map(({ points }) => points[0])];
+    const reached = walkable(world.areas.flatMap((area) => area.obstacles), world.bounds);
+    for (const spot of spots) assert.ok(reached.has(spot), `${spot.x}, ${spot.z}`);
   });
 
   test(`${town}：足した道と目印は、真ん中の押せる物に重ならない`, () => {
@@ -89,38 +182,28 @@ for (const half of [TOWN_HALF]) {
     }
   });
 
-  test(`${town}：4つのエリアへの通路を車で通れて、囲いの外へは出られない`, () => {
+  test(`${town}：4つのエリアへの広い通路は、車線の幅いっぱいを車で通れる`, () => {
     const obstacles = world.areas.flatMap((area) => area.obstacles);
-    for (const line of meadow.passages) {
-      for (const p of line) {
-        const q = resolvePosition(p, obstacles, world.bounds, CAR_RADIUS);
-        assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-9, `(${p.x}, ${p.z})`);
+    for (const area of world.areas.slice(1)) {
+      const { x, z } = SIDES[area.side];
+      // 草原の外周の道から、となりのエリアの手前まで
+      for (let along = half - 14; along <= half + PASSAGE_LENGTH; along += 1) {
+        for (const lateral of [-1.25, 0, 1.25]) {
+          const p = outward(area.side, along, lateral);
+          const q = resolvePosition(p, obstacles, world.bounds, CAR_RADIUS);
+          assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-9, `${area.id} ${x * along || p.x}, ${z * along || p.z}`);
+        }
       }
     }
-    // 中央から歩いて行ける所が、囲いの茂みの外に届かないこと
-    const step = 0.5;
-    const seen = new Set(["0,0"]);
-    const queue = [[0, 0]];
-    let escaped = null;
-    while (queue.length && !escaped) {
-      const [i, k] = queue.pop();
-      for (const [a, b] of [[i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]]) {
-        const [x, z] = [a * step, b * step];
-        if (seen.has(`${a},${b}`) || Math.max(Math.abs(x), Math.abs(z)) > half) continue;
-        seen.add(`${a},${b}`);
-        const around = obstacles.filter((o) => !("r" in o) || Math.hypot(o.x - x, o.z - z) < o.r + 1);
-        const p = resolvePosition({ x, z }, around, world.bounds, BODY_RADIUS);
-        if (Math.hypot(p.x - x, p.z - z) >= 0.05) continue;
-        const onPassage = meadow.passages.some((line) => distanceToLine(p, line) < 6);
-        if ((x ** 4 + z ** 4) ** 0.25 > half - 1.5 && !onPassage) escaped = [x, z];
-        queue.push([a, b]);
-      }
-    }
-    assert.equal(escaped, null);
-    for (const gate of Object.values(meadow.exits)) {
-      const { x, z } = meadow.nodes[gate];
-      assert.ok(seen.has(`${Math.round(x / step)},${Math.round(z / step)}`), gate);
-    }
+  });
+
+  test(`${town}：中央から歩いて、4つのエリアへは行けるが、囲いの外へは出られない`, () => {
+    const reached = walkable(world.areas.flatMap((area) => area.obstacles), world.bounds);
+    for (const area of world.areas.slice(1)) assert.ok(reached.has(area.center) || reached.some((p) => world.areaAt(p) === area), area.id);
+    // 草原の囲いの茂みの外に立てるのは、通路の両脇の茂みの間だけ
+    const escaped = reached.all.filter((p) => world.areaAt(p) === meadow && (p.x ** 4 + p.z ** 4) ** 0.25 > half - 1.5
+      && meadow.passages.every((line) => distanceToLine(p, line) > PASSAGE_HALF));
+    assert.deepEqual(escaped, []);
   });
 
   test(`${town}：町の車が増え、5分走っても止まったままにならない`, () => {

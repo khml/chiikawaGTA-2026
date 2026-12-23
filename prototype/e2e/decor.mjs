@@ -5,7 +5,7 @@ import { FURNITURE as ALL } from "../src/decor.ts";
 const { shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
-const FURNITURE = ALL.filter(({ price }) => price);
+const FURNITURE = ALL.filter(({ price, only }) => price && !only);
 const PRICE = FURNITURE.reduce((sum, { price }) => sum + price, 0);
 const LEFT_MONEY = 40;
 

@@ -4,6 +4,7 @@ import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.ts";
 import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
 import { SKY } from "./style.js";
+import { clearHeight, isHilly } from "./terrain.ts";
 
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
@@ -99,6 +100,7 @@ export function placeCamera(camera, view, focus, distance, dt) {
     Math.sin(view.pitch),
     Math.cos(view.yaw) * Math.cos(view.pitch),
   ).multiplyScalar(distance).add(view.target);
+  if (isHilly()) camera.position.y = clearHeight(camera.position, view.target);
   camera.lookAt(view.target);
 }
 

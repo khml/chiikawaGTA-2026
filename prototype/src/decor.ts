@@ -5,6 +5,8 @@ type Fits = "floor" | "wall" | "rug";
 export interface Furniture {
   id: string; kind: "furniture" | "theme"; name: string; note: string;
   fits?: Fits; height?: number; price?: number;
+  /** おもちゃ屋だけの品。 */
+  only?: "toyShop";
 }
 export interface DecorSpot { id: string; fits: Fits; name: string; angle: number; x: number; z: number }
 /** 部屋の飾り。spots は、場所の id ごとの家具の id。 */
@@ -18,6 +20,9 @@ export const FURNITURE: Furniture[] = [
   { id: "lamp", kind: "furniture", fits: "floor", height: 1.5, name: "灯り", price: 350, note: "おうちの床に飾れる" },
   { id: "bookshelf", kind: "furniture", fits: "floor", height: 1.4, name: "本棚", price: 600, note: "おうちの床に飾れる" },
   { id: "plush", kind: "furniture", fits: "floor", height: 1.3, name: "大きなぬいぐるみ", price: 900, note: "おうちの床に飾れる" },
+  { id: "blockTower", kind: "furniture", fits: "floor", height: 1.2, name: "積み木の塔", price: 300, note: "おうちの床に飾れる", only: "toyShop" },
+  { id: "toyTrain", kind: "furniture", fits: "floor", height: 0.8, name: "おもちゃの汽車", price: 450, note: "おうちの床に飾れる", only: "toyShop" },
+  { id: "rockingBird", kind: "furniture", fits: "floor", height: 1.1, name: "ゆらゆら小鳥", price: 700, note: "おうちの床に飾れる", only: "toyShop" },
   // 値段の無い物は、お店に並ばず、依頼のお礼でだけもらえる
   { id: "acorn", kind: "furniture", fits: "floor", height: 1.1, name: "木の実の置物", note: "キメラを追い払ったお礼" },
   { id: "fishtank", kind: "furniture", fits: "floor", height: 1.1, name: "水槽", note: "図鑑が10種類のお礼" },
@@ -28,8 +33,15 @@ export const FURNITURE: Furniture[] = [
   { id: "nameBook", kind: "furniture", fits: "floor", height: 1.1, name: "名前入りの本", note: "本屋の話のお礼" },
   { id: "oldCompass", kind: "furniture", fits: "floor", height: 1, name: "古いコンパス", note: "探検家の話のお礼" },
   { id: "picnicRug", kind: "furniture", fits: "rug", height: 0, name: "ピクニックの敷物", note: "よるのピクニックのお礼" },
+  { id: "season-blossom", kind: "furniture", fits: "floor", height: 1.2, name: "花まつりの花かざり", note: "春のお祭りのお礼" },
+  { id: "season-chime", kind: "furniture", fits: "wall", height: 0, name: "水あそびの風鈴", note: "夏のお祭りのお礼" },
+  { id: "season-basket", kind: "furniture", fits: "floor", height: 0.9, name: "実りのかご", note: "秋のお祭りのお礼" },
+  { id: "season-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "冬の灯りのランタン", note: "冬のお祭りのお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
+  { id: "nook-cushion", kind: "furniture", fits: "floor", height: 0.7, name: "ねこのクッション", note: "場所を4か所見つけたお礼" },
+  { id: "nook-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "小道のランタン", note: "場所を8か所見つけたお礼" },
+  { id: "nook-birdhouse", kind: "furniture", fits: "floor", height: 1.3, name: "小鳥の家", note: "場所を12か所見つけたお礼" },
 ];
 
 const DEGREE = Math.PI / 180;

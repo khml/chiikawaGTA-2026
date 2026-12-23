@@ -54,6 +54,9 @@
 - 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
 - エリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
+- 地面に高さを付けるエリアは、定義に `heightAt(x, z)`（中心が原点の座標で、高さをmで返す）を書く。書かなければ平ら。高さは0以上で、端と通路の口は0にする。1回の描画で何万回も呼ぶので、配列や物を作らない。中心のエリア（草原）には付けない（室内が原点の近くの座標を使うため）。
+- 高さを読むのは `src/terrain.ts` の `groundAt(x, z)`（町の座標）。歩ける傾き `WALK_CLIMB`、車の `CAR_CLIMB`、坂での速さも同じファイルにある。`build` で置いた物、`flat` で敷いた地面、草花は `area-view.js` が高さに乗せ、地面の面も作るので、`view.js` は平らなときと同じに書く。毎コマ動く物は、自分で `groundAt` を足す。
+- 坂の走り心地を試すエリアは `src/areas/_slope/`（地形は `hills.ts`）。遊ぶ人には出さず、`dist/index.html#slope` と開いたときだけ、草原の北につながる。くぼみや崖の隅は、車の長さ（2.4m）より狭くすると車が動けなくなるので、`test/slope.test.js` と同じ確かめ方をする。
 - `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
 - 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.ts` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
@@ -134,6 +137,12 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 置き換えると、すべての確認の書き直しになり、自作の部分も残る。同じブラウザを使うので、速くなる見込みもない。
 
+## ロード画面
+
+起動の間は、`src/index.html` の `LOADING` が進み具合を出す。町のプログラムが届く前から動くので、ここに直接書いてある。
+組み立ての途中の進みは `src/loading.js` の `reach` で伝える。時間のかかる組み立てを足すときは、その前に `reach` を置く。描き始めたあと（`startFrames` より後ろ）には置かない。遊びがそろう前の重い1コマが、起動に余分に入る。
+読めないファイルがあると、同じ画面に失敗した理由と「もう一度開く」ボタンが出る。確かめ方は `npm run test:browser -- loading`。
+
 ## セーブの書き出しと読み込み
 
 スマートフォンは「☰」、PCは右下の「セーブ」から開く。決まりは `src/save-file.ts`。
@@ -180,7 +189,7 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 
 ## 広げた草原を試す
 
-草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` にある。
+草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、あとで作る商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
 
 ## 主なファイル
 

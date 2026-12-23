@@ -52,6 +52,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
 
   let opened;
   let previous;
+  /** 次の1コマを描き終えるのを待っている人への知らせ。 */
+  let waiting = [];
   renderer.setAnimationLoop((now) => {
     opened ??= now;
     const elapsed = (now - (previous ?? now)) / 1000;
@@ -68,10 +70,12 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     between.restore();
     meter(elapsed);
+    waiting.splice(0).forEach((tell) => tell());
   });
 
   return {
     drawn, rendererName,
+    next: () => /** @type {Promise<void>} */ (new Promise((resolve) => waiting.push(resolve))),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {
       for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS);

@@ -1,6 +1,9 @@
 // 描画に依存しない車の動き。向き0は+Z方向で、増えると左へ曲がる。
 import type { Bounds, Circle, MoveInput, Obstacle, Point } from "./movement.ts";
-import { resolvePosition } from "./movement.ts";
+import { resolvePosition, turnToward } from "./movement.ts";
+import {
+  CAR_CLIMB, gradeAlong, groundAt, isHilly, SLOPE_PULL, SLOPE_SPEED, SLOPE_SPEED_MAX, SLOPE_SPEED_MIN, slopeAt, tooSteep,
+} from "./terrain.ts";
 import type { Push } from "./shove.ts";
 
 export const MAX_SPEED = 8;
@@ -75,7 +78,11 @@ function nextSpeed(speed: number, { forward, back, brake }: DriveInput, dt: numb
  */
 export function driveCar<T extends CarState>(car: T, input: DriveInput, dt: number, topSpeed = MAX_SPEED, traits: Traits = {}, road = 1): T {
   const { turn: handling = 1, grip = 1 } = traits;
-  const speed = nextSpeed(car.speed, input, dt, topSpeed, traits, road);
+  // 前後の車輪の幅で傾きを測る。狭くすると、でこぼこで速さが揺れる
+  const grade = isHilly() ? gradeAlong(car.x, car.z, Math.sin(car.heading), Math.cos(car.heading), WHEEL_BASE / 2) : 0;
+  const top = grade ? topSpeed * Math.max(SLOPE_SPEED_MIN, Math.min(SLOPE_SPEED_MAX, 1 - SLOPE_SPEED * grade)) : topSpeed;
+  let speed = nextSpeed(car.speed, input, dt, top, traits, road);
+  if (grade && !input.brake) speed = pulledBy(grade, speed, topSpeed, dt);
   const turn = input.steer ?? (input.left ? 1 : 0) - (input.right ? 1 : 0);
   // 速いほど切れ角を抑えないと、最高速で曲がったときにその場で回ってしまう
   const limit = MAX_STEER / (1 + Math.abs(speed) * 0.16);
@@ -83,7 +90,70 @@ export function driveCar<T extends CarState>(car: T, input: DriveInput, dt: numb
   const heading = car.heading + (speed * Math.tan(steer) / WHEEL_BASE) * handling * dt;
   const f = forwardOf(heading);
   // 触れている相手の記録を落とすと、次のコマで同じ衝突をもう一度数える
-  return { ...car, x: car.x + f.x * speed * dt, z: car.z + f.z * speed * dt, heading, speed, steer };
+  const next = { ...car, x: car.x + f.x * speed * dt, z: car.z + f.z * speed * dt, heading, speed, steer };
+  return isHilly() && speed ? stopAtCliff(car, next) : next;
+}
+
+// 止まっている車は引かない。手を離すと坂の下へ転がり出すと、狙った所に止められない
+function pulledBy(grade: number, speed: number, topSpeed: number, dt: number) {
+  const pulled = speed - SLOPE_PULL * grade * dt;
+  if (speed === 0 || pulled * speed < 0) return 0;
+  return Math.max(-MAX_REVERSE, Math.min(topSpeed * SLOPE_SPEED_MAX, pulled));
+}
+
+// 崖にぶつかるのを調べる、進む側の車体の角。車の中心から前後と左右
+const NOSE = 1.2;
+// 崖をこすった1刻みで、崖に沿う向きへ回る割合
+const SCRAPE_TURN = 0.05;
+const SIDE = 0.6;
+// 中心よりこれだけ高い所に角があれば、走ってぶつかったのではなく、重なって置かれた
+const BURIED_HEIGHT = 0.4;
+// 重なった車を、1刻みに崖から離す長さ
+const PUSH_OUT = 0.03;
+
+/** 進む側の角のうち、上れない坂へ入る方の位置。なければ null。 */
+function cliffAhead(from: Pose, to: Pose, lead: number): Point | null {
+  for (const side of [SIDE, -SIDE]) {
+    const [a, b] = [from, to].map(({ x, z, heading }) => ({
+      x: x + Math.sin(heading) * lead + Math.cos(heading) * side, z: z + Math.cos(heading) * lead - Math.sin(heading) * side,
+    }));
+    if (tooSteep(a.x, a.z, b.x, b.z, CAR_CLIMB)) return b;
+  }
+  return null;
+}
+
+/** 車の角が、車の中心より高い、上れない坂に重なっていれば、そこから離れる向き。なければ null。 */
+function wayOut({ x, z, heading }: Pose): Point | null {
+  for (const end of [1, -1]) {
+    for (const side of [SIDE, -SIDE]) {
+      const cx = x + Math.sin(heading) * NOSE * end + Math.cos(heading) * side;
+      const cz = z + Math.cos(heading) * NOSE * end - Math.sin(heading) * side;
+      if (groundAt(cx, cz) <= groundAt(x, z) + BURIED_HEIGHT) continue;
+      const g = slopeAt(cx, cz);
+      const steepness = Math.hypot(g.x, g.z);
+      if (steepness > CAR_CLIMB) return { x: -g.x / steepness, z: -g.z / steepness };
+    }
+  }
+  return null;
+}
+
+/** 崖へ向かう車は、斜めなら崖に沿って滑り、正面なら止まる。下がれば離れられる。 */
+function stopAtCliff<T extends CarState>(car: T, next: T): T {
+  const lead = Math.sign(next.speed) * NOSE;
+  const cliff = cliffAhead(car, next, lead);
+  if (!cliff) return next;
+  // 起こした車や押された車は、車体が崖に重なることがある。前にも後ろにも上りになる隅では、ペダルを踏めば押し出す
+  const out = wayOut(car);
+  if (out) return { ...next, x: car.x + out.x * PUSH_OUT, z: car.z + out.z * PUSH_OUT, heading: car.heading };
+  const [dx, dz] = [next.x - car.x, next.z - car.z];
+  const g = slopeAt(cliff.x, cliff.z);
+  const uphill = Math.max(0, dx * g.x + dz * g.z) / (g.x * g.x + g.z * g.z || 1);
+  const slid = { ...next, x: car.x + dx - g.x * uphill, z: car.z + dz - g.z * uphill, heading: car.heading };
+  const share = Math.hypot(slid.x - car.x, slid.z - car.z) / (Math.hypot(dx, dz) || 1);
+  if (share < 0.05 || cliffAhead(car, slid, lead)) return { ...next, x: car.x, z: car.z, heading: car.heading, speed: 0 };
+  // 壁と同じく、当たった車は崖に沿う向きへ少し回る。回らないと、崖の隅で切り返せない
+  const along = Math.atan2((slid.x - car.x) * lead, (slid.z - car.z) * lead);
+  return { ...slid, heading: turnToward(car.heading, along, share * SCRAPE_TURN), speed: next.speed * share };
 }
 
 /**
