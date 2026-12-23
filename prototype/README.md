@@ -36,6 +36,7 @@
 - V キーか、右上の地図を押して世界全体にしたときに出る「大きな地図」で大きな地図を開き、店、部屋、住人、依頼、釣り場の印か、何もない所に置いた印を選ぶと、足元の矢印と地図の線で案内する。歩きは近ければまっすぐ、遠ければ道に沿い、車は道に沿う。依頼の行き先への案内は、自動では始めず、地図で選ぶ（依頼の光と矢印が重なって、遊びのじゃまになるため）。道のりは `src/route.js` の `createRouter(areas).route(from, to, { road })`、案内の進み方と決まった場所は `src/route-guide.js`、画面は `src/features/route.js`。ほかの遊びは `features.get("route")` の `guideTo` と `router` を使える。
 - 描画が追いつかない機器では、`src/quality.ts` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.ts`、見た目は `src/villager-view.js` にある。
+- 依頼や話を持つ4人は、朝、昼、夕方、夜で居場所が変わる。予定は `src/routine.ts` の `PLAN`、歩く道は `src/walk-path.ts`、町とのつなぎは `src/features/routine.js`。居場所は時計だけから決まり、保存しない。話の進み具合で予定を差し替えるときは `game.features.get('routine').change(who, slot, entry, when)` を使う。
 - 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方

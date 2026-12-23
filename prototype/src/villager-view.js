@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
+import { applyPose, releasePose } from "./pose.js";
 import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
 import { groundAt } from "./terrain.ts";
 
@@ -61,11 +62,21 @@ export class VillagerView {
   }
 
   update(dt, night) {
-    const { x, z, heading, moving, scared, hurry, height, lift = 0 } = this.state;
+    const { x, z, heading, moving, scared, hurry, height, lift = 0, pace = VILLAGER_SPEED, asleep = false, pose, talking, greeting, cheer } = this.state;
+    // ほかの遊びが姿を隠すことがあるので、寝起きが替わったときだけ触る
+    if (asleep !== this.asleep) this.object.visible = !(this.asleep = asleep);
     this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
-    this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : VILLAGER_SPEED) : 0;
+    this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
     this.character.animate(dt, moving);
+    this.posing(dt, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
+  }
+
+  /** 出かけた先でのしぐさ。自分で付けた姿だけを戻し、あいずの返しの姿には触らない。 */
+  posing(dt, pose) {
+    if (pose) applyPose(this.character, pose, (this.time = (this.time ?? 0) + dt));
+    else if (this.posed) releasePose(this.character);
+    this.posed = Boolean(pose);
   }
 }
