@@ -73,20 +73,44 @@ export function headingOn(line, distance) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
 
-/** 起動のときに、草や木を置く場所ごとに何万回も呼ぶので、配列を作らずに測る。 */
-export function distanceToLine(p, points) {
-  let least = Infinity;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const dx = points[i].x - a.x;
-    const dz = points[i].z - a.z;
-    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-    const x = a.x + dx * t - p.x;
-    const z = a.z + dz * t - p.z;
-    least = Math.min(least, x * x + z * z);
+const SPAN_SEGMENTS = 8;
+/** 点の列ごとの、続いた線分と、それを囲む箱。 */
+const spansOf = new WeakMap();
+
+function spans(points) {
+  if (!spansOf.has(points)) {
+    spansOf.set(points, Array.from({ length: Math.ceil((points.length - 1) / SPAN_SEGMENTS) }, (_, k) => {
+      const from = k * SPAN_SEGMENTS;
+      const to = Math.min(points.length - 1, from + SPAN_SEGMENTS);
+      const inside = points.slice(from, to + 1);
+      const [xs, zs] = [inside.map(({ x }) => x), inside.map(({ z }) => z)];
+      return { from, to, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...zs), bottom: Math.max(...zs) };
+    }));
   }
-  return Math.sqrt(least);
+  return spansOf.get(points);
 }
+
+/** least より近い所があれば、そこまでの距離の2乗を返す。 */
+function nearer(p, points, least) {
+  for (const { from, to, left, right, top, bottom } of spans(points)) {
+    const outX = Math.max(left - p.x, 0, p.x - right);
+    const outZ = Math.max(top - p.z, 0, p.z - bottom);
+    if (outX * outX + outZ * outZ >= least) continue;
+    for (let i = from + 1; i <= to; i++) {
+      const a = points[i - 1];
+      const dx = points[i].x - a.x;
+      const dz = points[i].z - a.z;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+      const x = a.x + dx * t - p.x;
+      const z = a.z + dz * t - p.z;
+      least = Math.min(least, x * x + z * z);
+    }
+  }
+  return least;
+}
+
+/** 起動のときに、草や木を置く場所ごとに何万回も呼ぶ。points は、一度渡したら書き換えないこと。 */
+export const distanceToLine = (p, points) => Math.sqrt(nearer(p, points, Infinity));
 
 /**
  * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ] の並び。
@@ -115,7 +139,7 @@ export function networkOf(nodes, roads, passages = []) {
 
   /** 道の真ん中の線までの距離。 */
   const lines = [...roads.map(({ points }) => points), ...passages];
-  const distanceToRoad = (p) => lines.reduce((least, points) => Math.min(least, distanceToLine(p, points)), Infinity);
+  const distanceToRoad = (p) => Math.sqrt(lines.reduce((least, points) => nearer(p, points, least), Infinity));
 
   return { nodes, roads, passages, roadBetween, roadside, distanceToRoad };
 }
