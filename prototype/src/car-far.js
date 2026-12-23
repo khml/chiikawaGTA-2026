@@ -9,6 +9,8 @@ import { INK, mergeParts, toon } from "./style.js";
 
 // カメラからこれより遠い車は、まとめた形で描く
 const FAR_METERS = 25;
+// これより遠い車は10ピクセルほどにしか映らず、輪郭線は見えない。山頂からは、町じゅうの車が一度に入る
+const LINELESS_METERS = 100;
 // 1コマのうち、形を作るのに使ってよい時間
 const BUILD_MILLISECONDS = 1;
 // 境目で行ったり来たりしても、形がちらつかないようにする余裕
@@ -205,27 +207,32 @@ export class FarCars {
    * 描く直前に呼ぶ。camera から遠い車を、まとめた形に替える。
    * @param {THREE.PerspectiveCamera} camera
    * @param {any[][]} groups car.js の Car か TrafficView の並びを、いくつか
+   * @param {number} [milliseconds] このコマで形を作るのに使ってよい時間。Infinity なら、すべてそろうまで作る
    */
-  look(camera, groups) {
+  look(camera, groups, milliseconds = BUILD_MILLISECONDS) {
     const zoom = Math.max(1, USUAL_VIEW / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     for (const cars of groups) {
       for (const car of cars) {
         const own = this.known.get(car) ?? this.meet(car);
         if (own.far && own.repainted) own.swap(false);
-        const wants = own.wants(car.object.position.distanceTo(camera.position) / zoom);
+        const meters = car.object.position.distanceTo(camera.position) / zoom;
+        const wants = own.wants(meters);
         if (!wants && own.far) own.swap(false);
+        own.meshes[1].visible = own.far && meters < LINELESS_METERS;
         if (!wants || own.far) continue;
         const shape = shapes.get(lookOf(car));
         if (shape) own.show(shape);
         else this.work ??= build(car);
       }
     }
-    this.advance();
+    if (!this.work) return;
+    this.advance(milliseconds);
+    if (milliseconds === Infinity) this.look(camera, groups, milliseconds);
   }
 
   /** 形ができるまで、車は細かいまま描かれる。まとめて作ると、起動やエリアの出入りで止まって見える。 */
-  advance() {
-    const until = performance.now() + BUILD_MILLISECONDS;
+  advance(milliseconds) {
+    const until = performance.now() + milliseconds;
     while (this.work && performance.now() < until) if (this.work.next().done) this.work = null;
   }
 
