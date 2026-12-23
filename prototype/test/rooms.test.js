@@ -24,8 +24,8 @@ function walk(room, from, to) {
   return p;
 }
 
-test("入れる部屋は、おうち、4体の部屋、本屋、商店街の4軒の10で、扉が1つずつある", () => {
-  assert.deepEqual(ROOMS.map(({ id }) => id), ["home", "chiikawa", "hachiware", "usagi", "momonga", "bookshop", "clothesShop", "furnitureShop", "bakery", "toyShop"]);
+test("入れる部屋は、おうち、4体の部屋、本屋、商店街の4軒、水車小屋の11で、扉が1つずつある", () => {
+  assert.deepEqual(ROOMS.map(({ id }) => id), ["home", "chiikawa", "hachiware", "usagi", "momonga", "bookshop", "clothesShop", "furnitureShop", "bakery", "toyShop", "mill"]);
   assert.deepEqual(DOORS.map(({ room }) => room.id).sort(), ROOMS.map(({ id }) => id).sort());
   assert.deepEqual(ROOMS.filter(({ owner }) => owner !== null).map(({ owner }) => owner), [0, 1, 2, 3]);
 });

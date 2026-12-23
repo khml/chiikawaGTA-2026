@@ -9,6 +9,32 @@ const ALONG_WALL = -1.13;
 const ring = (radius, tube) => new THREE.TorusGeometry(radius, tube, 6, 20).rotateX(FLAT);
 
 const PIECES = {
+  /** 臼。台の上で、丸い石が重なる。 */
+  millstone(s, { x, z, r }) {
+    s.add(rod(r, r, 0.35, 16), DARK_WOOD, [x, 0.18, z]);
+    s.add(rod(r * 0.85, r * 0.85, 0.2, 18), "#cfccc2", [x, 0.46, z]);
+    s.add(rod(r * 0.7, r * 0.7, 0.2, 18), "#b9b6ac", [x, 0.67, z]);
+    s.add(rod(0.05, 0.05, 1.3, 8), WOOD, [x, 1.35, z]);
+    s.add(rod(0.04, 0.04, 0.5, 6), WOOD, [x + 0.25, 0.86, z], { rotate: [0, 0, FLAT] });
+  },
+  /** 水車の回る力を伝える、大小の歯車。 */
+  millGears(s, { x, z }) {
+    s.add(box(0.16, 1.5, 0.16), DARK_WOOD, [x, 0.75, z]);
+    for (const [y, radius, dz] of [[1.25, 0.42, 0.12], [0.6, 0.28, 0.16]]) {
+      s.add(rod(radius, radius, 0.12, 20), WOOD, [x, y, z + dz], { rotate: [FLAT, 0, 0] });
+      s.add(rod(0.07, 0.07, 0.18, 8), DARK_WOOD, [x, y, z + dz], { rotate: [FLAT, 0, 0] });
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        s.add(box(0.1, 0.1, 0.11, 0.01), WOOD, [x + Math.cos(a) * radius, y + Math.sin(a) * radius, z + dz], { rotate: [0, 0, a] });
+      }
+    }
+  },
+  flourSacks(s, { x, z }) {
+    for (const [dx, y, dz, size] of [[-0.25, 0.28, 0, 1], [0.27, 0.26, 0.12, 0.9], [0, 0.68, 0.02, 0.8]]) {
+      s.add(ball, CREAM, [x + dx, y, z + dz], { scale: [0.3 * size, 0.29 * size, 0.27 * size] });
+      s.add(rod(0.05 * size, 0.08 * size, 0.12, 8), "#d9c39a", [x + dx, y + 0.3 * size, z + dz]);
+    }
+  },
   table(s, { x, z, r }) {
     // 葉の形の天板
     s.add(ball, "#8fbf66", [x, 0.42, z], { scale: [r, 0.06, r * 0.72], rotate: [0, 0.5, 0] });
@@ -279,6 +305,12 @@ export const addFurniture = (s, item) => PIECES[item.kind](s, item);
 
 /** 棚の上に並べる小物。x は棚の中心からの左右。 */
 const ON_SHELF = {
+  flours(s, y, z) {
+    for (const [x, color] of /** @type {const} */ ([[-0.55, CREAM], [0, "#e8c98c"], [0.55, CREAM]])) {
+      s.add(ball, color, [x, y + 0.18, z], { scale: [0.17, 0.16, 0.13] });
+      s.add(rod(0.04, 0.06, 0.08, 8), "#d9c39a", [x, y + 0.36, z]);
+    }
+  },
   cups(s, y, z) {
     for (const [x, color] of [[-0.55, "#8fc3e6"], [0, "#c3aee6"], [0.55, "#f3a6b4"]]) {
       s.add(rod(0.13, 0.11, 0.26, 10), color, [x, y + 0.18, z]);

@@ -74,7 +74,7 @@ test("町から頂上まで、野原を通る1続きの道と通路でつなが�
 test("エリアを回る依頼は、先につないだ山を勝手に足さない", () => {
   const { areas } = createWorld(Object.values(AREAS));
   const tour = areas.find(({ id }) => id === "field").missions.find((m) => m.title.includes("旗めぐり"));
-  assert.equal(tour.stages[0].targets.length, areas.length - 1);
+  assert.equal(tour.stages[0].targets.length, areas.filter(({ beyond }) => !beyond).length);
 });
 
 const CELL = 0.5;

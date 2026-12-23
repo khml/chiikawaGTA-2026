@@ -47,6 +47,9 @@ for (const [name, areas] of Object.entries(worlds)) {
       const inside = spots.filter(([x, z]) => Math.max(Math.abs(x - center.x), Math.abs(z - center.z)) < 20);
       assert.ok(inside.length > 1500, `${area} ${inside.length}`);
     }
+    // 船着き場への口のように、エリアがわざと空けた所は、囲いの切れ目に数えない
+    const opened = (x, z) => world.areas.some(({ center, local }) =>
+      (local.openings ?? []).some((o) => Math.hypot(center.x + o.x - x, center.z + o.z - z) < o.r));
     for (const [x, z] of spots) {
       // 囲いの外は四角のかどと、縁の細いすき間
       const outside = world.areas.every(({ center, half, passages }) => {
@@ -54,7 +57,7 @@ for (const [name, areas] of Object.entries(worlds)) {
         const beyond = (dx ** 4 + dz ** 4) ** 0.25 > half - 1.5;
         return beyond && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
       });
-      assert.ok(!outside, `(${x}, ${z})`);
+      assert.ok(!outside || opened(x, z), `(${x}, ${z})`);
     }
   });
 
