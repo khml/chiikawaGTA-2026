@@ -61,7 +61,7 @@ const missions = [
     title: "お花のお届け",
     start: roadside("A", "B", 0.5, -0.8),
     seconds: 80,
-    reward: 200,
+    reward: 140,
     stages: [
       { text: "3軒にお花を届けよう", short: "3軒へ花を配る", carry: true,
         targets: [roadside("B", "C", 0.8, -0.8), roadside("E", "F", 0.76, -0.8), roadside("H", "I", 0.32, 0.8)] },

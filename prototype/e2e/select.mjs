@@ -36,6 +36,8 @@ const RULES = [
   [/^prototype\/src\/(villagers|villager-view|voices)\.js$/, ["villagers", "traffic", "concert"]],
   [/^prototype\/src\/(party|follow)\.js$/, ["party", "room", "swim"]],
   [/^prototype\/src\/(indoors|room|rooms|room-decor|decor-panel|props\/(room|furniture))\.js$/, ["room", "rooms", "decor"]],
+  // ゲームには入らない、値段と報酬の目安
+  [/^prototype\/src\/economy\.js$/, []],
   [/^prototype\/src\/(books|features\/bookshop|props\/(room-things|entrance))\.js$/, ["rooms"]],
   [/^prototype\/src\/(indoors|decor-panel)\.js$/, ["photo"]],
   [/^prototype\/src\/(photos|photo-mode|photo-panel|pose|props\/photo-frames)\.js$/, ["photo", "decor"]],

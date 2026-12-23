@@ -148,7 +148,7 @@ export const beach = {
   id: "beach", name: "海辺", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "northeast", 0.55, 0.8),
-  errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 110, reward: 320 },
+  errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 110, reward: 260 },
   circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, sea: { shoreAt, pier, rental, islet }, villagers: 6, traffic: 3,
   lines: [
     "海だ〜！", "貝がら、きれいだね", "桟橋の先まで行ってみた？",

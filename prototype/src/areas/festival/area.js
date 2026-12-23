@@ -164,7 +164,7 @@ export const festival = {
   id: "festival", name: "お祭り広場", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("northwest", "north", 0.5, 0.8),
-  errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 110, reward: 320 },
+  errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 110, reward: 140 },
   circuits, parking, ponds: [], landmarks, plants, solids, meals, missions, villagers: 6, traffic: 2,
   lines: [
     "お祭りだ〜！", "わたあめ、ふわふわだよ", "観覧車、まわってるね",
