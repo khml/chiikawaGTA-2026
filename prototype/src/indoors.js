@@ -9,9 +9,9 @@ import { applyPose, releasePose } from "./pose.js";
 import { createFurniture } from "./props/furniture.js";
 import { createPhotoFrames } from "./props/photo-frames.js";
 import { buildRoom } from "./props/room.js";
+import { unlitShade } from "./materials.js";
 import { blockedReason, fitCamera, resolveInRoom } from "./room.js";
 import { doorsOf, exitOf, HOME, outsideSpot, restingPose } from "./rooms.js";
-import { unlitShade } from "./style.js";
 import { RUN_TILT } from "./touch.js";
 
 const DOOR_REACH = 1.1;

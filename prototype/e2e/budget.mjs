@@ -1,9 +1,6 @@
-// 容量と、描く量の上限。測るエリアは #to= で受け取る。いちばん重い、4体が着ぐるみで集まった姿で測る。
-import { statSync } from "node:fs";
+// 描く量の上限。測るエリアは #to= で受け取る。いちばん重い、4体が着ぐるみで集まった姿で測る。
 import { LEVELS } from "../src/quality.js";
 
-const { PAGE = "index" } = process.env;
-const KIB_LIMIT = 850;
 // エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
 export const BASELINE = 745_774;
 export const GROWTH = 1.2;
@@ -15,9 +12,6 @@ const PHONE_DISTANCES = [5.8, 8.7];
 const MEADOW_VIEWS = [[0, 0, 0.5, 0.32], [-9, -3, 3.4, 0.3], [12, 0, 0, 0.3], [1, -10, 3.1, 0.25], [-10, 16, 0, 0.4], [15, 14, 0.8, 0.9]];
 
 export default async function ({ adv, check, draw, ev, phone, shot, together }) {
-  const kib = statSync(new URL(`../dist/${PAGE}.packed.html`, import.meta.url)).size / 1024;
-  check(`共有用のファイルが${KIB_LIMIT}KiB以下（${kib.toFixed(0)}KiB）`, kib <= KIB_LIMIT);
-
   const areas = await ev(`game.areas.filter(({id})=>location.hash.endsWith('='+id)).map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
     const {points}=roads[Math.floor(i*roads.length/6)];return points[20]})}))`);
   // 混んだ機械では描画が遅いと影が切られ、影の分だけ少なく数えて通ってしまうので、影を付けたまま固定する
@@ -49,5 +43,4 @@ export default async function ({ adv, check, draw, ev, phone, shot, together }) 
       }
     }
   }
-  console.log(`  ${PAGE}.packed.html: ${kib.toFixed(0)}KiB`);
 }

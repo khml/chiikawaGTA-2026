@@ -6,10 +6,10 @@
 
 ## 技術スタック
 - ゲーム: JavaScript（ES Modules）、Three.js。`prototype/` にある
-- ビルド: esbuild と glTF Transform。サーバーなしで開けるよう、1つのHTMLにすべて埋め込む
+- ビルド: esbuild と glTF Transform。配る版（`dist/site/`）はプログラムとモデルを分け、手元の確認用（`dist/index.html`）は1つのHTMLにすべて埋め込む
 - テスト: `node --test`（計算）と、画面なしのChrome（操作）
 - 3Dモデル: Blender（`bpy`）のPythonスクリプト
-- 制約: 共有先のレポートは1ファイル1MiBまでで、WASMとlocalStorageが使えないことがある
+- 制約: 2.0から、1ファイルの大きさの上限はなく、WASMを使ってよい。デプロイ先はHTTPだけなので、WebGPUは使えないことがある（使えないときはWebGLで描く）。localStorageも使えないことがある
 
 ## 開発モデル
 - プロダクトの完成状態は `docs/product/product-<version>.md` で管理する
