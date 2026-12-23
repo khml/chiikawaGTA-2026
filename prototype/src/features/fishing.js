@@ -73,14 +73,14 @@ export function create(town) {
     if (!boat) who.object.rotation.y = headingTo(spot.float);
     tackle.show(true);
     tackle.float.position.y = 0;
-    place();
+    placeTackle();
     town.listener.emit("splash", { at: spot.float });
     town.say("浮きが沈んだら「引く」だよ");
   }
 
   const headingTo = ({ x, z }) => Math.atan2(x - town.leader.position.x, z - town.leader.position.z);
   // 舟の上では向きを舟が決めるので、竿だけを浮きの方へ向ける
-  const place = () => tackle.put(now.who, now.spot.float, now.boat ? headingTo(now.spot.float) : undefined);
+  const placeTackle = () => tackle.put(now.who, now.spot.float, now.boat ? headingTo(now.spot.float) : undefined);
 
   /** 止まった舟の横の水面。舟が流されるのに合わせて呼び直す。 */
   function besideBoat({ x, z, heading }) {
@@ -159,7 +159,7 @@ export function create(town) {
       const { phase } = now.angling;
       tackle.float.position.y = phase === "waiting" ? 0.015 * Math.sin(time * 3) : -0.09 + 0.03 * Math.sin(time * 25);
       tackle.ring.scale.setScalar(phase === "waiting" ? 1 + 0.15 * Math.sin(time * 3) : 1 + (time * 3) % 1.6);
-      place();
+      placeTackle();
     },
   };
 }
