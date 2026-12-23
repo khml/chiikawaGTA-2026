@@ -126,6 +126,12 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 置き換えると、すべての確認の書き直しになり、自作の部分も残る。同じブラウザを使うので、速くなる見込みもない。
 
+## セーブの書き出しと読み込み
+
+スマートフォンは「☰」の「セーブを書き出す」「セーブを読み込む」、PCは右下の「セーブ」から開く。決まりは `src/save-file.js`。
+ファイルに入るのは `chiikawa-town`、`chiikawa-town-photos`、`chiikawa-town-sound`、`chiikawa-town:` で始まる記録すべて。新しい記録は `chiikawa-town:`（`drawer.js`）に置くと、自動で入る。ファイルの形を変えるときは `VERSION` を上げる。
+読み込みは記録をすべて置き換えて、ページを開き直す。開き直すまでは、ゲームが古い状態を書き戻さないよう、このページからの書き込みを止める。
+
 ## 配るファイル
 
 `npm run build` は2通りに作る。
