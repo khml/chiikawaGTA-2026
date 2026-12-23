@@ -10,7 +10,7 @@ import { house, houseLights } from "../../props/things.js";
 import { across } from "../../scenery.js";
 import { place, Sculpture } from "../../style.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { LADDER_HALF, rope, shoreAt } from "./area.js";
+import { islet, LADDER_HALF, rope, shoreAt } from "./area.js";
 
 const WIDE = 150;
 
@@ -33,6 +33,9 @@ function layGround(area, scene) {
   for (let i = 0; i < 26; i++) {
     const x = -52 + ((i * 41) % 104);
     flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene);
+  }
+  for (const [extra, color, y] of [[1.1, "#a9e6e2", 0.018], [0.3, "#ffffff", 0.02], [0.12, "#e9d0a0", 0.022], [-0.35, "#f8e8c0", 0.024]]) {
+    flat(puddle({ ...islet, rx: islet.rx + extra, rz: islet.rz + extra }, 0.02, 2), color, y, scene);
   }
   const { bridge } = area;
   flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene);
@@ -246,6 +249,35 @@ export function shellMarker() {
   return group;
 }
 
+/** 貝のある所の水面。光る輪と、立ちのぼる泡。 */
+export function bubbleMarker() {
+  const group = new THREE.Group();
+  const water = [0.95, 0.55].map((r) => new THREE.RingGeometry(r - 0.09, r, 32).rotateX(-Math.PI / 2).translate(0, 0.045, 0));
+  const foam = Array.from({ length: 11 }, (_, i) => {
+    const a = i * 2.4;
+    const out = 0.12 + (i % 4) * 0.13;
+    return new THREE.SphereGeometry(0.05 + (i % 3) * 0.035, 8, 6).translate(Math.cos(a) * out, 0.08 + i * 0.085, Math.sin(a) * out);
+  });
+  group.add(new THREE.Mesh(mergeGeometries([...water, ...foam]), new THREE.MeshBasicMaterial({ color: "#fffbe0" })));
+  const s = new Sculpture();
+  for (let i = -2; i <= 2; i++) s.add(ball, i % 2 ? "#ffd3dc" : "#ff8fab", [Math.sin(i * 0.5) * 0.2, 0.05, Math.cos(i * 0.5) * 0.2 - 0.1], { scale: [0.08, 0.03, 0.17], rotate: [0, i * 0.5, 0] });
+  const shell = new THREE.Mesh(s.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  group.add(shell);
+  return group;
+}
+
+/** 小島の、掘る場所の印。砂の山に×を描く。 */
+export function digMarker() {
+  const group = new THREE.Group();
+  const s = new Sculpture();
+  s.add(lathe([[0.72, 0], [0.5, 0.06], [0, 0.07]], 16), "#d9b97e");
+  place(s.geometry(), group);
+  const strokes = [-1, 1].map((side) => new THREE.PlaneGeometry(1.05, 0.2).rotateX(-Math.PI / 2).rotateY((side * Math.PI) / 4).translate(0, 0.09, 0));
+  const ring = new THREE.RingGeometry(0.82, 0.9, 32).rotateX(-Math.PI / 2).translate(0, 0.05, 0);
+  group.add(new THREE.Mesh(mergeGeometries([...strokes, ring]), new THREE.MeshBasicMaterial({ color: "#f0503c" })));
+  return group;
+}
+
 /** ほり出した宝箱。ふたを開けて、掘った砂の上に置く。 */
 export function treasureMarker() {
   const group = new THREE.Group();
@@ -310,9 +342,9 @@ function seahouseLights() {
 function glimmer(scene) {
   const streaks = Array.from({ length: 36 }, (_, i) => {
     const x = -34 + ((i * 29) % 68);
-    return new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.3 + (i % 4) * 0.16, 1, 0.05)
-      .translate(x, 0, shoreAt(x) + 3 + ((i * 13) % 17));
-  });
+    return { i, x, z: shoreAt(x) + 3 + ((i * 13) % 17) };
+  }).filter(({ x, z }) => Math.hypot((x - islet.x) / (islet.rx + 1.4), (z - islet.z) / (islet.rz + 0.8)) > 1)
+    .map(({ i, x, z }) => new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.3 + (i % 4) * 0.16, 1, 0.05).translate(x, 0, z));
   const mesh = litPane(mergeGeometries(streaks), "#7fa9c9", "#000000");
   Object.assign(mesh.material, { transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
   mesh.position.y = 0.03;
