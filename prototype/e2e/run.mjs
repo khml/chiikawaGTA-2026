@@ -127,6 +127,7 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["welcome", phone?.join("x")].filter(Boolean).join("-"), file: "welcome", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["resume", phone?.join("x")].filter(Boolean).join("-"), file: "resume", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["route", phone?.join("x")].filter(Boolean).join("-"), file: "route", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["routine", phone?.join("x")].filter(Boolean).join("-"), file: "routine", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["save", phone?.join("x")].filter(Boolean).join("-"), file: "save", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["loose", phone?.join("x")].filter(Boolean).join("-"), file: "loose", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tumble", phone?.join("x")].filter(Boolean).join("-"), file: "tumble", phone, hash: "#area=field" })),
