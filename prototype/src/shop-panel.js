@@ -1,11 +1,11 @@
-import { isDecor, ITEMS, KIT_MAX } from "./shop.js";
+import { isDecor, GOODS, KIT_MAX } from "./shop.js";
 
 const byId = (id) => document.getElementById(id);
 
 export class ShopPanel {
   constructor(shop, { onChange, onClose }) {
     this.shop = shop;
-    this.buttons = ITEMS.map((item) => {
+    this.buttons = GOODS.map((item) => {
       const row = document.createElement("li");
       const label = document.createElement("div");
       const name = document.createElement("b");
@@ -52,7 +52,7 @@ export class ShopPanel {
   render() {
     const { shop, character } = this;
     byId("shop-money").textContent = `${shop.wallet.money}円`;
-    ITEMS.forEach((item, i) => {
+    GOODS.forEach((item, i) => {
       const button = this.buttons[i];
       const owned = shop.owned.has(item.id);
       const on = owned && shop.isOn(item.id, character);

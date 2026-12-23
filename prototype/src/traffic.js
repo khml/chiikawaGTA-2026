@@ -111,6 +111,8 @@ export class Traffic {
     // 交差点ごとの到着順の行列。先頭の1台だけが入れる
     this.queues = new Map(Object.keys(network.nodes).map((id) => [id, []]));
     this.cars = [];
+    /** 追いかけっこの間など、しばらく走らせない車。 */
+    this.away = [];
     const step = this.lanes.length / count;
     for (let k = 0; k < count; k++) {
       const car = { speed: 0, stuck: 0, damage: new CarDamage() };
@@ -439,6 +441,7 @@ export class Traffic {
    */
   update(dt, obstacles, player, walls = [], bounds = Number.MAX_SAFE_INTEGER, seen = () => false) {
     this.seen = seen;
+    this.stepAway(player, obstacles);
     for (const car of this.cars) {
       const others = this.cars.filter((c) => c !== car).flatMap(carCircles);
       if (car.damage.wrecked) {
@@ -478,9 +481,22 @@ export class Traffic {
     }
   }
 
+  /** quiet の間は、映っていない車から順に引き上げ、終わると、映らない道へ1台ずつ戻す。 */
+  stepAway(player, circles) {
+    if (this.quiet) {
+      const leaving = this.cars.filter((car) => !car.push && !this.seen(car) && farFrom(car, [{ x: player.x, z: player.z, r: 0 }], 10));
+      leaving.forEach((car) => this.release(car));
+      this.cars = this.cars.filter((car) => !leaving.includes(car));
+      this.away.push(...leaving);
+    } else if (this.away.length) {
+      const others = [...circles, ...this.cars.flatMap(carCircles)];
+      if (this.respawn(this.away[0], others, player, true)) this.cars.push(this.away.shift());
+    }
+  }
+
   /** 画面に映らない車を、傷みのない車として、映らない別の道へ移す。移せたら true。 */
-  respawn(car, circles, player) {
-    if (this.seen(car)) return false;
+  respawn(car, circles, player, hidden = false) {
+    if (!hidden && this.seen(car)) return false;
     const [from] = car.route.filter((segment) => segment.kind === "lane");
     const free = this.lanes.filter((lane) => {
       // 同じ道の上り下りへは戻さない

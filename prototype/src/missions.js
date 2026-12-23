@@ -18,13 +18,16 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
  *                      { type: "failed", text } を返すと、時間が残っていても失敗になる（text は理由）
  *   action             ジャンプのボタンの役目を替える { label, use() }。省くとジャンプのまま
- *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
+ *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる。
+ *                      { again: true, text } を返すと、同じ段階を、時間を戻してやり直す
  *
  * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
  * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、accept したときだけ始まる。
  * 開始の光は目印で、入っただけでは始めない（話すだけの人がうっかり始めないようにするため）。
  * 同じ住人の依頼は、書いた順に入れ替わる。ask と thanks を書くと、住人の一言をその依頼の言葉に替える。
  * seconds を省くと時間制限がない。
+ * unlock: { title, times } の依頼は、その題の依頼を times 回終えるまで渡さない。
+ * gift は、終えたときに渡す家具の id。clears は、受けている間、町の車を減らすエリアの id。
  * cycled: true は前からエリアの依頼だったもので、制限時間を縮める周の数に入れる。
  */
 export class MissionBoard {
@@ -39,6 +42,7 @@ export class MissionBoard {
     }
     this.cycle = missions.filter(({ night, from, cycled }) => !night && (!from || cycled)).length;
     this.done = 0;
+    this.finished = new Map();
     this.nightMission = missions.find(({ night }) => night);
     this.index = 0;
     this.round = 0;
@@ -61,7 +65,10 @@ export class MissionBoard {
 
   /** 住人がいま渡せる依頼。 */
   get quests() {
-    return [...this.offers.values()].map(({ list, done }) => list[done % list.length]);
+    return [...this.offers.values()].map(({ list, done }) => {
+      const open = list.filter(({ unlock }) => !unlock || (this.finished.get(unlock.title) ?? 0) >= unlock.times);
+      return open[done % open.length];
+    });
   }
 
   /** その住人がいま渡せる依頼。無ければ undefined。 */
@@ -162,6 +169,11 @@ export class MissionBoard {
     if (this.timeLeft <= 0) {
       const result = this.play?.timeUp?.();
       this.timeLeft = 0;
+      if (result?.again) {
+        this.timeLeft = this.seconds;
+        this.enterStage(this.stageIndex);
+        return { type: "progress", text: result.text };
+      }
       if (result) return this.finishStage(result.bonus);
       const { title, from } = this.mission;
       this.wait();
@@ -191,15 +203,16 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled, thanks } = this.mission;
+    const { title, reward, from, cycled, thanks, gift } = this.mission;
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
+    this.finished.set(title, (this.finished.get(title) ?? 0) + 1);
     if (from) this.offers.get(from).done++;
     else if (this.special) this.nightDone = true;
     else this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
-    return { type: "completed", title, earned, from, words: thanks };
+    return { type: "completed", title, earned, from, words: thanks, gift };
   }
 }

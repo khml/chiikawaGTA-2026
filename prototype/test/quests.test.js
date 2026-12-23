@@ -15,7 +15,8 @@ const worlds = [["全エリア", registered], ...registered.filter((area) => are
   .map((out) => [`${out.name}なし`, registered.filter((area) => area !== out)]),
   // 食いしん坊が回る2つのエリアが両方無いときは、中心のエリアで受け取る
   ["海辺とお祭り広場なし", registered.filter((area) => !["beach", "festival"].includes(area.id))]];
-const questsOf = (world) => world.areas.flatMap((area) => area.missions.filter((m) => m.from).map((mission) => ({ area, mission })));
+/** はじめから受けられる住人の依頼。条件を満たすと出る依頼は boss.test.js で確かめる。 */
+const questsOf = (world) => world.areas.flatMap((area) => area.missions.filter((m) => m.from && !m.unlock).map((mission) => ({ area, mission })));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const onFoot = ({ x, z }) => ({ x, z, driving: false });
 const nowhere = onFoot({ x: 999, z: 999 });
@@ -30,7 +31,7 @@ function accept(board, from) {
 function play(area, mission, order = (list) => list) {
   const board = new MissionBoard(area.missions);
   // その住人の依頼が順番の後ろなら、前の依頼が終わった所から始める
-  const mine = area.missions.filter((m) => m.from === mission.from);
+  const mine = area.missions.filter((m) => m.from === mission.from && !m.unlock);
   for (const earlier of mine.slice(0, mine.indexOf(mission))) finish(board, earlier, order);
   return finish(board, mission, order);
 }
@@ -53,7 +54,7 @@ function finishStages(board, mission, order = (list) => list) {
 const permutations = (list) => (list.length < 2 ? [list]
   : list.flatMap((head, i) => permutations(list.filter((_, k) => k !== i)).map((rest) => [head, ...rest])));
 
-test("4人それぞれに依頼があり、料理番と探検家は2つを渡す", () => {
+test("4人それぞれに依頼があり、料理番と探検家は、はじめから2つを渡す", () => {
   const given = questsOf(createWorld(registered)).map(({ mission }) => `${mission.from}:${mission.title}`);
   assert.deepEqual(given.sort(), [
     "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",

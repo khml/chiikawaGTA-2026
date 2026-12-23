@@ -37,6 +37,8 @@ export const SUITES = [
   ...[undefined, ...PHONES].map((phone) => ({ name: ["room", phone?.join("x")].filter(Boolean).join("-"), file: "room", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["decor", phone?.join("x")].filter(Boolean).join("-"), file: "decor", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["hunt", phone?.join("x")].filter(Boolean).join("-"), file: "hunt", phone, hash: "#area=field" })),
+  ...[undefined, ...PHONES.slice(0, 1)].map((phone) => ({ name: ["boss", phone?.join("x")].filter(Boolean).join("-"), file: "boss", phone, hash: "#area=field" })),
+  { name: "boss-again", hash: "#area=field" },
   { name: "party" },
   ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),

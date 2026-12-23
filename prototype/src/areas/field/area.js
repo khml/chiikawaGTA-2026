@@ -2,6 +2,7 @@
 import { caveSolids } from "../../homes.js";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { bossMission } from "./boss.js";
 import { hunting } from "./hunting.js";
 import { weeding } from "./weeding.js";
 
@@ -108,6 +109,7 @@ export const fieldArea = {
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 340 },
   circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
+  adventures: (places) => bossMission(places, places.find(({ id }) => id === "field").missions.find(({ from }) => from === "explorer").start),
   solids: [
     ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する

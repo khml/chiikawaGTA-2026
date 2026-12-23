@@ -461,7 +461,7 @@ async function start() {
     // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
     const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera), scary: board.play?.foes ?? [] };
+    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera), scary: board.play?.foes ?? [], quiet: board.active ? board.mission.clears : undefined };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -506,12 +506,17 @@ async function start() {
     const { position, object } = characters[active];
     const place = driving ? driving.state : position;
     const friends = together && !driving ? othersOf(characters[active]) : [];
-    const player = { x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position) };
+    const player = {
+      x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position),
+      // 大きな相手が跳び越える物と、画面に映る所か
+      others: [...parkedCars().map((car) => car.state), ...near.flatMap(({ traffic }) => traffic.cars)], seen: (p) => sightOf(camera)(p),
+    };
     const pickedBy = watchPicks(board);
     const event = board.update(dt, player);
     happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
     huntView.update(dt, board.play, characters[active], friends, clock.night);
+    if (event?.gift) shop.receive(event.gift);
     if (event?.type === "completed") shop.save();
     hud.update(dt, board, player, askingClient()?.who);
     quitButton.hidden = quitItem.hidden = !board.active;
