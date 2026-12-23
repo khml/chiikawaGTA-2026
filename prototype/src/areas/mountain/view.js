@@ -180,7 +180,7 @@ export function build(area, scene) {
   flat(puddle({ x: 0, z: 31, rx: 13, rz: 8 }, 0.08), "#dbe6ab", 0.003, scene);
   flat(puddle({ ...flowerField, rx: flowerField.r + 0.6, rz: flowerField.r + 0.6 }, 0.08, 2), "#c5dc8c", 0.006, scene);
   paths(area, { trail: "#e2e6b8", parking: "#e4d0a6", edge: "#c9a679", road: "#efdcb8" }, scene);
-  growGrass(area, scene, () => true, { reach: 42, tufts: 700, daisies: 150 });
+  growGrass(area, scene, () => true, { reach: 42, tufts: 500, daisies: 120 });
   // 南の外に森を置くと、頂上から町が隠れる
   forest(area, scene, ({ z }) => z < 10);
 

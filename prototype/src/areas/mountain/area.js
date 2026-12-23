@@ -30,6 +30,7 @@ const landmarks = [
   { kind: "bell", x: 7, z: -9, r: 0.9, face: -0.9 },
   { kind: "scope", x: 2.5, z: -5.5, r: 0.35, face: 0 },
   { kind: "guidepost", x: 8, z: 27.5, r: 0.3, face: 0 },
+  ...[[-7, 22], [7, 22], [-10, -11], [10, -12]].map(([x, z]) => ({ kind: "lantern", x, z, r: 0.2, face: 0 })),
 ];
 
 const spot = (x, z) => ({ x, z });
