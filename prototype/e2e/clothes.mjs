@@ -57,6 +57,8 @@ export default async function ({ adv, check, draw, ev, go, ok, phone, reload, sh
   await ok("脱ぐと、着る前の帽子が戻る", "game.characters[game.active].clothesId===null&&game.characters[game.active].hat.visible");
   await push("マント");
   check("別の服に着替えられる", (await worn()) === "cape");
+  // 送った行は固定した見出しの下に入るので、先頭に戻してから測る
+  await ev("document.getElementById('shop').scrollTop=0");
   const over = await ev(`(()=>{const shown=[...document.querySelectorAll('#shop button')].filter(b=>b.offsetWidth);const box=document.getElementById('shop').getBoundingClientRect();
     const rects=shown.map(b=>[b.getAttribute('aria-label')||b.textContent,b.getBoundingClientRect()]);
     return [...rects.filter(([,r])=>r.left<box.left||r.right>box.right+1).map(([n])=>n+'がはみ出す'),
