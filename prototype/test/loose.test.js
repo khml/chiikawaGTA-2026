@@ -72,6 +72,22 @@ describe("人が押す物", () => {
     assert.ok(Math.abs(barrel.translation().z - 0.3) < 0.4);
   });
 
+  it("立っている人は、ほかの人が物を押し付けてきても動かない", () => {
+    const physics = new Physics(BOUNDS);
+    put(physics, "ball", 0, -1);
+    const still = { key: "still", x: 0, y: 0, z: 0, r: 0.36, mass: 32 };
+    const pusher = { ...still, key: "pusher", z: -2.5 };
+    let nearest = Infinity;
+    run(physics, 2, (i) => {
+      if (i) for (const c of [still, pusher]) Object.assign(c, physics.heldBack(c.key));
+      pusher.z += 2.4 * TICK_SECONDS;
+      physics.movePeople([still, pusher]);
+      nearest = Math.min(nearest, still.z - pusher.z);
+    });
+    assert.ok(nearest < 1.45, `挟まれていない ${nearest}`);
+    assert.deepEqual([still.x, still.z], [0, 0]);
+  });
+
   it("重い物を押す間は、歩くのが遅くなる", () => {
     const [crate, bale] = ["crate", "bale"].map((kind) => pushed(kind).me.z);
     assert.ok(bale < crate - 0.5, `${[crate, bale]}`);
