@@ -23,6 +23,7 @@ const RULES = [
   [/^prototype\/test\/|\.test\.js$/, []],
   [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
   [/^prototype\/deploy\//, ["site"]],
+  [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
   [/^prototype\/src\/(main|ticks|style|coarse|materials|drawing|water-surface|layout|movement|scenery|world|area-view|character|camera|cast)\.[jt]s$/, WIDE],
@@ -42,7 +43,7 @@ const RULES = [
   [/^prototype\/src\/(features\/(friends|match)|gestures|playtime|clearing|bonds|pose)\.[jt]s$/, ["friends"]],
   [/^prototype\/src\/(indoors|room|rooms|room-decor|decor-panel|props\/(room|furniture))\.[jt]s$/, ["room", "rooms", "decor"]],
   [/^prototype\/src\/(town-works|features\/town-works|props\/town-works)\.[jt]s$/, ["works"]],
-  [/^prototype\/src\/(features\/stories|stories|story-text|friendship|props\/story-things)\.[jt]s$/, ["stories"]],
+  [/^prototype\/src\/(features\/stories|stories|story-text|friendship|props\/(story-things|maruta))\.[jt]s$/, ["stories"]],
   [/^prototype\/src\/(decor|notice-panel|minimap|features\/bgm)\.[jt]s$/, ["stories"]],
   // ゲームには入らない、値段と報酬の目安
   [/^prototype\/src\/economy\.[jt]s$/, []],

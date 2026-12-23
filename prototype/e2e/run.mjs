@@ -121,11 +121,12 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["field-guide", phone?.join("x")].filter(Boolean).join("-"), file: "field-guide", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["friends", phone?.join("x")].filter(Boolean).join("-"), file: "friends", phone })),
   // 1本が長くならないよう、話す相手ごとに分ける。小さい画面は収まりだけを見る
-  ...["cook", "gourmet", "bookseller", "explorer", "picnic"].flatMap((story) => [undefined, PHONES[0]].map((phone) => ({
+  ...["cook", "gourmet", "bookseller", "explorer", "picnic", "cook2", "gourmet2", "bookseller2", "explorer2", "maruta"].flatMap((story) => [undefined, PHONES[0]].map((phone) => ({
     name: ["stories", story, phone?.join("x")].filter(Boolean).join("-"), file: "stories", phone, hash: `#story=${story}`,
   }))),
   ...PHONES.slice(1).map((phone) => ({ name: `stories-screens-${phone.join("x")}`, file: "stories", phone, hash: "#story=screens" })),
   { name: "site" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["loading", phone?.join("x")].filter(Boolean).join("-"), file: "loading", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["daily", phone?.join("x")].filter(Boolean).join("-"), file: "daily", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["welcome", phone?.join("x")].filter(Boolean).join("-"), file: "welcome", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["resume", phone?.join("x")].filter(Boolean).join("-"), file: "resume", phone })),

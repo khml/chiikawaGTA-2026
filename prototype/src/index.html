@@ -28,7 +28,22 @@
   .popup button[data-talent] { display: grid; grid-template-columns: auto; grid-auto-columns: auto; align-content: center; justify-items: start; row-gap: 0; }
   .popup button[data-talent]:has(img) { grid-template-columns: 32px auto; }
   .popup button[data-talent] img { grid-row: span 2; }
-  #message { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: linear-gradient(#a9d8f5 68%, #cbe0a2 68%); color: #5b4636; }
+  #loading[hidden], #loading [hidden] { display: none; }
+  #loading h1 { margin: 0; font-size: 26px; }
+  #loading p { margin: 0; font-weight: 700; }
+  /* 町を組み立てる計算で画面の処理がふさがっても動き続けるのは、transform と opacity の動きだけ。ほかの動きに替えると、固まって見える */
+  #loading-walk { display: flex; gap: 12px; }
+  #loading-walk i { width: 26px; height: 24px; box-sizing: border-box; border: 3px solid #5b4636; border-radius: 50% 50% 46% 46%; background: #fff; animation: hop .9s ease-in-out infinite alternate; }
+  #loading-walk i:nth-child(2) { background: #bfe0f7; animation-delay: -.6s; }
+  #loading-walk i:nth-child(3) { background: #fbe7a1; animation-delay: -.3s; }
+  #loading-bar { width: min(260px, 70vw); height: 14px; box-sizing: border-box; border: 3px solid #5b4636; border-radius: 9px; background: #fff; overflow: hidden; }
+  #loading-bar i { display: block; height: 100%; background: #ff8fab; transform: scaleX(0); transform-origin: left; transition: transform .8s ease-out; }
+  #loading-wait { opacity: 0; font-size: 13px; animation: appear .3s 8s forwards; }
+  #loading button { font: inherit; font-weight: 700; border: 3px solid #5b4636; border-radius: 10px; padding: 10px 22px; background: #fff3b8; color: inherit; cursor: pointer; }
+  @keyframes hop { from { transform: translateY(6px) scaleY(.88); } to { transform: translateY(-12px); } }
+  @keyframes appear { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #loading-walk i { animation: none; } #loading-bar i { transition: none; } }
   #help[data-mode="foot"] .car, #help[data-mode="car"] .foot { display: none; }
   #speed { right: 16px; bottom: 16px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
   #mission { border-left: 5px solid #ff5c8a; }
@@ -371,6 +386,44 @@
 </style>
 </head>
 <body>
+<!-- 途中まで読んだページも画面に出るので、先頭に置く。後ろに置くと、中身のない操作の枠が先に見える -->
+<div id="loading">
+  <h1>ちいかわタウン</h1>
+  <div id="loading-walk" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="loading-bar" role="progressbar" aria-label="起動の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <p id="message" role="status">読み込んでいます…</p>
+  <small id="loading-wait">時間がかかっています。もう少しで始まるので、このままお待ちください</small>
+  <button id="loading-retry" hidden>もう一度開く</button>
+</div>
+<script>
+// 町のプログラムが届く前から動かすので、ここに直接書く
+{
+  const part = (name) => document.getElementById(name);
+  const bar = part("loading-bar");
+  let reached = 0;
+  let failed = false;
+  part("loading-retry").onclick = () => location.reload();
+  globalThis.LOADING = {
+    /** share は起動全体のうち終わった割合（0〜1）。後ろへは戻さない。 */
+    show(share, text) {
+      if (failed) return;
+      reached = Math.max(reached, share);
+      bar.firstElementChild.style.transform = `scaleX(${reached})`;
+      bar.setAttribute("aria-valuenow", Math.round(reached * 100));
+      part("message").textContent = text;
+    },
+    fail(reason) {
+      failed = true;
+      part("message").textContent = `起動できませんでした。${reason}`;
+      for (const name of ["loading-walk", "loading-bar", "loading-wait"]) part(name).hidden = true;
+      part("loading").hidden = part("loading-retry").hidden = false;
+    },
+    done() {
+      if (!failed) part("loading").hidden = true;
+    },
+  };
+}
+</script>
 <div id="left">
 <div id="mission" class="panel">
   <button id="mission-line" aria-controls="mission-detail"><span><b id="mission-name"></b><span id="mission-next"></span><span id="mission-far"></span><b id="timer-short" hidden></b></span></button>
@@ -478,7 +531,6 @@
   <button id="gas" class="car">アクセル</button>
   <button id="jump" class="foot">ジャンプ</button>
 </div>
-<div id="message" class="panel" role="status">読み込み中…</div>
 <!-- BUNDLE -->
 </body>
 </html>
