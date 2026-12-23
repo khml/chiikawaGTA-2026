@@ -8,7 +8,7 @@ const FINE_METERS = 18;
 const SLACK_METERS = 2.5;
 const CELL_METERS = 10;
 // 林や丘のようにエリアをまたぐ形は、近い所と遠い所を分けられない
-const WIDEST_METERS = 8;
+export const WIDEST_METERS = 8;
 // ほとんど減らない形まで差し替えると、手間だけが増える
 const WORTHWHILE = 0.8;
 
@@ -109,11 +109,16 @@ export class NearbyDetail {
     this.cells = new Map();
   }
 
+  /** 粗い形を、すべて調べ終えたか。 */
+  get ready() {
+    return !this.rest.length;
+  }
+
   /** 粗い形を、milliseconds を超えるまで作り進める。まとめて作ると、起動やエリアの出入りで止まって見える。 */
   prepare(milliseconds) {
     const until = performance.now() + milliseconds;
     while (this.rest.length && performance.now() < until) this.sort(this.rest.pop());
-    return !this.rest.length;
+    return this.ready;
   }
 
   sort(mesh) {
