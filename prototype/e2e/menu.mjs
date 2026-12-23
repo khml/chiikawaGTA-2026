@@ -13,7 +13,7 @@ const PRESSED = "#who-button,#menu-button,#mission-line,#map,#prompt,#stick,#jum
 /** 開いた状態でも画面からはみ出してはいけない、押さない部品と枠。一覧は依頼の枠に重なってよい。 */
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reload, shot, together, wait }) {
+export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, together, wait }) {
   if (!phone) {
     await ok("PCで始まる画面では、顔の絵を描かない", "!document.querySelector('#who img')");
     await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
@@ -24,7 +24,15 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await wait(200);
   };
-  const faces = () => ev("[...document.querySelectorAll('#who-list img')].map(i=>i.src).join()");
+  const FACES = 4;
+  /** 顔の絵は、遊び始めてから1コマに1人ずつ足される。 */
+  const passFaces = async () => {
+    for (let i = 0; i <= FACES; i++) await draw();
+  };
+  const faces = async () => {
+    await passFaces();
+    return ev("[...document.querySelectorAll('#who-list img')].map(i=>i.src).join()");
+  };
   const label = () => ev("document.getElementById('who-button').getAttribute('aria-label')");
   const touch = async (type, points) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
@@ -235,13 +243,14 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
 
   await reload();
   await ok("帽子は開き直しても残っている", "game.characters[2].hatId==='ribbon'");
-  check("かぶっている帽子は、顔の絵に描かない", (await faces()) === bareFaces);
+  check("かぶっている帽子は、顔の絵に描かない", bareFaces.split("data:").length > FACES && (await faces()) === bareFaces);
 
   // 描画の結果を読み出せない端末の代わりに、読み出しを失敗させる
   for (const [how, method, body] of [["例外になる", "getImageData", "throw new Error('読み出せない')"], ["何も書き込まれない", "drawImage", ""]]) {
     const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument",
       { source: `CanvasRenderingContext2D.prototype.${method}=function(){${body}}` });
     await reload();
+    await passFaces();
     await ok(`顔の読み出しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent===game.cars[0].object.parent)");
     await press("#who-button");
     await ok(`顔の読み出しが${how}ときは、一覧に名前だけを書く`,
