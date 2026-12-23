@@ -43,6 +43,8 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     const limiter = context.createDynamicsCompressor();
     limiter.connect(context.destination);
     master = context.createGain();
+    // 消したまま開いた画面でも、曲が鳴らないようにする
+    master.gain.value = on ? 1 : 0;
     master.connect(limiter);
     noise = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
     const samples = noise.getChannelData(0);
@@ -88,6 +90,18 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     log,
     get on() { return on; },
     get state() { return broken ? "none" : context?.state ?? "waiting"; },
+    /** 音の時計の秒。動いていないときは null。 */
+    get time() { return !broken && context?.state === "running" ? context.currentTime : null; },
+
+    /** 曲を流す口 { context, out }。鳴らせないときは null。消音は、この先の master で効く。 */
+    open() {
+      if (broken || context?.state !== "running") return null;
+      return safely(() => {
+        const out = context.createGain();
+        out.connect(master);
+        return { context, out };
+      }) ?? null;
+    },
 
     /** 触れるかキーを押すまで鳴らせない決まりなので、そのたびに呼ぶ。 */
     start() {

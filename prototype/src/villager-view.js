@@ -60,10 +60,10 @@ export class VillagerView {
   }
 
   update(dt, night) {
-    const { x, z, heading, moving, scared, height, lift = 0 } = this.state;
+    const { x, z, heading, moving, scared, hurry, height, lift = 0 } = this.state;
     this.object.position.set(x, lift + height, z);
     this.object.rotation.y = heading;
-    this.character.speed = moving ? (scared ? FLEE_SPEED : VILLAGER_SPEED) : 0;
+    this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : VILLAGER_SPEED) : 0;
     this.character.animate(dt, moving);
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
   }

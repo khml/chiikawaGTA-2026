@@ -118,3 +118,30 @@ test("傷んだ車のエンジンは、時刻によって大きさが下がる",
   assert.equal(full, steady);
   assert.ok(dropped < full);
 });
+
+test("曲を流す口は、触れたあとだけ開き、音の機能がなければ開かず、音の時計もない", () => {
+  const audio = createAudio({ Context: FakeContext });
+  assert.equal(audio.open(), null);
+  assert.equal(audio.time, null);
+  audio.start();
+  assert.ok(audio.open().out);
+  assert.equal(audio.time, 0);
+  const none = createAudio({});
+  none.start();
+  assert.equal(none.open(), null);
+  assert.equal(none.time, null);
+});
+
+test("音を消して開いた画面でも、曲は消えたままになる", () => {
+  let master;
+  class Recording extends FakeContext {
+    createGain() {
+      const gain = node();
+      master ??= gain;
+      return gain;
+    }
+  }
+  const audio = createAudio({ Context: Recording, storage: memory({ "chiikawa-town-sound": "off" }) });
+  audio.start();
+  assert.equal(master.gain.value, 0);
+});

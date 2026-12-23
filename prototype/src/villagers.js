@@ -1,6 +1,6 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
 import { pointOn as pointAlong } from "./layout.js";
-import { turnToward } from "./movement.js";
+import { resolvePosition, turnToward } from "./movement.js";
 import { poseOf } from "./shove.js";
 import { carCircles, forwardOf } from "./vehicle.js";
 
@@ -17,6 +17,9 @@ const STARTLE_DISTANCE = 7;
 const STARTLE_SECONDS = 2.5;
 const SCARED_DISTANCE = 11;
 export const FLEE_SPEED = 1.8;
+// 客席に着いたと見なす近さと、帰り道を覚える間隔
+const SEATED = 0.05;
+const TRAIL_STEP = 0.3;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
 // 居場所の住人が、話せる距離のどれだけ手前から声をかけるか
@@ -46,12 +49,13 @@ export function villagerLooks(areas) {
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, startled, scared, talking, talks, greeting }, index, areaLines, voice, night) {
+export function speechOf({ dodging, startled, scared, cheer, talking, talks, greeting }, index, areaLines, voice, night) {
   if (dodging) return "わっ！";
   if (startled > 0) return "びっくりした！";
   if (scared) return "こわいよ〜！";
   const own = voice?.lines ?? areaLines;
   const lines = night && voice?.night ? [...own, voice.night] : own;
+  if (cheer) return cheer.text;
   if (talking) return lines[(index + talks) % lines.length];
   return greeting > 0 ? (voice?.greeting ?? "やあ！") : null;
 }
@@ -134,6 +138,10 @@ export class Villagers {
       if (talking && !v.talking) v.talks++;
       v.talking = talking;
       // 持ち場の住人は、依頼を渡す相手なので残る
+      if (v.audience) {
+        this.attend(v, obstacles, dt);
+        continue;
+      }
       v.scared = !v.post && scary.some((foe) => between(v, foe) < SCARED_DISTANCE);
       if (v.post) this.tend(v, visitor, dt);
       else if (v.scared) this.flee(v, scary, obstacles, dt);
@@ -143,6 +151,59 @@ export class Villagers {
         v.greeting -= dt;
         if (v.greeting <= 0) v.way *= -1;
       } else this.walk(v, obstacles, dt);
+    }
+  }
+
+  /**
+   * 歩く住人を、近い順に客席へ呼ぶ。face は見る先、walls と bounds はよける物と歩ける範囲。
+   * 物をよけて進んだ所を覚え、帰りは逆にたどる。帰り道を改めて探すと、物につかえて戻れないことがある。
+   */
+  gather(seats, face, walls, bounds) {
+    const gap = (v) => between(v, face);
+    this.list.filter((v) => !v.post).sort((a, b) => gap(a) - gap(b)).slice(0, seats.length).forEach((v, i) => {
+      v.audience = { seat: seats[i], front: i < 2, face, walls, bounds, trail: v.audience?.trail ?? [{ x: v.x, z: v.z }] };
+      v.greeting = 0;
+    });
+  }
+
+  /** 客席の住人を喜ばせる。hop は跳ねる高さ。null で落ち着かせる。 */
+  cheer(text, hop) {
+    for (const v of this.list.filter((o) => o.audience && !o.audience.leaving)) {
+      // 全員が話すと吹き出しが重なって読めないので、舞台の脇の2人だけが話す
+      v.cheer = text && { text: v.audience.front ? text : null, hop };
+    }
+  }
+
+  /** 客席の住人を、散歩へ帰す。 */
+  disperse() {
+    for (const v of this.list.filter((o) => o.audience)) {
+      v.audience.leaving = true;
+      v.cheer = null;
+    }
+  }
+
+  attend(v, people, dt) {
+    const { seat, face, walls, bounds, trail, leaving } = v.audience;
+    const goal = leaving ? trail.at(-1) : seat;
+    const away = between(v, goal);
+    v.hurry = v.moving = away > SEATED;
+    if (v.moving) {
+      const step = Math.min(away, FLEE_SPEED * dt) / away;
+      const next = { x: v.x + (goal.x - v.x) * step, z: v.z + (goal.z - v.z) * step };
+      Object.assign(v, leaving ? next : resolvePosition(next, walls, bounds, VILLAGER_RADIUS));
+      this.face(v, goal, dt);
+      if (!leaving && between(v, trail.at(-1)) > TRAIL_STEP) trail.push({ x: v.x, z: v.z });
+    } else if (leaving) {
+      trail.pop();
+      v.moving = trail.length > 0;
+      if (!v.moving) {
+        delete v.audience;
+        Object.assign(v, pointOn(v.circuit, v.distance), { hurry: false });
+      }
+    } else {
+      this.face(v, face, dt);
+      v.audience.clock = (v.audience.clock ?? v.distance) + dt;
+      if (v.cheer) v.height = Math.abs(Math.sin(v.audience.clock * 8)) * v.cheer.hop;
     }
   }
 

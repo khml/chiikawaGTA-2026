@@ -20,6 +20,7 @@ test("停めた車、依頼の住人、町の車は、どれも縁までの近�
   assert.equal(picked({ car: car(near), client: client(1), offer: { gap: 1 } }), "client");
   assert.equal(picked({ car: car(0.5), client: client(1), offer: { gap: 1 } }), "car");
   assert.equal(picked({ car: car(1), client: client(1.5), offer: { gap: 0.5 } }), "offer");
+  assert.equal(picked({ car: car(1), stage: { gap: 0.2 } }), "stage");
   assert.equal(footTargetOf(position, {}), undefined);
 });
 

@@ -38,6 +38,7 @@ export const SOUNDS = {
   ouch: { volume: 0.24, notes: [{ wave: "triangle", from: 420, to: 150, seconds: 0.16 }, { wave: "sine", from: 130, to: 70, at: 0.14, seconds: 0.12 }] },
   hiss: { volume: 0.16, notes: [{ wave: "noise", from: 4200, to: 2600, seconds: 0.7 }] },
   stall: { volume: 0.22, notes: [{ wave: "noise", from: 700, to: 200, seconds: 0.18 }, { wave: "sine", from: 140, to: 50, at: 0.2, seconds: 0.25 }] },
+  drum: { volume: 0.3, notes: [{ wave: "sine", from: 210, to: 90, seconds: 0.12 }] },
   repaired: { volume: 0.22, notes: [659, 988].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz, at: i * 0.09, seconds: 0.18 })) },
 };
 
