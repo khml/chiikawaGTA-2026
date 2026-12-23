@@ -72,7 +72,7 @@ export function paths(area, colors, scene) {
     for (const { points } of area.roads) flat(ribbon(points, half, 0.12), color, y, scene, snow);
     // 通路は、草原ではない側のエリアが敷く。広い道は、このエリアの端で町の道の幅に戻し、中の置物にかからないようにする
     const widening = (p) => Math.max(0, Math.min(1, (Math.max(Math.abs(p.x), Math.abs(p.z)) - halfOf(area)) / 6));
-    for (const points of area.side ? area.passages : []) {
+    for (const points of area.side ? area.passages.slice(0, 1) : []) {
       flat(ribbon(points, (p) => half + (PASSAGE_ROAD_HALF - ROAD_WIDTH / 2) * widening(p), 0.12), color, y, scene, snow);
     }
     for (const { x, z } of Object.values(area.nodes)) {

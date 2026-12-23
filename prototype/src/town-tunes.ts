@@ -89,10 +89,23 @@ export const SONGS: Record<string, Song> = {
     beat: "x.o.x.oo",
     voices: { melody: "pluck", bass: "plump", chord: "soft" },
   },
+  mountain: {
+    mode: "mixolydian", tonic: 62, bpm: 100, slots: 6, swing: 0.18, low: { bass: -14, chord: -7 },
+    chords: "0063046003640630",
+    bars: [
+      "0-2-4-", "7---4-", "6-8-6-", "4---2-", "0-2-4-", "5-7-9-", "8-6-4-", "4---..",
+      "7-7-9-", "a---7-", "9-7-5-", "7---4-", "6-4-6-", "8-6-4-", "2-4-2-", "0---2-",
+    ],
+    bass: [[0, 3, 0], [3, 3, 4]],
+    chord: [2, 4].flatMap((slot) => [0, 2, 4].map((up) => [slot, 0.9, up])),
+    beat: "x.oxo.",
+    voices: { melody: "alp", bass: "round", chord: "soft" },
+  },
 };
 
 // 効果音（sounds.ts）が埋もれないよう、どの音も効果音より小さくする
 const VOICES: Record<string, Voice> = {
+  alp: { wave: "triangle", volume: 0.052, attack: 0.04, sustain: 0.65, release: 0.11 },
   flute: { wave: "triangle", volume: 0.058, attack: 0.02, sustain: 0.55, release: 0.06 },
   wave: { wave: "sine", volume: 0.055, attack: 0.07, sustain: 0.7, release: 0.12 },
   reed: { wave: "square", volume: 0.024, attack: 0.01, sustain: 0.5, release: 0.04 },

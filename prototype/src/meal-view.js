@@ -7,6 +7,7 @@ import { applyPose, releasePose } from "./pose.js";
 import { ball, box, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
 import { RESIDENT_VOICES } from "./voices.ts";
+import { groundAt } from "./terrain.ts";
 
 const SPEECH_SECONDS = 2.5;
 const ARRIVED = 0.12;
@@ -159,7 +160,7 @@ export class MealView {
       if (dish) this.finish(dish);
     }
     const { x, z } = leader.position;
-    return { focus: { x, y: 0.6, z }, distance: CAMERA.distance };
+    return { focus: { x, y: groundAt(x, z) + 0.6, z }, distance: CAMERA.distance };
   }
 
   finish(dish) {

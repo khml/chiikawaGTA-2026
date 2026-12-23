@@ -9,7 +9,7 @@ import { SCALES, SONGS, TUNES } from "../src/town-tunes.ts";
 const midi = (hertz) => 69 + 12 * Math.log2(hertz / 440);
 const melodyOf = (tune) => tune.notes.filter(({ part }) => part === "melody");
 
-test("5つのエリアすべてに、昼と夜の曲がある", () => {
+test("すべてのエリアに、昼と夜の曲がある", () => {
   const expected = Object.values(AREAS).flatMap(({ id }) => [`${id}-day`, `${id}-night`]);
   assert.deepEqual(Object.keys(TUNES).sort(), expected.sort());
 });
@@ -28,7 +28,7 @@ test("どの曲も16〜32小節で、旋律、低音、和音、拍を持つ", (
 
 test("エリアごとに、調、速さ、拍子、旋律の音色の組み合わせが違う", () => {
   for (const key of [({ mode, tonic }) => `${mode}${tonic}`, ({ bpm, slots }) => `${bpm}/${slots}`, ({ voices }) => voices.melody]) {
-    assert.equal(new Set(Object.values(SONGS).map(key)).size, 5);
+    assert.equal(new Set(Object.values(SONGS).map(key)).size, Object.keys(SONGS).length);
   }
 });
 

@@ -23,7 +23,8 @@ const placed = [{ id: "box", area: BOX.area }, ...WORKS.filter(({ at }) => at)].
 }));
 
 test("町に建つ物は5つで、5つのエリアに1つずつある", () => {
-  assert.deepEqual(WORKS.filter(({ at }) => at).map(({ area }) => area).sort(), world.areas.map(({ id }) => id).sort());
+  assert.deepEqual(WORKS.filter(({ at }) => at).map(({ area }) => area).sort(), // 町づくりは、草原と、草原に接するエリアだけ
+  world.areas.filter(({ beyond }) => !beyond).map(({ id }) => id).sort());
 });
 
 test("お金は、持っている分と足りない分を超えずに入る", () => {

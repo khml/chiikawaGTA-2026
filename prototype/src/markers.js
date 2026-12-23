@@ -128,7 +128,7 @@ export class Markers {
 /** お店の目印。看板と、買い物ができる場所の輪。 */
 export function createShopfront({ x, z }) {
   const shop = new THREE.Group();
-  shop.position.set(x, 0, z);
+  shop.position.set(x, groundAt(x, z), z);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.75, 0.95, 40), new THREE.MeshBasicMaterial({ color: SHOP_COLOR, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
@@ -148,7 +148,7 @@ export function createShopfront({ x, z }) {
 /** 依頼の掲示板。spot は読む場所。板を南向きにして北に立てるのは、ふだんの視点で読む人を隠さないため。 */
 export function createNoticeBoard({ x, z, back }) {
   const board = new THREE.Group();
-  board.position.set(x, 0, z);
+  board.position.set(x, groundAt(x, z), z);
   const wood = new THREE.MeshStandardMaterial({ color: "#8a6242", roughness: 0.9 });
   const add = (geometry, material, px, py, pz) => {
     const mesh = new THREE.Mesh(geometry, material);

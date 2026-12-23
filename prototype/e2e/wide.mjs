@@ -27,9 +27,9 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     return done;
   }
 
-  await ok("草原だけが広い", `game.areas.every(a=>a.half===(a.side?${HALF}:${TOWN_HALF}))`);
+  await ok("草原だけが広い", `game.areas.every(a=>a.beyond||a.half===(a.side?${HALF}:${TOWN_HALF}))`);
   await ev("window.__opened=true;game.views.forEach(v=>v.traffic.cars.length=0)");
-  const sides = await ev("game.areas.filter(a=>a.side).map(({id,name,side})=>({id,name,side}))");
+  const sides = await ev("game.areas.filter(a=>a.side&&!a.beyond).map(({id,name,side})=>({id,name,side}))");
   for (const { id, name, side } of sides) {
     const { x, z, at } = SIDES[side];
     const start = { x: x * 23 + Math.abs(z) * at, z: z * 23 + Math.abs(x) * at };

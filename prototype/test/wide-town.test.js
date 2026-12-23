@@ -21,10 +21,10 @@ const near = (actual, expected, label) => {
   actual.forEach((p, i) => assert.ok(Math.hypot(p.x - expected[i].x, p.z - expected[i].z) < 1e-9, `${label} ${i}`));
 };
 
-test("草原は120m四方で、ほかの4つのエリアは60m四方", () => {
+test("草原は120m四方で、草原に接する4つのエリアは60m四方", () => {
   assert.equal(AREAS.meadow.half, TOWN_HALF);
   assert.equal(TOWN_HALF, 60);
-  for (const area of registered.filter(({ side }) => side)) assert.equal(halfOf(area), HALF_SIZE, area.id);
+  for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), HALF_SIZE, area.id);
 });
 
 const STEP = 0.5;
@@ -64,6 +64,8 @@ for (const half of [TOWN_HALF]) {
   test(`${town}：草原以外の4つのエリアは、広さ、道、置物、依頼が中の座標で変わらず、外へずれる`, () => {
     world.areas.slice(1).forEach((area, i) => {
       const old = usual.areas[i + 1];
+      // エリアの先につないだエリアは、草原でなく、つなぎ元との間隔で決まる
+      if (area.beyond) return;
       assert.equal(area.half, old.half);
       assert.equal(Math.hypot(area.center.x, area.center.z), half + PASSAGE_LENGTH + area.half);
       for (const key of ["roads", "passages"]) assert.equal(area.local[key].length, old.local[key].length, key);

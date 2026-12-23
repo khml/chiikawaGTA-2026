@@ -11,7 +11,9 @@ const hub = Object.values(AREAS).find((area) => !area.side);
 
 test("広さを書いていないエリアは60m四方になる", () => {
   const world = createWorld(Object.values(AREAS));
-  for (const { half, side } of world.areas.filter(({ side }) => side)) assert.equal(half, HALF_SIZE, side);
+  const unsized = Object.values(AREAS).filter((area) => area.side && !area.half).map(({ id }) => id);
+  assert.ok(unsized.length);
+  for (const { half, id } of world.areas.filter(({ id }) => unsized.includes(id))) assert.equal(half, HALF_SIZE, id);
 });
 
 test("広さを書いたエリアは、通路の長さを変えずに、隣との間隔と歩ける範囲が広がる", () => {

@@ -56,11 +56,12 @@ function finishStages(board, mission, order = (list) => list) {
 const permutations = (list) => (list.length < 2 ? [list]
   : list.flatMap((head, i) => permutations(list.filter((_, k) => k !== i)).map((rest) => [head, ...rest])));
 
-test("4人それぞれに依頼があり、料理番と探検家と本屋は、はじめから2つを渡す", () => {
+test("持ち場の住人それぞれに依頼があり、料理番と探検家と本屋と鐘守りは、はじめから2つを渡す", () => {
   const given = questsOf(createWorld(registered)).map(({ mission }) => `${mission.from}:${mission.title}`);
   assert.deepEqual(given.sort(), [
-    "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
-    "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐", "gourmet:おいしい物の届け物",
+    "bellkeeper:山の風鈴", "bellkeeper:鐘守りの山だより", "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
+    "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐",
+    "gourmet:おいしい物の届け物", "innkeeper:飛んだまくらカバー",
   ]);
 });
 
@@ -89,7 +90,8 @@ for (const [name, areas] of worlds) {
 test("旗めぐりは、5つの旗をどの順に回っても終えられ、時間制限がない", () => {
   const { area, mission } = questsOf(createWorld(registered)).find(({ mission: m }) => m.title.includes("旗めぐり"));
   const [{ targets }] = mission.stages;
-  assert.equal(targets.length, registered.length);
+  // 先につないだ山は、回る先に足さない
+  assert.equal(targets.length, registered.filter(({ beyond }) => !beyond).length);
   const orders = permutations(targets);
   assert.equal(orders.length, 120);
   for (const order of orders) assert.equal(play(area, mission, () => order).event.earned, mission.reward);
