@@ -32,6 +32,7 @@
 - 1つの画面で描く三角形は、エリアを分ける前の草原（約74.6万）の1.2倍以内にする。`budget` の確認で、4体が着ぐるみで集まったいちばん重い姿を測る。
 - 離れた区画の物は、丸みを粗くした形に自動で替わる（`src/coarse.js`）。`Sculpture` で組み、`place()` でエリアに置いた物が対象になる。球や円柱は、引数を変えるだけで作り、作ったあとに `translate` などで変えない。変えた部品は、遠くでも細かいまま描く。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
+- V キーか、右上の地図を押して世界全体にしたときに出る「大きな地図」で大きな地図を開き、店、部屋、住人、依頼、釣り場の印か、何もない所に置いた印を選ぶと、足元の矢印と地図の線で案内する。歩きは近ければまっすぐ、遠ければ道に沿い、車は道に沿う。依頼の行き先への案内は、自動では始めず、地図で選ぶ（依頼の光と矢印が重なって、遊びのじゃまになるため）。道のりは `src/route.js` の `createRouter(areas).route(from, to, { road })`、案内の進み方と決まった場所は `src/route-guide.js`、画面は `src/features/route.js`。ほかの遊びは `features.get("route")` の `guideTo` と `router` を使える。
 - 描画が追いつかない機器では、`src/quality.ts` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.ts`、見た目は `src/villager-view.js` にある。
 - 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
