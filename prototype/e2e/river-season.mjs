@@ -18,6 +18,7 @@ export default async function ({ adv, check, draw, ev, shot }) {
   await ev(`${me}.set(-60,0,11)`);
   await adv(0.5);
   await ev(`${boat}.target({x:-60,z:11}).use()`);
+  await ev("[...document.querySelectorAll('#rack button')].find(b=>b.textContent==='自由にこぐ').click()");
   // こぎ方の案内の吹き出しが消えてから撮る
   await adv(10);
   const look = async (name, expected, { season, sky = "sunny", clock }) => {

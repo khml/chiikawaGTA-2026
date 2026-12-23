@@ -33,7 +33,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   };
   const choose = async (text) => {
     await ev(`(()=>{const b=[...document.querySelectorAll('#ferry button')].find(b=>b.textContent===${JSON.stringify(text)});b.id='chosen';b.scrollIntoView({block:'center'})})()`);
-    await press("#chosen");
+    // 混んだ機械では、短く触れたつもりでも長押しと見なされて、押したことにならないことがある
+    for (let i = 0; i < 3 && await ev("!document.getElementById('ferry').hidden"); i++) await press("#chosen");
     await ev("document.getElementById('chosen')?.removeAttribute('id')");
   };
   const stand = async (id) => {
