@@ -47,6 +47,8 @@ export default async function (tools) {
     await moveTo(await at());
     const shown = await prompt();
     check(`${who}、${name}の場所でボタンが出る`, dish === "ramen" ? shown.includes("依頼をきく") : shown.includes(`${name}を食べる（${price}円）`), shown);
+    if (phone) await ok(`${who}、${name}のボタンがスティックに重ならない`,
+      "document.getElementById('prompt').getBoundingClientRect().left>=document.getElementById('stick').getBoundingClientRect().right");
     const before = await money();
     await start();
     await adv(1.5);

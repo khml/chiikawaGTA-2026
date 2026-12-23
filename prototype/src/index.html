@@ -242,7 +242,7 @@
   body.touch:has(#toast:not([hidden])) #help { visibility: hidden; }
   body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
   /* 画面の中央はキャラと車がいるので、右下の運転のボタンの上に出す。その上は空けておく */
-  body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
+  body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; max-width: calc(100vw - var(--l) - var(--r) - 128px); min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
   body.touch #speed { right: calc(var(--r) + 96px); bottom: calc(var(--b) + 90px); padding: 2px 8px; font-size: 15px; pointer-events: none; }
   /* 速度の帯の高さを変えずに、下の余白に重ねる */
   body.touch #condition { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; }
