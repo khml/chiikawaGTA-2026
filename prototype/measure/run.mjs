@@ -1,0 +1,216 @@
+// 2つの版を、スマートフォンに近い条件で交互に開き、起動と1コマの重さを比べる。
+// 画面を塗る時間は、GPUのない環境では実機とまったく違うので測らない。
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { cpus, loadavg } from "node:os";
+import { extname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { gzipSync } from "node:zlib";
+import { runSuite } from "../e2e/browser.mjs";
+import { judge, LIMITS, spread } from "./judge.ts";
+import { SCENES } from "./scenes.mjs";
+
+const PHONE = [390, 844];
+/** 手元の処理を遅くする倍率。決め方は README の「手元で重さを測る」。 */
+const RATE = 4;
+const BYTES_PER_SECOND = 10_000_000 / 8;
+const DELAY_MILLISECONDS = 40;
+// 実機で落ち着いた段階。固定しないと、混んだときに影や雨の粒が減り、軽くなったように見える
+const QUALITY = 2;
+// 町を描いたコマと、起動の途中で顔の絵などを描いただけのコマを分ける数
+const TOWN_DRAWS = 100;
+const START_SECONDS = 90;
+const CHUNKS = 5;
+const CHUNK_FRAMES = 16;
+const FRAME_SECONDS = 1 / 30;
+const NIGHT_TIME = 300;
+const DISTANCE = 7;
+const PITCH = 0.32;
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };
+
+const { values: options } = parseArgs({ options: {
+  base: { type: "string" }, site: { type: "string", default: fileURLToPath(new URL("../dist/site", import.meta.url)) },
+  times: { type: "string", default: "7" }, rate: { type: "string", default: String(RATE) }, only: { type: "string" },
+  boot: { type: "boolean", default: false }, force: { type: "boolean", default: false },
+  out: { type: "string", default: fileURLToPath(new URL("../measure-results", import.meta.url)) },
+} });
+
+/** 描く命令を数えるだけにし、乱数をそろえ、町を描いた最初の1コマが終わった時刻を残す。 */
+const PREPARE = `(() => {
+  let seed = 1;
+  Math.random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let draws = 0;
+  for (const name of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) WebGL2RenderingContext.prototype[name] = () => { draws++; };
+  const request = window.requestAnimationFrame;
+  window.requestAnimationFrame = (callback) => request((now) => {
+    const before = draws;
+    callback(now);
+    if (draws - before > ${TOWN_DRAWS}) window.__shown ??= performance.now();
+  });
+})()`;
+
+const busy = () => loadavg()[0] > cpus().length / 2;
+
+async function serve(folder) {
+  const packed = new Map();
+  const server = createServer(async (request, response) => {
+    const path = request.url.split(/[?#]/)[0].slice(1) || "index.html";
+    if (!packed.has(path)) packed.set(path, await readFile(resolve(folder, path)).then((data) => gzipSync(data, { level: 9 }), () => null));
+    const data = packed.get(path);
+    if (!data) return response.writeHead(404).end();
+    response.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream", "Content-Encoding": "gzip", "Cache-Control": "no-store" }).end(data);
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } };
+}
+
+async function boot({ cmd, ev, wait }, url) {
+  // 前の画面の片付けを、次の起動に混ぜない
+  await cmd("Page.navigate", { url: "about:blank" });
+  await cmd("HeapProfiler.collectGarbage");
+  await wait(500);
+  await cmd("Emulation.setCPUThrottlingRate", { rate: Number(options.rate) });
+  await cmd("Page.navigate", { url });
+  const until = Date.now() + START_SECONDS * 1000;
+  while (!(await ev("!!(window.game && window.__shown)").catch(() => false))) {
+    if (Date.now() > until) throw new Error("起動しません");
+    await wait(200);
+  }
+  await cmd("Emulation.setCPUThrottlingRate", { rate: 1 });
+  // 物理エンジンは町を組み立てながら待つので、取り寄せの時間に数えない
+  const [arrived, shown] = await ev(`[Math.max(...performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(".glb")).map((e) => e.responseEnd)), window.__shown]`);
+  return { "起動": shown, "起動のうち取り寄せ": arrived, "起動のうち組み立て": shown - arrived };
+}
+
+async function enter({ ev, adv, tap, down }, { area, at, look, night, sky, season = "summer", driving }) {
+  await ev(`(() => {
+    const area = game.areas.find(({ id }) => id === "${area}");
+    const road = area.roads[0].points;
+    const [x, z] = ${JSON.stringify(at ?? null)} ?? [road[20].x, road[20].z];
+    const [tx, tz] = ${JSON.stringify(look ?? null)} ?? [area.center.x, area.center.z];
+    const weather = game.features.get("weather");
+    weather.choose("${season}");
+    weather.set("${sky ?? "sunny"}");
+    game.clock.set(${night ? NIGHT_TIME : 0});
+    game.characters.forEach((c, i) => c.position.set(x + (i % 2) * 0.9, 0, z + (i >> 1) * 0.9));
+    Object.assign(game.view, { yaw: Math.atan2(x - tx, z - tz), pitch: ${PITCH}, distance: ${DISTANCE}, target: null });
+    if (${Boolean(driving)}) {
+      const heading = Math.atan2(road[21].x - road[20].x, road[21].z - road[20].z);
+      Object.assign(game.cars[0].state, { x: road[20].x, z: road[20].z, heading, speed: 0, steer: 0 });
+      game.characters[game.active].position.set(road[20].x + Math.cos(heading) * 1.4, 0, road[20].z - Math.sin(heading) * 1.4);
+    }
+  })()`);
+  await adv(0.5);
+  if (driving) {
+    await tap("KeyE", "e");
+    await adv(0.8);
+    if ((await ev("game.driving")) !== 0) throw new Error("車に乗れません");
+    await down("KeyW", "w");
+  }
+}
+
+async function look(browser, scene) {
+  const { cmd, ev, draw, tap, down, up, adv } = browser;
+  await enter(browser, scene);
+  // 近づいて初めて作る物を、測る前に作らせる
+  for (let i = 0; i < 3; i++) await draw();
+  await cmd("HeapProfiler.collectGarbage");
+  const { chunks, calls, triangles } = await ev(`(() => {
+    const chunks = [];
+    let calls = 0;
+    let triangles = 0;
+    for (let c = 0; c < ${CHUNKS}; c++) {
+      const start = performance.now();
+      for (let i = 0; i < ${CHUNK_FRAMES}; i++) {
+        game.advance(${FRAME_SECONDS});
+        __frame();
+        calls += game.drawn.calls;
+        triangles += game.drawn.triangles;
+      }
+      chunks.push((performance.now() - start) / ${CHUNK_FRAMES});
+    }
+    return { chunks, calls: calls / ${CHUNKS * CHUNK_FRAMES}, triangles: triangles / ${CHUNKS * CHUNK_FRAMES} };
+  })()`);
+  if (scene.driving) {
+    await up("KeyW", "w");
+    await down("Space", " ");
+    await adv(1.5);
+    await up("Space", " ");
+    await tap("KeyE", "e");
+    await adv(0.5);
+  }
+  // ほかの処理に割り込まれた区切りを捨てる。遅れは足される向きにしか出ない
+  return { [`${scene.name} 計算`]: Math.min(...chunks) * Number(options.rate), [`${scene.name} 描く回数`]: calls, [`${scene.name} 三角形`]: triangles };
+}
+
+async function measure(url, scenes) {
+  const values = {};
+  const { results } = await runSuite(async (browser) => {
+    const { cmd, ev } = browser;
+    await cmd("Network.enable");
+    await cmd("Network.setCacheDisabled", { cacheDisabled: true });
+    await cmd("Network.emulateNetworkConditions", { offline: false, latency: DELAY_MILLISECONDS, downloadThroughput: BYTES_PER_SECOND, uploadThroughput: BYTES_PER_SECOND });
+    await cmd("Page.addScriptToEvaluateOnNewDocument", { source: PREPARE });
+    Object.assign(values, await boot(browser, url));
+    await ev(`window.__render = false; game.quality.pin(${QUALITY}); game.advance(0.1)`);
+    for (const scene of scenes) Object.assign(values, await look(browser, scene));
+  }, { page: url, phone: PHONE });
+  const failed = results.filter(({ passed }) => !passed);
+  return { values, failed };
+}
+
+const kindOf = (name) => (/描く回数|三角形/.test(name) ? "count" : "time");
+const show = (name, value) => (/起動/.test(name) ? `${(value / 1000).toFixed(2)}秒` : /計算/.test(name) ? `${value.toFixed(1)}ms` : /三角形/.test(name) ? `${(value / 10_000).toFixed(1)}万` : `${value.toFixed(0)}回`);
+
+async function main() {
+  if (!options.base) throw new Error("--base に、比べる版の dist/site を指定してください");
+  for (const folder of [options.base, options.site]) if (!existsSync(resolve(folder, "index.html"))) throw new Error(`${folder} に index.html がありません`);
+  if (busy() && !options.force) throw new Error(`負荷平均が${loadavg()[0].toFixed(1)}で、正しく測れません。空いたVMで測るか、--force を付けてください`);
+  const scenes = options.boot ? [] : SCENES.filter(({ name }) => !options.only || new RegExp(options.only).test(name));
+  const versions = [await serve(options.base), await serve(options.site)];
+  const taken = [[], []];
+  const errors = [];
+  let crowded = false;
+  for (let pair = 0; pair < Number(options.times); pair++) {
+    // 先に測る版が得をしないよう、対ごとに入れ替える
+    for (const side of pair % 2 ? [1, 0] : [0, 1]) {
+      const { values, failed } = await measure(versions[side].url, scenes);
+      taken[side].push(values);
+      errors.push(...failed.map(({ name, detail }) => `${side ? "いまの版" : "比べる版"} ${pair + 1}回目: ${name} ${detail}`));
+    }
+    crowded ||= busy();
+    console.log(`${pair + 1}/${options.times} 起動 ${taken.map((side) => show("起動", side.at(-1)["起動"] ?? NaN)).join(" → ")}`);
+  }
+  versions.forEach(({ close }) => close());
+
+  const names = [...new Set(taken.flat().flatMap(Object.keys))];
+  const rows = names.map((name) => {
+    const [base, now] = taken.map((side) => side.map((values) => values[name] ?? NaN));
+    return { name, ...judge(base, now, LIMITS[kindOf(name)]), spread: spread(base, now) };
+  });
+  for (const { name, base, now, ratio, verdict, spread: wobble } of rows) {
+    console.log(`${verdict}\t${name}\t${show(name, base)} → ${show(name, now)}（${ratio.toFixed(2)}倍、揺れ${(wobble * 100).toFixed(1)}%）`);
+  }
+  const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
+  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、処理の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}`);
+  errors.forEach((error) => console.log(error));
+  if (crowded) console.log("途中で負荷が高くなったので、測り直してください");
+  await mkdir(options.out, { recursive: true });
+  const file = resolve(options.out, `${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, rows, taken, errors }, null, 1));
+  console.log(file);
+  if (count("重くなった")) process.exitCode = 1;
+  if (count("測れなかった") || errors.length || crowded) process.exitCode = 2;
+}
+
+await main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 2;
+});

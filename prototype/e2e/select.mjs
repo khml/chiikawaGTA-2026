@@ -23,6 +23,8 @@ const RULES = [
   [/^prototype\/test\/|\.test\.js$/, []],
   [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
   [/^prototype\/deploy\//, ["site"]],
+  // 遊ぶ画面を変えない、速さを測る道具
+  [/^prototype\/measure\//, []],
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
