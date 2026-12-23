@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import {
   FLY_HEIGHT, FLY_SECONDS, Flight, flightWalls, landingSpot, mayFly, overhead, REST_SECONDS,
-} from "../src/flying.js";
+} from "../src/flying.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { createSea } from "../src/sea.js";
 import { createWorld } from "../src/world.js";

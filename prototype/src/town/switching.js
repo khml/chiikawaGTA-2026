@@ -11,8 +11,8 @@ const CAMERA_CUT_DISTANCE = 5;
 /**
  * 「☰」は交代と呼び出しのボタンを持つので、ここで作って返す。
  * @param {{
- *   crew: import("./crew.js").Crew, screens: import("./screens.js").Screens, features: import("../features.js").Features,
- *   flight: import("../flying.js").Flight, view: import("./build.js").View, hud: import("../hud.js").MissionHud,
+ *   crew: import("./crew.js").Crew, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
+ *   flight: import("../flying.ts").Flight, view: import("./build.js").View, hud: import("../hud.js").MissionHud,
  *   faces: any[], toggleNight: () => void,
  * }} parts
  */

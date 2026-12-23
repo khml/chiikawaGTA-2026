@@ -1,11 +1,11 @@
 // 行動ボタンとジャンプのボタンが、いま何に働くか。
-import { footTargetOf, jumpActionOf } from "../action.js";
+import { footTargetOf, jumpActionOf } from "../action.ts";
 import { CAST } from "../cast.js";
 import { JUMP_SPEED } from "../character.js";
-import { mayFly } from "../flying.js";
-import { DISHES, mealSpotAt, mealSpotsIn } from "../meal.js";
-import { KITCHEN_TITLE } from "../notice-board.js";
-import { jumpSpeedFor, talentOf } from "../talents.js";
+import { mayFly } from "../flying.ts";
+import { DISHES, mealSpotAt, mealSpotsIn } from "../meal.ts";
+import { KITCHEN_TITLE } from "../notice-board.ts";
+import { jumpSpeedFor, talentOf } from "../talents.ts";
 
 // 演奏を始める場所からの距離。依頼の開始の光と同じ
 const STAGE_REACH = 1.5;
@@ -13,7 +13,7 @@ const STAGE_REACH = 1.5;
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, flight: import("../flying.js").Flight, lending: import("../borrow.ts").Lending,
+ *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, lending: import("../borrow.ts").Lending,
  *   waterside: ReturnType<typeof import("./water.js").createWaterside>, shop: import("../shop.js").Shop, listener: import("../sounds.js").Listener,
  *   counter: { x: number, z: number, r: number }, noticeSpot: { x: number, z: number, r: number }, kitchen: any, say: (text: string) => void,
  * }} parts

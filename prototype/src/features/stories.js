@@ -3,13 +3,13 @@
 import { SONGS, scoreOf } from "../areas/festival/concert.js";
 import { FURNITURE } from "../decor.js";
 import { openDrawer } from "../drawer.js";
-import { FAVORITES, FRIEND_LEVELS, GIFT_PRICE } from "../friendship.js";
+import { FAVORITES, FRIEND_LEVELS, GIFT_PRICE } from "../friendship.ts";
 import { createMusic } from "../music.js";
-import { KITCHEN_TITLE } from "../notice-board.js";
+import { KITCHEN_TITLE } from "../notice-board.ts";
 import { createFireworks, createFlame, createStoryThing } from "../props/story-things.js";
 import { createSheet, element } from "../sheet.js";
-import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.js";
-import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.js";
+import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.ts";
+import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.ts";
 import { VILLAGER_LOOKS } from "../villagers.ts";
 import { createBubble, VillagerView } from "../villager-view.js";
 

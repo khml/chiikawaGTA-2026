@@ -2,8 +2,10 @@
 import { PAY, payOf } from "./areas/festival/concert.js";
 import { GOLD_YEN, WEED_YEN } from "./areas/field/weeding.js";
 import { BOIL_BONUS, LIMIT, PRICE, SHIFT_SECONDS } from "./areas/forest/ramen.js";
-import { SECONDS_BONUS } from "./missions.js";
-import { RANKS } from "./notice-board.js";
+import type { Mission } from "./missions.ts";
+import { SECONDS_BONUS } from "./missions.ts";
+import type { Point } from "./movement.ts";
+import { RANKS } from "./notice-board.ts";
 
 /** 1分あたりの額は、この幅に収める。上は、あとで報酬を1割増しにしても飛び抜けない所。 */
 export const BAND = { min: 150, max: 450 };
@@ -20,20 +22,20 @@ const CAR = 4;
 const FOOT = 1.5;
 const PLAY_SHARE = 0.6;
 const PLAY = 90;
-const SECONDS = { 演奏会: 45 };
+const SECONDS: Record<string, number> = { 演奏会: 45 };
 /** ゆで加減や連続抜きのように腕で変わる分は、ふつうにできたときの値。 */
 const CHAIN = 20;
 const CONCERT_RATE = 0.7;
 const BOWL_SECONDS = 9;
 const MENU_SECONDS = 10;
 
-function travelSeconds({ start, stages }) {
-  let here = start;
+function travelSeconds({ start, stages }: Mission) {
+  let here: Point = start;
   let seconds = 0;
   for (const { targets, onFoot } of stages) {
     const left = [...targets];
     while (left.length) {
-      const length = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
+      const length = (t: Point) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
       left.sort((a, b) => length(a) - length(b));
       seconds += length(left[0]) / (onFoot ? FOOT : CAR);
       here = left.shift();
@@ -43,11 +45,11 @@ function travelSeconds({ start, stages }) {
 }
 
 /** 依頼の報酬のほかに、遊びの中で増える分。 */
-const extraOf = ({ exam, spot, reward }) => (exam ? RANKS[0].count * WEED_YEN + GOLD_YEN + CHAIN
+const extraOf = ({ exam, spot, reward }: Mission) => (exam ? RANKS[0].count * WEED_YEN + GOLD_YEN + CHAIN
   : spot ? payOf(CONCERT_RATE) - Math.max(PAY.min, reward) : 0);
 
 /** 1回分の { seconds, yen, perMinute }。制限時間が余れば、その分の上乗せも数える。 */
-export function earningOf(mission) {
+export function earningOf(mission: Mission) {
   const play = mission.stages.some((stage) => stage.play);
   const active = SECONDS[mission.title] ?? (play ? (mission.seconds ? mission.seconds * PLAY_SHARE : PLAY) : travelSeconds(mission));
   const spare = mission.seconds ? Math.max(0, Math.floor(mission.seconds - active)) : 0;
@@ -64,7 +66,7 @@ function shiftEarning() {
 }
 
 /** 世界にある依頼すべてと、お手伝いの表。依頼を足すと、自動で行が増える。 */
-export const earningTable = (areas) => [
+export const earningTable = (areas: { name: string; missions: Mission[] }[]) => [
   ...areas.flatMap((area) => area.missions.map((mission) => ({
     area: area.name, title: mission.title, reward: mission.reward, ...earningOf(mission),
   }))),

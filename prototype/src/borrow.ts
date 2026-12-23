@@ -14,7 +14,7 @@ import { isInPath, TALK_DISTANCE, VILLAGER_RADIUS } from "./villagers.ts";
 interface ParkedCar { state: CarState; damage?: CarDamage }
 interface RoadArea { distanceToRoad(p: Point): number }
 interface Town { area: RoadArea; traffic: Traffic }
-interface Offer { town: Town; car: TrafficCar; gap?: number }
+interface Offer { town: Town; car: TrafficCar }
 /** 町へ戻す車。source は、借りる前の町の車。 */
 interface Waiting { town: Town; source: TrafficCar }
 type Owner = Villager & { goal: Point };
@@ -111,8 +111,8 @@ export class Lending {
   }
 
   /** position のそばで止まっていて、代わってもらえる町の車。なければ null。 */
-  offer(position: Point): Offer | null {
-    let best: Offer | null = null;
+  offer(position: Point) {
+    let best: Offer & { gap: number } | null = null;
     let nearest = ASK_DISTANCE;
     for (const town of this.towns) {
       for (const car of town.traffic.cars) {

@@ -1,7 +1,7 @@
 // 食事の間の進め方。仲間を集め、食べる姿と食べ物を見せ、店の人の言葉を出す。決まりは meal.js が持つ。
 import * as THREE from "three";
 import { WALK_SPEED } from "./character.js";
-import { DISHES, Eating, EFFECTS, MEAL_SEATS, mealRefusal } from "./meal.js";
+import { DISHES, Eating, EFFECTS, MEAL_SEATS, mealRefusal } from "./meal.ts";
 import { turnToward } from "./movement.ts";
 import { applyPose, releasePose } from "./pose.js";
 import { ball, box, rod } from "./props/shapes.js";

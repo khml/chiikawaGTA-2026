@@ -13,13 +13,13 @@
 
 ## ミッションと町の車
 
-- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.js` にある。
+- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.ts` にある。
 - 町を走る車の動きは `src/traffic.ts`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.js`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
 - 写真は P キー（タッチ画面は「☰」の「写真を撮る」）でカメラを構えて撮る。12枚まで。お金や家具とは別のキーに保存し、「もようがえ」で壁の2か所に飾れる。決まりは `src/photos.js`、進め方は `src/photo-mode.js`、画面は `src/photo-panel.js`、写る姿は `src/pose.js`。
 - 傷んだ車は「修理キット」（お店で80円、3つまで）で直せる。C キー、タッチ画面は「直す」のボタン。運転中は速度の下の棒が車の残りの具合（`src/repair.js`）。
-- 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.js`、性格は `src/cast.js` の `CAST` の `mood` にある。
+- 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.ts`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 海辺では海に入れる。浅い所は歩き、深い所では自動で泳ぐ。浮き輪は海の家の前で借りて返す（無料）。どこまで入れるか、深さ、浮き輪の決まりは `src/sea.js`、泳ぐ動きは `src/character.js`、波の輪と浮き輪の形は `src/props/water.js` にある。
 - 海を持つエリアは、`area.js` に `sea: { shoreAt, pier, rental }` を持たせる。海の壁は `solids` に `water: "shore"`（波打ち際）と `water: "deep"`（浅い所の終わり）の印を付ける。印のない物と、印を見ない車や住人には、ただの壁になる。
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
@@ -54,8 +54,8 @@
 - 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.ts` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
 - 地面は `props/ground.js` の `flat` で敷く。まとめて1回で描かれる。
-- 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.js` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
-- `play` に `action: { label, use }` を持たせると、その間はジャンプのボタンの役目が替わる（`src/action.js` の `jumpActionOf`）。`{ type: "failed", text }` を返すと、お金を減らさずに依頼が終わる。
+- 集めて回る以外の遊びは、依頼の段階に `play` を書いて足す（約束は `src/missions.ts` の `MissionBoard`）。目的地に置く物の形は、エリアに `markers: { 種類: () => 物 }` を持たせ、段階か場所の `kind` で選ぶ。
+- `play` に `action: { label, use }` を持たせると、その間はジャンプのボタンの役目が替わる（`src/action.ts` の `jumpActionOf`）。`{ type: "failed", text }` を返すと、お金を減らさずに依頼が終わる。
 - `night: true` を付けた依頼は、暗くなると先に案内され、ひと晩に1度だけ遊べる。
 - `doorstep` は、よそのエリアから届く荷物の受け取り場所。`errand` に届け先のエリアの `id`、品物、開始地点を書くと、エリアをまたぐ配達が依頼の最後に加わる。届け先が無い世界では、草原へ届ける。
 - 地図に海などを塗るには、エリアに `paintMap(c, disc)` を持たせる。
@@ -179,7 +179,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 | 操作 | - | `controls.js`（キーとマウス）、`touch.js` |
 | カメラと画質 | `quality.js` | `camera.js`、`style.js` |
 | 昼と夜 | `daytime.js` | `camera.js`、`props/night.js` |
-| キャラクター | `movement.ts`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
+| キャラクター | `movement.ts`、`party.ts` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.ts`、`traffic.ts` | `car.js` |
 | 住人 | `villagers.ts` | `villager-view.js` |
 | 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.js`（曲の音） |
@@ -187,7 +187,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 | 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
-| ミッションとお店 | `missions.js`、`shop.js` | `hud.js`、`shop-panel.js` |
+| ミッションとお店 | `missions.ts`、`shop.js` | `hud.js`、`shop-panel.js` |
 
 ## 丸いおうち
 
@@ -213,7 +213,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 - とうだいと観覧車は、そばで E（スマートフォンは行動ボタン）を押すと上からながめられる。同じ操作でおりる。
 - 広げたおうちは、飾る場所が床と壁に2つずつ増える。
 - 場所と費用は `src/town-works.js`、形は `src/props/town-works.js`。森の建物は、描く量の余裕が小さいので、輪郭線を付けず、近くにいるときだけ描く。
-- 依頼の1分あたりの額は `src/economy.js` で見積もり、決めた幅（150〜450円）に収まることを `test/economy.test.js` で確かめる。
+- 依頼の1分あたりの額は `src/economy.ts` で見積もり、決めた幅（150〜450円）に収まることを `test/economy.test.js` で確かめる。
 
 ## 遊びの決まり
 
@@ -275,7 +275,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 
 ### 得意なこと
 
-決まりと数は `src/talents.js` にある。操作している子にだけ効き、交代の一覧と「☰」に短く出る。
+決まりと数は `src/talents.ts` にある。操作している子にだけ効き、交代の一覧と「☰」に短く出る。
 
 | 子 | 得意なこと | その子が早く終えられる依頼 |
 | --- | --- | --- |
@@ -294,7 +294,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 - 遊びは、おにごっこ（75秒）、だるまさんがころんだ（80秒）、かけっこ（70秒）。道や扉や依頼の印から離れた、近くの空いた所へ移って始まる。やめるには、一覧の「あそびをやめる」、みんなを呼ぶ（F）、遠くへ行くのどれか。
 - 一緒に遊ぶと仲良し度が上がり、下がらない。なかよしの子は呼ぶ前に手をふり、だいのなかよしの子は、お花やきのみをくれる。
 - 呼んでいない仲間は、ときどき2人で並んで座るか、追いかけっこをする。
-- 決まりは `src/gestures.js`、`src/playtime.js`、`src/bonds.js`、`src/clearing.js`、`src/party.js`、画面は `src/features/friends.js` と `match.js`。
+- 決まりは `src/gestures.js`、`src/playtime.ts`、`src/bonds.ts`、`src/clearing.ts`、`src/party.ts`、画面は `src/features/friends.js` と `match.js`。
 
 ### 怖いやつの討伐
 
@@ -335,14 +335,14 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 
 ### 依頼の掲示板と草むしり検定
 
-- 草原のお店の横と「☰」から開く。一覧は各エリアの依頼の定義から作るので、足した依頼は自動で並ぶ（`src/notice-board.js`）。
+- 草原のお店の横と「☰」から開く。一覧は各エリアの依頼の定義から作るので、足した依頼は自動で並ぶ（`src/notice-board.ts`）。
 - 選ぶと、順番を飛ばして、その依頼の始まる場所を案内する。その場では始まらない。読んでいる間は町も止まる。
 - 検定は5級から1級まで。級の本数に届かなければ不合格で0円。お金は減らず、すぐ受け直せる。
 - 制限時間は、走り続ける自動操縦の時間に3割以上を足して決める。歩くだけでは間に合わない。級や時間は `RANKS` を変える。
 
 ### 食事
 
-- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.js`、場所は各エリアの `area.js` の `meals`。
+- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.ts`、場所は各エリアの `area.js` の `meals`。
 - 効き目は90秒。プリンも含めて1つだけで、別の物を食べると入れ替わる。
 - 払うのは食べ終えたとき。途中でやめると、お金は減らず、効き目もない。
 
@@ -351,7 +351,7 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 - 料理番、食いしん坊、本屋、探検家のそばの「！おはなし」の立て札から聞く。掲示板、地図の印、「☰」の「おはなし」にも出る。
 - 仲良し度は、依頼を終える、話しかける、好きな物を渡すと上がり、下がらない。「仲間」の仲良し度とは別に数える。
 - 4人の話が終わると「よるのピクニック」が始まる。
-- 段階の場所は `src/stories.js`、せりふは `src/story-text.js`、仲良し度は `src/friendship.js`、画面は `src/features/stories.js`。
+- 段階の場所は `src/stories.ts`、せりふは `src/story-text.ts`、仲良し度は `src/friendship.ts`、画面は `src/features/stories.js`。
 
 ### 服と着ぐるみ
 

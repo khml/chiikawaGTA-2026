@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.js";
-import { MissionBoard } from "../../missions.js";
+import { MissionBoard } from "../../missions.ts";
 import { BODY_RADIUS } from "../../movement.ts";
 import { carCircles } from "../../vehicle.ts";
 import { VILLAGER_RADIUS } from "../../villagers.ts";

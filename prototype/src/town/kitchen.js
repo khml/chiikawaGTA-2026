@@ -1,7 +1,7 @@
 // ラーメン屋のお手伝い。
 import * as THREE from "three";
 import { turnToward } from "../movement.ts";
-import { countDone, KITCHEN_TITLE } from "../notice-board.js";
+import { countDone, KITCHEN_TITLE } from "../notice-board.ts";
 import { RamenPanel } from "../ramen-panel.js";
 
 /** お店のあるエリアを外した町では、kitchen が undefined になる。 */

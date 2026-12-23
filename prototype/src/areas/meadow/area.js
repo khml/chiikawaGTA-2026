@@ -1,8 +1,8 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
-import { haul } from "../../haul.js";
+import { haul } from "../../haul.ts";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
-import { lingering, NEEDS } from "../../talents.js";
+import { lingering, NEEDS } from "../../talents.ts";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -50,7 +50,7 @@ const bookshop = { kind: "bookshop", x: -1.75, z: -10.5, r: 1.15, face: -0.4, ro
 // まとめてお届けの受け取り場所と届け先。ほかの依頼の場所を使い、草木の並びを変えない
 const haulSpots = [roadside("E", "F", 0.48, 0.8), roadside("A", "B", 0.16, -0.8), roadside("B", "C", 0.8, -0.8)];
 
-/** @type {import("../../missions.js").Mission[]} */
+/** @type {import("../../missions.ts").Mission[]} */
 const missions = [
   {
     title: "おにぎり配達",

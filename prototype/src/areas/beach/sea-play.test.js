@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findPath } from "../../../e2e/pilot.mjs";
-import { MissionBoard } from "../../missions.js";
+import { MissionBoard } from "../../missions.ts";
 import { resolvePosition } from "../../movement.ts";
 import { createSea, openWater } from "../../sea.js";
 import { CAR_RADIUS } from "../../vehicle.ts";

@@ -1,18 +1,27 @@
 // 描画に依存しない、仲間の並び方。
+import type { Point } from "./movement.ts";
+
+export interface Mood { rest: number; run: number; hop: number }
+type CanWalk = (from: Point, to: Point) => boolean;
+type IsClear = (p: Point) => boolean;
+export interface Friend extends Point { id: unknown }
+/** 仲間1体の、このコマの動き。 */
+export interface Move { direction: Point; run: boolean; hop?: boolean; pose?: string | null }
+interface Member { id: unknown; goal: Point; sat: number; phase: "go" | "sit"; done: boolean }
 
 // 真後ろだとカメラとの間に入って操作キャラを隠すので、3体目も横へ広げる [横, 後ろ]
 export const FOLLOW_SLOTS = [[-1.1, 0.3], [1.1, 0.3], [-2.1, 0.6]];
 const SWAP_MARGIN = 0.4;
 
-const permutations = (items) => (items.length < 2 ? [items] : items.flatMap((item, i) =>
+const permutations = <T>(items: T[]): T[][] => (items.length < 2 ? [items] : items.flatMap((item, i) =>
   permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])));
 const ORDERS = permutations(FOLLOW_SLOTS.map((_, i) => i));
 
 /** 仲間と位置の組み合わせを選ぶ。固定すると、振り返るたびに目の前を横切って入れ替わる。 */
-export function chooseOrder(followers, slots, current = ORDERS[0]) {
+export function chooseOrder(followers: Point[], slots: Point[], current = ORDERS[0]) {
   // 距離の2乗で比べる。距離のままだと、一直線に並んだとき交差する割り当てと差が出ず、
   // 奥へ行きたい仲間が手前の仲間につかえて動けなくなる
-  const cost = (order) => followers.reduce((sum, f, i) =>
+  const cost = (order: number[]) => followers.reduce((sum, f, i) =>
     sum + (slots[order[i]].x - f.x) ** 2 + (slots[order[i]].z - f.z) ** 2, 0);
   const best = ORDERS.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   return cost(best) + SWAP_MARGIN < cost(current) ? best : current;
@@ -28,11 +37,20 @@ const TRIES = 12;
  * mood は性格で、rest は休む秒数の目安、run は走って行く割合、hop は休憩中に1秒あたり跳ねる割合。
  */
 export class Stroll {
-  constructor(mood, random = Math.random) {
+  mood: Mood;
+  random: () => number;
+  /** 次の行き先まで走るか。行き先を決めるたびに選び直す。 */
+  run = false;
+  goal: Point | null;
+  rest: number;
+  /** 近づけないでいる秒数。 */
+  stuck: number;
+  /** 行き先に、いちばん近づいたときの距離。 */
+  nearest: number;
+
+  constructor(mood: Mood, random = Math.random) {
     this.mood = mood;
     this.random = random;
-    /** 次の行き先まで走るか。行き先を決めるたびに選び直す。 */
-    this.run = false;
     this.stop();
   }
 
@@ -44,12 +62,8 @@ export class Stroll {
   /**
    * canWalk(from, to) は、まっすぐ歩いて行けて、休んでも邪魔にならない場所かを答える。
    * mayRest が false の所では休まない。呼ばれていた所や、遊び終えた所が、扉の前のこともある。
-   * @param {number} dt
-   * @param {{ x: number, z: number }} position
-   * @param {(from: any, to: any) => boolean} canWalk
-   * @param {(p: { x: number, z: number }) => boolean} [mayRest]
    */
-  update(dt, position, canWalk, mayRest = () => true) {
+  update(dt: number, position: Point, canWalk: CanWalk, mayRest: IsClear = () => true): Move {
     const still = { direction: { x: 0, z: 0 }, run: false, hop: false };
     if (!this.goal) {
       this.rest = mayRest(position) ? this.rest - dt : 0;
@@ -68,7 +82,7 @@ export class Stroll {
     return distance < ARRIVED ? still : { direction: { x: dx / distance, z: dz / distance }, run: this.run, hop: false };
   }
 
-  choose(position, canWalk) {
+  choose(position: Point, canWalk: CanWalk) {
     for (let i = 0; i < TRIES; i++) {
       const angle = this.random() * Math.PI * 2;
       const reach = REACH[0] + this.random() * (REACH[1] - REACH[0]);
@@ -91,7 +105,7 @@ const CHASE_SECONDS = 7;
 const SIT_SECONDS = [7, 9.5];
 
 /** center の近くで、ok な点を探す。無ければ null。 */
-function spotNear(center, ok) {
+function spotNear(center: Point, ok: IsClear): Point | null {
   for (const reach of [0, 1, 2, 3, 4.5]) {
     for (let k = 0; k < (reach ? 12 : 1); k++) {
       const angle = (k / 12) * Math.PI * 2;
@@ -107,6 +121,11 @@ function spotNear(center, ok) {
  * 立ち止まるのは、isClear が邪魔にならないと答える所だけ。
  */
 export class Pastime {
+  random: () => number;
+  now: { kind: "sit" | "chase"; members: Member[]; time: number } | null;
+  /** 次に探すまでの秒数。 */
+  wait: number;
+
   constructor(random = Math.random) {
     this.random = random;
     this.stop();
@@ -121,7 +140,7 @@ export class Pastime {
    * friends は呼ばれていない仲間の { id, x, z }。返りは、いま過ごしている仲間の id ごとの { direction, run, pose }。
    * 含まれない仲間は、ふだんの歩き回りのままにする。
    */
-  update(dt, friends, { isClear, canWalk }) {
+  update(dt: number, friends: Friend[], { isClear, canWalk }: { isClear: IsClear; canWalk: CanWalk }): Map<unknown, Move> {
     if (!this.now) {
       this.wait -= dt;
       if (this.wait <= 0) this.start(friends, isClear, canWalk);
@@ -133,7 +152,7 @@ export class Pastime {
       return new Map();
     }
     this.now.time += dt;
-    const moves = new Map();
+    const moves = new Map<unknown, Move>();
     this.now.members.forEach((m, i) => {
       if (m.done) return;
       const move = this[this.now.kind](dt, m, i, found, isClear);
@@ -143,7 +162,7 @@ export class Pastime {
     return moves;
   }
 
-  start(friends, isClear, canWalk) {
+  start(friends: Friend[], isClear: IsClear, canWalk: CanWalk) {
     const pairs = friends.flatMap((a, i) => friends.slice(i + 1).map((b) => [a, b]))
       .filter(([a, b]) => Math.hypot(a.x - b.x, a.z - b.z) < PASTIME_NEAR);
     const pair = pairs[Math.floor(this.random() * pairs.length)];
@@ -151,17 +170,17 @@ export class Pastime {
     this.wait = 3;
     if (!pair) return;
     const [a, b] = this.random() < 0.5 ? pair : [pair[1], pair[0]];
-    const reachable = (from, to) => isClear(to) && canWalk(from, to);
+    const reachable = (from: Point, to: Point) => isClear(to) && canWalk(from, to);
     const first = spotNear({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, (p) => reachable(a, p));
     const second = first && spotNear({ x: first.x + 0.9, z: first.z }, (p) => Math.hypot(p.x - first.x, p.z - first.z) > 0.8 && reachable(b, p));
     if (!second) return;
     const kind = this.random() < 0.5 ? "sit" : "chase";
-    const members = [first, second].map((goal, i) => ({ id: [a, b][i].id, goal, sat: 0, phase: "go", done: false }));
+    const members = [first, second].map((goal, i): Member => ({ id: [a, b][i].id, goal, sat: 0, phase: "go", done: false }));
     this.now = { kind, members, time: 0 };
   }
 
   /** 着いたら座り、それぞれの長さで立って、歩き回りに戻る。歩いて着けなければやめる。 */
-  sit(dt, member, i, found, isClear) {
+  sit(dt: number, member: Member, i: number, found: Friend[], isClear: IsClear): Move | null {
     const p = found[i];
     const distance = Math.hypot(member.goal.x - p.x, member.goal.z - p.z);
     const still = { direction: { x: 0, z: 0 }, run: false };
@@ -180,7 +199,7 @@ export class Pastime {
   }
 
   /** 1人目が走り出し、2人目が後を追う。終わりは、それぞれ空いた所まで歩いて離れる。 */
-  chase(dt, member, i, found, isClear) {
+  chase(dt: number, member: Member, i: number, found: Friend[], isClear: IsClear): Move | null {
     const p = found[i];
     const still = { direction: { x: 0, z: 0 }, run: false };
     if (this.now.time < i * SECOND_LAG) return null;

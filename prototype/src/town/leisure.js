@@ -6,7 +6,7 @@ import { createPhotoMode } from "../photo-mode.js";
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "renderer" | "scene">, drawing: ReturnType<typeof import("../drawing.js").createDrawing>,
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, flight: import("../flying.js").Flight, view: import("./build.js").View,
+ *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, view: import("./build.js").View,
  *   album: import("../photos.js").Album, shop: import("../shop.js").Shop, menuOpen: () => boolean, redecorate: () => void, say: (text: string) => void,
  * }} parts
  */

@@ -11,7 +11,7 @@ import { onPress } from "../touch.js";
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "areas" | "characters" | "camera" | "scene" | "bounds">,
- *   screens: import("./screens.js").Screens, features: import("../features.js").Features, around: import("./surroundings.js").Surroundings,
+ *   screens: import("./screens.js").Screens, features: import("../features.ts").Features, around: import("./surroundings.js").Surroundings,
  *   crew: import("./crew.js").Crew, view: import("./build.js").View, shop: import("../shop.js").Shop, album: import("../photos.js").Album,
  * }} parts
  */

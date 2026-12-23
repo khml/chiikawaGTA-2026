@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EARLY, GOOD, LEAD, PAY, payOf, perform, PERFECT, scoreOf, songClock, SONGS } from "../src/areas/festival/concert.js";
 import { festival } from "../src/areas/festival/index.js";
 import { meadow } from "../src/areas/meadow/index.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { createWorld } from "../src/world.js";
 
 const STAGE = { x: 0, z: 0, deck: 0.3 };

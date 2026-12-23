@@ -3,7 +3,7 @@ import { CAST } from "../cast.js";
 import { createParcel } from "../markers.js";
 import { sightOf } from "../sight.js";
 import { watchPicks } from "../sounds.js";
-import { talentOf } from "../talents.js";
+import { talentOf } from "../talents.ts";
 import { onPress } from "../touch.js";
 
 /**

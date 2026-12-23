@@ -5,7 +5,7 @@ import { CREATURES } from "../src/creatures.js";
 import { FURNITURE } from "../src/decor.js";
 import { openDrawer } from "../src/drawer.js";
 import { createShellWatch, FieldGuide, REWARDS } from "../src/field-guide.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { Shop } from "../src/shop.js";
 
 const memory = () => {

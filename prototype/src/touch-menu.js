@@ -1,5 +1,5 @@
 // タッチ画面で景色を広く見せるため、たまに使う操作を、キャラの丸いボタンと「☰」にしまう。
-import { talentOf } from "./talents.js";
+import { talentOf } from "./talents.ts";
 import { onPress } from "./touch.js";
 
 const byId = (id) => document.getElementById(id);

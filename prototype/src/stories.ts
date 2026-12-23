@@ -1,5 +1,22 @@
 // 町の住人の、続きのある話の進み方。描画と画面に依存しない。せりふは story-text.js。
-import { createFriendship } from "./friendship.js";
+import { createFriendship } from "./friendship.ts";
+import type { Point } from "./movement.ts";
+
+interface Drawer { read(): any; write(record: unknown): unknown }
+/** 話で訪ねる場所。座標は、エリア（area）の中心が原点。 */
+export interface StorySpot extends Point { key: string; area: string }
+/** 話の1段階。spots は、行けば数える場所。 */
+export interface Step {
+  type: "talk" | "collect" | "visit" | "concert" | "invite";
+  to?: string; spots?: StorySpot[];
+  /** 済ませる数。省くと spots のすべて。 */
+  need?: number;
+  /** 着くまでの秒数。 */
+  limit?: number;
+  thing?: string; night?: boolean; together?: boolean; hidden?: boolean; open?: boolean; photo?: boolean;
+}
+type StepOptions = Omit<Step, "type" | "spots" | "to">;
+interface Progress { step: number; got: string[]; base: number }
 
 export const OWNERS = ["cook", "gourmet", "bookseller", "explorer"];
 export const FINALE = "picnic";
@@ -7,16 +24,16 @@ export const FINALE = "picnic";
 export const UNLOCK = [0, 8, 16];
 export const SOUP_SECONDS = 180;
 /** 話を最後まで聞くと手紙と一緒にもらう、お礼の家具（decor.js の id）。 */
-export const REWARDS = { cook: "soupPot", gourmet: "foodMap", bookseller: "nameBook", explorer: "oldCompass", picnic: "picnicRug" };
+export const REWARDS: Record<string, string> = { cook: "soupPot", gourmet: "foodMap", bookseller: "nameBook", explorer: "oldCompass", picnic: "picnicRug" };
 
 /** 場所の座標は、そのエリアの中心が原点。 */
-const at = (key, area, x, z) => ({ key, area, x, z });
+const at = (key: string, area: string, x: number, z: number): StorySpot => ({ key, area, x, z });
 
 /** 立て札からこの距離まで近づくと、行動ボタンが「おはなし」になる。 */
 export const TALK_REACH = 1.1;
 
 /** 住人に「おはなし」を聞く場所。依頼の光と話しかける向き、停めた車のドアを避けて、横に置く。 */
-export const TALK_SPOTS = {
+export const TALK_SPOTS: Record<string, StorySpot> = {
   cook: at("cook", "forest", 12.1, -4.6),
   gourmet: at("gourmet", "meadow", -1.15, -1.9),
   bookseller: at("bookseller", "meadow", -0.8, -5.7),
@@ -26,13 +43,13 @@ export const TALK_SPOTS = {
 /** 丸太のそばの、食べ物を分けてピクニックを開く場所。 */
 export const LOG_SPOT = at("log", "meadow", -1.3, 7.4);
 
-const talk = (to, extra) => ({ type: "talk", to, ...extra });
+const talk = (to: string, extra?: StepOptions): Step => ({ type: "talk", to, ...extra });
 /** 歩いて近づくと手に入る。 */
-const collect = (spots, extra) => ({ type: "collect", spots, ...extra });
+const collect = (spots: StorySpot[], extra?: StepOptions): Step => ({ type: "collect", spots, ...extra });
 /** 行動ボタンで調べる。 */
-const visit = (spots, extra) => ({ type: "visit", spots, ...extra });
+const visit = (spots: StorySpot[], extra?: StepOptions): Step => ({ type: "visit", spots, ...extra });
 
-export const STEPS = {
+export const STEPS: Record<string, Step[][]> = {
   cook: [
     [
       collect([at("p1", "forest", -5.5, -2.5), at("p2", "forest", 3.5, 13), at("p3", "forest", -15, 6)], { thing: "paper" }),
@@ -71,17 +88,17 @@ export const STEPS = {
   ]],
 };
 
-export const needOf = (step) => step.need ?? step.spots.length;
+export const needOf = (step: Step) => step.need ?? step.spots.length;
 
-const whole = (value, max) => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : 0);
+const whole = (value: any, max: number): number => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : 0);
 
 /** drawer は drawer.js の入れ物。壊れた記録は、点検して捨てる。 */
-export function createStories(drawer) {
+export function createStories(drawer: Drawer) {
   const kept = drawer.read();
   const friendship = createFriendship(kept?.friendship);
   const keys = [...OWNERS, FINALE];
   const done = Object.fromEntries(keys.map((who) => [who, whole(kept?.done?.[who], STEPS[who].length)]));
-  const open = {};
+  const open: Record<string, Progress> = {};
   const allTold = () => OWNERS.every((who) => done[who] === STEPS[who].length);
   for (const who of keys) {
     const saved = kept?.open?.[who];
@@ -89,19 +106,19 @@ export function createStories(drawer) {
     if (!steps || !saved || (who === FINALE && !allTold())) continue;
     const index = whole(saved.step, steps.length - 1);
     const known = (steps[index].spots ?? []).map(({ key }) => key);
-    const got = Array.isArray(saved.got) ? [...new Set(saved.got)].filter((key) => known.includes(key)) : [];
+    const got = Array.isArray(saved.got) ? [...new Set<string>(saved.got)].filter((key) => known.includes(key)) : [];
     // 集め終わった形の記録は、進めなくなるので、その段階を最初からにする
     open[who] = { step: index, got: got.length < (known.length ? needOf(steps[index]) : 1) ? got : [], base: whole(saved.base, Infinity) };
   }
-  let focus = open[kept?.focus] ? kept.focus : null;
-  let writer = typeof kept?.writer === "string" ? kept.writer : null;
+  let focus: string | null = open[kept?.focus] ? kept.focus : null;
+  let writer: string | null = typeof kept?.writer === "string" ? kept.writer : null;
 
   const save = () => drawer.write({ done, open, focus, writer, friendship: friendship.record() });
 
-  const stepOf = (who) => (open[who] ? STEPS[who][done[who]][open[who].step] : null);
+  const stepOf = (who: string): Step | null => (open[who] ? STEPS[who][done[who]][open[who].step] : null);
 
   /** "complete"（終わった）、"active"（話の途中）、"ready"（次の話が聞ける）、"waiting"（仲良し度待ち）、"locked"。 */
-  function status(who) {
+  function status(who: string): "complete" | "active" | "ready" | "waiting" | "locked" {
     if (done[who] === STEPS[who].length) return "complete";
     if (open[who]) return "active";
     if (who === FINALE) return allTold() ? "ready" : "locked";
@@ -109,13 +126,13 @@ export function createStories(drawer) {
   }
 
   /** 次の段階へ。話が終わったら "chapter" を返す。 */
-  function advance(who) {
+  function advance(who: string): "step" | "chapter" | null {
     const progress = open[who];
     if (!progress) return null;
     progress.step++;
     progress.got = [];
     progress.base = 0;
-    let result = "step";
+    let result: "step" | "chapter" = "step";
     if (progress.step === STEPS[who][done[who]].length) {
       done[who]++;
       delete open[who];
@@ -134,8 +151,8 @@ export function createStories(drawer) {
     advance,
     save,
     get focus() { return focus; },
-    get writer() { return writer; },
-    set writer(name) {
+    get writer(): string | null { return writer; },
+    set writer(name: string | null) {
       writer = name;
       save();
     },
@@ -144,16 +161,16 @@ export function createStories(drawer) {
       return keys.filter((who) => done[who] === STEPS[who].length).map((who) => REWARDS[who]);
     },
     /** 終えた話の数。 */
-    told: (who) => done[who],
-    progress: (who) => open[who] ?? null,
+    told: (who: string) => done[who],
+    progress: (who: string) => open[who] ?? null,
     /** 次の話を聞くのに、あと何点いるか。 */
-    short: (who) => Math.max(0, (UNLOCK[done[who]] ?? 0) - friendship.points(who)),
-    follow(who) {
+    short: (who: string) => Math.max(0, (UNLOCK[done[who]] ?? 0) - friendship.points(who)),
+    follow(who: string) {
       if (!open[who]) return;
       focus = who;
       save();
     },
-    start(who) {
+    start(who: string) {
       if (status(who) !== "ready") return false;
       open[who] = { step: 0, got: [], base: 0 };
       focus = who;
@@ -161,7 +178,7 @@ export function createStories(drawer) {
       return true;
     },
     /** 場所を1つ済ませる。数がそろうと次の段階へ進み、advance の結果を返す。数えただけなら "got"。 */
-    mark(who, key) {
+    mark(who: string, key: string) {
       const step = stepOf(who);
       const progress = open[who];
       if (!step?.spots?.some((spot) => spot.key === key) || progress.got.includes(key)) return null;
@@ -171,14 +188,14 @@ export function createStories(drawer) {
       return "got";
     },
     /** スープが冷めたときのように、1つ前の段階へ戻す。 */
-    back(who) {
+    back(who: string) {
       if (!open[who]?.step) return;
       open[who].step--;
       open[who].got = [];
       save();
     },
     /** 演奏会の回数のように、段階を始めたときの数を覚える。 */
-    baseline(who, value) {
+    baseline(who: string, value: number) {
       open[who].base = value + 1;
       save();
     },

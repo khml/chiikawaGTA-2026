@@ -9,7 +9,7 @@ const TURN_SPEED = 2.4;
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, camera: any, view: import("./build.js").View, held: any,
+ *   features: import("../features.ts").Features, camera: any, view: import("./build.js").View, held: any,
  *   shake: import("../shake.ts").Shake, hud: import("../hud.js").MissionHud, clock: import("../daytime.js").DayClock,
  *   guide: ReturnType<typeof import("../guide.js").createGuide>, touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>,
  *   walking: ReturnType<typeof import("./on-foot.js").createWalking>, home: ReturnType<typeof import("./home.js").createHome>,

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { fight } from "../e2e/hunter.mjs";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";

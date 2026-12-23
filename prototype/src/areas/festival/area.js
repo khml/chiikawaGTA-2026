@@ -2,7 +2,7 @@
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
 import { FRONT, PAY, perform, SONGS } from "./concert.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
-import { lingering, NEEDS } from "../../talents.js";
+import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "east";
 const entry = outward(side, -21);
@@ -117,7 +117,7 @@ function concert() {
 
 const stageFront = { x: stage.x, z: stage.z + FRONT };
 
-/** @type {import("../../missions.js").Mission[]} */
+/** @type {import("../../missions.ts").Mission[]} */
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,

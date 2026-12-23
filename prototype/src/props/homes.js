@@ -1,6 +1,6 @@
 // 町に建つ家の形。どちらも独自の意匠。
 import * as THREE from "three";
-import { CAVE_FURNITURE, CAVE_ROCKS, CAVE_WALL_RADIUS } from "../homes.js";
+import { CAVE_FURNITURE, CAVE_ROCKS, CAVE_WALL_RADIUS } from "../homes.ts";
 import { place, Sculpture, signTexture } from "../style.js";
 import { glowDisc, litPane } from "./night.js";
 import { ball, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";

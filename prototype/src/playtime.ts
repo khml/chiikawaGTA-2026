@@ -1,14 +1,33 @@
 // 描画に依存しない、仲間との遊びの決まり。遊び場は clearing.js が探し、ここはその中の動きと勝ち負けを決める。
-import { localIn, pointIn } from "./clearing.js";
+import type { Field, FieldShape } from "./clearing.ts";
+import { localIn, pointIn } from "./clearing.ts";
+import type { Point } from "./movement.ts";
 
-export const GAMES = [
+interface Game { id: string; title: string; seconds: number; shapes: FieldShape[] }
+/** 遊び相手1体の、このコマの動き。 */
+export interface PlayMove { direction: Point; speed: number; pose?: string | null; heading?: number }
+interface Turn {
+  moves: PlayMove[]; say: string | null; status: string;
+  /** 置き直す場所。動かさないなら null。 */
+  playerTo?: Point | null; places?: (Point | null)[];
+}
+interface Rules {
+  setup: { player: Point; friends: Point[] };
+  intro: string;
+  step(dt: number, player: Point, positions: Point[]): Turn;
+  ending(): string;
+}
+interface Players { field: Field; friends: string[]; random: () => number }
+
+export const GAMES: Game[] = [
   { id: "tag", title: "おにごっこ", seconds: 75, shapes: [{ length: 8, half: 3 }, { length: 7, half: 2.2 }, { length: 5.5, half: 1.6 }, { length: 4.5, half: 1.5 }] },
   { id: "daruma", title: "だるまさんがころんだ", seconds: 80, shapes: [{ length: 9, half: 1.7 }, { length: 7, half: 1.5 }, { length: 6, half: 1.5 }] },
   { id: "race", title: "かけっこ", seconds: 70, shapes: [{ length: 10, half: 1.7 }, { length: 7.5, half: 1.5 }, { length: 6, half: 1.5 }] },
 ];
 
 /** 始められない理由。始められるなら null。 */
-export function playRefusal({ driving, indoors, mission, concert, flying, wet, busy }) {
+export function playRefusal({ driving, indoors, mission, concert, flying, wet, busy }:
+  Partial<Record<"driving" | "indoors" | "mission" | "concert" | "flying" | "wet" | "busy", unknown>>) {
   if (driving) return "車を降りてから遊ぼう";
   if (indoors) return "外に出てから遊ぼう";
   if (concert) return "演奏が終わってから遊ぼう";
@@ -20,7 +39,7 @@ export function playRefusal({ driving, indoors, mission, concert, flying, wet, b
 }
 
 // 性格。lag は動き出すまでの秒。速さは、走る操作中のキャラ（2.4）より遅くする
-export const PLAY_STYLES = {
+export const PLAY_STYLES: Record<string, { lag: number; speed: number; run: number; rest: number }> = {
   "ちいかわ": { lag: 1.3, speed: 1.55, run: 3.1, rest: 1.6 },
   "ハチワレ": { lag: 0.7, speed: 1.75, run: 3.8, rest: 1.3 },
   "うさぎ": { lag: 0.15, speed: 2.1, run: 2.6, rest: 1.1 },
@@ -29,17 +48,17 @@ export const PLAY_STYLES = {
 
 const TOUCH = 1;
 const STILL = { x: 0, z: 0 };
-const toward = (from, to, near = 0.15) => {
+const toward = (from: Point, to: Point, near = 0.15) => {
   const [dx, dz] = [to.x - from.x, to.z - from.z];
   const d = Math.hypot(dx, dz);
   return d < near ? STILL : { x: dx / d, z: dz / d };
 };
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const stand = (extra) => ({ direction: STILL, speed: 0, ...extra });
-const go = (direction, speed, extra) => (direction === STILL ? stand(extra) : { direction, speed, ...extra });
+const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const stand = (extra?: Partial<PlayMove>): PlayMove => ({ direction: STILL, speed: 0, ...extra });
+const go = (direction: Point, speed: number, extra?: Partial<PlayMove>): PlayMove => (direction === STILL ? stand(extra) : { direction, speed, ...extra });
 
 /** 追いかけて、つかまえる。つかまった子は喜んでから、また逃げる。 */
-function tag({ field, friends, random }) {
+function tag({ field, friends }: Players): Rules {
   const runners = friends.map((name, i) => ({ name, style: PLAY_STYLES[name], free: PLAY_STYLES[name].lag, clock: i * 1.1, caught: 0 }));
   let count = 0;
   const setup = {
@@ -89,16 +108,16 @@ const LOOK_GRACE = 0.45;
 const MOVING = 0.25;
 
 /** 呼ぶ子が後ろを向いている間に近づく。振り向いた時に動いていると、出発の所へもどる。 */
-function daruma({ field, friends, random }) {
+function daruma({ field, friends, random }: Players): Rules {
   const [caller, ...rest] = [...friends].sort((a, b) => Number(b === "ハチワレ") - Number(a === "ハチワレ"));
   const goal = pointIn(field, field.length / 2 - 0.5);
-  const startOf = (across) => pointIn(field, -field.length / 2 + 0.5, across);
+  const startOf = (across: number) => pointIn(field, -field.length / 2 + 0.5, across);
   const runners = rest.map((name, i) => ({ name, style: PLAY_STYLES[name], start: startOf(i ? 1.2 : -1.2), wobble: false }));
   const setup = { player: startOf(0), friends: friends.map((name) => (name === caller ? goal : runners.find((r) => r.name === name).start)) };
   let phase = "call";
   let left = 2;
   let time = 0;
-  let before = null;
+  let before: Point | null = null;
   let touched = 0;
   const forward = Math.atan2(field.dir.x, field.dir.z);
 
@@ -108,7 +127,7 @@ function daruma({ field, friends, random }) {
     step(dt, player, positions) {
       let say = null;
       let playerTo = null;
-      const places = positions.map(() => null);
+      const places: (Point | null)[] = positions.map(() => null);
       time += dt;
       left -= dt;
       if (left <= 0) {
@@ -167,15 +186,15 @@ const AFTER_FIRST = 8;
 const REST = 2.2;
 
 /** 端から端へ何本も走る。次の1本は、着いた所から反対向きに走る。 */
-function race({ field, friends, random }) {
-  const lane = (i) => (i - 1.5) * ((field.half - 0.3) / 1.5);
+function race({ field, friends, random }: Players): Rules {
+  const lane = (i: number) => (i - 1.5) * ((field.half - 0.3) / 1.5);
   const names = [null, ...friends];
-  const at = (end, i) => pointIn(field, end * (field.length / 2 - 0.5), lane(i));
+  const at = (end: number, i: number) => pointIn(field, end * (field.length / 2 - 0.5), lane(i));
   let end = -1;
   let phase = "ready";
   let time = 0;
-  let paces = [];
-  let order = [];
+  let paces: { lag: number; speed: number }[] = [];
+  let order: number[] = [];
   let wins = 0;
   let heats = 0;
   let firstAt = 0;
@@ -186,7 +205,7 @@ function race({ field, friends, random }) {
       let say = null;
       let playerTo = null;
       time += dt;
-      const past = (p, line) => localIn(field, p).along * -end >= line;
+      const past = (p: Point, line: number) => localIn(field, p).along * -end >= line;
       if (phase === "ready") {
         // 合図より先に出たら、線へもどす
         if (past(player, -field.length / 2 + 1.1)) playerTo = at(end, 0);
@@ -230,13 +249,13 @@ function race({ field, friends, random }) {
   };
 }
 
-const RULES = { tag, daruma, race };
+const RULES: Record<string, (players: Players) => Rules> = { tag, daruma, race };
 
 /**
  * 1回の遊び。friends は操作中でない3体の名前。
  * update は、仲間それぞれの動き moves と、知らせ say、置き直し playerTo と places、残り秒数、終わりを返す。
  */
-export function createMatch(id, { field, friends, random = Math.random }) {
+export function createMatch(id: string, { field, friends, random = Math.random }: Omit<Players, "random"> & Partial<Players>) {
   const game = GAMES.find((g) => g.id === id);
   const rules = RULES[id]({ field, friends, random });
   let left = game.seconds;
@@ -244,7 +263,7 @@ export function createMatch(id, { field, friends, random = Math.random }) {
     game,
     setup: rules.setup,
     intro: rules.intro,
-    update(dt, player, positions) {
+    update(dt: number, player: Point, positions: Point[]) {
       left = Math.max(0, left - dt);
       const out = rules.step(dt, player, positions);
       return { ...out, left, done: left === 0, ending: left === 0 ? rules.ending() : null };

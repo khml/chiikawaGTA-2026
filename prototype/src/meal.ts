@@ -1,5 +1,12 @@
 // 描画に依存しない、食事の決まり。品と値段、効き目、食べられる条件を持つ。場所は各エリアの area.js にある。
 
+import type { Point } from "./movement.ts";
+
+type EffectKind = "speed" | "reach" | "jump";
+export interface Dish { name: string; price: number; effect: EffectKind }
+/** エリアに置く食事の場所。look は、食べる間に向く先。 */
+interface MealSpot extends Point { look: Point; [extra: string]: any }
+
 export const MEAL_SECONDS = 90;
 export const EATING_SECONDS = 3;
 export const BOOST_SPEED = 1.5;
@@ -10,7 +17,7 @@ export const MEAL_REACH = 1.1;
 /** 食べる仲間の位置。操作中の子から見た [横, 前]。真後ろはカメラをふさぐので使わない。 */
 export const MEAL_SEATS = [[-0.85, 0.25], [0.85, 0.25], [-1.6, 0.8]];
 
-export const DISHES = {
+export const DISHES: Record<string, Dish> = {
   ramen: { name: "ラーメン", price: 80, effect: "speed" },
   potluck: { name: "持ち寄りごはん", price: 60, effect: "reach" },
   candy: { name: "わたあめ", price: 40, effect: "jump" },
@@ -18,7 +25,7 @@ export const DISHES = {
   crepe: { name: "クレープ", price: 40, effect: "jump" },
 };
 
-export const EFFECTS = {
+export const EFFECTS: Record<EffectKind, { label: string; note: string }> = {
   speed: { label: "足が速い", note: "足が速くなる" },
   reach: { label: "よく拾える", note: "拾える範囲が広がる" },
   jump: { label: "高く跳べる", note: "高く跳べる" },
@@ -26,17 +33,16 @@ export const EFFECTS = {
 
 /** 効き目は1つだけ。新しく食べると、前の効き目は残り時間ごと入れ替わる。 */
 export class Effect {
-  constructor() {
-    this.kind = null;
-    this.left = 0;
-  }
+  kind: EffectKind | null = null;
+  /** 効いている残りの秒数。 */
+  left = 0;
 
-  take(kind, seconds) {
+  take(kind: EffectKind | null, seconds: number) {
     this.kind = seconds > 0 ? kind : null;
     this.left = seconds;
   }
 
-  update(dt) {
+  update(dt: number) {
     this.left = Math.max(0, this.left - dt);
     if (!this.left) this.kind = null;
   }
@@ -62,7 +68,8 @@ export class Effect {
 }
 
 /** 食べ始められない理由。食べられるなら null。 */
-export function mealRefusal({ driving, mission, concert, photo, panel, indoors, inWater, tumbling }) {
+export function mealRefusal({ driving, mission, concert, photo, panel, indoors, inWater, tumbling }:
+  Partial<Record<"driving" | "mission" | "concert" | "photo" | "panel" | "indoors" | "inWater" | "tumbling", unknown>>) {
   if (driving) return "運転中は、食べられないよ";
   if (mission) return "依頼の途中は、食べられないよ";
   if (concert) return "演奏が終わってから食べよう";
@@ -76,16 +83,15 @@ export function mealRefusal({ driving, mission, concert, photo, panel, indoors, 
 
 /** 食べている途中の時間。 */
 export class Eating {
-  constructor() {
-    this.dish = null;
-    this.left = 0;
-  }
+  dish: any = null;
+  /** 食べ終えるまでの秒数。 */
+  left = 0;
 
   get active() {
     return this.dish !== null;
   }
 
-  start(dish) {
+  start(dish: unknown) {
     this.dish = dish;
     this.left = EATING_SECONDS;
   }
@@ -96,7 +102,7 @@ export class Eating {
   }
 
   /** 食べ終えたコマだけ、その品を返す。 */
-  update(dt) {
+  update(dt: number) {
     if (!this.active) return null;
     this.left -= dt;
     if (this.left > 0) return null;
@@ -107,13 +113,13 @@ export class Eating {
 }
 
 /** エリアの定義に置いた食事の場所を、世界の座標にして返す。 */
-export function mealSpotsIn({ meals = [], center = { x: 0, z: 0 } }) {
-  const move = ({ x, z }) => ({ x: x + center.x, z: z + center.z });
+export function mealSpotsIn({ meals = [], center = { x: 0, z: 0 } }: { meals?: MealSpot[]; center?: Point }): MealSpot[] {
+  const move = ({ x, z }: Point) => ({ x: x + center.x, z: z + center.z });
   return meals.map((spot) => ({ ...spot, ...move(spot), look: move(spot.look) }));
 }
 
 /** position から食べられる、いちばん近い場所。gap は場所までの距離。無ければ undefined。 */
-export function mealSpotAt(spots, position) {
+export function mealSpotAt(spots: MealSpot[], position: Point) {
   return spots.map((spot) => ({ ...spot, gap: Math.hypot(spot.x - position.x, spot.z - position.z) }))
     .filter(({ gap }) => gap < MEAL_REACH)
     .sort((a, b) => a.gap - b.gap)[0];

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
 

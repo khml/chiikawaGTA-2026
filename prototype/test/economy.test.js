@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { BAND, earningOf, earningTable } from "../src/economy.js";
+import { BAND, earningOf, earningTable } from "../src/economy.ts";
 import { GOODS } from "../src/shop.js";
-import { DISHES } from "../src/meal.js";
+import { DISHES } from "../src/meal.ts";
 import { WORKS } from "../src/town-works.js";
 import { createWorld } from "../src/world.js";
 

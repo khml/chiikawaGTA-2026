@@ -1,5 +1,16 @@
 // 描画に依存しない、仲間が立ち止まってよい場所と、遊べる広さの決まり。
 import { HALF_SIZE, ROAD_WIDTH } from "./layout.js";
+import type { Circle, Obstacle, Point } from "./movement.ts";
+
+/** 細長い遊び場。dir は奥行きの向き、half は幅の半分。 */
+export interface Field extends Point { dir: Point; length: number; half: number }
+export type FieldShape = Pick<Field, "length" | "half">;
+type Frame = Point & { dir: Point };
+interface BusyArea {
+  center?: Point; missions?: { start: Point }[]; residents?: Point[]; meals?: Point[];
+  shop?: Point; notice?: Point;
+}
+interface AreaWithRoads { center: Point; distanceToRoad(p: Point): number }
 
 const BODY = 0.36;
 // 道の端で止まっても、車の端に触れない余裕
@@ -9,8 +20,8 @@ const HEADINGS = 8;
 const REACH = [0, 2, 4, 6, 8, 10, 13, 16, 20];
 
 /** 立ち止まると邪魔になる所。扉、依頼の印と住人、店、掲示板、食事の場所、停めた車のまわり。 */
-export function keepOutOf({ areas, doors, cars }) {
-  const spots = (list, r) => list.filter(Boolean).map(({ x, z }) => ({ x, z, r }));
+export function keepOutOf({ areas, doors, cars }: { areas: BusyArea[]; doors: Point[]; cars: { circles: Circle[] }[] }): Circle[] {
+  const spots = (list: (Point | undefined)[], r: number) => list.filter(Boolean).map(({ x, z }) => ({ x, z, r }));
   return [
     ...spots(doors, 2),
     ...areas.flatMap(({ center = { x: 0, z: 0 }, missions = [], residents = [], shop, notice, meals = [] }) => [
@@ -23,13 +34,15 @@ export function keepOutOf({ areas, doors, cars }) {
   ];
 }
 
-const touches = (o, p) => ("r" in o
+const touches = (o: Obstacle, p: Point) => ("r" in o
   ? Math.hypot(p.x - o.x, p.z - o.z) < o.r + BODY
   : Math.hypot(p.x - Math.max(o.minX, Math.min(p.x, o.maxX)), p.z - Math.max(o.minZ, Math.min(p.z, o.maxZ))) < BODY);
 
 /** p で立ち止まっても、車と依頼と出入りの邪魔にならないかを答える関数を作る。通路は車の通り道なので含めない。 */
-export function makeClear({ world, obstacles, keepOut }) {
-  return (p) => {
+export function makeClear({ world, obstacles, keepOut }: {
+  world: { areaAt(p: Point): AreaWithRoads | null | undefined }; obstacles: Obstacle[]; keepOut: Circle[];
+}) {
+  return (p: Point) => {
     const area = world.areaAt(p);
     if (!area) return false;
     const { x, z } = area.center;
@@ -40,13 +53,13 @@ export function makeClear({ world, obstacles, keepOut }) {
 }
 
 /** 遊び場の中の点。along は奥行き、across は横で、中心が 0。 */
-export const pointIn = ({ x, z, dir }, along, across = 0) =>
+export const pointIn = ({ x, z, dir }: Frame, along: number, across = 0): Point =>
   ({ x: x + dir.x * along + dir.z * across, z: z + dir.z * along - dir.x * across });
 
-export const localIn = ({ x, z, dir }, p) =>
+export const localIn = ({ x, z, dir }: Frame, p: Point) =>
   ({ along: (p.x - x) * dir.x + (p.z - z) * dir.z, across: (p.x - x) * dir.z - (p.z - z) * dir.x });
 
-const steps = (from, to) => {
+const steps = (from: number, to: number) => {
   const count = Math.ceil((to - from) / SAMPLE);
   return Array.from({ length: count + 1 }, (_, i) => from + ((to - from) * i) / count);
 };
@@ -55,7 +68,7 @@ const steps = (from, to) => {
  * from の近くで、全体が空いている細長い遊び場を探す。shapes は広い順の { length, half }。
  * 近い所と、向いている heading に近い向きを先に試す。無ければ null。
  */
-export function findField(isClear, from, shapes, heading = 0) {
+export function findField(isClear: (p: Point) => boolean, from: Point, shapes: FieldShape[], heading = 0): Field | null {
   const turns = Array.from({ length: HEADINGS }, (_, i) => Math.ceil(i / 2) * (i % 2 ? 1 : -1));
   for (const { length, half } of shapes) {
     for (const reach of REACH) {

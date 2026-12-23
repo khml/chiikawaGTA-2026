@@ -1,8 +1,8 @@
 // 4体のうちだれを操作していて、だれが付いてきて、どの車に乗っているか。
 import { CAST } from "../cast.js";
 import { exitSpots } from "../exit.ts";
-import { overhead } from "../flying.js";
-import { Stroll } from "../party.js";
+import { overhead } from "../flying.ts";
+import { Stroll } from "../party.ts";
 
 export const BOARD_DISTANCE = 1.1;
 const PERSONAL_SPACE = 0.38;

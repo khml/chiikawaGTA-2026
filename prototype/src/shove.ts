@@ -32,7 +32,7 @@ export interface PushedCar extends Pose { speed?: number; push?: Push; damage?: 
 /** 押される車の持ち主。停めてある車だけが state を持つ。 */
 export type CarOwner = Partial<PushedCar> & { state?: PushedCar };
 interface Town {
-  walls: Obstacle[]; bounds: Bounds; others?: Circle[];
+  walls: Obstacle[]; bounds: Bounds; others?: Obstacle[];
   roadGap?: (p: Point) => number;
   chase?: boolean;
 }

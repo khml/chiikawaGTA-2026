@@ -5,7 +5,7 @@ import { WADE_WIDTH } from "../../sea.js";
 import { shellDiving } from "./diving.js";
 import { isletTreasure } from "./islet.js";
 import { treasureHunt } from "./treasure.js";
-import { lingering, NEEDS } from "../../talents.js";
+import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "south";
 const entry = outward(side, -21);
@@ -75,7 +75,7 @@ const bubbles = [
   [-17, 25], [-14.2, 23.2], [-11.4, 25.6], [-8.8, 23], [-6, 25.8], [-3.4, 23], [-0.6, 25.4], [2.2, 24.6],
 ].map(([x, z]) => ({ x, z }));
 
-/** @type {import("../../missions.js").Mission[]} */
+/** @type {import("../../missions.ts").Mission[]} */
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,

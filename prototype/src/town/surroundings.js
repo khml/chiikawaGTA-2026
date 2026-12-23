@@ -5,8 +5,8 @@ export class Surroundings {
   /**
    * @param {{
    *   world: import("./build.js").BuiltTown["world"], views: import("../area-view.js").AreaView[], sea: import("./build.js").BuiltTown["sea"],
-   *   boards: import("../missions.js").MissionBoard[], characters: import("../character.js").Character[],
-   *   destruction: import("../destruction.ts").Destruction, features: import("../features.js").Features,
+   *   boards: import("../missions.ts").MissionBoard[], characters: import("../character.js").Character[],
+   *   destruction: import("../destruction.ts").Destruction, features: import("../features.ts").Features,
    *   lending: import("../borrow.ts").Lending, hud: import("../hud.js").MissionHud,
    * }} parts
    */

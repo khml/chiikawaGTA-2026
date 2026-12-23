@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { CAR_TYPES } from "../src/car-types.ts";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { MAX_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 

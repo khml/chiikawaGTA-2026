@@ -4,8 +4,8 @@ import * as AREAS from "../src/areas/index.js";
 import { RUN_SPEED } from "../src/character.js";
 import { spots } from "../src/areas/field/area.js";
 import { weeding } from "../src/areas/field/weeding.js";
-import { MissionBoard } from "../src/missions.js";
-import { countDone, gradeOf, KITCHEN_TITLE, noticeList, passExam, RANKS, reasonOf, restoreRecord } from "../src/notice-board.js";
+import { MissionBoard } from "../src/missions.ts";
+import { countDone, gradeOf, KITCHEN_TITLE, noticeList, passExam, RANKS, reasonOf, restoreRecord } from "../src/notice-board.ts";
 import { Shop } from "../src/shop.js";
 import { createWorld } from "../src/world.js";
 

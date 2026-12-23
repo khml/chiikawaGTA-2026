@@ -1,5 +1,5 @@
 // 依頼の掲示板の画面と、選んだ依頼の案内。
-import { gradeOf, leadOf, noticeList, RANKS, reasonOf } from "./notice-board.js";
+import { gradeOf, leadOf, noticeList, RANKS, reasonOf } from "./notice-board.ts";
 
 const byId = (id) => document.getElementById(id);
 

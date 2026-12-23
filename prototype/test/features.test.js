@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDrawer } from "../src/drawer.js";
-import { Features } from "../src/features.js";
+import { Features } from "../src/features.ts";
 
 const memory = () => {
   const kept = new Map();

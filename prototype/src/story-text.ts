@@ -2,10 +2,13 @@
 // せりふの頭の「gourmet:」などは話す人。省くと話の持ち主、me は操作中の子、note は地の文。
 // steps は stories.js の STEPS と同じ並び。
 
-export const TITLES = { cook: "まぼろしのスープ", gourmet: "おいしい地図", bookseller: "さいごのページ", explorer: "北の星の丘", picnic: "よるのピクニック" };
-export const NAMES = { cook: "料理番", gourmet: "食いしん坊", bookseller: "本屋", explorer: "探検家", picnic: "みんな" };
+interface StepText { goal: string; got?: string; lines?: string[]; label?: string; need?: string; notes?: Record<string, string> }
+interface Chapter { title: string; intro: string[]; steps: StepText[] }
 
-export const STORY_TEXT = {
+export const TITLES: Record<string, string> = { cook: "まぼろしのスープ", gourmet: "おいしい地図", bookseller: "さいごのページ", explorer: "北の星の丘", picnic: "よるのピクニック" };
+export const NAMES: Record<string, string> = { cook: "料理番", gourmet: "食いしん坊", bookseller: "本屋", explorer: "探検家", picnic: "みんな" };
+
+export const STORY_TEXT: Record<string, Chapter[]> = {
   cook: [
     {
       title: "抜けた1ページ",

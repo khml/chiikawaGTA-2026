@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MissionBoard } from "../../missions.js";
+import { MissionBoard } from "../../missions.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../../movement.ts";
 import { HALF_SIZE } from "../../layout.js";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
 import { field as ground, spots } from "./area.js";
 import { field } from "./index.js";
-import { RANKS } from "../../notice-board.js";
+import { RANKS } from "../../notice-board.ts";
 import { CHAIN_SECONDS, GOLD_YEN, MIN_SPAWN_DISTANCE, PICK_RADIUS, WEED_COUNT, WEED_YEN, weeding } from "./weeding.js";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

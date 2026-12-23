@@ -1,6 +1,6 @@
 // キーボードとマウスの操作。画面に触れる操作は touch.js にある。
 import * as THREE from "three";
-import { talentOf } from "./talents.js";
+import { talentOf } from "./talents.ts";
 import { onPress } from "./touch.js";
 
 const KEYS = {

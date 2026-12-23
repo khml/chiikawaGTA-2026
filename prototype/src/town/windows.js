@@ -6,7 +6,7 @@ import { onKey } from "./keys.js";
  * 足した遊びに渡す、町の窓口。parts の物は、そのまま見せる。
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, clock: import("../daytime.js").DayClock, flight: import("../flying.js").Flight,
+ *   features: import("../features.ts").Features, clock: import("../daytime.js").DayClock, flight: import("../flying.ts").Flight,
  *   hud: import("../hud.js").MissionHud, shop: import("../shop.js").Shop,
  *   touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, parts: Record<string, any>,
  * }} options

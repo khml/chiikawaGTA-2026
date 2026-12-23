@@ -6,7 +6,7 @@ import { onKey } from "./keys.js";
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "daylight" | "sun" | "sky" | "views" | "characters">,
- *   clock: import("../daytime.js").DayClock, boards: import("../missions.js").MissionBoard[], drawing: ReturnType<typeof import("../drawing.js").createDrawing>,
+ *   clock: import("../daytime.js").DayClock, boards: import("../missions.ts").MissionBoard[], drawing: ReturnType<typeof import("../drawing.js").createDrawing>,
  *   hud: import("../hud.js").MissionHud, touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, screens: import("./screens.js").Screens,
  * }} parts
  */

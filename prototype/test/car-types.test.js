@@ -5,7 +5,7 @@ import { CAR_TYPES, COLORS, Garage, GARAGE_CARS, GOLD, SLOTS, topSpeedOf } from 
 import { openDrawer } from "../src/drawer.js";
 import * as AREAS from "../src/areas/index.js";
 import { CHASE_SECONDS } from "../src/areas/field/boss.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { carCircles, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 

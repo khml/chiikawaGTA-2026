@@ -4,7 +4,7 @@ import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { resolvePosition } from "../src/movement.ts";
-import { chooseOrder, Stroll } from "../src/party.js";
+import { chooseOrder, Stroll } from "../src/party.ts";
 import { isOpenPath } from "../src/scenery.js";
 
 const { areas: [meadow] } = createWorld([area]);

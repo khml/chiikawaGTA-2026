@@ -1,6 +1,6 @@
 // 掲示板で依頼を選び、案内に従って始めて終えるまでを操作で確かめる。続けて、自動操縦で5つの級を受ける。
 import { meadow } from "../src/areas/meadow/area.js";
-import { RANKS } from "../src/notice-board.js";
+import { RANKS } from "../src/notice-board.ts";
 import { createPilot } from "./pilot.mjs";
 
 const { notice: BOARD } = meadow;

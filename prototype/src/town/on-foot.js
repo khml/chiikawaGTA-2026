@@ -1,12 +1,12 @@
 // 歩く、泳ぐ、飛ぶ。操作中のキャラ、付いてくる仲間、好きに過ごす仲間を動かす。
 import { DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "../character.js";
-import { flightWalls, FLY_SPEED, overhead } from "../flying.js";
+import { flightWalls, FLY_SPEED, overhead } from "../flying.ts";
 import { followDirection, followSlots } from "../follow.js";
 import { inputDirection } from "../movement.ts";
-import { chooseOrder } from "../party.js";
+import { chooseOrder } from "../party.ts";
 import { createPropeller } from "../props/propeller.js";
 import { openWater } from "../sea.js";
-import { runSpeedFor, talentOf } from "../talents.js";
+import { runSpeedFor, talentOf } from "../talents.ts";
 import { RUN_TILT } from "../touch.js";
 import { passable, threatsTo } from "../villagers.ts";
 import { circleOf } from "./crew.js";
@@ -14,7 +14,7 @@ import { circleOf } from "./crew.js";
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.js").Features, flight: import("../flying.js").Flight, shop: import("../shop.js").Shop,
+ *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, shop: import("../shop.js").Shop,
  *   view: import("./build.js").View, held: any, canFly: () => boolean,
  * }} parts
  */

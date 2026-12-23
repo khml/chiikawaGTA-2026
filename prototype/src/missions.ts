@@ -1,37 +1,44 @@
 // 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
-import { countDone } from "./notice-board.js";
-import { tipOf } from "./talents.js";
+import type { Point } from "./movement.ts";
+import type { Wallet } from "./notice-board.ts";
+import { countDone } from "./notice-board.ts";
+import type { Talent } from "./talents.ts";
+import { tipOf } from "./talents.ts";
 
-// エリアごとに依頼の持つ欄が違う。最初に書いた依頼の形に型が決まると、あとから足す依頼が入らない。
-/**
- * @typedef {{ x: number, z: number, heading?: number, kind?: string }} MissionPoint
- *
- * @typedef {object} MissionStage
- * @property {string} text
- * @property {string} short
- * @property {MissionPoint[]} targets
- * @property {string} [kind]
- * @property {number} [radius]
- * @property {boolean} [onFoot]
- * @property {boolean} [noFly]
- * @property {boolean} [carry]
- * @property {(targets: any, wallet?: any) => any} [play]
- *
- * @typedef {object} Mission
- * @property {string} title
- * @property {MissionPoint} start
- * @property {number} reward
- * @property {MissionStage[]} stages
- * @property {number} [seconds]
- * @property {string} [from]
- * @property {string} [ask]
- * @property {string} [thanks]
- * @property {boolean} [exam]
- * @property {boolean} [night]
- * @property {boolean} [offshore]
- * @property {boolean} [spot]
- * @property {{ title: string, times: number }} [unlock]
- */
+export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean }
+/** 依頼を進める側から見た、操作中の子。 */
+export interface Player extends Point {
+  driving?: boolean; reach?: number; height?: number; talent?: Talent;
+  /** 運転中の車に積める荷物の数。 */
+  cargo?: number;
+}
+/** 依頼の進み方の知らせ。type は started、progress、stage、done、failed、completed、cancelled。 */
+export interface MissionEvent {
+  type: string; text?: string; title?: string; from?: string;
+  left?: number; bonus?: number; note?: string; words?: string; earned?: number; gift?: string;
+  [extra: string]: any;
+}
+/** 集めて回る以外の遊び。それぞれの遊びが、自分の見た目に渡す欄を足してよい。 */
+export interface Play {
+  targets: MissionPoint[];
+  text?: string; short?: string; seconds?: number;
+  action?: { label: string; use(...args: any[]): void } | null;
+  update(dt: number, player: any): MissionEvent | null;
+  timeUp?(): { bonus?: number; again?: boolean; text?: string } | null | undefined;
+  [extra: string]: any;
+}
+export interface MissionStage {
+  text: string; short: string; targets: MissionPoint[];
+  kind?: string; radius?: number; onFoot?: boolean; noFly?: boolean; carry?: boolean;
+  play?(targets: any, wallet?: any): any;
+}
+export interface Mission {
+  title: string; start: MissionPoint; reward: number; stages: MissionStage[];
+  seconds?: number; from?: string; ask?: string; thanks?: string;
+  exam?: boolean; night?: boolean; offshore?: boolean; spot?: boolean; cycled?: boolean;
+  unlock?: { title: string; times: number };
+  gift?: string; clears?: string[];
+}
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
@@ -40,7 +47,7 @@ export const SECONDS_BONUS = 2;
 const TIGHTEN = 0.9;
 const MIN_TIME_SCALE = 0.7;
 
-const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
+const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
 
 /**
  * エリアごとの依頼。stage に play を書くと、集めて回る以外の遊びを、そのエリアの中だけで足せる。
@@ -67,24 +74,45 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  * cycled: true は前からエリアの依頼だったもので、制限時間を縮める周の数に入れる。
  */
 export class MissionBoard {
+  wallet: Wallet;
+  missions: Mission[];
+  /** 場所で受ける依頼。 */
+  spot: Mission | undefined;
+  /** 住人ごとの依頼と、いま渡す番。 */
+  offers = new Map<string, { list: Mission[]; turn: number }>();
+  /** 1周の依頼の数。 */
+  cycle: number;
+  done = 0;
+  finished = new Map<string, number>();
+  nightMission: Mission | undefined;
+  index = 0;
+  round = 0;
+  dark = false;
+  nightDone = false;
+  active: boolean;
+  current: Mission | null;
+  /** 夜に、順番より先に案内する依頼。 */
+  special: Mission | undefined;
+  requested: Mission | null | undefined;
+  play: Play | null;
+  remaining: MissionPoint[];
+  timeLeft: number;
+  /** 開始の光に入ったら始める。 */
+  armed: boolean;
+  stageIndex: number;
+  talent: Talent | undefined;
+
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
-  constructor(missions, wallet = { money: 0 }) {
+  constructor(missions: Mission[], wallet: Wallet = { money: 0 }) {
     this.wallet = wallet;
     this.missions = missions.filter(({ night, from, spot }) => !night && !from && !spot);
     this.spot = missions.find(({ spot }) => spot);
-    this.offers = new Map();
     for (const mission of missions.filter(({ from }) => from)) {
       if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], turn: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
     this.cycle = missions.filter(({ night, from, cycled, spot }) => !night && !spot && (!from || cycled)).length;
-    this.done = 0;
-    this.finished = new Map();
     this.nightMission = missions.find(({ night }) => night);
-    this.index = 0;
-    this.round = 0;
-    this.dark = false;
-    this.nightDone = false;
     this.wait();
   }
 
@@ -92,16 +120,16 @@ export class MissionBoard {
     return this.wallet.money;
   }
 
-  set money(money) {
+  set money(money: number) {
     this.wallet.money = money;
   }
 
-  get mission() {
+  get mission(): Mission {
     return this.current ?? this.special ?? this.missions[this.index];
   }
 
   /** その題の依頼を終えた回数。保存した記録があれば、開き直す前の分も数える。 */
-  timesOf(title) {
+  timesOf(title: string): number {
     return Math.max(this.finished.get(title) ?? 0, this.wallet.done?.[title] ?? 0);
   }
 
@@ -114,17 +142,17 @@ export class MissionBoard {
   }
 
   /** その住人がいま渡せる依頼。無ければ undefined。 */
-  questOf(from) {
+  questOf(from: string | null | undefined) {
     return this.quests.find((quest) => quest.from === from);
   }
 
   /** 待機中に案内する依頼。話せる住人（asking）がいる間だけ、その住人の依頼に替える。 */
-  guide(asking) {
+  guide(asking?: string | null) {
     return (!this.active && this.questOf(asking)) || this.mission;
   }
 
   /** 住人の依頼を受ける。始まるのは次の update。 */
-  accept(from) {
+  accept(from: string) {
     if (!this.active) this.requested = this.questOf(from);
   }
 
@@ -134,7 +162,7 @@ export class MissionBoard {
   }
 
   /** 掲示板で選んだ依頼を、順番を飛ばして次に始められるようにする。始めるのは、いつもの光や会話。 */
-  choose(mission) {
+  choose(mission: Mission) {
     if (this.active || mission.spot) return;
     const next = this.mission;
     if (mission.from) {
@@ -170,7 +198,7 @@ export class MissionBoard {
   }
 
   /** 次に向かう場所。待機中は開始地点。 */
-  get targets() {
+  get targets(): MissionPoint[] {
     if (!this.active) return [this.mission, ...this.quests].map(({ start }) => start);
     return this.play ? this.play.targets : this.remaining;
   }
@@ -185,7 +213,7 @@ export class MissionBoard {
   }
 
   /** 受けている依頼は、途中で朝や夜になっても続ける。 */
-  setNight(dark) {
+  setNight(dark: boolean) {
     if (dark === this.dark) return;
     this.dark = dark;
     if (!dark) this.nightDone = false;
@@ -204,7 +232,7 @@ export class MissionBoard {
     this.armed = false;
   }
 
-  enterStage(index) {
+  enterStage(index: number) {
     this.stageIndex = index;
     const { targets, play } = this.mission.stages[index];
     this.remaining = [...targets];
@@ -213,7 +241,7 @@ export class MissionBoard {
   }
 
   /** 進行に変化があれば、その内容を返す。 */
-  update(dt, player) {
+  update(dt: number, player: Player): MissionEvent | null {
     // 終わりの知らせは時間切れからも出るので、終えた子の得意なことを覚えておく
     this.talent = player.talent;
     if (!this.active) {
@@ -272,12 +300,12 @@ export class MissionBoard {
   }
 
   /** 抜いた草のまわりで、いっしょに抜ける1本。 */
-  pullFrom(picked, reach = 0) {
-    const gap = (t) => Math.hypot(t.x - picked.x, t.z - picked.z);
+  pullFrom(picked: Point, reach = 0) {
+    const gap = (t: Point) => Math.hypot(t.x - picked.x, t.z - picked.z);
     return this.remaining.filter((t) => gap(t) <= reach).sort((a, b) => gap(a) - gap(b))[0];
   }
 
-  finishStage(bonus = 0, note) {
+  finishStage(bonus = 0, note?: string): MissionEvent {
     if (this.stageIndex + 1 < this.mission.stages.length) {
       this.enterStage(this.stageIndex + 1);
       return { type: "stage" };

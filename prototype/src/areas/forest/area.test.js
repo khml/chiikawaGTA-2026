@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MissionBoard } from "../../missions.js";
+import { MissionBoard } from "../../missions.ts";
 import { resolvePosition } from "../../movement.ts";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
