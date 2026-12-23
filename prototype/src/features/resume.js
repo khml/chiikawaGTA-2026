@@ -41,7 +41,7 @@ export function create(town) {
     // 展望台の上は、開き直すと立てないので、扉の前を残す
     const below = town.features.get("tower")?.ground;
     if (below) spot = { x: below.x, z: below.z, car: null };
-    else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || ["bus", "boat"].some((id) => town.features.get(id)?.riding))) {
+    else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || ["bus", "boat", "ferry"].some((id) => town.features.get(id)?.riding))) {
       const { driving } = town;
       const { x, z } = driving ? driving.state : town.leader.position;
       spot = { x, z, car: driving ? { index: town.cars.indexOf(driving), x, z, heading: driving.state.heading } : null };

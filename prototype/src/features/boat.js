@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { ashore, boatCircles, createBoat, dockAt, mooring, nearestLanding, stepBoat } from "../boat.ts";
 import { turnToward } from "../movement.ts";
 import { boatShape, createBoatModel, SEAT_HEIGHT, SEATS } from "../props/boat.js";
-import { BRIDGE } from "../river.ts";
 import { place } from "../style.js";
 import { isTouchMode } from "../touch.js";
 import { forwardOf, leftOf } from "../vehicle.ts";
@@ -142,8 +141,6 @@ export function create(town) {
       look.sinceDrag += dt;
       if (look.sinceDrag > CAMERA_REST_SECONDS && command.push > 0) look.yaw = turnToward(look.yaw, boat.heading + Math.PI, dt * 1.6);
       show(dt, command);
-      const under = Math.hypot(boat.x - BRIDGE.x, boat.z - BRIDGE.z) < BRIDGE.half + 6;
-      town.features.get("river").seeThroughBridge(under);
     },
   };
 }

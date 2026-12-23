@@ -28,28 +28,31 @@ export function create(town) {
   let thin = false;
   const bridge = pieces[0];
 
+  /** 橋の下をくぐる間は、乗っている舟が見えるように橋を透かす。 */
+  function seeThroughBridge(on) {
+    if (on === thin || !bridge.group) return;
+    thin = on;
+    if (!looks) {
+      looks = [];
+      bridge.group.traverse((o) => {
+        if (!o.material) return;
+        if (o.material instanceof InkMaterial) return lines.push(o);
+        const clear = Object.assign(o.material.clone(), { transparent: true, opacity: 0.22, depthWrite: false });
+        looks.push({ o, solid: o.material, clear });
+      });
+    }
+    // 透けた板の向こうに輪郭だけ残ると、舟より目立つ
+    for (const line of lines) line.visible = !on;
+    for (const { o, solid, clear } of looks) o.material = on ? clear : solid;
+  }
+
   return {
     id: "river",
     pieces,
-    /** 橋の下をくぐる間は、舟が見えるように橋を透かす。 */
-    seeThroughBridge(on) {
-      if (on === thin || !bridge.group) return;
-      thin = on;
-      if (!looks) {
-        looks = [];
-        bridge.group.traverse((o) => {
-          if (!o.material) return;
-          if (o.material instanceof InkMaterial) return lines.push(o);
-          const clear = Object.assign(o.material.clone(), { transparent: true, opacity: 0.22, depthWrite: false });
-          looks.push({ o, solid: o.material, clear });
-        });
-      }
-      // 透けた板の向こうに輪郭だけ残ると、舟より目立つ
-      for (const line of lines) line.visible = !on;
-      for (const { o, solid, clear } of looks) o.material = on ? clear : solid;
-    },
     step() {
       const { x, z } = town.leader.position;
+      const afloat = ["boat", "ferry"].some((id) => town.features.get(id)?.riding);
+      seeThroughBridge(afloat && Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < BRIDGE.half + 6);
       const far = (piece) => Math.hypot(piece.x - x, piece.z - z);
       for (const piece of pieces) if (piece.group) piece.group.visible = far(piece) < SHOW_WITHIN;
       const next = pieces.filter((piece) => !piece.group && far(piece) < BUILD_WITHIN).sort((a, b) => far(a) - far(b))[0];

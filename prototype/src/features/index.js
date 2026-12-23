@@ -1,6 +1,7 @@
 // 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は town/windows.js の openTown を参照。
 import { create as bgm } from "./bgm.js";
 import { create as boat } from "./boat.js";
+import { create as ferry } from "./ferry.js";
 import { create as bookshop } from "./bookshop.js";
 import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
@@ -62,6 +63,7 @@ export const FEATURES = [
   mountainLife,
   river,
   boat,
+  ferry,
   route,
   save,
   towerSettle,
