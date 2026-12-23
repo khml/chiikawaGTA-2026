@@ -1,7 +1,7 @@
 // 川の舟の形。前は +Z、水面が y=0。
 import * as THREE from "three";
 import { place, Sculpture } from "../style.js";
-import { box, DARK_WOOD, rod, WOOD } from "./shapes.js";
+import { DARK_WOOD, plank, rod, WOOD } from "./shapes.js";
 
 const ball = new THREE.SphereGeometry(1, 12, 8);
 /** [左、前] の順。先頭が、こぐ子の席。 */
@@ -35,11 +35,11 @@ export function boatShape(color = "#e98f6b") {
   s.add(shape, color);
   ring.forEach(([x, z], i) => {
     const [nx, nz] = ring[(i + 1) % ring.length];
-    s.add(box(0.09, 0.08, Math.hypot(nx - x, nz - z) + 0.05, 0.02), "#fff3dc", [(x + nx) / 2, 0.44 + ((z > 1 ? 0.07 : 0) + (nz > 1 ? 0.07 : 0)), (z + nz) / 2],
+    s.add(plank(0.09, 0.08, Math.hypot(nx - x, nz - z) + 0.05, 0.02), "#fff3dc", [(x + nx) / 2, 0.44 + ((z > 1 ? 0.07 : 0) + (nz > 1 ? 0.07 : 0)), (z + nz) / 2],
       { rotate: [0, Math.atan2(nx - x, nz - z), 0] });
   });
-  s.add(box(0.95, 0.05, 2.1, 0.02), "#d3a271", [0, 0.04, -0.1]);
-  for (const z of [-0.85, 0.02, 0.75]) s.add(box(0.98, 0.06, 0.26, 0.02), WOOD, [0, 0.18, z]);
+  s.add(plank(0.95, 0.05, 2.1, 0.02), "#d3a271", [0, 0.04, -0.1]);
+  for (const z of [-0.85, 0.02, 0.75]) s.add(plank(0.98, 0.06, 0.26, 0.02), WOOD, [0, 0.18, z]);
   // 夜は、舳先の灯りで行く先が分かる
   s.add(rod(0.03, 0.03, 0.75, 6), DARK_WOOD, [0, 0.85, 1.36]);
   s.add(ball, "#ffd86b", [0, 1.26, 1.36], { scale: [0.13, 0.16, 0.13] });
@@ -49,7 +49,7 @@ export function boatShape(color = "#e98f6b") {
 function oarShape(side) {
   const s = new Sculpture();
   s.add(rod(0.03, 0.03, 1.5, 6), WOOD, [side * 0.55, 0, 0], { rotate: [0, 0, Math.PI / 2] });
-  s.add(box(0.42, 0.04, 0.17, 0.02), "#fff3dc", [side * 1.35, 0, 0]);
+  s.add(plank(0.42, 0.04, 0.17, 0.02), "#fff3dc", [side * 1.35, 0, 0]);
   return s.geometry();
 }
 

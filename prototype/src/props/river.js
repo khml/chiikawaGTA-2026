@@ -5,7 +5,7 @@ import { plainGround } from "../snowy-ground.js";
 import { place, Sculpture } from "../style.js";
 import { water } from "../water-surface.js";
 import { ribbon } from "./ground.js";
-import { ball, box, DARK_WOOD, rod, WOOD } from "./shapes.js";
+import { ball, DARK_WOOD, plank, rod, WOOD } from "./shapes.js";
 
 const SHORE = 1.6;
 // 通路の道（props/ground.js）より上に水を張り、橋の下に道が透けないようにする
@@ -105,14 +105,14 @@ export function createBridge() {
     for (let i = 0; i <= posts; i++) {
       const at = -reach + (reach * 2 * i) / posts;
       const y = heightAt(at, 0);
-      s.add(box(0.2, 0.95, 0.2, 0.04), DARK_WOOD, [at, y + 0.42, edge]);
+      s.add(plank(0.2, 0.95, 0.2, 0.04), DARK_WOOD, [at, y + 0.42, edge]);
       s.add(ball, "#f3c96b", [at, y + 0.96, edge], { scale: [0.13, 0.13, 0.13] });
       if (i === posts) break;
       const next = -reach + (reach * 2 * (i + 1)) / posts;
       const rise = heightAt(next, 0) - y;
       const length = Math.hypot(next - at, rise);
       for (const up of [0.42, 0.76]) {
-        s.add(box(length, 0.1, 0.1, 0.03), WOOD, [(at + next) / 2, y + rise / 2 + up, edge], { rotate: [0, 0, Math.atan2(rise, next - at)] });
+        s.add(plank(length, 0.1, 0.1, 0.03), WOOD, [(at + next) / 2, y + rise / 2 + up, edge], { rotate: [0, 0, Math.atan2(rise, next - at)] });
       }
     }
   }
@@ -132,7 +132,7 @@ export function createJetty({ from, to }) {
   const length = Math.hypot(to.x - from.x, to.z - from.z);
   const boards = Math.ceil(length / 0.42);
   for (let i = 0; i < boards; i++) {
-    s.add(box(1.7, 0.09, 0.38, 0.03), i % 2 ? "#cf9d6b" : "#c18d5b", [0, 0.075, (i + 0.5) * (length / boards)]);
+    s.add(plank(1.7, 0.09, 0.38, 0.03), i % 2 ? "#cf9d6b" : "#c18d5b", [0, 0.075, (i + 0.5) * (length / boards)]);
   }
   for (const side of [-0.8, 0.8]) {
     for (const along of [length * 0.55, length - 0.15]) s.add(rod(0.09, 0.11, 0.75, 8), DARK_WOOD, [side, 0.3, along]);
