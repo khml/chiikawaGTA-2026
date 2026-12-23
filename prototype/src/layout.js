@@ -71,15 +71,20 @@ export function headingOn(line, distance) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
 
-function distanceToSegment(p, a, b) {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+/** 起動のときに、草や木を置く場所ごとに何万回も呼ぶので、配列を作らずに測る。 */
+export function distanceToLine(p, points) {
+  let least = Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const dx = points[i].x - a.x;
+    const dz = points[i].z - a.z;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+    const x = a.x + dx * t - p.x;
+    const z = a.z + dz * t - p.z;
+    least = Math.min(least, x * x + z * z);
+  }
+  return Math.sqrt(least);
 }
-
-export const distanceToLine = (p, points) =>
-  Math.min(...points.slice(1).map((b, i) => distanceToSegment(p, points[i], b)));
 
 /**
  * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ] の並び。
@@ -107,7 +112,8 @@ export function networkOf(nodes, roads, passages = []) {
   };
 
   /** 道の真ん中の線までの距離。 */
-  const distanceToRoad = (p) => Math.min(...[...roads.map(({ points }) => points), ...passages].map((points) => distanceToLine(p, points)));
+  const lines = [...roads.map(({ points }) => points), ...passages];
+  const distanceToRoad = (p) => lines.reduce((least, points) => Math.min(least, distanceToLine(p, points)), Infinity);
 
   return { nodes, roads, passages, roadBetween, roadside, distanceToRoad };
 }

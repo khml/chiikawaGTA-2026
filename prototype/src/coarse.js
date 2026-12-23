@@ -73,6 +73,7 @@ export function coarsePart(geometry) {
 // geometry.userData に置くと、clone したあとで変えた形にも、変える前の粗い形が付いてくる
 const recipes = new WeakMap();
 const made = new WeakMap();
+const waiting = new WeakMap();
 
 /** 粗い形の作り方を覚える。遠くに置く物だけが使うので、要るまで作らない。 */
 export const rememberCoarse = (geometry, make) => recipes.set(geometry, make);
@@ -83,34 +84,56 @@ export function coarseOf(geometry) {
     const coarse = recipes.get(geometry)?.();
     const worthwhile = coarse && coarse.attributes.position.count < geometry.attributes.position.count * WORTHWHILE;
     made.set(geometry, worthwhile ? coarse : undefined);
+    if (worthwhile) waiting.get(geometry)?.forEach((use) => use(coarse));
+    waiting.delete(geometry);
   }
   return made.get(geometry);
+}
+
+/** 粗い形ができたら use に渡す。色を塗る側が、まだ要らない粗い形を作らせないで済む。 */
+export function whenCoarse(geometry, use) {
+  if (made.has(geometry)) {
+    if (made.get(geometry)) use(made.get(geometry));
+  } else if (recipes.has(geometry)) waiting.set(geometry, [...(waiting.get(geometry) ?? []), use]);
 }
 
 /** エリアを区画に分け、カメラから遠い区画の物を粗い形にする。 */
 export class NearbyDetail {
   constructor(group) {
-    const cells = new Map();
-    const center = new THREE.Vector3();
     group.updateMatrixWorld(true);
+    /** まだ粗い形を調べていない物。 */
+    this.rest = [];
     group.traverse((mesh) => {
-      const fine = mesh.isMesh && !mesh.isInstancedMesh && !mesh.isSkinnedMesh && mesh.geometry;
-      if (!fine || !coarseOf(fine)) return;
-      const radius = fine.boundingSphere.radius * mesh.matrixWorld.getMaxScaleOnAxis();
-      if (radius > WIDEST_METERS) return;
-      center.copy(fine.boundingSphere.center).applyMatrix4(mesh.matrixWorld);
-      const key = `${Math.floor(center.x / CELL_METERS)},${Math.floor(center.z / CELL_METERS)}`;
-      if (!cells.has(key)) cells.set(key, { box: new THREE.Box3(), meshes: [], fine: true });
-      const cell = cells.get(key);
-      cell.box.expandByPoint(center);
-      cell.meshes.push({ mesh, fine, coarse: coarseOf(fine) });
+      if (mesh.isMesh && !mesh.isInstancedMesh && !mesh.isSkinnedMesh) this.rest.push(mesh);
     });
-    this.cells = [...cells.values()];
+    this.cells = new Map();
   }
 
-  /** eye はカメラの位置。 */
-  look(eye) {
-    for (const cell of this.cells) {
+  /** 粗い形を、milliseconds を超えるまで作り進める。まとめて作ると、起動やエリアの出入りで止まって見える。 */
+  prepare(milliseconds) {
+    const until = performance.now() + milliseconds;
+    while (this.rest.length && performance.now() < until) this.sort(this.rest.pop());
+    return !this.rest.length;
+  }
+
+  sort(mesh) {
+    const fine = mesh.geometry;
+    const coarse = coarseOf(fine);
+    if (!coarse) return;
+    const radius = fine.boundingSphere.radius * mesh.matrixWorld.getMaxScaleOnAxis();
+    if (radius > WIDEST_METERS) return;
+    const center = fine.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld);
+    const key = `${Math.floor(center.x / CELL_METERS)},${Math.floor(center.z / CELL_METERS)}`;
+    if (!this.cells.has(key)) this.cells.set(key, { box: new THREE.Box3(), meshes: [], fine: true });
+    const cell = this.cells.get(key);
+    cell.box.expandByPoint(center);
+    cell.meshes.push({ mesh, fine, coarse });
+  }
+
+  /** eye はカメラの位置。milliseconds は、粗い形を作るのにこのコマで使ってよい時間。そろうまでは、すべて細かい形のまま見せる。 */
+  look(eye, milliseconds = Infinity) {
+    if (!this.prepare(milliseconds)) return;
+    for (const cell of this.cells.values()) {
       const near = cell.box.distanceToPoint(eye) < FINE_METERS + (cell.fine ? SLACK_METERS : 0);
       if (near === cell.fine) continue;
       cell.fine = near;

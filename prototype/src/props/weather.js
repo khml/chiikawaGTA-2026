@@ -1,6 +1,6 @@
 // 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
 import * as THREE from "three";
-import { coarseOf } from "../coarse.js";
+import { whenCoarse } from "../coarse.js";
 import { ROAD_WIDTH } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
 import { dropAt } from "../weather.ts";
@@ -33,6 +33,21 @@ export function createPainter(groups) {
   const tufts = [];
   const seen = new Set();
   const point = new THREE.Vector3();
+  const tone = new THREE.Color();
+  /** いまの季節と積もり方。あとからできた粗い形も、同じ色に塗る。 */
+  let now;
+  function recolor({ color, base, leaves, tops }, { season, cover }) {
+    color.array.set(base);
+    for (const [i, seasons] of leaves) {
+      tone.set(seasons[season]);
+      color.setXYZ(i, tone.r, tone.g, tone.b);
+    }
+    for (const i of tops) {
+      tone.fromArray(color.array, i * 3).lerp(SNOW, cover * 0.92);
+      color.setXYZ(i, tone.r, tone.g, tone.b);
+    }
+    color.needsUpdate = true;
+  }
   function collect(geometry, matrixWorld) {
     const { color, normal, position } = geometry.attributes;
     if (!color || !normal || seen.has(geometry)) return;
@@ -50,7 +65,10 @@ export function createPainter(groups) {
       if (leaf) leaves.push([i, leaf.seasons]);
       if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y > SNOW_HEIGHT) tops.push(i);
     }
-    if (leaves.length || tops.length) targets.push({ color, base, leaves, tops });
+    if (!leaves.length && !tops.length) return;
+    const target = { color, base, leaves, tops };
+    targets.push(target);
+    if (now) recolor(target, now);
   }
   for (const group of groups) {
     group.updateMatrixWorld(true);
@@ -64,23 +82,13 @@ export function createPainter(groups) {
       }
       if (!mesh.geometry || !mesh.material.vertexColors) return;
       // 遠くで差し替わる粗い形も塗らないと、離れた所だけ季節が変わらない
-      for (const geometry of [mesh.geometry, coarseOf(mesh.geometry)]) if (geometry) collect(geometry, mesh.matrixWorld);
+      collect(mesh.geometry, mesh.matrixWorld);
+      whenCoarse(mesh.geometry, (coarse) => collect(coarse, mesh.matrixWorld));
     });
   }
-  const tone = new THREE.Color();
   return (season, cover) => {
-    for (const { color, base, leaves, tops } of targets) {
-      color.array.set(base);
-      for (const [i, seasons] of leaves) {
-        tone.set(seasons[season]);
-        color.setXYZ(i, tone.r, tone.g, tone.b);
-      }
-      for (const i of tops) {
-        tone.fromArray(color.array, i * 3).lerp(SNOW, cover * 0.92);
-        color.setXYZ(i, tone.r, tone.g, tone.b);
-      }
-      color.needsUpdate = true;
-    }
+    now = { season, cover };
+    for (const target of targets) recolor(target, now);
     for (const material of tufts) material.color.copy(TUFT).lerp(SNOW, cover * 0.6);
     for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
   };

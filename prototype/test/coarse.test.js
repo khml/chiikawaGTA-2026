@@ -60,6 +60,14 @@ describe("区画ごとの細かさ", () => {
     assert.equal(far.geometry, shown);
   });
 
+  it("粗い形がそろうまでは、遠くも細かい形のまま見える", () => {
+    const { shape, far, nearby } = field();
+    nearby.look(eye(0), 0);
+    assert.equal(far.geometry, shape);
+    nearby.look(eye(0));
+    assert.equal(far.geometry, coarseOf(shape));
+  });
+
   it("輪郭線も、塗りと同じ形に替わる", () => {
     const { far, nearby } = field();
     nearby.look(eye(0));

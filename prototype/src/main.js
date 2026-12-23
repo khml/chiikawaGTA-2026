@@ -78,6 +78,7 @@ function startAt(id, { areas, characters, around }) {
 
 async function start() {
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas() });
+  performance.mark("town");
   const { renderer, scene, camera, sun, world, areas, bounds, sea, load, characters, cars, villagerModels, views } = built;
   const counter = areas.find((area) => area.shop).shop;
   const noticeSpot = areas.find((area) => area.notice).notice;
@@ -208,6 +209,7 @@ async function start() {
 
   around.visit(crew.leader.position);
   message.hidden = true;
+  performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
 }
 
