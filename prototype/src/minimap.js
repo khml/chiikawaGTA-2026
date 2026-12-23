@@ -1,5 +1,6 @@
 import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf, SIDES } from "./layout.js";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
+import { RIVER } from "./river.ts";
 import { isTouchMode } from "./touch.js";
 
 export const LAND = "#c4dd9b";
@@ -71,7 +72,20 @@ export class Minimap {
     c.fillStyle = LAND;
     c.fillRect(-this.reach, -this.reach, this.reach * 2, this.reach * 2);
     c.lineCap = c.lineJoin = "round";
+    if (world.river) this.paintRiver(c);
     for (const area of world.areas) this.paint(c, area);
+  }
+
+  paintRiver(c) {
+    c.strokeStyle = "#8fd0e2";
+    RIVER.points.slice(1).forEach((p, i) => {
+      const from = RIVER.points[i];
+      c.lineWidth = p.half * 2;
+      c.beginPath();
+      c.moveTo(from.x, from.z);
+      c.lineTo(p.x, p.z);
+      c.stroke();
+    });
   }
 
   paint(c, area) {

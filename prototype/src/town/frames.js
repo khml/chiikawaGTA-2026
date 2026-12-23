@@ -83,7 +83,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     extra = (performance.now() - began) / 1000;
     makeRoom();
     if (!screens.indoors.active) {
-      farCars.look(camera, [cars, ...around.near.map((view) => view.cars)]);
+      farCars.look(camera, [cars, ...around.near.map((view) => view.cars)], prepared ? Infinity : undefined);
       const until = performance.now() + (prepared ? Infinity : share.coarse ? CLUSTER_MILLISECONDS : 0);
       for (const { clusters } of around.near) clusters.look(until);
       gather(around.near);
@@ -98,7 +98,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     drawn, rendererName,
     /**
      * 後回しにした支度を、すべて終える。確認の道具が、町のそろった姿を調べるのに使う。
-     * 確認では数コマしか描かないので、遠く用の粗い形も、このあとは待たずにそろえる。
+     * 確認では数コマしか描かないので、遠く用の粗い形と遠い車の形も、このあとは待たずにそろえる。
      */
     prepareAll() {
       later.finish();

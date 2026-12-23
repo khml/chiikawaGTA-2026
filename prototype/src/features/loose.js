@@ -5,6 +5,7 @@ import { DEBRIS_LIMITS } from "../props/debris.js";
 import { ChipPool, createWreckage } from "../wreckage.js";
 import { BODY_RADIUS } from "../movement.ts";
 import { loadPhysics, Physics } from "../physics.ts";
+import { BRIDGE_TERRAIN } from "../river.ts";
 import { createLooseLooks, placeRamp } from "../props/loose.js";
 
 const PERSON_MASS = 32;
@@ -29,6 +30,7 @@ export async function create(town) {
   town.propBreak.toss = createWreckage(physics);
   town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
   for (const area of town.areas) if (area.heightAt) physics.addTerrain(area);
+  if (town.world.river) physics.addTerrain(BRIDGE_TERRAIN);
   const ramps = town.areas.flatMap(rampsIn);
   for (const ramp of ramps) {
     physics.addRamp(ramp);

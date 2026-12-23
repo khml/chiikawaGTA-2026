@@ -6,3 +6,4 @@ export { field } from "./field/index.js";
 export { forest } from "./forest/index.js";
 export { meadow } from "./meadow/index.js";
 export { mountain } from "./mountain/index.js";
+export { village } from "./village/index.js";

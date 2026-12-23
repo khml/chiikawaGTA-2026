@@ -135,6 +135,18 @@ const SHAPES = {
     }
     s.add(ball, "#fff4b8", [0, 0.95, 0], { scale: [0.14, 0.14, 0.09] });
   },
+  miniwheel(s) {
+    s.add(box(0.7, 0.1, 0.36, 0.02), DARK_WOOD, [0, 0.05, 0]);
+    s.add(box(0.56, 0.03, 0.24, 0.01), "#9fd8e6", [0, 0.11, 0]);
+    for (const z of [-0.14, 0.14]) s.add(box(0.07, 0.56, 0.05, 0.01), WOOD, [0, 0.36, z]);
+    s.add(new THREE.TorusGeometry(0.34, 0.035, 6, 18), DARK_WOOD, [0, 0.6, 0]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      s.add(box(0.14, 0.04, 0.2, 0.01), WOOD, [Math.cos(a) * 0.34, 0.6 + Math.sin(a) * 0.34, 0], { rotate: [0, 0, a] });
+    }
+    for (let i = 0; i < 2; i++) s.add(box(0.66, 0.045, 0.05, 0.01), WOOD, [0, 0.6, 0], { rotate: [0, 0, (i * Math.PI) / 2] });
+    s.add(rod(0.05, 0.05, 0.34, 8), DARK_WOOD, [0, 0.6, 0], { rotate: [FLAT, 0, 0] });
+  },
   blockTower(s) {
     for (const [x, y, color, turn] of /** @type {const} */ ([
       [-0.18, 0.16, "#8fc3e6", 0.1], [0.18, 0.16, "#f3a6b4", -0.15], [0, 0.48, "#f5cd6b", 0.3], [0, 0.8, "#8fbf66", -0.2],
