@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { BODY_RADIUS, resolvePosition } from "../../movement.ts";
 import { CAR_CLIMB } from "../../terrain.ts";
 import * as AREAS from "../index.js";
 import { createWorld } from "../../world.js";
@@ -73,4 +74,48 @@ test("エリアを回る依頼は、先につないだ山を勝手に足さな�
   const { areas } = createWorld(Object.values(AREAS));
   const tour = areas.find(({ id }) => id === "field").missions.find((m) => m.title.includes("旗めぐり"));
   assert.equal(tour.stages[0].targets.length, areas.length - 1);
+});
+
+const CELL = 0.5;
+/** 村の通路の口から歩いて行ける升目と、空いているのに行けない升目。 */
+function walk() {
+  const world = createWorld(Object.values(AREAS));
+  const area = world.areas.find(({ id }) => id === "mountain");
+  const { center, half, obstacles } = area;
+  const { bounds } = world;
+  const free = (i, k) => {
+    const p = { x: i * CELL, z: k * CELL };
+    const near = obstacles.filter((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 1);
+    const q = resolvePosition(p, near, bounds, BODY_RADIUS);
+    return Math.hypot(p.x - q.x, p.z - q.z) < 0.05;
+  };
+  const start = area.nodes[area.entry];
+  const seen = new Set();
+  const reached = [];
+  const queue = [[Math.round(start.x / CELL), Math.round(start.z / CELL)]];
+  while (queue.length) {
+    const [i, k] = queue.pop();
+    const [x, z] = [i * CELL - center.x, k * CELL - center.z];
+    // 通路を南へ戻った先は、野原
+    if (seen.has(`${i},${k}`) || z > half + 4) continue;
+    seen.add(`${i},${k}`);
+    if (!free(i, k)) continue;
+    reached.push({ x, z });
+    queue.push([i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]);
+  }
+  return { reached, center };
+}
+
+test("歩いて、外周の茂みの外へ出られない", () => {
+  const { reached } = walk();
+  const out = reached.filter(({ x, z }) => z < mountain.half - 2 && (x ** 4 + z ** 4) ** 0.25 > mountain.half - 2.4);
+  assert.deepEqual(out.slice(0, 3), []);
+});
+
+test("村から、空けた場所のすべてへ歩いて行ける", () => {
+  const { reached } = walk();
+  const { sledCourses, sledJumps, lostSpots, ...places } = RESERVED;
+  for (const p of [...Object.values(places), ...sledJumps, ...lostSpots, ...sledCourses.easy, ...sledCourses.fast]) {
+    assert.ok(reached.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1), JSON.stringify(p));
+  }
 });
