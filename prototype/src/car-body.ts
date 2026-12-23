@@ -18,6 +18,10 @@ export const REST_HEIGHT = 0.62;
 const WHEELS = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
 const WHEEL_RADIUS = 0.3;
 const SUSPENSION = 0.22;
+// 足まわりは車の重さで縮む。縮んだところで車体が REST_HEIGHT に来る高さでないと、止まっていても地面に沈んで見える
+const WHEEL_TOP = -0.159;
+// 坂のふもとや曲がり角では、足まわりが縮みきる前にタイヤが地面へ食い込む。これより深くは見せない
+const SEEN_SINK = 0.02;
 // 車体の上向きが、これより寝たら横転。戻すほうを高くして、境目で行き来しないようにする
 const TUMBLE_BELOW = 0.45;
 const UPRIGHT_ABOVE = 0.85;
@@ -57,7 +61,7 @@ export class CarBody {
       .setFriction(0.35).setRestitution(0.15).setCollisionGroups(CAR_GROUPS), this.body);
     this.wheels = this.world.createVehicleController(this.body);
     WHEELS.forEach(([wx, wz], i) => {
-      this.wheels.addWheel({ x: wx, y: -0.05, z: wz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSION, WHEEL_RADIUS);
+      this.wheels.addWheel({ x: wx, y: WHEEL_TOP, z: wz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSION, WHEEL_RADIUS);
       this.wheels.setWheelSuspensionStiffness(i, 38);
       this.wheels.setWheelSuspensionCompression(i, 3.2);
       this.wheels.setWheelSuspensionRelaxation(i, 4);
@@ -144,7 +148,17 @@ export class CarBody {
     // 見た目の原点は車体の中心の真下の地面にある。傾けると、その分だけ中心が横へずれる
     const tilt = multiply(rotation, yaw(-heading));
     const foot = turned(tilt, { x: 0, y: -REST_HEIGHT, z: 0 });
-    return { x, z, shift: { x: foot.x, y: y + foot.y, z: foot.z }, rotation, tilt, heading };
+    const shift = { x: foot.x, y: y + foot.y, z: foot.z };
+    if (!this.tumbling) shift.y += this.sunk(rotation, { x: x + shift.x, y: shift.y, z: z + shift.z });
+    return { x, z, shift, rotation, tilt, heading };
+  }
+
+  /** 見た目のタイヤが地面に食い込みすぎている高さ。at は見た目の原点。 */
+  sunk(rotation: Rotation, at: Point & { y: number }) {
+    return Math.max(0, ...WHEELS.map(([wx, wz]) => {
+      const tire = turned(rotation, { x: wx, y: 0, z: wz });
+      return groundAt(at.x + tire.x, at.z + tire.z) - SEEN_SINK - (at.y + tire.y);
+    }));
   }
 
   remove() {
