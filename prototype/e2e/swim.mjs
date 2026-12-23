@@ -12,7 +12,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   const me = "game.characters[game.active]";
   const local = `(()=>{const p=${me}.position;return {x:p.x-${cx},y:p.y,z:p.z-${cz}}})()`;
   const stand = async (x, z) => {
-    await ev(`${me}.position.set(${x + cx},0,${z + cz});${me}.stop()`);
+    await ev(`${me}.position.set(${x + cx},0,${z + cz})`);
     await adv(0.5);
   };
   const look = (yaw, pitch = 0.32, distance = phone ? 5.8 : 4.2) => ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null,sinceDrag:0})`);
