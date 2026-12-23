@@ -85,6 +85,8 @@ export function widen(area, half) {
   ];
   return {
     ...area, ...network, half, plants, solids, outskirts,
+    // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
+    exits: Object.fromEntries(Object.keys(SIDES).map((side) => [side, side])),
     // 道が延びた分、町の車を足す
     traffic: area.traffic + Math.round((half - HALF_SIZE) / 15),
     paintMap(c, disc) {

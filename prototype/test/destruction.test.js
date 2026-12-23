@@ -355,7 +355,7 @@ test("家や名所などの置物、岩、切り株、苔むした岩、囲い�
 
 test("壊せる物をいくら壊しても、ターボの車はエリアの外へ出られない", () => {
   const { destruction } = everything();
-  for (const { center, name, obstacles, passages } of world.areas) {
+  for (const { center, half, name, obstacles, passages } of world.areas) {
     for (let i = 0; i < 90; i++) {
       const heading = (i / 90) * Math.PI * 2;
       let car = { ...parked, x: center.x, z: center.z, heading };
@@ -364,7 +364,7 @@ test("壊せる物をいくら壊しても、ターボの車はエリアの外�
         car = collideCar(driveCar(car, { forward: true }, DT, TURBO_SPEED), solid, world.bounds, destruction.fragilityOf);
         destruction.apply(car.hits, solid);
         const [dx, dz] = [Math.abs(car.x - center.x), Math.abs(car.z - center.z)];
-        const inside = (dx ** 4 + dz ** 4) ** 0.25 < HALF_SIZE - 1.5
+        const inside = (dx ** 4 + dz ** 4) ** 0.25 < half - 1.5
           // 通路の先は隣のエリアで、そこも茂みに囲まれている
           || passages.some((line) => line.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < 6))
           || world.areas.some((a) => a.center !== center && world.areaAt(car) === a);

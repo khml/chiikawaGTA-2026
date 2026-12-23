@@ -62,13 +62,13 @@ test("どの地点でも、エリアの端、道、邪魔な物からの距離�
     : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
   const measured = (p) => {
     const area = world.areaAt(p);
-    return Boolean(area) && Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) <= HALF_SIZE - 1
+    return Boolean(area) && Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) <= area.half - 1
       && area.distanceToRoad(p) >= ROAD_WIDTH / 2 + 0.3
       && keepOut.every((o) => gap(o, p) >= 0) && obstacles.every((o) => gap(o, p) >= 0.36);
   };
-  for (const { center } of world.areas) {
+  for (const { center, half } of world.areas) {
     for (let i = 0; i < 3000; i++) {
-      const p = { x: center.x + Math.sin(i * 12.9) * 34, z: center.z + Math.sin(i * 78.2) * 34 };
+      const p = { x: center.x + Math.sin(i * 12.9) * (half + 4), z: center.z + Math.sin(i * 78.2) * (half + 4) };
       assert.equal(asked(p), measured(p), `${p.x},${p.z}`);
     }
   }

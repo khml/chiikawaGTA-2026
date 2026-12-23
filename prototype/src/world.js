@@ -123,7 +123,7 @@ export function createWorld(areas) {
 
   const lineOf = (area) => {
     const center = centerOf(area);
-    const [from, to] = [hub.nodes[SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
+    const [from, to] = [hub.nodes[hub.exits?.[area.side] ?? SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
     return Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
   };
   const places = [

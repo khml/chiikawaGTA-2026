@@ -117,7 +117,7 @@ for (const half of [TOWN_HALF]) {
       }
     }
     assert.equal(escaped, null);
-    for (const { gate } of Object.values(SIDES)) {
+    for (const gate of Object.values(meadow.exits)) {
       const { x, z } = meadow.nodes[gate];
       assert.ok(seen.has(`${Math.round(x / step)},${Math.round(z / step)}`), gate);
     }

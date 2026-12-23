@@ -110,7 +110,7 @@ missions.push({
 });
 /** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
 const quests = [{
-  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 220, reward: 360,
+  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 300, reward: 480,
   visit: ["beach", "festival"], text: "{places}で食べ物を受け取ろう", short: "食べ物をもらう",
   finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];

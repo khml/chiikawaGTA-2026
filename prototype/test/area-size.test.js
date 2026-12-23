@@ -11,14 +11,14 @@ const hub = Object.values(AREAS).find((area) => !area.side);
 
 test("広さを書いていないエリアは60m四方になる", () => {
   const world = createWorld(Object.values(AREAS));
-  for (const { half } of world.areas) assert.equal(half, HALF_SIZE);
+  for (const { half, side } of world.areas.filter(({ side }) => side)) assert.equal(half, HALF_SIZE, side);
 });
 
 test("広さを書いたエリアは、通路の長さを変えずに、隣との間隔と歩ける範囲が広がる", () => {
   const world = createWorld([hub, { ...template, half: 45 }]);
   const [, wide] = world.areas;
   const distance = Math.hypot(wide.center.x, wide.center.z);
-  assert.equal(distance, HALF_SIZE + PASSAGE_LENGTH + 45);
+  assert.equal(distance, hub.half + PASSAGE_LENGTH + 45);
   assert.equal(world.bounds[1].maxX - world.bounds[1].minX, 90);
   assert.equal(world.areaAt({ x: wide.center.x + 44, z: wide.center.z }).id, template.id);
 });
@@ -26,10 +26,11 @@ test("広さを書いたエリアは、通路の長さを変えずに、隣と�
 test("地図は、通路を進むにつれて、次のエリアの広さへ移る", () => {
   const { areas } = createWorld([hub, { ...template, half: 50 }]);
   const [, wide] = areas;
-  const along = (d) => ({ x: (wide.center.x / 100) * d, z: (wide.center.z / 100) * d });
-  assert.equal(mapWindow(along(HALF_SIZE), areas).half, HALF_SIZE);
-  assert.equal(mapWindow(along(HALF_SIZE + PASSAGE_LENGTH / 2), areas).half, 40);
-  assert.equal(mapWindow(along(100), areas).half, 50);
+  const gap = hub.half + PASSAGE_LENGTH + 50;
+  const along = (d) => ({ x: (wide.center.x / gap) * d, z: (wide.center.z / gap) * d });
+  assert.equal(mapWindow(along(hub.half), areas).half, hub.half);
+  assert.equal(mapWindow(along(hub.half + PASSAGE_LENGTH / 2), areas).half, (hub.half + 50) / 2);
+  assert.equal(mapWindow(along(gap), areas).half, 50);
 });
 
 test("広いエリアの囲いの茂みも、すき間なく並ぶ", () => {

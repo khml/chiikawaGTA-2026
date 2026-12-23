@@ -161,7 +161,8 @@ test("道をそれたら、いる所から道を求め直す", () => {
 });
 
 test("車で行けない所は、道の終わりで降りるよう知らせ、案内は続ける", () => {
-  const to = { x: 19.5, z: 104.8 };
+  const beach = world.areas.find(({ id }) => id === "beach").center;
+  const to = { x: beach.x + 19.5, z: beach.z + 24.8 };
   const guide = new Guidance(router);
   guide.start(target(to));
   const { at } = follow(guide, world.areas[0].parking[0], true);
