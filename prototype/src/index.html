@@ -289,6 +289,9 @@
   @media (orientation: portrait) {
     /* 地図とお金と効き目の下。依頼の1行には重ねる */
     #guide-all { top: calc(var(--t) + 108px); }
+    /* 1列だと画面の下まで伸び、外側に触れて閉じる所が残らない */
+    body.touch #menu { grid-template-columns: repeat(2, 1fr); }
+    body.touch #menu button { min-width: 0; padding: 0 8px; font-size: 13px; }
   }
   @media (orientation: landscape) {
     /* 右の効き目の残りと横に重ならない幅にする */
@@ -300,9 +303,9 @@
     #guide { top: calc(var(--t) + 158px); }
   }
   @media (orientation: landscape) and (max-height: 360px) {
-    /* 項目が増えると、2列では左下のスティックの高さまで伸びる */
-    body.touch #menu { grid-template-columns: repeat(3, 1fr); }
-    body.touch #menu button { min-width: 0; padding: 0 6px; font-size: 13px; }
+    /* 12項目の3段が、右の行動ボタンと左下のスティックの上にちょうど収まる。列や余白を変えると重なる */
+    body.touch #menu { grid-template-columns: repeat(4, 1fr); top: 46px; padding: 4px; gap: 2px; }
+    body.touch #menu button { min-width: 0; min-height: 40px; height: 40px; padding: 0 6px; font-size: 13px; }
   }
   #decor-items img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; }
   body.photographing :is(#left, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all, #prompt, #repair, #decorate, #speed) { display: none !important; }
