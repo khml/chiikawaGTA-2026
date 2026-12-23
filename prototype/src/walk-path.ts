@@ -28,9 +28,12 @@ export function createWalkGrid({ center, half, obstacles, roads, parking = [] }:
   const column = (x: number) => Math.max(0, Math.min(size - 1, Math.round((x - center.x + half) / CELL)));
   const row = (z: number) => Math.max(0, Math.min(size - 1, Math.round((z - center.z + half) / CELL)));
   const cellOf = (p: Point) => row(p.z) * size + column(p.x);
-  const paint = (minX: number, maxX: number, minZ: number, maxZ: number, visit: (i: number, p: Point) => void) => {
-    for (let r = row(minZ); r <= row(maxZ); r++) {
-      for (let c = column(minX); c <= column(maxX); c++) visit(r * size + c, at(r * size + c));
+  // 起動のたびに何十万升も塗るので、升ごとに点を作らず、座標のまま渡す
+  const paint = (minX: number, maxX: number, minZ: number, maxZ: number, visit: (i: number, x: number, z: number) => void) => {
+    const [left, right, last] = [column(minX), column(maxX), row(maxZ)];
+    for (let r = row(minZ); r <= last; r++) {
+      const z = center.z - half + r * CELL;
+      for (let c = left; c <= right; c++) visit(r * size + c, center.x - half + c * CELL, z);
     }
   };
 
@@ -40,9 +43,11 @@ export function createWalkGrid({ center, half, obstacles, roads, parking = [] }:
       const [a, b] = [points[k - 1], points[k]];
       const [dx, dz] = [b.x - a.x, b.z - a.z];
       const square = dx * dx + dz * dz || 1;
-      paint(Math.min(a.x, b.x) - SHOULDER, Math.max(a.x, b.x) + SHOULDER, Math.min(a.z, b.z) - SHOULDER, Math.max(a.z, b.z) + SHOULDER, (i, p) => {
-        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / square));
-        near[i] = Math.min(near[i], Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t));
+      paint(Math.min(a.x, b.x) - SHOULDER, Math.max(a.x, b.x) + SHOULDER, Math.min(a.z, b.z) - SHOULDER, Math.max(a.z, b.z) + SHOULDER, (i, x, z) => {
+        const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / square));
+        const gapX = x - a.x - dx * t;
+        const gapZ = z - a.z - dz * t;
+        near[i] = Math.min(near[i], Math.sqrt(gapX * gapX + gapZ * gapZ));
       });
     }
   }
@@ -50,16 +55,16 @@ export function createWalkGrid({ center, half, obstacles, roads, parking = [] }:
     if (d < SHOULDER) cost[i] = d < LANE ? ROAD_COST : SHOULDER_COST;
   });
   for (const spot of parking) {
-    paint(spot.x - PARKED_REACH, spot.x + PARKED_REACH, spot.z - PARKED_REACH, spot.z + PARKED_REACH, (i, p) => {
-      if (Math.hypot(p.x - spot.x, p.z - spot.z) < PARKED_REACH) cost[i] = PARKED_COST;
+    paint(spot.x - PARKED_REACH, spot.x + PARKED_REACH, spot.z - PARKED_REACH, spot.z + PARKED_REACH, (i, x, z) => {
+      if (Math.hypot(x - spot.x, z - spot.z) < PARKED_REACH) cost[i] = PARKED_COST;
     });
   }
   // 0 は通れない升
   for (const o of obstacles) {
     const [minX, maxX, minZ, maxZ] = "r" in o ? [o.x - o.r, o.x + o.r, o.z - o.r, o.z + o.r] : [o.minX, o.maxX, o.minZ, o.maxZ];
-    paint(minX - CLEAR, maxX + CLEAR, minZ - CLEAR, maxZ + CLEAR, (i, p) => {
-      const gap = "r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r
-        : Math.hypot(p.x - Math.max(o.minX, Math.min(p.x, o.maxX)), p.z - Math.max(o.minZ, Math.min(p.z, o.maxZ)));
+    paint(minX - CLEAR, maxX + CLEAR, minZ - CLEAR, maxZ + CLEAR, (i, x, z) => {
+      const gap = "r" in o ? Math.hypot(x - o.x, z - o.z) - o.r
+        : Math.hypot(x - Math.max(o.minX, Math.min(x, o.maxX)), z - Math.max(o.minZ, Math.min(z, o.maxZ)));
       if (gap < CLEAR) cost[i] = 0;
     });
   }
@@ -72,8 +77,8 @@ export function createWalkGrid({ center, half, obstacles, roads, parking = [] }:
     for (let ring = 1; ring < size; ring++) {
       let best = -1;
       let gap = Infinity;
-      paint(p.x - ring * CELL, p.x + ring * CELL, p.z - ring * CELL, p.z + ring * CELL, (i, q) => {
-        const d = Math.hypot(q.x - p.x, q.z - p.z);
+      paint(p.x - ring * CELL, p.x + ring * CELL, p.z - ring * CELL, p.z + ring * CELL, (i, x, z) => {
+        const d = Math.hypot(x - p.x, z - p.z);
         if (cost[i] && d < gap) [best, gap] = [i, d];
       });
       if (best >= 0) return best;

@@ -29,10 +29,12 @@ export function create(town) {
   const routine = new Routine(found.flatMap(({ area }) => (area.local.residents ?? []).map((post) => ({ ...post, area: area.id }))));
   const viewOf = (id) => town.views.find(({ area }) => area.id === id);
   const grids = new Map();
+  // 走っているバスも入るので、道すじを作る時によって、よける所が変わらないよう、始めの場所を使う
+  let solids = town.features.solids;
   const gridOf = (area) => {
     if (!grids.has(area)) {
       const { x, z } = area.center;
-      const added = town.features.solids.map((o) => ({ ...o, x: o.x - x, z: o.z - z }));
+      const added = solids.map((o) => ({ ...o, x: o.x - x, z: o.z - z }));
       const { local } = area;
       grids.set(area, createWalkGrid({ ...local, center: { x: 0, z: 0 }, obstacles: [...local.obstacles, ...added] }));
     }
@@ -187,6 +189,13 @@ export function create(town) {
     apply(r);
     r.v.heading = r.stroll.heading;
   }
+  // 次に出かけるときに使う。そのときにまとめて作ると、遊んでいる画面が止まる
+  town.later.add((function* () {
+    for (const area of new Set(residents.map(({ home }) => home))) {
+      gridOf(area);
+      yield;
+    }
+  })());
 
   let graced = false;
   function step(dt, { paused }) {
@@ -259,6 +268,7 @@ export function create(town) {
     /** 通れない物が増えたら、道すじを作り直す。 */
     forget() {
       grids.clear();
+      solids = town.features.solids;
       for (const r of residents) r.stroll.lines.clear();
     },
     signOf: (who) => {

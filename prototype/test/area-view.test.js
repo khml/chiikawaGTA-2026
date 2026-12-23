@@ -39,6 +39,7 @@ const routine = await import("../src/features/routine.js");
 const { MissionBoard } = await import("../src/missions.ts");
 const { createPainter } = await import("../src/props/weather.js");
 const { missionsOf, RunLog, Tracker } = await import("../src/resume.ts");
+const { Later } = await import("../src/piecemeal.ts");
 const { openDrawer } = await import("../src/drawer.ts");
 const { useGround } = await import("../src/terrain.ts");
 const { Surroundings } = await import("../src/town/surroundings.js");
@@ -160,7 +161,7 @@ function playground() {
   const view = { yaw: 0, pitch: 0.3, distance: 4, target: null };
   const options = {
     ...town, areas: town.world.areas, bounds: town.world.bounds, boards, characters, cars: [], camera, view, features, around, hud,
-    clock: new DayClock(), leader: characters[0], active: 0, together: false, driving: null, indoors: { active: false }, flight: { flyer: null },
+    clock: new DayClock(), later: new Later(), leader: characters[0], active: 0, together: false, driving: null, indoors: { active: false }, flight: { flyer: null },
     crew: { walkers: [] }, notice: { addRows() {}, hide() {} }, say: (text) => said.push(text), select() {}, toggleTogether() {},
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value) },
     get near() { return around.near; },
