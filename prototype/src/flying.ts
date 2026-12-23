@@ -1,6 +1,7 @@
 // 描画に依存しない、プロペラで飛ぶ決まり。横の移動はキャラの update に任せ、ここは高さと下りる所を受け持つ。
 import type { Bounds, Obstacle, Point } from "./movement.ts";
 import { BODY_RADIUS, resolvePosition } from "./movement.ts";
+import { groundAt } from "./terrain.ts";
 
 /** 飛ぶキャラの、高さと状態。character.js の Character が持つ。 */
 export interface Flyer {
@@ -110,6 +111,7 @@ export class Flight {
   left = 0;
   /** 下りる所へ横に動いている間は、操作で流されないようにする。 */
   sliding = false;
+  /** 真下の地面からの高さ。 */
   height: number;
   /** もう上がれず、下りるだけ。 */
   ending: boolean;
@@ -121,7 +123,7 @@ export class Flight {
     if (this.flyer || this.rest > 0) return false;
     this.flyer = character;
     this.left = FLY_SECONDS;
-    this.height = character.position.y;
+    this.height = character.position.y - groundAt(character.position.x, character.position.z);
     this.ending = false;
     this.from = { x: character.position.x, z: character.position.z };
     character.flying = true;
@@ -155,7 +157,7 @@ export class Flight {
         this.height = Math.max(next, Math.min(this.height, HOVER));
       } else this.height = next;
     }
-    flyer.position.y = this.height;
+    flyer.position.y = groundAt(flyer.position.x, flyer.position.z) + this.height;
     flyer.verticalSpeed = 0;
     if (this.height === 0) this.land();
   }

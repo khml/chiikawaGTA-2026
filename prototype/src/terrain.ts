@@ -63,6 +63,8 @@ export const gradeAlong = (x: number, z: number, dirX: number, dirZ: number, rea
 
 const slopeX = (x: number, z: number) => gradeAlong(x, z, 1, 0);
 const slopeZ = (x: number, z: number) => gradeAlong(x, z, 0, 1);
+/** 坂のいちばん急な上りの向きと、傾き。 */
+export const slopeAt = (x: number, z: number): Point => ({ x: slopeX(x, z), z: slopeZ(x, z) });
 
 /**
  * from から to へは、急すぎて上れないか。進む向きの傾きではなく、行き先の坂そのものの傾きで決める。
@@ -87,4 +89,24 @@ export function climbStep(from: Point, to: Point, limit = WALK_CLIMB): Point {
   const x = from.x + dx - gx * uphill;
   const z = from.z + dz - gz * uphill;
   return tooSteep(from.x, from.z, x, z, limit) ? { x: from.x, z: from.z } : { x, z };
+}
+
+// カメラが地面に寄れる近さと、間の地面を調べる数
+const CLEARANCE = 0.35;
+const SIGHT_STEPS = 12;
+// 見ている所のすぐそばは調べない。足元の坂まで避けると、真上から見下ろすことになる
+const SIGHT_FROM = 0.2;
+
+/** カメラが地面に入らず、target との間を坂や崖にふさがれない高さ。camera の高さより低くはしない。 */
+export function clearHeight(camera: Point & { y: number }, target: Point & { y: number }) {
+  const dx = camera.x - target.x;
+  const dz = camera.z - target.z;
+  let height = camera.y;
+  for (let i = 1; i <= SIGHT_STEPS; i++) {
+    const t = i / SIGHT_STEPS;
+    if (t < SIGHT_FROM) continue;
+    const floor = current(target.x + dx * t, target.z + dz * t) + CLEARANCE;
+    height = Math.max(height, target.y + (floor - target.y) / t);
+  }
+  return height;
 }

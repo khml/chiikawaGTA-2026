@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
 
@@ -61,7 +62,7 @@ export class VillagerView {
 
   update(dt, night) {
     const { x, z, heading, moving, scared, hurry, height, lift = 0 } = this.state;
-    this.object.position.set(x, lift + height, z);
+    this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : VILLAGER_SPEED) : 0;
     this.character.animate(dt, moving);

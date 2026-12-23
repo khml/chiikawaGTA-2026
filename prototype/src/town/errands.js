@@ -5,6 +5,7 @@ import { sightOf } from "../sight.ts";
 import { watchPicks } from "../sounds.ts";
 import { talentOf } from "../talents.ts";
 import { onPress } from "../touch.js";
+import { groundAt } from "../terrain.ts";
 
 /**
  * 依頼をやめるボタンと、「☰」の項目。依頼の途中でなければ、同じボタンは掲示板の案内をやめる。
@@ -78,7 +79,7 @@ export function createErrands({ crew, around, screens, scene, camera, clock, sho
     if (driving) {
       // 車では頭上だと視界の邪魔なので、ボンネットに載せる
       const spot = driving.local(0, 1);
-      parcel.position.set(spot.x, 0.89, spot.z);
+      parcel.position.set(spot.x, groundAt(spot.x, spot.z) + 0.89, spot.z);
       parcel.rotation.y = driving.state.heading;
     } else {
       parcel.position.set(position.x, position.y + CAST[crew.active].top, position.z);
