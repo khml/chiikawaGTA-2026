@@ -1,4 +1,6 @@
 // 画面を1回描くごとに、たまった時間の分だけ刻みを進め、刻みの間を補って描く。
+import { FarCars } from "../car-far.js";
+import { createGathering } from "../herd.js";
 import { createMeter } from "../meter.js";
 import { Settling } from "../settling.ts";
 import { Between, Ticker, TICK_SECONDS } from "../ticks.ts";
@@ -22,6 +24,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   const rendererName = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
   const meter = measuring ? createMeter(rendererName, drawn, quality) : () => {};
+  const gather = createGathering(camera, sun);
+  const farCars = new FarCars((object) => drawing.join(object));
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
@@ -76,6 +80,10 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     if (share.coarse || prepared) for (const view of around.near) view.nearby.look(camera.position, prepared ? Infinity : COARSE_MILLISECONDS);
     extra = (performance.now() - began) / 1000;
     makeRoom();
+    if (!screens.indoors.active) {
+      farCars.look(camera, [cars, ...around.near.map((view) => view.cars)]);
+      gather(around.near);
+    }
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     between.restore();
     meter(elapsed);

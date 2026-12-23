@@ -25,9 +25,10 @@ export function takeSome(rest, camera) {
   return taken;
 }
 
-const drawablesOf = (scene) => {
+/** camera に映らない層の物は、描かないので準備も要らない。 */
+const drawablesOf = (scene, camera) => {
   const found = [];
-  scene.traverseVisible((o) => (o.isMesh || o.isLine || o.isPoints || o.isSprite) && found.push(o));
+  scene.traverseVisible((o) => (o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.layers.test(camera.layers) && found.push(o));
   return found;
 };
 
@@ -42,7 +43,7 @@ function shaderKeyOf({ type, isInstancedMesh, geometry, material, receiveShadow,
 export function oneOfEachShader(scene, camera, known) {
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
   const found = [];
-  for (const o of drawablesOf(scene)) {
+  for (const o of drawablesOf(scene, camera)) {
     if (Array.isArray(o.material) || (o.frustumCulled && !frustum.intersectsObject(o))) continue;
     const key = shaderKeyOf(o);
     if (known.has(key)) continue;
@@ -86,9 +87,9 @@ export function createDrawing(renderer, town, camera, sun) {
 
   /** next で描く準備を、見えない形で少し進める。すぐあとに今の描き方で上から描くので、画面には出ない。 */
   function warm(next) {
-    unready ??= drawablesOf(town);
+    unready ??= drawablesOf(town, camera);
     const some = new Set(takeSome(unready, camera));
-    const hidden = drawablesOf(town).filter((o) => !some.has(o)).map((o) => /** @type {const} */ ([o, o.layers.mask]));
+    const hidden = drawablesOf(town, camera).filter((o) => !some.has(o)).map((o) => /** @type {const} */ ([o, o.layers.mask]));
     // 影は1コマに1回しか作られない。欠けた影が残らないよう、ここでは作らせない
     const { autoUpdate } = sun.shadow;
     sun.shadow.autoUpdate = false;

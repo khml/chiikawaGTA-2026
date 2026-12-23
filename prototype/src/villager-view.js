@@ -68,6 +68,7 @@ export class VillagerView {
     this.index = index;
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
     this.object = this.character.object;
+    this.character.hideOffscreen();
     this.bubble = createBubble();
     this.bubble.sprite.position.y = bubbleHeight;
     this.object.add(this.bubble.sprite);
