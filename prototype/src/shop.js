@@ -11,11 +11,32 @@ export const ITEMS = [
   { id: "ribbon", kind: "hat", name: "赤いリボン", price: 150, note: "1つ買えばみんなで使える" },
   { id: "straw", kind: "hat", name: "麦わら帽子", price: 300, note: "1つ買えばみんなで使える" },
   { id: "crown", kind: "hat", name: "王冠", price: 1200, note: "1つ買えばみんなで使える" },
+  { id: "apron", kind: "clothes", name: "エプロン", price: 200, note: "1つ買えばみんなで使える" },
+  { id: "happi", kind: "clothes", name: "はっぴ", price: 400, note: "1つ買えばみんなで使える" },
+  { id: "cape", kind: "clothes", name: "マント", price: 600, note: "1つ買えばみんなで使える" },
+  { id: "pajama", kind: "clothes", name: "パジャマ", price: 800, note: "着ぐるみ。着ている間は帽子を隠す" },
+  { id: "dino", kind: "clothes", name: "恐竜の着ぐるみ", price: 1200, note: "着ている間は帽子を隠す" },
+  { id: "star", kind: "clothes", name: "星の着ぐるみ", price: 1500, note: "着ている間は帽子を隠す" },
   { id: "turbo", kind: "car", name: "ターボエンジン", price: 500, note: "車の最高速度が上がる" },
   { id: "gold", kind: "car", name: "金色の塗装", price: 800, note: "乗れる車3台が金色になる" },
   { id: "kit", kind: "kit", name: "修理キット", price: 80, note: "傷んだ車を直す。3つまで" },
   ...FURNITURE,
 ];
+
+/** お店に並べる品。 */
+export const GOODS = ITEMS.filter(({ price }) => price);
+
+/** お店の棚。どの品も、ちょうど1つの棚に並ぶ。 */
+export const SHELVES = [
+  { name: "着る物", kinds: ["hat", "clothes"] },
+  { name: "食べ物", kinds: ["snack"] },
+  { name: "車", kinds: ["car", "kit"] },
+  { name: "家具", kinds: ["furniture", "theme"] },
+];
+
+/** 体に着ける物。キャラごとに、種類ごとに1つ。 */
+const SLOTS = { hat: "hats", clothes: "clothes" };
+export const isWorn = ({ kind }) => kind in SLOTS;
 
 /** 部屋に飾る物。お店では買うだけで、使い方は部屋で選ぶ。 */
 export const isDecor = ({ kind }) => kind === "furniture" || kind === "theme";
@@ -31,6 +52,7 @@ export class Shop {
     this.owned = new Set();
     this.enabled = new Set();
     this.hats = Array(castSize).fill(null);
+    this.clothes = Array(castSize).fill(null);
     this.snackLeft = 0;
     this.kits = 0;
     this.room = plainRoom();
@@ -38,7 +60,17 @@ export class Shop {
   }
 
   isOn(id, character) {
-    return itemOf(id).kind === "hat" ? this.hats[character] === id : this.enabled.has(id);
+    const slot = SLOTS[itemOf(id).kind];
+    return slot ? this[slot][character] === id : this.enabled.has(id);
+  }
+
+  /** 見せる姿。trying は試着している品で、持ち物や保存の記録には入れない。 */
+  outfit(character, trying = null) {
+    const now = { hat: this.hats[character], clothes: this.clothes[character] };
+    if (!trying) return now;
+    const { kind } = itemOf(trying);
+    // 着ぐるみのまま帽子を試すと、隠れて見えない
+    return kind === "hat" ? { hat: trying, clothes: null } : { ...now, [kind]: trying };
   }
 
   /** ボタン1つで、買う・使う・外すを切り替える。変化がなければ null。 */
@@ -57,7 +89,7 @@ export class Shop {
     else {
       this.owned.add(id);
       const on = !this.isOn(id, character);
-      if (item.kind === "hat") this.hats[character] = on ? id : null;
+      if (isWorn(item)) this[SLOTS[item.kind]][character] = on ? id : null;
       else if (on) this.enabled.add(id);
       else this.enabled.delete(id);
     }
@@ -93,7 +125,7 @@ export class Shop {
     if (!this.storage) return;
     try {
       this.storage.setItem(SAVE_KEY, JSON.stringify({
-        money: this.wallet.money, owned: [...this.owned], enabled: [...this.enabled], hats: this.hats, kits: this.kits, room: this.room,
+        money: this.wallet.money, owned: [...this.owned], enabled: [...this.enabled], hats: this.hats, clothes: this.clothes, kits: this.kits, room: this.room,
       }));
     } catch {
       // 容量切れなどで残せなくても、遊び続けられる方を優先する
@@ -117,7 +149,9 @@ export class Shop {
     this.enabled = new Set(known(saved.enabled).filter((id) => this.owned.has(id)));
     this.kits = Number.isInteger(saved.kits) ? Math.max(0, Math.min(KIT_MAX, saved.kits)) : 0;
     this.room = restoreRoom(saved.room, this.owned);
-    this.hats = this.hats.map((_, i) => (this.owned.has(saved.hats?.[i]) && itemOf(saved.hats[i]).kind === "hat" ? saved.hats[i] : null));
+    for (const [kind, slot] of Object.entries(SLOTS)) {
+      this[slot] = this[slot].map((_, i) => (this.owned.has(saved[slot]?.[i]) && itemOf(saved[slot][i]).kind === kind ? saved[slot][i] : null));
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { coversHead, Wardrobe } from "./clothes.js";
 import { createHat } from "./hats.js";
 import { addInk, toon } from "./style.js";
 import { resolvePosition, turnToward } from "./movement.js";
@@ -64,6 +65,7 @@ export class Character {
     // 動き出す前の姿勢で測る。軽量化したモデルでは、スキン側の逆行列に縮尺が混ざっていて使えない
     this.object.updateMatrixWorld(true);
     this.headFromModel = this.head.matrixWorld.clone().invert().multiply(this.object.matrixWorld);
+    this.wardrobe = new Wardrobe(this.object);
     this.riding = false;
     /** もぐって浮かび上がるまでの進み（0〜1）。もぐっていなければ0。 */
     this.dive = 0;
@@ -81,11 +83,16 @@ export class Character {
     this.skins.forEach((skin) => (skin.emissiveIntensity = amount * 0.06));
   }
 
-  wear(id) {
-    if (id === this.hatId) return;
-    this.hat?.removeFromParent();
-    this.hat = id && createHat(id, this.head, this.headFromModel);
-    this.hatId = id;
+  /** hat と clothes は品の id か null。 */
+  wear({ hat = null, clothes = null }) {
+    if (clothes !== this.clothesId) this.wardrobe.wear(clothes);
+    this.clothesId = clothes;
+    if (hat !== this.hatId) {
+      this.hat?.removeFromParent();
+      this.hat = hat && createHat(hat, this.head, this.headFromModel);
+      this.hatId = hat;
+    }
+    if (this.hat) this.hat.visible = !coversHead(clothes);
   }
 
   get position() {

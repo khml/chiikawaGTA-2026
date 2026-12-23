@@ -44,6 +44,14 @@
   #shop button.on { background: #c8455d; }
   #shop button:disabled { background: #e6e6e6; color: #767676; cursor: default; }
   #shop #shop-close { background: #eee; color: #333; font-size: 13px; }
+  #shop li { flex-wrap: wrap; }
+  #shop li[hidden], #shop button[hidden] { display: none; }
+  #shop li div { flex: 1; }
+  #shop .try, #shop-shelves button { background: #e3f1f1; color: #17505a; }
+  #shop .try { padding: 6px 8px; font-size: 13px; }
+  #shop .try[aria-pressed=true], #shop-shelves button[aria-pressed=true] { background: #17707c; color: #fff; }
+  #shop-shelves { display: flex; gap: 6px; margin: 8px 0; }
+  #shop #shop-shelves button { flex: 1; padding: 6px 2px; font-size: 13px; }
   #toast { left: 50%; top: 30%; transform: translateX(-50%); font-size: 20px; font-weight: 700; text-align: center; }
   #toast[data-type="completed"] { background: #fff3b8; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
@@ -254,6 +262,7 @@
 <section id="shop" class="panel" aria-label="お店" hidden>
   <header><b>おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
   <p>お客さん：<b id="shop-character"></b><small id="shop-unsaved">この画面では、閉じるとお金と買った物が消えます</small></p>
+  <div id="shop-shelves" role="group" aria-label="棚"></div>
   <ul id="shop-items"></ul>
 </section>
 <section id="decor" class="panel" aria-label="もようがえ" hidden>

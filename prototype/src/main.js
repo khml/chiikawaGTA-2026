@@ -154,11 +154,12 @@ async function start() {
   let time = 0;
   const view = { yaw: 0.5, pitch: 0.32, distance: 4.2, sinceDrag: 0 };
 
+  let active = 0;
   const shop = new Shop(wallet, CAST.length, openStorage());
   const shopPanel = new ShopPanel(shop, { onChange: applyPurchases, onClose: () => shopPanel.hide() });
   scene.add(createShopfront(counter));
   function applyPurchases() {
-    characters.forEach((character, i) => character.wear(shop.hats[i]));
+    characters.forEach((character, i) => character.wear(shop.outfit(i, i === active ? shopPanel.trying : null)));
     cars.forEach((car, i) => {
       car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
       // 代わってもらった車は、金色に塗らない
@@ -174,7 +175,6 @@ async function start() {
   const strolls = CAST.map(({ mood }) => new Stroll(mood));
   let together = false;
   let riders = [];
-  let active = 0;
   let indoors = null;
   let decorPanel = null;
   let driving = null;
