@@ -34,6 +34,8 @@ import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
+import { createSwimRing, WaterMarks } from "./props/water.js";
+import { createSea, openWater, SwimRing } from "./sea.js";
 import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
 import { sightOf } from "./sight.js";
@@ -82,6 +84,7 @@ async function start() {
   const world = createWorld(chosenAreas());
   const { areas, bounds } = world;
   const counter = areas.find((area) => area.shop).shop;
+  const sea = createSea(areas);
   scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), toon("#cbe0a2")));
   createHills(scene);
   const sky = createSky(scene);
@@ -92,7 +95,7 @@ async function start() {
   const characters = await Promise.all(CAST.map(async ({ name, data, x, z }) => {
     const gltf = await load(data);
     scene.add(gltf.scene);
-    return new Character(name, gltf, x, z);
+    return Object.assign(new Character(name, gltf, x, z), { sea });
   }));
 
   const cars = areas.flatMap((area) => area.parking).map(({ x, z, heading }, i) => {
@@ -114,6 +117,9 @@ async function start() {
   let near = views;
   const destruction = new Destruction();
   const debris = new Debris(scene);
+  const waterMarks = new WaterMarks(scene, debris);
+  const swimRing = new SwimRing(sea);
+  const swimRingLook = createSwimRing();
   const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
   const propBreak = new PropBreak(destruction, views, debris);
   const damageLooks = cars.map((car) => new DamageLook(car.model));
@@ -268,7 +274,8 @@ async function start() {
   /** 歩いているときに行動ボタンが働く相手。停めた車、依頼のある住人、止まった町の車のうち、いちばん近いもの。 */
   const footTarget = () => {
     const { position } = characters[active];
-    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position) });
+    const gap = sea.rentalGap(position);
+    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position), ring: gap !== null && { gap } });
   };
   /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
   const askingClient = () => (driving || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
@@ -303,9 +310,18 @@ async function start() {
     const target = footTarget();
     if (target?.client) return board.accept(target.client.who);
     if (target?.car) return getIn(target.car);
+    if (target?.ring) {
+      hud.say(swimRing.toggle(active) ? "うきわを借りたよ！" : "うきわを返したよ");
+      return wearRing();
+    }
     if (target?.offer) lending.lend(target.offer, obstacles(), bounds, position);
   }
   onPress(prompt, use);
+  function wearRing() {
+    characters.forEach((c, i) => (c.floating = i === swimRing.wearer));
+    swimRingLook.removeFromParent();
+    if (swimRing.wearer !== null) characters[swimRing.wearer].object.add(swimRingLook);
+  }
   const repair = createRepair({
     cars, shop,
     reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
@@ -364,11 +380,24 @@ async function start() {
     view.pitch = THREE.MathUtils.damp(view.pitch, lookAt.pitch, 5, dt);
   }
 
+  /** そのキャラから見た町の物。荷物を運ぶ間は、海の浅い所までにする。 */
+  const wallsFor = (character, wants = board.active && board.stage?.carry ? "wade" : "swim") =>
+    openWater(obstacles(), sea.reachOf(character.position, wants));
+
+  function stepWater(dt) {
+    if (swimRing.update({ who: active, position: characters[active].position, driving: Boolean(driving) })) {
+      wearRing();
+      hud.say("うきわは、海の家にもどしたよ");
+    }
+    for (const { position } of waterMarks.update(dt, characters.filter((c) => c.object.visible), clock.night)) listener.emit("splash", { at: position });
+  }
+
   function stepOnFoot(dt, input = held) {
     const boost = shop.snackLeft > 0 ? SNACK_SPEED : 1;
     const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
     const leader = characters[active];
-    const solid = [...obstacles(), ...cars.flatMap((car) => car.circles), ...movers()];
+    const others = [...cars.flatMap((car) => car.circles), ...movers()];
+    const solid = [...wallsFor(leader), ...others];
     const followers = together ? othersOf(leader) : [];
     const slots = followSlots(leader, solid, bounds);
     if (together) order = chooseOrder(followers.map((f) => f.position), slots, order);
@@ -379,7 +408,8 @@ async function start() {
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : othersOf(character).map(circleOf);
-      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...solid], bounds);
+      const around = character === leader ? solid : [...wallsFor(character), ...others];
+      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds);
     }
     const { x, y, z } = leader.position;
     return { focus: { x, y: y * 0.5 + 0.75, z }, distance: view.distance };
@@ -389,16 +419,18 @@ async function start() {
   function stepStrolling(dt) {
     if (together) return;
     const parked = cars.filter((car) => car !== driving).flatMap((car) => car.circles);
-    const canWalk = (from, to) => world.canWalk(from, to, [...obstacles(), ...parked]);
+    const canWalk = (from, to) => world.canWalk(from, to, [...openWater(obstacles(), "wade"), ...parked]);
     characters.forEach((character, i) => {
       if (i === active || character.riding || !character.object.visible) return;
-      const { direction, run, hop } = strolls[i].update(dt, character.position, canWalk);
+      // 沖で解散したら、置き去りにせず、浅い所まで泳いで戻らせる
+      const { direction, run, hop } = sea.isOffshore(character.position)
+        ? { direction: sea.homeward(character.position) } : strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
       const threats = threatsTo(character.position, [driving?.state, ...pushedCars()]);
       if (threats.length) character.jump(DODGE_JUMP);
       else if (hop) character.jump();
       // よけている車は、下を通す
-      const solid = [...obstacles(), ...passable([...parked, ...movers()], threats),
+      const solid = [...wallsFor(character, "wade"), ...passable([...parked, ...movers()], threats),
         ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
       character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
@@ -448,7 +480,8 @@ async function start() {
     const target = !driving && footTarget();
     prompt.hidden = shopPanel.open || !(driving || atShop() || atHome || target);
     const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
-      : target?.client ? "依頼をきく" : target?.offer ? "代わってもらう" : "車に乗る";
+      : target?.client ? "依頼をきく" : target?.ring ? (swimRing.wearer === null ? "うきわを借りる" : "うきわを返す")
+        : target?.offer ? "代わってもらう" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
     snack.hidden = shop.snackLeft === 0;
     snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
@@ -618,9 +651,9 @@ async function start() {
   });
 
   function hear(dt) {
-    const { position, speed } = characters[active];
+    const { position, speed, depth } = characters[active];
     const sounds = listener.update(dt, {
-      who: active, position, speed, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
+      who: active, position, speed, wet: depth > 0, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
       // 車を貸して待つ住人は、借りている間だけいる
       talkers: lending.loan ? [...talkers, lending.loan.resident] : talkers, ...happened,
     });
@@ -671,6 +704,7 @@ async function start() {
     crowd = null;
     const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt);
     stepStrolling(dt);
+    stepWater(shopping ? 0 : dt);
     placeCamera(camera, view, focus, distance, dt);
     fadeOccluders(near.flatMap((v) => v.occluders), camera, view, dt);
     // view は動かさないので、視点を回す操作には響かない

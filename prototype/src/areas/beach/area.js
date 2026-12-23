@@ -1,6 +1,7 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { WADE_WIDTH } from "../../sea.js";
 import { treasureHunt } from "./treasure.js";
 
 const side = "south";
@@ -14,10 +15,14 @@ const network = createNetwork({
 ]);
 const { roadside } = network;
 
-/** 波打ち際の位置。ここから南は海で、入れない。 */
+/** 波打ち際の位置。ここから南は海。 */
 export const shoreAt = (x) => 17 + 1.1 * Math.sin(x * 0.22) + 0.4 * Math.sin(x * 0.61);
 
 const pier = { x: 10, half: 1.5, from: 15, to: 25 };
+/** 桟橋の先の、はしごを掛けて手すりを開けた幅（中心から）。 */
+export const LADDER_HALF = 0.8;
+/** 泳げる範囲の端。浮きの付いたロープを張る。両わきは、囲いの茂みのすき間から裏へ回れない位置にする。 */
+export const rope = { x: 25.6, z: 28.2 };
 /** 通路の途中の小川と、そこに渡した橋。 */
 const bridge = { x: entry.x, z: -40, half: 3.1, length: 9 };
 
@@ -92,21 +97,32 @@ const plants = [
 
 const solids = [
   ...solidsOf(landmarks),
-  // 海の中に円を並べた壁。桟橋のところだけ空ける
-  ...across(61, 30).filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + 0.9, r: 0.9 })),
+  // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.js）
+  ...[["shore", 0], ["deep", WADE_WIDTH]].flatMap(([water, out]) => across(61, 30)
+    .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
+  { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },
+  ...[[-30, -rope.x], [rope.x, 30]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 30 })),
   ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({
     x: pier.x + edge * (pier.half + 0.2), z: (pier.from + pier.to) / 2 + d, r: 0.3,
   })).filter(({ x, z }) => z > shoreAt(x) - 0.6)),
-  ...across(5, pier.half).map((d) => ({ x: pier.x + d, z: pier.to, r: 0.45 })),
+  // 先端は、はしごの所だけ泳ぐキャラを通す。車には閉じたまま
+  ...across(5, pier.half).map((d) => ({ x: pier.x + d, z: pier.to, r: 0.45, water: "deep" })),
+  ...[-1, 1].map((edge) => ({ x: pier.x + edge * (LADDER_HALF + 0.3), z: pier.to, r: 0.3 })),
   ...[-1, 1].flatMap((edge) => across(19, bridge.length / 2 + 0.4).map((d) => ({ x: bridge.x + edge * bridge.half, z: bridge.z + d, r: 0.3 }))),
 ];
+
+const seahouse = landmarks.find(({ kind }) => kind === "seahouse");
+/** 海の家の店先。浮き輪を借りて返す所。 */
+const rental = {
+  x: seahouse.x + Math.sin(seahouse.face) * (seahouse.r + 0.6), z: seahouse.z + Math.cos(seahouse.face) * (seahouse.r + 0.6),
+};
 
 export const beach = {
   id: "beach", name: "海辺", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "northeast", 0.55, 0.8),
   errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 110, reward: 320 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, sea: { shoreAt, pier, rental }, villagers: 6, traffic: 3,
   lines: [
     "海だ〜！", "貝がら、きれいだね", "桟橋の先まで行ってみた？",
     "島が見えるね", "すなのお城、つくったよ", "うきわ、ほしいなあ",

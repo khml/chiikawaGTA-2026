@@ -89,6 +89,9 @@ export const SUITES = [
     .flatMap(({ id, file }) => [undefined, ...PHONES].map((phone) => ({
       name: ["area", id, phone?.join("x")].filter(Boolean).join("-"), file, phone, hash: `#area=${id}`,
     }))),
+  ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({
+    name: ["swim-beach", phone?.join("x")].filter(Boolean).join("-"), file: "swim", phone, hash: "#area=beach",
+  })),
   { name: "share" },
 ];
 

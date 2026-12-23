@@ -8,6 +8,8 @@
  */
 export const SOUNDS = {
   step: { volume: 0.1, notes: [{ wave: "noise", from: 900, to: 500, seconds: 0.05 }] },
+  splash: { volume: 0.26, notes: [{ wave: "noise", from: 1500, to: 420, seconds: 0.28 }, { wave: "sine", from: 320, to: 110, seconds: 0.14 }] },
+  paddle: { volume: 0.1, notes: [{ wave: "noise", from: 700, to: 1300, seconds: 0.13 }] },
   jump: { volume: 0.22, notes: [{ wave: "sine", from: 280, to: 620, seconds: 0.16 }] },
   land: { volume: 0.22, notes: [{ wave: "sine", from: 170, to: 80, seconds: 0.09 }] },
   pluck: { volume: 0.3, notes: [{ wave: "noise", from: 1500, to: 3200, seconds: 0.07 }, { wave: "sine", from: 330, to: 900, at: 0.04, seconds: 0.09 }] },
@@ -97,6 +99,7 @@ export class Listener {
   /**
    * now は今の様子。
    *   who, position, speed   操作中のキャラの番号、場所、足の速さ
+   *   wet                    足元が水の中か
    *   driving, indoors       車に乗っているか、部屋の中か
    *   money                  所持金
    *   talkers                住人の { x, z, talks }
@@ -128,7 +131,7 @@ export class Listener {
     return silent ? [] : sounds.filter((sound) => this.take(sound.name));
   }
 
-  feet({ position: { x, y, z }, speed }, last) {
+  feet({ position: { x, y, z }, speed, wet }, last) {
     if (last.y === 0 && y > 0) this.emit("jump");
     if (last.y > 0 && y === 0) this.emit("land");
     const moved = Math.hypot(x - last.x, z - last.z);
@@ -136,7 +139,7 @@ export class Listener {
     this.stride += moved;
     if (this.stride < (speed > RUNNING ? RUN_STRIDE : WALK_STRIDE)) return;
     this.stride = 0;
-    this.emit("step");
+    this.emit(wet ? "paddle" : "step");
   }
 
   /** 重なりすぎて大きくならないよう、上限を超えた音は鳴らさない。 */
