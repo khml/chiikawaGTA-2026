@@ -10,7 +10,7 @@ import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
 import { createDrawing } from "./drawing.js";
-import { drawFaces } from "./faces.js";
+import { copyLooks, drawFaces } from "./faces.js";
 import { Features } from "./features.ts";
 import { FEATURES } from "./features/index.js";
 import { Flight } from "./flying.ts";
@@ -134,8 +134,8 @@ async function start() {
   const crew = new Crew({ characters, cars, around, bounds });
 
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
-  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
-  // 顔の絵に帽子が入らないよう、描いたあとに着せる
+  const looks = startsWithTouch() ? copyLooks(characters) : [];
+  // 顔の絵に帽子が入らないよう、写したあとに着せる
   applyPurchases();
 
   const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, toggleNight: () => clock.toggle() });
@@ -163,7 +163,6 @@ async function start() {
   createTouchControls(held, actions.jump);
   // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
   const { addItem } = touchMenu;
-  faces.forEach((face, i) => face && touchMenu.showFace(i, face));
   const guide = createGuide(renderer.domElement, addItem);
   const showQuitting = createQuitting({ around, notice, hud, addItem });
   addItem(() => screens.photo.toggle()).textContent = "写真を撮る";
@@ -211,6 +210,7 @@ async function start() {
   });
   const later = new Later();
   later.add(around.buildRest());
+  later.add(drawFaces(renderer, looks, touchMenu.showFace));
   await reach(0.9, "遊びを用意しています…");
 
   const shared = { characters, cars, view, views, areas, bounds, flight, shop, album, destruction, debris, held, quality, camera, audio, listener, features };

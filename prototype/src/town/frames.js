@@ -71,7 +71,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
-    // 最初の1コマは、ロード画面が消えるのを待たせない
+    // 最初の1コマは、ロード画面が消えるのを待たせない。顔の絵は画面に描くので、町を描く前に行う
     if (previous !== opened) later.run(LATER_MILLISECONDS);
     if (!starting) for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
     makeRoom();
