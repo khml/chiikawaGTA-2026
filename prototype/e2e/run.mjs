@@ -131,6 +131,7 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tumble", phone?.join("x")].filter(Boolean).join("-"), file: "tumble", phone, hash: "#area=field" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["weather", phone?.join("x")].filter(Boolean).join("-"), file: "weather", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["talents", phone?.join("x")].filter(Boolean).join("-"), file: "talents", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["storefronts", phone?.join("x")].filter(Boolean).join("-"), file: "storefronts", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["garage", phone?.join("x")].filter(Boolean).join("-"), file: "garage", phone })),
 ];
 

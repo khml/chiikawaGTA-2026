@@ -133,7 +133,7 @@ export function placesIn(areas): Place[] {
     if (shop) add("shop", "お店", shop);
     if (notice) add("shop", "けいじばん", notice);
   }
-  for (const { room, x, z } of doorsOf(areas)) add(room.id === "bookshop" ? "shop" : "room", room.name, { x, z });
+  for (const { room, x, z } of doorsOf(areas)) add(room.id === "bookshop" || room.counter ? "shop" : "room", room.name, { x, z });
   for (const { name, center, ponds = [], sea } of areas) {
     for (const pond of ponds) add("fishing", `${name}の池`, { x: pond.x + pond.rx + 0.5, z: pond.z });
     if (sea) add("fishing", `${name}の桟橋`, { x: center.x + sea.pier.x, z: center.z + sea.pier.to - 1 });
