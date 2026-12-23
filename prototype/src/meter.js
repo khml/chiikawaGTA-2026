@@ -1,8 +1,8 @@
 // 実機で描き方の速さを見比べるための表示。遊ぶときは出さない。
 const SAMPLE_SECONDS = 1;
 
-/** 1コマの秒数を渡すたびに集め、1秒ごとに「描き方、コマ数、遅いほうの5%にあたる1コマの時間、描画の回数、起動にかかった時間」を書く。 */
-export function createMeter(name, drawn) {
+/** 1コマの秒数を渡すたびに集め、1秒ごとに「描き方、コマ数、遅いほうの5%にあたる1コマの時間、描画の回数、三角形の数、画質の段階（0が最も良い）、起動にかかった時間」を書く。 */
+export function createMeter(name, drawn, quality) {
   const label = document.body.appendChild(document.createElement("output"));
   label.id = "meter";
   label.style.cssText = "position:fixed;left:50%;top:4px;transform:translateX(-50%);z-index:9;padding:2px 8px;font:12px monospace;color:#fff;background:#000a;pointer-events:none";
@@ -17,7 +17,7 @@ export function createMeter(name, drawn) {
     total += seconds;
     if (total < SAMPLE_SECONDS) return;
     const slow = times.sort((a, b) => a - b)[Math.floor(times.length * 0.95)];
-    label.textContent = `${name} ${(times.length / total).toFixed(0)}fps ${(slow * 1000).toFixed(0)}ms ${drawn.calls}回 ${started}`;
+    label.textContent = `${name} ${(times.length / total).toFixed(0)}fps ${(slow * 1000).toFixed(0)}ms ${drawn.calls}回 ${(drawn.triangles / 10_000).toFixed(0)}万 画質${quality.level} ${started}`;
     times = [];
     total = 0;
   };
