@@ -45,13 +45,21 @@ const KINDS = {
 const remake = ({ make, order }, parameters) => new make(...order.map((name) => parameters[name]));
 const samePoints = (a, b) => a.count === b.count && a.array.every((v, i) => v === b.array[i]);
 
-/** 部品の形の、丸みを粗くしたもの。粗くできない形は、そのまま返す。 */
-export function coarsePart(geometry) {
+// 同じ球や円柱を、町じゅうの物が何千回も使う
+const parts = new WeakMap();
+
+function makeCoarsePart(geometry) {
   const kind = KINDS[geometry.type];
   if (!kind) return geometry;
   // 作ったあとに動かしたり曲げたりした形は、引数から作り直すと元の姿に戻ってしまう
   if (!samePoints(remake(kind, geometry.parameters).attributes.position, geometry.attributes.position)) return geometry;
   return remake(kind, { ...geometry.parameters, ...kind.coarse(geometry.parameters) });
+}
+
+/** 部品の形の、丸みを粗くしたもの。粗くできない形は、そのまま返す。 */
+export function coarsePart(geometry) {
+  if (!parts.has(geometry)) parts.set(geometry, makeCoarsePart(geometry));
+  return parts.get(geometry);
 }
 
 // geometry.userData に置くと、clone したあとで変えた形にも、変える前の粗い形が付いてくる
