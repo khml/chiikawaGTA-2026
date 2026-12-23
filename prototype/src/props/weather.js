@@ -1,7 +1,7 @@
 // 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
 import * as THREE from "three";
 import { whenCoarse } from "../coarse.js";
-import { ROAD_WIDTH } from "../layout.js";
+import { roadHalfOf } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
 import { dropAt } from "../weather.ts";
 
@@ -143,11 +143,12 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
 
 /** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。 */
 export function createPuddles(area, group) {
-  const spots = area.roads.flatMap(({ points }, r) => [0.3, 0.72].map((at, i) => {
+  const spots = area.roads.flatMap((road, r) => [0.3, 0.72].map((at, i) => {
+    const { points } = road;
     const k = Math.floor(points.length * at);
     const [a, b] = [points[k], points[k + 1]];
     const length = Math.hypot(b.x - a.x, b.z - a.z);
-    const side = ((r + i) % 2 ? 1 : -1) * ROAD_WIDTH * 0.3;
+    const side = ((r + i) % 2 ? 1 : -1) * roadHalfOf(road) * 0.6;
     return { x: a.x + ((b.z - a.z) / length) * side, z: a.z - ((b.x - a.x) / length) * side, turn: Math.atan2(b.x - a.x, b.z - a.z), size: 0.5 + ((r * 3 + i) % 3) * 0.14 };
   }));
   const mesh = instances(flatDisc(1, 10), new THREE.MeshBasicMaterial({ color: "#a5cbdc" }), spots.length);
@@ -290,7 +291,7 @@ export function createScatter(area, group) {
       const a = i * 2.39996 + t;
       const reach = r * 0.7 + 0.25 + (i % 3) * 0.32;
       return { x: x + Math.cos(a) * reach, z: z + Math.sin(a) * reach, turn: a * 3, i };
-    })).filter((p) => area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.15);
+    })).filter((p) => area.roadGap(p) > 0.15);
   const make = (geometry, colors, y, scale) => {
     const mesh = instances(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), spots.length);
     const color = new THREE.Color();

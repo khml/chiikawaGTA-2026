@@ -1,6 +1,6 @@
 // 広げた草原の外側の街並みの配置。見た目、当たり判定、地図、テストが同じ値を使う。
 // 座標は half=60 の草原に合わせて手で決めている。描く物は outskirts-view.js が作る。
-import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, ROAD_WIDTH, SIDES } from "../../layout.js";
+import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, SIDES } from "../../layout.js";
 import { across, clearOf, hedge } from "../../scenery.js";
 import { nearNook, WALLS } from "./nooks.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
@@ -62,6 +62,9 @@ const LANE_BEND = -6;
 // 外周のうち、途中に分かれ目がある辺
 const SPLITS = { "north northeast": "lane-north", "northeast east": "lane-east" };
 
+const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
+const BOULEVARD_HALF = 5;
+
 /** 外周の道、草原の出口からそこへ伸びる道、住宅地の道。出口の先は、となりのエリアへの通路と一直線になる。 */
 function outerRoads(area, half) {
   const junctions = Object.fromEntries([
@@ -79,7 +82,7 @@ function outerRoads(area, half) {
     }),
     ...Object.entries(SIDES).map(([side, { gate }]) => [gate, side, 0]),
     ["lane-north", "lane-east", LANE_BEND],
-  ];
+  ].map(([from, to, bend]) => [from, to, bend, BOULEVARD.includes(`${from} ${to}`) ? BOULEVARD_HALF : undefined]);
   return createNetwork(junctions, links);
 }
 
@@ -171,7 +174,7 @@ function greenery(network, circuits, half, solids, keepOut) {
     && taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + r + gap)
     && !keepOut(p, r)
     && passages.every((line) => distanceToLine(p, line) > 8 + r)
-    && network.distanceToRoad(p) > ROAD_WIDTH / 2 + r + 0.7
+    && network.roadGap(p) > r + 0.7
     && circuits.every(({ points }) => distanceToLine(p, points) > r + 0.75);
   /** 黄金角で散らすので、毎回同じ景色になる。 */
   const scatter = (count, r, gap, offset) => {

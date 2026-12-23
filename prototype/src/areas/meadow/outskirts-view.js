@@ -449,11 +449,7 @@ function openSpaces(outskirts, scene) {
     const a = (i / count) * Math.PI * 2;
     return { x: center.x + Math.cos(a) * r, z: center.z + Math.sin(a) * r, turn: i };
   });
-  const beds = [
-    ...flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]),
-    ...[2.9, -2.9].flatMap((side) => Array.from({ length: 26 }, (_, i) => ({ x: boulevard.from.x + 2 + i * 2.9, z: boulevard.from.z + side * 1.35, turn: i }))
-      .filter(({ x }) => Math.abs(x - boulevard.junction.x) > 4.5)),
-  ];
+  const beds = flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]);
   scatterShape(scene, flowerTuft(["#f59aae", "#ffd65c"]), beds);
 }
 

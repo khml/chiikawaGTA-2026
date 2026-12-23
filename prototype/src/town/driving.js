@@ -1,5 +1,4 @@
 // 車を運転する。
-import { ROAD_WIDTH } from "../layout.js";
 import { hitSounds } from "../impact-sounds.ts";
 import { turnToward } from "../movement.ts";
 import { shove } from "../shove.ts";
@@ -24,10 +23,10 @@ export function createDriving({ crew, around, spare, destruction, shake, listene
     const { driving, seated } = crew;
     const walls = around.obstacles();
     const solid = [...walls, ...crew.parked.flatMap((c) => c.circles), ...around.near.flatMap(({ traffic }) => traffic.circles)];
-    const roadGap = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
+    const toCenterLine = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
     const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
-      { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
-    driving.onRough = roadGap(driving.state) > ROAD_WIDTH / 2;
+      { walls, bounds, roadGap: toCenterLine, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
+    driving.onRough = (world.areaAt(driving.state)?.roadGap(driving.state) ?? 0) > 0;
     driving.update(dt, crew.leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits);
