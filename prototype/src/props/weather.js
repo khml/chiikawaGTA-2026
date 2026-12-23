@@ -151,9 +151,12 @@ export function createPuddles(area, group) {
   };
 }
 
+// 雪が溶けて出てきた地面に、跡だけが青く残らないよう、薄くできるようにする
+const printMaterial = () => new THREE.MeshBasicMaterial({ color: "#b4c6de", transparent: true, depthWrite: false });
+
 /** 雪の上の足跡。古いものから順に使い回す。 */
 export function createFootprints(scene, capacity = 90) {
-  const mesh = instances(flatDisc(0.085, 5), new THREE.MeshBasicMaterial({ color: "#b4c6de" }), capacity);
+  const mesh = instances(flatDisc(0.085, 5), printMaterial(), capacity);
   mesh.count = 0;
   scene.add(mesh);
   const walkers = new Map();
@@ -188,7 +191,7 @@ export function createFootprints(scene, capacity = 90) {
 /** 雪の上の、車の跡。古いものから順に使い回す。 */
 export function createTracks(scene, capacity = 240) {
   const stripe = new THREE.PlaneGeometry(0.16, 0.62).rotateX(-Math.PI / 2);
-  const mesh = instances(stripe, new THREE.MeshBasicMaterial({ color: "#b4c6de" }), capacity);
+  const mesh = instances(stripe, printMaterial(), capacity);
   mesh.count = 0;
   scene.add(mesh);
   const last = new Map();

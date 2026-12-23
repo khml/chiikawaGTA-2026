@@ -19,6 +19,9 @@ const UNDECORATED = new Set(["forest"]);
 const COVER_STEPS = 4;
 const CHOICES = [...SEASONS.map((season) => [season, SEASON_NAMES[season]]), [null, "きょうの日付に合わせる"]];
 
+// これより雪が少ないと、地面が見えているので跡を残さない
+const PRINTS_FROM = 0.4;
+
 export function create(town) {
   const drawer = openDrawer(town.storage, "weather");
   const saved = drawer.read()?.season;
@@ -139,7 +142,8 @@ export function create(town) {
       setSnowCover(cycle.cover);
       bury(cycle.cover);
       if (cycle.cover > 0) roofMap.drawNext();
-      if (cycle.cover < 0.25) {
+      for (const { mesh } of [footprints, tracks]) mesh.material.opacity = Math.min(1, (cycle.cover - PRINTS_FROM) * 3);
+      if (cycle.cover < PRINTS_FROM) {
         footprints.clear();
         tracks.clear();
       } else {
