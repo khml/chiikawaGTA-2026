@@ -36,6 +36,8 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
     if (crew.together) order = chooseOrder(companions.map((f) => f.position), slots, order);
     const slotOf = new Map(companions.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...companions]) {
+      // 舟は町の範囲の外も通るので、乗っている子に歩ける範囲を当てると岸へ引き戻される
+      if (character.riding) continue;
       const flown = aloft && character === leader;
       const talent = talentOf(character.name);
       const glide = character === leader && !flown && Boolean(talent.glide && (input.jump || input.brake));

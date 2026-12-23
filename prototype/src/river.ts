@@ -91,3 +91,13 @@ export const LANDINGS: Landing[] = [
   landing("bridge", "森の橋", { x: -61, z: 11 }, -60),
   landing("beach", "海辺", { x: -31, z: 112 }, -30),
 ];
+
+/** 橋を支える柱。水の中にも立つので、舟はよける。 */
+export const BRIDGE_PILLARS = [-5, 5].flatMap((x) => [-BRIDGE.half + 0.5, 0, BRIDGE.half - 0.5].map((z) => ({ x: BRIDGE.x + x, z: BRIDGE.z + z, r: 0.28 })));
+
+/** 出入り口の両わきの茂み。無いと、空けた所から囲いの裏へ回り込める。 */
+export const LANDING_BUSHES = LANDINGS.flatMap(({ from, to }) => [-2.9, 2.9].map((side, i) =>
+  ({ kind: "bush", fence: true, x: from.x + Math.sign(from.x - to.x) * 0.9, z: from.z + side, r: 1.3, turn: i * 2, solid: 1 })));
+
+/** 船着き場への出入り口。囲いの茂みを、桟橋の幅だけ空ける。 */
+export const nearLanding = (p: Point) => LANDINGS.some(({ from }) => Math.abs(p.z - from.z) < 2 && Math.abs(p.x - from.x) < 4.5);

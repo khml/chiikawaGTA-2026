@@ -60,6 +60,7 @@ export const SUITES = [
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["boat", phone?.join("x")].filter(Boolean).join("-"), file: "boat", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["river", phone?.join("x")].filter(Boolean).join("-"), file: "river", phone })),
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },

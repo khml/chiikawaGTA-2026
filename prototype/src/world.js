@@ -2,7 +2,7 @@
 import { PLANT_FRAGILITY } from "./destruction.ts";
 import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
 import { square } from "./movement.ts";
-import { BRIDGE_TERRAIN, gapToRiver, nearBridge, riverFlows } from "./river.ts";
+import { BRIDGE_TERRAIN, gapToRiver, LANDING_BUSHES, LANDINGS, nearBridge, nearLanding, riverFlows } from "./river.ts";
 import { worldHeight } from "./terrain.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
@@ -146,7 +146,9 @@ export function createWorld(areas) {
       .map((child) => shifted(lineOf(child), { x: -center.x, z: -center.z }));
     if (!river) return { local: openGates(area, lines), center };
     const onMap = ({ x, z }) => ({ x: x + center.x, z: z + center.z });
-    const plants = area.plants.filter((plant) => !nearBridge(onMap(plant)));
+    const half = halfOf(area);
+    const plants = area.plants.filter((plant) => !nearBridge(onMap(plant)) && !nearLanding(onMap(plant))).concat(
+      LANDING_BUSHES.map((bush) => ({ ...bush, x: bush.x - center.x, z: bush.z - center.z })).filter(({ x, z }) => Math.max(Math.abs(x), Math.abs(z)) < half));
     // 囲いの外の森が、川の中に生えないようにする
     return { local: { ...openGates({ ...area, plants }, lines), toRiver: (p) => gapToRiver(onMap(p)) }, center };
   }).map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
@@ -165,6 +167,8 @@ export function createWorld(areas) {
     return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
   });
 
+  const bounds = [...places.map(({ center, half }) => square(half, center)), ...passages];
+  const onLand = ({ from }) => bounds.some((b) => from.x >= b.minX && from.x <= b.maxX && from.z >= b.minZ && from.z <= b.maxZ);
   const areaAt = (p) => places.find((place) => gapToSquare(p, place) === 0);
   return {
     areas: places,
@@ -172,7 +176,9 @@ export function createWorld(areas) {
     heightAt: worldHeight(river ? [...places, BRIDGE_TERRAIN] : places),
     /** 山のふもとから海までの川があるか（river.ts）。 */
     river,
-    bounds: [...places.map(({ center, half }) => square(half, center)), ...passages],
+    /** 陸から歩いて行ける船着き場。 */
+    landings: river ? LANDINGS.filter(onLand) : [],
+    bounds,
     areaAt,
     /** p の近くにあり、動かして細かく描くエリア。 */
     near: (p) => places.filter((place) => gapToSquare(p, place) < WAKE_DISTANCE),

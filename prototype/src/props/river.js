@@ -1,6 +1,6 @@
 // 川の見た目。長いので、区切りごとに作る。橋もここに置く。
 import * as THREE from "three";
-import { BRIDGE, BRIDGE_TERRAIN, nearBridge, onRiver, RIVER } from "../river.ts";
+import { BRIDGE_PILLARS, BRIDGE, BRIDGE_TERRAIN, nearBridge, onRiver, RIVER } from "../river.ts";
 import { plainGround } from "../snowy-ground.js";
 import { place, Sculpture } from "../style.js";
 import { water } from "../water-surface.js";
@@ -117,11 +117,9 @@ export function createBridge() {
     }
   }
   // 舟が真ん中を通れるよう、柱は水ぎわだけに立てる
-  for (const px of [-5, 5]) {
-    for (const pz of [-half + 0.5, 0, half - 0.5]) {
-      const h = heightAt(px, 0);
-      s.add(rod(0.2, 0.24, h, 8), DARK_WOOD, [px, h / 2 - 0.05, pz]);
-    }
+  for (const pillar of BRIDGE_PILLARS) {
+    const h = heightAt(pillar.x - x, 0);
+    s.add(rod(0.2, 0.24, h, 8), DARK_WOOD, [pillar.x - x, h / 2 - 0.05, pillar.z - z]);
   }
   place(s.geometry(), group);
   group.position.set(x, 0, z);

@@ -48,12 +48,15 @@ for (const [name, areas] of Object.entries(worlds)) {
       const inside = spots.filter(([x, z]) => Math.max(Math.abs(x - center.x), Math.abs(z - center.z)) < 20);
       assert.ok(inside.length > 1500, `${area} ${inside.length}`);
     }
+    for (const { id, from } of world.landings) {
+      assert.ok(spots.some(([x, z]) => Math.hypot(x - from.x, z - from.z) < 1.5), `${id}の船着き場`);
+    }
     for (const [x, z] of spots) {
-      // 囲いの外は四角のかどと、縁の細いすき間。橋の上は、欄干まで歩ける
+      // 囲いの外は四角のかどと、縁の細いすき間。橋の上は欄干まで、船着き場は桟橋の手前まで歩ける
       const outside = world.areas.every(({ center, half, passages }) => {
         const [dx, dz] = [Math.abs(x - center.x), Math.abs(z - center.z)];
         const beyond = (dx ** 4 + dz ** 4) ** 0.25 > half - 1.5;
-        return beyond && !(world.river && nearBridge({ x, z })) && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
+        return beyond && !(world.river && (nearBridge({ x, z }) || world.landings.some(({ from }) => Math.hypot(from.x - x, from.z - z) < 5))) && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
       });
       assert.ok(!outside, `(${x}, ${z})`);
     }

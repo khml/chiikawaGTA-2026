@@ -1,4 +1,5 @@
 // 山のふもとから海までの川。長いので、近づいた所から少しずつ作り、離れた所は隠す。
+import { InkMaterial } from "../materials.js";
 import { createBridge, createJetty, createStretch } from "../props/river.js";
 import { BRIDGE, LANDINGS, onRiver, RIVER } from "../river.ts";
 
@@ -21,9 +22,32 @@ export function create(town) {
     ...LANDINGS.map((landing) => ({ ...landing.to, make: () => createJetty(landing) })),
   ].map(({ x, z, make }) => ({ x, z, make, group: null }));
 
+  /** 橋の、ふつうの絵と透けた絵の組。橋の絵は町のほかの物と分け合っているので、写しを透けさせる。 */
+  let looks = null;
+  const lines = [];
+  let thin = false;
+  const bridge = pieces[0];
+
   return {
     id: "river",
     pieces,
+    /** 橋の下をくぐる間は、舟が見えるように橋を透かす。 */
+    seeThroughBridge(on) {
+      if (on === thin || !bridge.group) return;
+      thin = on;
+      if (!looks) {
+        looks = [];
+        bridge.group.traverse((o) => {
+          if (!o.material) return;
+          if (o.material instanceof InkMaterial) return lines.push(o);
+          const clear = Object.assign(o.material.clone(), { transparent: true, opacity: 0.22, depthWrite: false });
+          looks.push({ o, solid: o.material, clear });
+        });
+      }
+      // 透けた板の向こうに輪郭だけ残ると、舟より目立つ
+      for (const line of lines) line.visible = !on;
+      for (const { o, solid, clear } of looks) o.material = on ? clear : solid;
+    },
     step() {
       const { x, z } = town.leader.position;
       const far = (piece) => Math.hypot(piece.x - x, piece.z - z);
