@@ -39,7 +39,7 @@ const mix = THREE.MathUtils.lerp;
 /** 丸に沿わせた、angle が from〜to、高さが low〜high の布。 */
 const wrap = (ball, from, to, low, high, out, columns, rows) =>
   cloth((u, v) => onto(ball, mix(from, to, u), mix(low, high, v), typeof out === "function" ? out(u, v) : out), columns, rows);
-const band = (ball, y, height, out) => wrap(ball, -Math.PI, Math.PI, y - height / 2, y + height / 2, out, 40, 2);
+const band = (ball, y, height, out, columns = 40, rows = 2) => wrap(ball, -Math.PI, Math.PI, y - height / 2, y + height / 2, out, columns, rows);
 
 /** 丸の前に貼る、楕円の布。 */
 const badge = (ball, y, wide, high, out) => cloth((u, v) => {
@@ -58,7 +58,7 @@ function faceRim(thickness = 0.032) {
     const y = FACE.y + Math.sin(angle) * FACE.h;
     return new THREE.Vector3(x, y, HEAD.z * Math.sqrt(Math.max(0, 1 - (x / HEAD.x) ** 2 - ((y - HEAD.y) / HEAD.h) ** 2)) + 0.01);
   });
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 60, thickness, 7, true);
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 36, thickness, 5, true);
 }
 
 function starShape(radius, depth) {
@@ -71,6 +71,8 @@ function starShape(radius, depth) {
 }
 
 const ball = (radius) => new THREE.SphereGeometry(radius, 16, 12);
+/** 着ぐるみの小さな飾り。4体が集まると描く量の上限に届くので、粗くする。 */
+const bead = (radius) => new THREE.SphereGeometry(radius, 10, 7);
 const BACK = Math.PI;
 
 /** 腕の付け根から先へ向けた袖。side は左が1。 */
@@ -131,7 +133,7 @@ const DESIGNS = {
           { rotate: [-lean, 0, 0], scale: [0.5, 1, 1] });
       }
       Body.add(new THREE.ConeGeometry(0.06, 0.12, 4), "#f29a4a", [0, 0.37, -0.26], { rotate: [-1.3, 0, 0], scale: [0.5, 1, 1] });
-      for (const side of [-1, 1]) Head.add(ball(0.022), "#4b8f4e", [side * 0.07, 0.9, 0.285], { scale: [1, 0.7, 0.6] });
+      for (const side of [-1, 1]) Head.add(bead(0.022), "#4b8f4e", [side * 0.07, 0.9, 0.285], { scale: [1, 0.7, 0.6] });
     },
   },
   star: {
@@ -147,10 +149,10 @@ const DESIGNS = {
     fabric: "#a9d8e8",
     sew({ Body, Head }) {
       Head.add(faceRim(), "#ffffff");
-      for (const y of [0.17, 0.26, 0.35, 0.43]) Body.add(band(TRUNK, y, 0.026, PUFF + 0.006), "#ffffff");
-      for (const y of [0.215, 0.305, 0.39]) Body.add(ball(0.017), "#f3a6b8", [0, y, onto(TRUNK, 0, y, PUFF + 0.012)[2]]);
+      for (const y of [0.17, 0.26, 0.35, 0.43]) Body.add(band(TRUNK, y, 0.026, PUFF + 0.006, 28, 1), "#ffffff");
+      for (const y of [0.215, 0.305, 0.39]) Body.add(bead(0.017), "#f3a6b8", [0, y, onto(TRUNK, 0, y, PUFF + 0.012)[2]]);
       // 眠り帽。先は横へ垂らす
-      Head.add(band(HEAD, 0.905, 0.05, 0.042), "#ffffff");
+      Head.add(band(HEAD, 0.905, 0.05, 0.042, 32, 2), "#ffffff");
       const hang = new THREE.CatmullRomCurve3([[0, 0.93, -0.02], [0.03, 1.08, -0.04], [0.2, 1.17, -0.06], [0.37, 1.06, -0.06]].map((p) => new THREE.Vector3(...p)));
       const cap = new THREE.TubeGeometry(hang, 16, 1, 14);
       const { position } = cap.attributes;
@@ -164,7 +166,7 @@ const DESIGNS = {
       }
       cap.computeVertexNormals();
       Head.add(cap, "#6fb6d2");
-      Head.add(ball(0.06), "#ffffff", [0.385, 1.02, -0.06]);
+      Head.add(bead(0.06), "#ffffff", [0.385, 1.02, -0.06]);
     },
   },
 };
@@ -257,6 +259,9 @@ export class Wardrobe {
     mesh.quaternion.copy(body.quaternion);
     mesh.scale.copy(body.scale);
     mesh.castShadow = true;
+    // 顔の影を省くので、裏の面だけで影を作ると、後ろからの光が顔の穴を抜ける
+    mesh.material.shadowSide = THREE.DoubleSide;
+    body.castShadow = false;
     mesh.frustumCulled = false;
     const before = new Set(body.parent.children);
     body.parent.add(mesh);
@@ -276,6 +281,7 @@ export class Wardrobe {
       });
     }
     this.worn = [];
+    this.body.castShadow = true;
     if (this.body.geometry !== this.naked) this.body.geometry.dispose();
     this.meshes.forEach((o) => (o.geometry = this.naked));
   }
