@@ -89,7 +89,7 @@ export function riverMissions(places: Placed[]): Mission[] {
       ...miller, title: "粉ぶくろの川の便", reward: 340,
       ask: "森の橋まで、粉を届けてくれる？", thanks: "とどいた！ 舟の便は早いね",
       stages: [
-        { text: "水車小屋のそばで、粉ぶくろを2つ積もう", short: "粉ぶくろを2つ", kind: "flour", onFoot: true, targets: SACKS.map(move) },
+        { text: "水車小屋のそばで、粉ぶくろを2つ積もう", short: "粉ぶくろ2つ", kind: "flour", onFoot: true, targets: SACKS.map(move) },
         {
           text: "森の橋の船着き場へ届けよう。舟でも渡し船でも行けるよ", short: "森の橋へ", onFoot: true, carry: true, radius: 5,
           targets: [deliveryOf("bridge")],

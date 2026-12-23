@@ -75,7 +75,7 @@ const missions = [
   {
     title: "ひきたての粉はこび", start: spot(1.5, 4), seconds: 90, reward: 150,
     stages: [
-      { text: "水車小屋のそばで、粉ぶくろを2つ積もう", short: "粉ぶくろを2つ", kind: "flour", targets: [roadside("entry", "southwest", 0.3, -0.8), roadside("north", "east", 0.6, -0.8)] },
+      { text: "水車小屋のそばで、粉ぶくろを2つ積もう", short: "粉ぶくろ2つ", kind: "flour", targets: [roadside("entry", "southwest", 0.3, -0.8), roadside("north", "east", 0.6, -0.8)] },
       { text: "東の家へ、粉を届けよう", short: "東の家へ", carry: true, targets: [spot(14, 18)] },
     ],
   },
