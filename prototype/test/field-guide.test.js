@@ -32,7 +32,7 @@ test("壊れた記録や知らない種類は捨てて、起動できる", () =>
   assert.equal(open(null).add("funa"), true);
 });
 
-test("10種類ごとに、まだ持っていない家具がお礼になる", () => {
+test("10種類ごとに40種類まで、まだ持っていない家具がお礼になる", () => {
   const guide = open(memory());
   const owned = new Set();
   const gifts = [];
@@ -44,8 +44,23 @@ test("10種類ごとに、まだ持っていない家具がお礼になる", () 
     }
   });
   assert.deepEqual(gifts, REWARDS.map(({ count, gift }) => [count, gift]));
-  assert.deepEqual(REWARDS.map(({ count }) => count), [10, 20, 30]);
+  assert.deepEqual(REWARDS.map(({ count }) => count), [10, 20, 30, 40]);
   assert.equal(guide.nextReward, null);
+});
+
+test("30種類だったころの記録は数がそのまま残り、受け取ったお礼は取り消さず二重にも渡さない", () => {
+  // 山の生き物を足す前の30種類
+  const before = CREATURES.filter(({ place }) => place !== "tarn" && place !== "mountain");
+  assert.equal(before.length, 30);
+  const storage = memory();
+  storage.setItem("chiikawa-town:field-guide", JSON.stringify({ found: Object.fromEntries(before.map(({ id }, i) => [id, i + 1])) }));
+  const guide = open(storage);
+  assert.deepEqual(before.map(({ id }) => guide.countOf(id)), before.map((_, i) => i + 1));
+  const owned = new Set(["fishtank", "bugcage", "shellshelf"]);
+  assert.deepEqual(guide.dueRewards(owned), []);
+  assert.equal(guide.nextReward.count, 40);
+  for (const { id, place } of CREATURES) if (place === "tarn" || place === "mountain") guide.add(id);
+  assert.deepEqual(guide.dueRewards(owned).map(({ gift }) => gift), ["starlamp"]);
 });
 
 test("お礼の家具は、お店では買えず、受け取ると開き直しても持っている", () => {

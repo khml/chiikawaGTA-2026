@@ -21,20 +21,24 @@ function exists(place) {
   const at = (x, z) => fishingSpot({ x: x + beach.center.x, z: z + beach.center.z }, areas)?.place;
   const { pier, shoreAt } = beach.sea;
   if (place === "pond") return fishingSpot({ x: pond.x + pond.rx + 0.4, z: pond.z }, areas)?.place === "pond";
+  if (place === "tarn") {
+    const [tarn] = areaOf("mountain").ponds;
+    return fishingSpot({ x: tarn.x, z: tarn.z + tarn.rz + 0.4 }, areas)?.place === "tarn";
+  }
   if (place === "sea") return at(0, shoreAt(0) - 0.6) === "sea";
   if (place === "pier") return at(pier.x, pier.to - 0.5) === "pier";
   if (BUG_LIMIT[place]) return bugSpots(areaOf(place)).length >= 5;
   return Object.entries(SHELL_MISSIONS).some(([title, p]) => p === place && beach.missions.some((m) => m.title === title));
 }
 
-test("図鑑は、魚と虫と貝を合わせた30種類", () => {
-  assert.equal(CREATURES.length, 30);
-  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 30);
-  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 30);
+test("図鑑は、魚と虫と貝を合わせた40種類", () => {
+  assert.equal(CREATURES.length, 40);
+  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 40);
+  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 40);
   for (const kind of Object.keys(KINDS)) assert.ok(CREATURES.some((c) => c.kind === kind), kind);
 });
 
-test("30種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
+test("40種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
   for (const creature of CREATURES) {
     const { id, place, time } = creature;
     assert.ok(PLACES[place] && TIMES[time], id);
@@ -64,4 +68,18 @@ test("すべての種類に、図鑑の絵がある", () => {
     assert.ok(ART_SHAPES.includes(creature.look.shape), creature.id);
     assert.doesNotMatch(creatureSvg(creature), /undefined|NaN/);
   }
+});
+
+test("山の池と林に、山だけの魚と虫が5種類ずついて、昼にも夜にも出会える", () => {
+  for (const [place, kind] of [["tarn", "fish"], ["mountain", "bug"]]) {
+    const here = CREATURES.filter((c) => c.place === place);
+    assert.deepEqual(here.map((c) => c.kind), Array(5).fill(kind), place);
+    for (const night of [DAY, NIGHT]) assert.ok(availableAt(place, night).length >= 2, `${place} ${night}`);
+  }
+});
+
+test("山の虫は、頂上の広場から離れた東の林にだけ出る", () => {
+  const mountain = areaOf("mountain");
+  const { x, z } = mountain.center;
+  for (const spot of bugSpots(mountain)) assert.ok(spot.x - x > 10 && spot.z - z < -10, JSON.stringify(spot));
 });
