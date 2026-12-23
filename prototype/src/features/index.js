@@ -10,6 +10,7 @@ import { create as friends } from "./friends.js";
 import { create as garage } from "./garage.js";
 import { create as resume } from "./resume.js";
 import { create as route } from "./route.js";
+import { create as routine } from "./routine.js";
 import { create as save } from "./save.js";
 import { create as seasonFestival } from "./season-festival.js";
 import { create as loose } from "./loose.js";
@@ -47,6 +48,8 @@ export const FEATURES = [
   fishing,
   bugs,
   bus,
+  // 住人の居場所を、道案内と掲示板より先に決める
+  routine,
   route,
   save,
   towerSettle,

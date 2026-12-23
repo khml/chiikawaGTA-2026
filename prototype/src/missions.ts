@@ -46,12 +46,21 @@ export interface Mission {
   flat?: boolean;
   /** 払う直前に呼ぶ。false なら報酬を払わない。 */
   claim?(): boolean;
+  /**
+   * 住人が持ち場を離れている間は away で、start は住人のいる所になる。post は持ち場の開始の光。
+   * 制限時間と報酬は post から始める前提で決めてあるので、離れて受けたら、そこへ着くまで時間を減らさない。
+   */
+  away?: boolean; post?: Point;
   /** 失敗の知らせに添える、受け直し方。黄色い光の無い依頼で使う。 */
   retry?: string;
 }
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
+// 持ち場の住人に話しかけられる所なら、いつもの持ち場で受けたのと同じ
+const POST_REACH = 3;
+/** 持ち場へ向かう時間を見積もる速さ。歩いても間に合う遅さにする。 */
+export const GRACE_SPEED = 2;
 export const SECONDS_BONUS = 2;
 // 2周目からは制限時間を縮める。これより縮めると、道なりに走って間に合わなくなる
 const TIGHTEN = 0.9;
@@ -109,6 +118,8 @@ export class MissionBoard {
   play: Play | null;
   remaining: MissionPoint[];
   timeLeft: number;
+  /** 持ち場へ向かう間の残り。0 になるまで制限時間は減らない。 */
+  grace = 0;
   /** 開始の光に入ったら始める。 */
   armed: boolean;
   stageIndex: number;
@@ -240,6 +251,7 @@ export class MissionBoard {
     this.play = null;
     this.remaining = [];
     this.timeLeft = 0;
+    this.grace = 0;
     // 失敗した場所が開始地点の上でも、すぐに再開しないよう、一度離れるまで待つ
     this.armed = false;
   }
@@ -269,12 +281,14 @@ export class MissionBoard {
       this.current = next;
       this.active = true;
       this.timeLeft = this.seconds;
+      if (next.away && !within(player, next.post, POST_REACH)) this.grace = Math.hypot(player.x - next.post.x, player.z - next.post.z) / GRACE_SPEED;
       this.enterStage(0);
       if (this.play?.seconds) this.timeLeft = this.play.seconds;
       return { type: "started", title: next.title, from: next.from, words: next.ask };
     }
 
-    this.timeLeft -= dt;
+    if (this.grace > 0) this.grace = within(player, this.mission.post, POST_REACH) ? 0 : this.grace - dt;
+    else this.timeLeft -= dt;
     if (this.timeLeft <= 0) {
       const result = this.play?.timeUp?.();
       this.timeLeft = 0;

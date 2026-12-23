@@ -41,7 +41,12 @@ export function create(town) {
   const stories = createStories(openDrawer(town.storage, "stories"));
   const areaOf = (id) => town.areas.find((area) => area.id === id);
   // 作りかけのエリアだけで起動したときは、場所が無い
-  const place = ({ area, x, z }) => {
+  const place = (spot) => {
+    // 住人が持ち場を離れている間は、「おはなし」の場所も付いて行く
+    const owner = OWNERS.find((who) => TALK_SPOTS[who] === spot);
+    const moved = owner && town.features.get("routine")?.signOf(owner);
+    if (moved) return moved;
+    const { area, x, z } = spot;
     const center = areaOf(area)?.center;
     return center ? { x: center.x + x, z: center.z + z } : { x: 1e6, z: 1e6 };
   };
@@ -273,7 +278,8 @@ export function create(town) {
     for (const who of [...OWNERS, FINALE]) {
       if (["locked", "complete"].includes(stories.status(who))) continue;
       const words = element("div", "", element("li", "", list, { className: "story-row" }));
-      element("b", who === FINALE ? TITLES[who] : `${NAMES[who]}（${areaOf(TALK_SPOTS[who].area)?.name}）`, words);
+      const doing = town.features.get("routine")?.stateOf(who)?.doing;
+      element("b", who === FINALE ? TITLES[who] : `${NAMES[who]}（${[areaOf(TALK_SPOTS[who].area)?.name, doing].filter(Boolean).join("・")}）`, words);
       element("small", stateOf(who), words);
     }
   });
@@ -420,8 +426,11 @@ export function create(town) {
     }
     town.minimap.pins = pins;
     for (const sign of signs) {
+      sign.spot = place(TALK_SPOTS[sign.who]);
+      sign.object.position.set(sign.spot.x, 0, sign.spot.z);
       const away = gap(sign.spot, me());
-      sign.object.visible = away < 45;
+      const resident = town.features.get("routine")?.stateOf(sign.who);
+      sign.object.visible = away < 45 && !resident?.asleep && !resident?.walking;
       sign.bubble.say(picnic ? null : calling(sign.who) && away < 25 ? "！おはなし" : away < 4 ? "おはなし" : null);
     }
   }
@@ -443,7 +452,7 @@ export function create(town) {
     return cast;
   }
   const atPost = (visible) => town.views.find(({ area }) => area.id === "meadow")?.people
-    .filter(({ state }) => OWNERS.includes(state.who)).forEach(({ object }) => (object.visible = visible));
+    .filter(({ state }) => OWNERS.includes(state.who)).forEach(({ object, state }) => (object.visible = visible && !state.asleep));
 
   function openPicnic() {
     picnic = { time: 0, music: createMusic(town.audio, tune) };
@@ -501,7 +510,8 @@ export function create(town) {
     const options = [];
     for (const { who, spot } of signs) {
       const away = gap(spot, at);
-      if (away < TALK_REACH) options.push({ gap: Math.max(0, away - ON_SPOT), label: `${NAMES[who]}とおはなし`, use: () => talkTo(who) });
+      // 眠っている相手は、呼び鈴で起こしてから
+      if (away < TALK_REACH && !town.features.get("routine")?.stateOf(who)?.asleep) options.push({ gap: Math.max(0, away - ON_SPOT), label: `${NAMES[who]}とおはなし`, use: () => talkTo(who) });
     }
     for (const who of [...OWNERS, FINALE]) {
       const step = stories.step(who);
