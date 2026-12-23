@@ -11,6 +11,8 @@ export interface Player extends Point {
   driving?: boolean; reach?: number; height?: number; talent?: Talent;
   /** 運転中の車に積める荷物の数。 */
   cargo?: number;
+  /** バスのような乗り物に乗せてもらっている間は true。地面の印は、歩きの印も車の印も取れない。 */
+  aboard?: boolean;
 }
 /** 依頼の進み方の知らせ。type は started、progress、stage、done、failed、completed、cancelled。 */
 export interface MissionEvent {
@@ -269,6 +271,7 @@ export class MissionBoard {
     if (!this.active) {
       let next = this.requested;
       if (!next) {
+        if (player.aboard) return null;
         const inside = within(player, this.mission.start, START_RADIUS);
         if (!inside) this.armed = true;
         if (!inside || !this.armed) return null;
@@ -300,6 +303,8 @@ export class MissionBoard {
       return { type: "failed", title, from, retry };
     }
 
+    // 時間切れは上で扱うので、乗っている間も残り時間は減る
+    if (player.aboard) return null;
     const { stage } = this;
     if (this.play) {
       const event = this.play.update(dt, player);

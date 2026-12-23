@@ -39,6 +39,9 @@ export const FURNITURE: Furniture[] = [
   { id: "season-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "冬の灯りのランタン", note: "冬のお祭りのお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
+  { id: "nook-cushion", kind: "furniture", fits: "floor", height: 0.7, name: "ねこのクッション", note: "場所を4か所見つけたお礼" },
+  { id: "nook-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "小道のランタン", note: "場所を8か所見つけたお礼" },
+  { id: "nook-birdhouse", kind: "furniture", fits: "floor", height: 1.3, name: "小鳥の家", note: "場所を12か所見つけたお礼" },
 ];
 
 const DEGREE = Math.PI / 180;

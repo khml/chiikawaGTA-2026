@@ -36,7 +36,7 @@ export function createStreets({ crew, around, spare, lending, borrowView, destru
   function stepLending(dt) {
     const { position } = crew.leader;
     const { driving } = crew;
-    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera) });
+    lending.update(dt, { player: driving?.state ?? position, driving: driving === spare, visitor: driving ? null : position, seen: sightOf(camera), vehicles: around.features.vehicles });
     borrowView.update(dt, lending.loan, clock.night);
   }
 
