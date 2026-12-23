@@ -146,7 +146,6 @@ if (!extra) {
   const html = `${before}<script>
 (async () => {
   const places = ${JSON.stringify(places)};
-  const message = document.getElementById("message");
   // モデルを待つ間に、プログラムも取り寄せておく
   document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: "${program}" }));
   const late = ${JSON.stringify(WASM)};
@@ -161,17 +160,17 @@ if (!extra) {
   try {
     const models = Promise.all(names.map(async (name) => {
       MODELS[name] = await read(name);
-      message.textContent = "読み込み中… " + Math.round((++done / names.length) * 100) + "%";
+      LOADING.show((++done / names.length) * 0.2, "町の材料を取り寄せています…");
     }));
     // 配る物の半分を占めるが、町を組み立てたあとまで使わない。待たずに組み立て始め、使う所で待つ
     MODELS[late] = read(late);
     MODELS[late].catch(() => {});
     await models;
     const script = Object.assign(document.createElement("script"), { src: "${program}" });
-    script.onerror = () => (message.textContent = "起動できませんでした。もう一度開いてください");
+    script.onerror = () => LOADING.fail("プログラムを読めません");
     document.body.append(script);
   } catch (error) {
-    message.textContent = "起動できませんでした: " + error.message;
+    LOADING.fail(error.message);
   }
 })();
 </script>${after}`;

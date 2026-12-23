@@ -17,6 +17,7 @@ import { Flight } from "./flying.ts";
 import { createGuide } from "./guide.js";
 import { MissionHud } from "./hud.js";
 import { HuntView } from "./hunt-view.js";
+import { fail, finish, reach } from "./loading.js";
 import { createNoticeBoard, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.ts";
@@ -56,8 +57,6 @@ import { createSwitching } from "./town/switching.js";
 import { createWaterside } from "./town/water.js";
 import { openGame, openTown } from "./town/windows.js";
 
-const message = document.getElementById("message");
-
 /** 作りかけのエリアを試せるよう、#areas=meadow,beach で入れるエリアを、#area=beach で始める場所を選べる。 */
 const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
 function chosenAreas() {
@@ -82,6 +81,7 @@ function startAt(id, { areas, characters, around }) {
 async function start() {
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas() });
   const { renderer, scene, camera, sun, world, areas, bounds, sea, load, characters, cars, villagerModels, views } = built;
+  await reach(0.8, "お店をひらいています…");
   const counter = areas.find((area) => area.shop).shop;
   const noticeSpot = areas.find((area) => area.notice).notice;
   const { kitchen, guestSpot } = findKitchen(areas);
@@ -158,6 +158,7 @@ async function start() {
   addItem(() => screens.photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
 
+  await reach(0.85, "明かりをつけています…");
   const drawing = createDrawing(renderer, scene, camera);
   const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
@@ -196,7 +197,7 @@ async function start() {
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
     showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
+  await reach(0.9, "遊びを用意しています…");
 
   const shared = { characters, cars, view, views, areas, bounds, flight, shop, album, destruction, debris, held, quality, camera, audio, listener, features };
   const { daylight, sky } = built;
@@ -210,12 +211,17 @@ async function start() {
   for (const create of FEATURES) features.add(await create(town));
 
   around.visit(crew.leader.position);
-  message.hidden = true;
+  await reach(0.96, "もうすぐ始まります…");
+  // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
+  // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
+  // 裏に回したタブでは描く機会が来ないので待たない
+  if (!document.hidden) await frames.next();
+  finish();
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
 }
 
 start().catch((error) => {
   console.error(error);
-  message.hidden = false;
-  message.textContent = `起動できませんでした: ${error.message}`;
+  fail(error.message);
 });
