@@ -3,6 +3,7 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { applyPose, releasePose } from "./pose.js";
 import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
 
@@ -64,7 +65,7 @@ export class VillagerView {
     const { x, z, heading, moving, scared, hurry, height, lift = 0, pace = VILLAGER_SPEED, asleep = false, pose, talking, greeting, cheer } = this.state;
     // ほかの遊びが姿を隠すことがあるので、寝起きが替わったときだけ触る
     if (asleep !== this.asleep) this.object.visible = !(this.asleep = asleep);
-    this.object.position.set(x, lift + height, z);
+    this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
     this.character.animate(dt, moving);

@@ -26,6 +26,7 @@ export async function create(town) {
   for (const thing of things.list) thing.object = look(thing.kind);
   town.propBreak.toss = createWreckage(physics);
   town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
+  for (const area of town.areas) if (area.heightAt) physics.addTerrain(area);
   const ramps = town.areas.flatMap(rampsIn);
   for (const ramp of ramps) {
     physics.addRamp(ramp);

@@ -1,4 +1,5 @@
 // 大きな地図で行き先を選び、足元の矢印と地図の線で道案内する。
+import { gradeAlong, groundAt } from "../terrain.ts";
 import * as THREE from "three";
 import { openDrawer } from "../drawer.ts";
 import { drawRoute, LAND, ROUTE_COLOR } from "../minimap.js";
@@ -89,8 +90,9 @@ function createArrows(scene) {
         const length = Math.hypot(b.x - a.x, b.z - a.z);
         for (; next <= walked + length && count < ARROWS; next += ARROW_GAP, count++) {
           const t = (next - walked) / length;
-          mark.position.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t);
-          mark.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+          const [x, z, heading] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, Math.atan2(b.x - a.x, b.z - a.z)];
+          mark.position.set(x, groundAt(x, z), z);
+          mark.rotation.set(-Math.atan(gradeAlong(x, z, Math.sin(heading), Math.cos(heading))), heading, 0, "YXZ");
           mark.updateMatrix();
           meshes.forEach((mesh) => mesh.setMatrixAt(count, mark.matrix));
         }
