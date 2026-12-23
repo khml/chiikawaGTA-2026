@@ -285,6 +285,21 @@
   #album img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; }
   #album-image { max-height: calc(100vh - 150px); object-fit: contain; }
   #album-one div { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+  /* 演奏中は1つのボタンしか使わないので、ほかの操作の部品を引っ込めて、印の帯に場所を空ける */
+  body.performing :is(#help, #turn, #characters, #stick-zone, #guide, #guide-all, #prompt) { display: none !important; }
+  /* ふだんの高さの知らせは、舞台の子の顔に重なる */
+  body.performing #toast { top: 18%; }
+  #concert { left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 10px; text-align: center; pointer-events: none; }
+  #concert-title { font-size: 12px; }
+  #concert-judge { min-height: 22px; font-weight: 700; }
+  #concert-lane { position: relative; height: 36px; overflow: hidden; border-radius: 18px; background: #5b4636; }
+  #concert-lane i { position: absolute; left: 18%; top: 2px; width: 28px; height: 28px; margin-left: -16px; border: 2px solid #fff; border-radius: 50%; }
+  #concert-lane b { position: absolute; top: 7px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: #ffd166; }
+  /* 右下の丸いボタンの上。横持ちは高さが足りないので、ボタンの左に並べる */
+  body.touch #concert { left: var(--l); right: var(--r); bottom: calc(var(--b) + 84px); width: auto; transform: none; }
+  @media (orientation: landscape) {
+    body.touch #concert { right: calc(var(--r) + 84px); bottom: var(--b); }
+  }
 </style>
 </head>
 <body>
@@ -371,6 +386,7 @@
   <div id="ramen-items" role="group" aria-label="えらぶ"></div>
 </section>
 <div id="toast" class="panel" role="status" hidden></div>
+<div id="concert" class="panel" hidden><div id="concert-title"><span></span><span class="key">　スペースで鳴らす</span></div><div id="concert-judge" role="status"></div><div id="concert-lane"><i></i></div></div>
 <div id="speed" class="panel" hidden><span id="speed-value"></span><span id="condition" role="meter" aria-label="車の具合" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>
 <button id="repair" class="panel" hidden><span></span></button>
 <button id="decorate" class="panel" hidden><span></span></button>

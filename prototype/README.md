@@ -155,6 +155,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | キャラクター | `movement.js`、`party.js` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.js`、`traffic.js` | `car.js` |
 | 住人 | `villagers.js` | `villager-view.js` |
+| 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.js`（曲の音） |
 | 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
@@ -172,6 +173,17 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 ## 遊びの決まり
 
 変更しても守る動き。強さや時間の値は `src/tuning.js` にあり、確かめ方は `test/` と `e2e/` にある。
+
+### 演奏会
+
+- お祭り広場の舞台の前で「演奏する」を押すと始まる。ほかの依頼を受けている間は出ない。
+- 流れてくる印が線に重なるときに、ボタン（PCはスペース、スマートフォンはジャンプの位置）を押す。長押しは数えない。
+- 印の位置と判定は、曲の時刻から決める。描画が遅くても、ずれはたまらない。
+- 押した時機は「ぴったり」「まあまあ」「はずれ」に分ける。早すぎる押し方もはずれになるので、連打では当たらない。
+- できばえに応じて80〜250円もらえる。途中で終わらず、お金は減らない。残り時間のおまけは付かない。
+- 曲はオリジナルの2曲（ゆっくり、はやい）で、最後まで演奏するたびに入れ替わる。
+- 音を消していても、音の機能がなくても、印を見て遊べる。ページが隠れると止まり、戻ると続きから始まる。
+- 呼んでいる仲間は舞台でいっしょに演奏する。歩く住人は客席に集まり、できばえに合わせて喜んで、終わると散歩に戻る。
 
 ### 壊れる物
 

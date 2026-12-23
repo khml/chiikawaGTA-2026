@@ -9,7 +9,8 @@ import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props
 import { ROAD_WIDTH } from "../../layout.js";
 import { arch, starGeometry } from "../../props/things.js";
 import { place, Sculpture, signTexture } from "../../style.js";
-import { ferris, gate, plaza, poles } from "./area.js";
+import { ferris, gate, plaza, poles, stage } from "./area.js";
+import { FRONT } from "./concert.js";
 
 const RED = "#ef6a5b";
 const PINK = "#f48fb1";
@@ -358,6 +359,30 @@ export function balloonMarker() {
   return group;
 }
 
+/** 演奏会の舞台。床の上の高さは area.js の stage.deck と合わせる。 */
+function concertStage(mark, scene) {
+  const s = new Sculpture();
+  const { r, deck } = stage;
+  s.add(rod(r, r + 0.1, deck, 32), "#c99b6d", [0, deck / 2, 0]);
+  s.add(rod(r - 0.15, r - 0.15, 0.02, 32), "#f3d9b0", [0, deck - 0.008, 0]);
+  s.add(box(1.4, 0.15, 0.5, 0.04), WOOD, [0, 0.08, r + 0.15]);
+  // 背の板は、演奏する子より後ろに、舞台の丸みの内側へ立てる
+  s.add(box(2.8, 1.5, 0.14, 0.05), PURPLE, [0, deck + 0.75, -1.55]);
+  for (const x of [-1.55, 1.55]) {
+    s.add(rod(0.07, 0.08, 2.3, 8), CREAM, [x, deck + 1.15, -1.5]);
+    s.add(ball, YELLOW, [x, deck + 2.38, -1.5], { scale: [0.16, 0.16, 0.16] });
+  }
+  const mesh = place(s.geometry(), scene, { x: mark.x, z: mark.z });
+  sign(mesh, "演奏会", [0, deck + 1.15, -1.46], 1.8, 0.5);
+  mesh.add(bulbs([-1.2, -0.8, -0.4, 0, 0.4, 0.8, 1.2].map((x) => [x, deck + 1.55, -1.5]), 0.08));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.65, 32), new THREE.MeshBasicMaterial({ color: "#ff5c8a" }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(mark.x, 0.04, mark.z + FRONT);
+  ring.material.userData.glow = true;
+  scene.add(ring);
+  return mesh;
+}
+
 function layGround(area, scene) {
   patches(["#c3da98", "#dbe9b6"], scene);
   flat(new THREE.CircleGeometry(plaza.r + 0.3, 48).rotateX(-Math.PI / 2).translate(plaza.x, 0, plaza.z), "#e9bf95", 0.005, scene);
@@ -400,6 +425,7 @@ export function build(area, scene) {
   pool(scene, plaza.x, plaza.z, 9, "#3c2a14");
 
   const builders = {
+    stage: (mark) => concertStage(mark, scene),
     circus: (mark, turn) => {
       const mesh = place(circus(), scene, { x: mark.x, z: mark.z, turn });
       sign(mesh, "サーカス", [0, 3.02, 4.85], 2.4, 0.62);

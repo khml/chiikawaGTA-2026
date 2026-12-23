@@ -146,3 +146,40 @@ test("甲冑の住人のせりふは、吹き出しでつぶれない13文字以
     assert.ok(!areaLines.has(line), line);
   }
 });
+
+/** 客席に呼んだ住人を、seconds だけ進める。 */
+function audienceOf(seconds) {
+  const circuit = createWorld([area]).areas[0].circuits[0];
+  const villagers = new Villagers([circuit], 3);
+  const seats = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 2, z: 0 }];
+  const step = (time) => {
+    for (let t = 0; t < time; t += 1 / 30) villagers.update(1 / 30, [], [], null);
+  };
+  villagers.gather(seats, { x: 1, z: -3 }, [], [{ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }]);
+  step(seconds);
+  return { villagers, seats, step };
+}
+
+test("客席に呼んだ住人は、それぞれの席に着く", () => {
+  const { villagers, seats } = audienceOf(30);
+  for (const v of villagers.list) assert.ok(seats.some((s) => Math.hypot(v.x - s.x, v.z - s.z) < 0.5), `${v.x},${v.z}`);
+});
+
+test("客席の住人は、喜ぶと跳ね、舞台の脇の2人だけが話す", () => {
+  const { villagers, step } = audienceOf(30);
+  villagers.cheer("いいね！", 0.3);
+  step(0.2);
+  assert.ok(villagers.list.every((v) => v.height > 0));
+  const said = villagers.list.map((v) => speechOf(v, 0, ["a"], undefined, false));
+  assert.equal(said.filter((text) => text === "いいね！").length, 2);
+});
+
+test("散歩へ帰すと、来た道を戻り、また歩き出す", () => {
+  const { villagers, step } = audienceOf(30);
+  villagers.disperse();
+  step(40);
+  assert.ok(villagers.list.every((v) => !v.audience));
+  const moved = villagers.list.map(({ x, z }) => ({ x, z }));
+  step(5);
+  assert.ok(villagers.list.some((v, i) => Math.hypot(v.x - moved[i].x, v.z - moved[i].z) > 0.5));
+});
