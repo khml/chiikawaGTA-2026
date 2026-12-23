@@ -28,6 +28,7 @@ const RULES = [
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
   [/^prototype\/src\/areas\/index\.js$/, WIDE],
+  [/^prototype\/src\/(features|drawer|sheet)\.js$|^prototype\/src\/features\/index\.js$/, WIDE],
   [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
   [/^prototype\/src\/traffic\.js$/, ["car", "traffic", "villagers", "boss", "boss-again"]],
   [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area", "guide", "quests", "concert", "notice"]],
