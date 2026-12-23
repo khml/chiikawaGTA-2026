@@ -1,5 +1,6 @@
 // 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
 import { countDone } from "./notice-board.js";
+import { tipOf } from "./talents.js";
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
@@ -182,6 +183,8 @@ export class MissionBoard {
 
   /** 進行に変化があれば、その内容を返す。 */
   update(dt, player) {
+    // 終わりの知らせは時間切れからも出るので、終えた子の得意なことを覚えておく
+    this.talent = player.talent;
     if (!this.active) {
       let next = this.requested;
       if (!next) {
@@ -228,8 +231,19 @@ export class MissionBoard {
     const reached = this.remaining.find((t) => within(player, t, (stage.radius ?? CAR_TARGET_RADIUS) + reach));
     if (!reached) return null;
     this.remaining = this.remaining.filter((t) => t !== reached);
-    if (this.remaining.length) return { type: "progress", left: this.remaining.length };
+    const mate = stage.kind === "weed" && this.pullFrom(reached, player.talent?.pull);
+    if (mate) this.remaining = this.remaining.filter((t) => t !== mate);
+    if (this.remaining.length) {
+      const progress = { type: "progress", left: this.remaining.length };
+      return mate ? { ...progress, text: `2本まとめて！ あと${progress.left}本` } : progress;
+    }
     return this.finishStage();
+  }
+
+  /** 抜いた草のまわりで、いっしょに抜ける1本。 */
+  pullFrom(picked, reach = 0) {
+    const gap = (t) => Math.hypot(t.x - picked.x, t.z - picked.z);
+    return this.remaining.filter((t) => gap(t) <= reach).sort((a, b) => gap(a) - gap(b))[0];
   }
 
   finishStage(bonus = 0, note) {
@@ -240,7 +254,9 @@ export class MissionBoard {
 
     const { title, reward, from, cycled, thanks, gift, spot } = this.mission;
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
-    const earned = reward + spare * SECONDS_BONUS + bonus;
+    const base = reward + spare * SECONDS_BONUS + bonus;
+    const tip = from ? tipOf(this.talent, base) : 0;
+    const earned = base + tip;
     this.money += earned;
     countDone(this.wallet, title, this.timesOf(title) + 1);
     this.finished.set(title, (this.finished.get(title) ?? 0) + 1);
@@ -250,6 +266,6 @@ export class MissionBoard {
     else if (!spot) this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
-    return { type: "completed", title, earned, from, words: thanks, gift, note };
+    return { type: "completed", title, earned, from, words: thanks, gift, note: tip ? `${note ?? ""}（話し上手で${tip}円増し）` : note };
   }
 }

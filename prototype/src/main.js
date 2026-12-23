@@ -11,7 +11,7 @@ import { BorrowView } from "./borrow-view.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
 import { CAST, VILLAGERS } from "./cast.js";
-import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
+import { Character, DODGE_JUMP, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { ConcertView } from "./concert-view.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
@@ -57,6 +57,7 @@ import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
+import { jumpSpeedFor, runSpeedFor, talentOf } from "./talents.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { createGuide } from "./guide.js";
@@ -434,7 +435,7 @@ async function start() {
     const character = characters[active];
     if (flight.flyer || features.busy) return;
     if (!repeated && !character.grounded && canFly()) flight.start(character);
-    else character.jump(shop.effect.jumpSpeed);
+    else character.jump(jumpSpeedFor(talentOf(character.name), shop.effect.jumpSpeed ?? JUMP_SPEED));
   };
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
   const jump = (repeated) => {
@@ -544,16 +545,18 @@ async function start() {
     const slotOf = new Map(followers.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...followers]) {
       const flown = aloft && character === leader;
+      const talent = talentOf(character.name);
+      const glide = character === leader && !flown && Boolean(talent.glide && (input.jump || input.brake));
       const { direction, speed } = character === leader
         ? {
           direction: inputDirection(flown && flight.sliding ? {} : input, view.yaw),
-          speed: flown ? FLY_SPEED : (running ? RUN_SPEED : WALK_SPEED) * boost,
+          speed: flown ? FLY_SPEED : (running ? runSpeedFor(talent, RUN_SPEED) : WALK_SPEED) * boost,
         }
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : othersOf(character).filter((c) => !overhead(c)).map(circleOf);
       const around = flown ? flightWalls(obstacles()) : character === leader ? solid : [...wallsFor(character), ...others];
-      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds);
+      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds, glide);
     }
     const { x, y, z } = leader.position;
     // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
@@ -701,6 +704,7 @@ async function start() {
     const friends = together && !driving ? othersOf(characters[active]) : [];
     const player = {
       x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position), reach: shop.effect.reach,
+      talent: talentOf(CAST[active].name), height: driving ? 0 : position.y,
       // 大きな相手が跳び越える物と、画面に映る所か
       others: [...parkedCars().map((car) => car.state), ...near.flatMap(({ traffic }) => traffic.cars)], seen: (p) => sightOf(camera)(p),
     };

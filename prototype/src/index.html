@@ -18,6 +18,16 @@
   #characters { z-index: 1; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 8px; }
   #characters button { font: inherit; border: 2px solid transparent; border-radius: 8px; padding: 6px 12px; background: #f1f1f1; color: inherit; cursor: pointer; white-space: nowrap; }
   #characters button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; font-weight: 700; }
+  /* 得意なことは名前の下に小さく書く。文字の中身を変えないので、名前だけを読む所に響かない */
+  /* 名前の下の1行が増えた分、余白を詰めて、右の視点のボタンと上の行動ボタンに届かないようにする */
+  #characters { padding: 6px 10px; }
+  #characters button::after, .popup button::after { content: attr(data-talent); font-size: 11px; font-weight: 400; line-height: 1.2; color: #6b5a4a; }
+  #characters button::after { display: block; }
+  body.touch #characters button::after { content: none; }
+  #menu::after { content: attr(data-talent); grid-column: 1 / -1; font-size: 11px; line-height: 1.3; text-align: center; }
+  .popup button[data-talent] { display: grid; grid-template-columns: auto; grid-auto-columns: auto; align-content: center; justify-items: start; row-gap: 0; }
+  .popup button[data-talent]:has(img) { grid-template-columns: 32px auto; }
+  .popup button[data-talent] img { grid-row: span 2; }
   #message { left: 50%; top: 50%; transform: translate(-50%, -50%); }
   #help[data-mode="foot"] .car, #help[data-mode="car"] .foot { display: none; }
   #speed { right: 16px; bottom: 16px; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
