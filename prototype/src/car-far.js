@@ -85,7 +85,7 @@ function partsOf(car) {
 }
 
 /** 部品を1つの形にする。車の色で塗る所は、頂点の範囲を bodies に入れておく。 */
-function* join(recipes) {
+export function* join(recipes) {
   const pieces = [];
   for (const recipe of recipes) {
     pieces.push(mergeParts([recipe]).attributes);

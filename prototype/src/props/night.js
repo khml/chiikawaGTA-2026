@@ -12,6 +12,8 @@ const color = new THREE.Color();
 function lamp(night, day, options) {
   const material = new THREE.MeshBasicMaterial(options);
   material.userData.glow = true;
+  // 同じ色に移り変わる灯りを、まとめて描く側が見分ける
+  material.userData.tones = `${night} ${day}`;
   material.visible = false;
   lamps.add({ material, night: new THREE.Color(night), day: new THREE.Color(day) });
   return material;

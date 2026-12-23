@@ -10,6 +10,8 @@ const CAMERA_CLEARANCE = 2.6;
 const SETTLE_SECONDS = 2;
 // 1コマのうち、遠く用の粗い形を作るのに使ってよい時間
 const COARSE_MILLISECONDS = 4;
+// 1コマのうち、遠くの建物をまとめた形を作るのに使ってよい時間
+const CLUSTER_MILLISECONDS = 2;
 
 /**
  * @param {{
@@ -82,6 +84,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     makeRoom();
     if (!screens.indoors.active) {
       farCars.look(camera, [cars, ...around.near.map((view) => view.cars)], prepared ? Infinity : undefined);
+      const until = performance.now() + (prepared ? Infinity : share.coarse ? CLUSTER_MILLISECONDS : 0);
+      for (const { clusters } of around.near) clusters.look(until);
       gather(around.near);
     }
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);

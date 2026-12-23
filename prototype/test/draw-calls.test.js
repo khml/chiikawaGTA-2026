@@ -107,6 +107,10 @@ function countAt({ x, z }, yaw, aspect) {
   sun.position.copy(target).add(MOON);
   sun.target.position.copy(target);
   const awake = views.filter((view) => view.awake);
+  for (const { nearby, clusters } of awake) {
+    nearby.look(camera.position);
+    clusters.look(Infinity);
+  }
   gather(awake);
   farCars.look(camera, cars);
 
@@ -156,14 +160,14 @@ test("画面と影のどちらにも入らない住人は、1回も描かない"
 
 // いまの回数に1割ほど足した値。物を足して超えたら、上げる前に、まとめて描けないかを考える
 const MOST_CALLS = {
-  meadow: { 縦画面: 295, 横画面: 425 },
+  meadow: { 縦画面: 245, 横画面: 345 },
   // 遠くに里が見える分を足した。遠景を1つにまとめると、形の写しをもう1組メモリに持つことになる
   beach: { 縦画面: 220, 横画面: 325 },
   festival: { 縦画面: 250, 横画面: 330 },
   field: { 縦画面: 195, 横画面: 270 },
-  forest: { 縦画面: 245, 横画面: 285 },
-  mountain: { 縦画面: 250, 横画面: 330 },
-  village: { 縦画面: 250, 横画面: 325 },
+  forest: { 縦画面: 240, 横画面: 285 },
+  mountain: { 縦画面: 210, 横画面: 300 },
+  village: { 縦画面: 250, 横画面: 320 },
 };
 
 for (const area of world.areas) {

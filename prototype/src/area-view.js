@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { Clusters } from "./cluster.js";
 import { NearbyDetail } from "./coarse.js";
 import { Herd } from "./herd.js";
 import { finish } from "./piecemeal.ts";
@@ -79,7 +80,7 @@ class Sleeper extends THREE.Group {
 export class AreaView {
   constructor(area, models, looks, scene) {
     this.area = area;
-    this.parts = { detail: new Sleeper(), far: new THREE.Group(), ground: null, occluders: [], nearby: null, herd: null };
+    this.parts = { detail: new Sleeper(), far: new THREE.Group(), ground: null, occluders: [], nearby: null, herd: null, clusters: null };
     const { center: { x, z } } = area;
     for (const group of [this.parts.detail, this.parts.far]) {
       group.position.set(x, 0, z);
@@ -137,8 +138,11 @@ export class AreaView {
     parts.nearby = new NearbyDetail(detail);
     // detail の中へは入れない。季節の色や輪郭線をまとめて書き換える側が、元の物と二重に扱ってしまう
     parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
-    parts.herd.object.visible = this.awake;
-    scene.add(parts.herd.object);
+    parts.clusters = new Clusters(detail, parts.nearby);
+    for (const { object } of [parts.herd, parts.clusters]) {
+      object.visible = this.awake;
+      scene.add(object);
+    }
     this.built = true;
     if (this.depth !== undefined) detail.userData.night?.(this.depth);
     yield;
@@ -203,6 +207,11 @@ export class AreaView {
     return this.partOf("herd");
   }
 
+  /** 区画ごとにまとめて描く、建物と窓。 */
+  get clusters() {
+    return this.partOf("clusters");
+  }
+
   get awake() {
     return this.parts.detail.visible;
   }
@@ -211,7 +220,7 @@ export class AreaView {
     if (awake) this.finish();
     this.parts.detail.visible = this.movers.visible = awake;
     this.parts.far.visible = this.built && !awake;
-    if (this.built) this.parts.herd.object.visible = awake;
+    if (this.built) this.parts.herd.object.visible = this.parts.clusters.object.visible = awake;
   }
 
   /** エリアは、build で scene.userData.night に夜の飾り方を入れておける。amount は夜の深さ（0〜1）。 */
