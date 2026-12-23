@@ -26,7 +26,6 @@ const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "f
 const MOUNTAIN: Place[] = [
   { name: "頂上", area: "mountain", at: [0, -211], yaw: 3.14 },
   { name: "望遠鏡", area: "mountain", at: [2.5, -211.8], yaw: 3.14, scope: true },
-  { name: "ふもと", area: "mountain", at: [0, -174], yaw: 0 },
 ];
 const OUTSIDE: Place[] = [
   { name: "住宅地・夜", area: "meadow", at: [34, -21], look: [16, -31] },
@@ -40,6 +39,9 @@ export const SCENES: Scene[] = [
   ...dayAndNight({ name: "公園", area: "meadow", at: [-28, -13], look: [-37, -29] }).map((scene) => ({ ...scene, heavy: true })),
   ...OUTSIDE.map((place): Scene => ({ ...place, night: true, heavy: true })),
   ...MOUNTAIN.flatMap(dayAndNight),
+  // 3分に収めるため、ここは重い夜だけにする
+  { name: "ふもと・夜", area: "mountain", at: [0, -174], yaw: 0, night: true, heavy: true },
+  { name: "水車の里・夜", area: "village", night: true, heavy: true },
   { name: "運転中", area: "meadow", driving: true, heavy: true },
   { name: "雨の日", area: "meadow", sky: "rain" },
   { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },

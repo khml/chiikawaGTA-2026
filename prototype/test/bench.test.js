@@ -21,13 +21,13 @@ function measure(run, now, frame, stall = 0) {
   return now;
 }
 
-test("5つのエリアと山の昼と夜、公園、草原の外側の夜、運転中、雨の日、雪の日を、重ならない名前で回る", () => {
+test("5つのエリアと公園と山の昼と夜、ふもとと水車の里と草原の外側の夜、運転中、雨の日、雪の日を、重ならない名前で回る", () => {
   const names = SCENES.map((s) => s.name);
   assert.equal(new Set(names).size, names.length);
-  for (const place of ["草原", "海辺", "お祭り広場", "野原", "森", "公園", "頂上", "望遠鏡", "ふもと"]) {
+  for (const place of ["草原", "海辺", "お祭り広場", "野原", "森", "公園", "頂上", "望遠鏡"]) {
     assert.ok(names.includes(`${place}・昼`) && names.includes(`${place}・夜`), place);
   }
-  for (const name of ["住宅地・夜", "大通り・夜", "商店街・夜", "運転中", "雨の日", "雪の日"]) assert.ok(names.includes(name), name);
+  for (const name of ["ふもと・夜", "水車の里・夜", "住宅地・夜", "大通り・夜", "商店街・夜", "運転中", "雨の日", "雪の日"]) assert.ok(names.includes(name), name);
 });
 
 test("速い機器では、全部の場面を測り、起動に20秒かかっても3分以内に終わる", () => {
