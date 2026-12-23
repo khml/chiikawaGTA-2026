@@ -16,6 +16,14 @@ const SEAT_HEIGHT = 0.3;
 
 const paint = toon
 
+// 車は十数台あり、角の丸い箱は作るのに時間がかかる。車ごとに形を変えないので、同じ物を使い回す
+const boxes = new Map();
+function roundedBox(...size) {
+  const key = size.join();
+  if (!boxes.has(key)) boxes.set(key, new RoundedBoxGeometry(...size));
+  return boxes.get(key);
+}
+
 /** @param {{ type?: string, flag?: string, rack?: string, sticker?: string, light?: string }} [style] */
 function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
   // 組み直すときに外せるよう、ここで足した部品を覚える。前照灯や傷みの跡は、あとから別に足される
@@ -35,14 +43,14 @@ function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
   const cream = paint("#fff6e6");
   const dark = paint("#4a4540");
 
-  add(new RoundedBoxGeometry(1.62, 0.42, 2.7, 5, 0.18), body, 0, 0.42, 0);
-  const hood = add(new RoundedBoxGeometry(1.44, 0.22, 0.75, 4, 0.1), body, 0, 0.64, 0.95);
-  add(new RoundedBoxGeometry(1.5, 0.3, 0.2, 4, 0.09), body, 0, 0.7, -1.18);
+  add(roundedBox(1.62, 0.42, 2.7, 5, 0.18), body, 0, 0.42, 0);
+  const hood = add(roundedBox(1.44, 0.22, 0.75, 4, 0.1), body, 0, 0.64, 0.95);
+  add(roundedBox(1.5, 0.3, 0.2, 4, 0.09), body, 0, 0.7, -1.18);
   for (const side of [-1, 1]) {
-    add(new RoundedBoxGeometry(0.12, 0.2, 1.9, 3, 0.05), body, side * 0.74, 0.68, -0.2);
+    add(roundedBox(0.12, 0.2, 1.9, 3, 0.05), body, side * 0.74, 0.68, -0.2);
   }
   add(new THREE.BoxGeometry(1.36, 0.04, 1.75), dark, 0, 0.625, -0.25);
-  const bumpers = [1.33, -1.33].map((z) => add(new RoundedBoxGeometry(1.5, 0.14, 0.14, 3, 0.06), cream, 0, 0.32, z));
+  const bumpers = [1.33, -1.33].map((z) => add(roundedBox(1.5, 0.14, 0.14, 3, 0.06), cream, 0, 0.32, z));
 
   const glass = new THREE.MeshStandardMaterial({
     color: "#cfeefa", transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide,
@@ -54,8 +62,8 @@ function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
   if (roofed) {
     // 運転手のモデルを作らなくても無人に見えないよう、窓を濃くした屋根付きにする
     const tinted = new THREE.MeshStandardMaterial({ color: "#46586b", roughness: 0.2 });
-    add(new RoundedBoxGeometry(1.4, 0.5, 1.6, 4, 0.12), tinted, 0, 0.92, -0.25);
-    add(new RoundedBoxGeometry(1.46, 0.14, 1.66, 4, 0.06), body, 0, 1.2, -0.25);
+    add(roundedBox(1.4, 0.5, 1.6, 4, 0.12), tinted, 0, 0.92, -0.25);
+    add(roundedBox(1.46, 0.14, 1.66, 4, 0.06), body, 0, 1.2, -0.25);
     for (const x of [-0.68, 0.68]) add(new THREE.BoxGeometry(0.08, 0.5, 0.12), body, x, 0.92, -0.25);
   }
 
@@ -96,7 +104,8 @@ function strip({ car, parts }) {
   for (const part of parts) {
     car.remove(part);
     part.traverse((o) => {
-      o.geometry?.dispose();
+      // 角の丸い箱は、ほかの車も使っている
+      if (![...boxes.values()].includes(o.geometry)) o.geometry?.dispose();
       o.material?.dispose();
     });
   }

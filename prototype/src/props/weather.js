@@ -40,9 +40,13 @@ export function createPainter(groups) {
     const base = color.array.slice();
     const leaves = [];
     const tops = [];
+    let leaf;
     for (let i = 0; i < color.count; i++) {
-      const [r, g, b] = base.subarray(i * 3, i * 3 + 3);
-      const leaf = palette.find(({ from }) => sameColor(from, r, g, b));
+      const at = i * 3;
+      // 部品ごとに同じ色が続くので、色が変わった所でだけ探す
+      if (!i || base[at] !== base[at - 3] || base[at + 1] !== base[at - 2] || base[at + 2] !== base[at - 1]) {
+        leaf = palette.find(({ from }) => sameColor(from, base[at], base[at + 1], base[at + 2]));
+      }
       if (leaf) leaves.push([i, leaf.seasons]);
       if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y > SNOW_HEIGHT) tops.push(i);
     }
