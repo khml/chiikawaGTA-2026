@@ -4,6 +4,7 @@ import * as AREAS from "../src/areas/index.js";
 import { baseMeadow } from "../src/areas/meadow/area.js";
 import { widen } from "../src/areas/meadow/outskirts.js";
 import { distanceToLine, HALF_SIZE, PASSAGE_LENGTH, ROAD_WIDTH, SIDES, trialHalf } from "../src/layout.js";
+import { LOOSE_PLACES, SET_RADIUS } from "../src/loose.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { Traffic } from "../src/traffic.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
@@ -82,6 +83,14 @@ for (const half of [60, 80]) {
     for (const o of meadow.obstacles.filter((o) => "r" in o && !o.kind)) {
       if (Math.max(Math.abs(o.x), Math.abs(o.z)) <= HALF_SIZE) continue;
       assert.ok(meadow.distanceToRoad(o) > ROAD_WIDTH / 2 + o.r, JSON.stringify(o));
+    }
+  });
+
+  test(`${town}：足した道と目印は、真ん中の押せる物に重ならない`, () => {
+    const outside = meadow.obstacles.filter((o) => "r" in o && Math.max(Math.abs(o.x), Math.abs(o.z)) > HALF_SIZE - 1);
+    for (const p of LOOSE_PLACES.meadow) {
+      assert.ok(meadow.distanceToRoad(p) > ROAD_WIDTH / 2 + SET_RADIUS, `道 ${p.set}`);
+      for (const o of outside) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) > o.r + SET_RADIUS, `${p.set} ${JSON.stringify(o)}`);
     }
   });
 
