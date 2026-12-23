@@ -28,6 +28,7 @@ export class PropBreak extends PlantBreak {
   /**
    * 倒れ方を物理に任せるときに入れる（features/loose.js）。(plant, event) を受け取り、
    * 毎コマ見た目を合わせる follow と、元に戻るときの release を返す。任せない種類には null を返す。
+   * @type {(plant: any, event: any) => ({ follow: () => void, release: () => void } | null)}
    */
   toss = () => null;
 

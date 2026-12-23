@@ -79,7 +79,7 @@ export function createStoryThing(kind, color = "#ff8a3d") {
   place(s.geometry(), group, INK_FREE);
   group.add(ring(color, 0.36, 0.46));
   // 光る実だけは、夜でも見つけられるようにする
-  if (kind === "fruit") group.traverse((o) => o.isMesh && (o.material = glowing("#ffe36b")));
+  if (kind === "fruit") group.traverse((/** @type {THREE.Mesh} */ o) => o.isMesh && (o.material = glowing("#ffe36b")));
   return group;
 }
 

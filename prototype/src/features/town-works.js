@@ -18,6 +18,7 @@ export function create(town) {
   const drawer = openDrawer(town.storage, "works");
   let state = restoreWorks(drawer.read());
   const centerOf = (id) => town.areas.find((area) => area.id === id)?.center;
+  /** @type {(place: { area: string, x?: number, z?: number, at?: { x: number, z: number } }) => { x: number, z: number }} */
   const worldOf = ({ area, x, z, at }) => ({ x: centerOf(area).x + (at?.x ?? x), z: centerOf(area).z + (at?.z ?? z) });
   // 作り替えた版でエリアを外しても、残りは建てられる
   const offered = WORKS.filter(({ area }) => centerOf(area));
@@ -58,7 +59,7 @@ export function create(town) {
       element("progress", "", item, { max: work.cost, value: paidOf(state, work.id) }).style.width = "100%";
       const buttons = element("div", "", item);
       buttons.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
-      for (const [name, label, yen] of [["some", `${STEP_YEN}円入れる`, STEP_YEN], ["all", "まとめて入れる", work.cost]]) {
+      for (const [name, label, yen] of /** @type {const} */ ([["some", `${STEP_YEN}円入れる`, STEP_YEN], ["all", "まとめて入れる", work.cost]])) {
         const button = element("button", label, buttons, { type: "button", disabled: !town.wallet.money });
         button.dataset.give = name;
         button.addEventListener("click", () => put(work.id, yen));

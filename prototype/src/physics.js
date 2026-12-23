@@ -95,13 +95,21 @@ export class Physics {
     return body;
   }
 
-  /** body に、重さのない箱を足す。offset は body の中心からの位置。 */
+  /**
+   * body に、重さのない箱を足す。offset は body の中心からの位置。
+   * @param {any} body
+   * @param {[number, number, number]} half
+   * @param {{ x: number, y: number, z: number }} offset
+   */
   addPart(body, half, { x, y, z }) {
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(x, y, z).setMass(0)
       .setCollisionGroups(LOOSE_GROUPS), body);
   }
 
-  /** 飛び散ったかけら。half は箱の半分の大きさ、velocity は出るときの速さ。 */
+  /**
+   * 飛び散ったかけら。half は箱の半分の大きさ、velocity は出るときの速さ。
+   * @param {[number, number, number]} half
+   */
   addChip(half, { x, y, z }, velocity, spin) {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
       .setLinvel(velocity.x, velocity.y, velocity.z).setAngvel(spin).setAngularDamping(0.6));

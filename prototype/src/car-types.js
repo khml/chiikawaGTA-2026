@@ -116,6 +116,7 @@ export class Garage {
   /**
    * index の車の slot を id にする。持っていなければ代金を払ってから。買った物は3台で使える。
    * owns(品の id) はお店の持ち物を返す。変えたら "bought" か "set"、できなければ null。
+   * @param {(id: string) => boolean} [owns]
    */
   choose(index, slot, id, owns = () => false) {
     const style = this.cars[index];

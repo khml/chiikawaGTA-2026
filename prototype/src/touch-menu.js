@@ -14,7 +14,7 @@ export function popup(toggle, panel) {
   // スティックと運転のボタンは外側に数えない。開いたまま歩いたり運転したりできるようにするため。
   // 捕捉の段階で受けるのは、途中で伝わりを止める部品に触れても閉じるため
   addEventListener("pointerdown", (event) => {
-    if (!event.target.closest?.(`#${toggle.id}, #${panel.id}, #stick-zone, #buttons`)) show(false);
+    if (!/** @type {Element} */ (event.target).closest?.(`#${toggle.id}, #${panel.id}, #stick-zone, #buttons`)) show(false);
   }, true);
   show(false);
   return (action) => {

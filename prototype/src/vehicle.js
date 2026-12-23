@@ -155,6 +155,11 @@ export function settleCar(pose, obstacles, bounds, onPush) {
  * （動かない相手は speed と同じ）、相手の表面の当たった位置が point。
  * - contacts: このコマで重なっていて壊れなかった相手の { target, speed, impact, direction, point }。触れている間は毎コマ入る
  * - hits: このコマで起きた衝突の { target, speed, impact, direction, point, broke }。触れ続けている相手は二度は入らない
+ * @param {any} car
+ * @param {any[]} obstacles
+ * @param {any} bounds
+ * @param {(obstacle: any) => ({ speed: number, drag: number } | null)} [fragilityOf]
+ * @param {(contact: any, car: any) => ({ impact: number, circles?: any[], keep?: number } | null)} [yields]
  */
 export function collideCar(car, obstacles, bounds, fragilityOf = () => null, yields = () => null) {
   let { speed } = car;

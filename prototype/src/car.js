@@ -16,6 +16,7 @@ const SEAT_HEIGHT = 0.3;
 
 const paint = toon
 
+/** @param {{ type?: string, flag?: string, rack?: string, sticker?: string, light?: string }} [style] */
 function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
   // 組み直すときに外せるよう、ここで足した部品を覚える。前照灯や傷みの跡は、あとから別に足される
   const before = car.children.length;
@@ -134,11 +135,16 @@ export class TrafficView {
 export class Car {
   constructor(color, x, z, heading, roofed) {
     this.color = color;
+    /** @type {{ x: number, z: number, heading: number, speed: number, steer: number, [key: string]: any }} 押されたりぶつかったりすると、項目が増える。 */
     this.state = { x, z, heading, speed: 0, steer: 0 };
     this.model = buildModel(color, roofed);
     this.object = this.model.car;
     this.damage = new CarDamage();
     this.roofed = roofed;
+    /** @type {number | undefined} ターボなどで変えた最高速。undefined なら MAX_SPEED。 */
+    this.topSpeed = undefined;
+    /** @type {number | undefined} 路面の滑りにくさ。雨や雪の日に features/weather.js が下げる。 */
+    this.grip = undefined;
     /** 組み立てた姿を比べるための控え。 */
     this.style = JSON.stringify(plainStyle());
     /** 種類ごとの性能。 */

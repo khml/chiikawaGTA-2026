@@ -6,6 +6,23 @@ import { resolvePosition, turnToward } from "./movement.js";
 import { slidingSpeed, REST_SPEED } from "./shove.js";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehicle.js";
 
+/**
+ * @typedef {object} TrafficCar
+ * @property {number} x
+ * @property {number} z
+ * @property {number} heading
+ * @property {number} speed
+ * @property {number} stuck
+ * @property {CarDamage} damage
+ * @property {any[]} route
+ * @property {number} travelled
+ * @property {any} [push]
+ * @property {boolean} [yielding]
+ * @property {any} [backing]
+ * @property {number} [wreckedFor]
+ * @property {boolean} [jolted]
+ */
+
 export const TRAFFIC_SPEED = 3.4;
 const ACCELERATION = 2.5;
 const BRAKE = 7;
@@ -110,12 +127,15 @@ export class Traffic {
     this.random = seededRandom(seed);
     // 交差点ごとの到着順の行列。先頭の1台だけが入れる
     this.queues = new Map(Object.keys(network.nodes).map((id) => [id, []]));
+    /** @type {TrafficCar[]} */
     this.cars = [];
     /** 追いかけっこの間など、しばらく走らせない車。 */
     this.away = [];
+    /** 真の間は、映っていない車から引き上げる。area-view.js が毎コマ決める。 */
+    this.quiet = false;
     const step = this.lanes.length / count;
     for (let k = 0; k < count; k++) {
-      const car = { speed: 0, stuck: 0, damage: new CarDamage() };
+      const car = /** @type {TrafficCar} */ ({ speed: 0, stuck: 0, damage: new CarDamage() });
       this.putOn(car, this.lanes[Math.floor(k * step)]);
       this.cars.push(car);
     }
@@ -438,6 +458,12 @@ export class Traffic {
    * obstacles は人や、プレイヤーの車など、走る車が避けるべき円。
    * walls と bounds は、押された車が戻るときに通り抜けてはいけない物。
    * seen は、その場所の車が画面に映るか。
+   * @param {number} dt
+   * @param {{ x: number, z: number, r: number }[]} obstacles
+   * @param {{ x: number, z: number }} player
+   * @param {any[]} [walls]
+   * @param {any} [bounds]
+   * @param {(p: { x: number, z: number }) => boolean} [seen]
    */
   update(dt, obstacles, player, walls = [], bounds = Number.MAX_SAFE_INTEGER, seen = () => false) {
     this.seen = seen;

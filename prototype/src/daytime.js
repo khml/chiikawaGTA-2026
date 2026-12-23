@@ -17,7 +17,12 @@ export function nightAt(time) {
   return 1 - smooth((t - DAWN_TIME) / (CYCLE_SECONDS - DAWN_TIME));
 }
 
-/** 昼・夕焼け・夜の3色のうち、混ぜる2つと割合。切り替えボタンで急いで変えるときも夕焼けを通る。 */
+/** @typedef {"day" | "dusk" | "night"} SkyName */
+
+/**
+ * 昼・夕焼け・夜の3色のうち、混ぜる2つと割合。切り替えボタンで急いで変えるときも夕焼けを通る。
+ * @type {(night: number) => [SkyName, SkyName, number]}
+ */
 export const mixAt = (night) => (night < 0.5 ? ["day", "dusk", night * 2] : ["dusk", "night", night * 2 - 1]);
 
 export class DayClock {

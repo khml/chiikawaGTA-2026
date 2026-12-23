@@ -18,7 +18,7 @@ export function addInk(mesh, color = INK) {
     ? new THREE.SkinnedMesh(mesh.geometry, new InkMaterial(color))
     : new THREE.Mesh(mesh.geometry, new InkMaterial(color));
   if (mesh.isSkinnedMesh) {
-    line.bind(mesh.skeleton, mesh.bindMatrix);
+    /** @type {any} */ (line).bind(mesh.skeleton, mesh.bindMatrix);
     line.frustumCulled = false;
     line.position.copy(mesh.position);
     line.quaternion.copy(mesh.quaternion);

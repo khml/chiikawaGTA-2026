@@ -19,7 +19,7 @@ const WIDE = "長い遊びを除くすべて";
  * まだ main にないファイルの行もある。並行する作業が入ったときに、結び付け忘れで計算のテストを落とさないため。 */
 const RULES = [
   [/^(?!prototype\/|assets\/)/, []],
-  [/\.(md|txt)$/, []],
+  [/\.(md|txt|d\.ts)$/, []],
   [/^prototype\/test\/|\.test\.js$/, []],
   [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
   [/^prototype\/deploy\//, ["site"]],

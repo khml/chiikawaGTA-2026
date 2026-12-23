@@ -22,7 +22,7 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
     if (!open()) return;
     panel.hidden = true;
     document.body.classList.remove("reading");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
   }
 
   function cancel() {

@@ -2,6 +2,37 @@
 import { countDone } from "./notice-board.js";
 import { tipOf } from "./talents.js";
 
+// エリアごとに依頼の持つ欄が違う。最初に書いた依頼の形に型が決まると、あとから足す依頼が入らない。
+/**
+ * @typedef {{ x: number, z: number, heading?: number, kind?: string }} MissionPoint
+ *
+ * @typedef {object} MissionStage
+ * @property {string} text
+ * @property {string} short
+ * @property {MissionPoint[]} targets
+ * @property {string} [kind]
+ * @property {number} [radius]
+ * @property {boolean} [onFoot]
+ * @property {boolean} [noFly]
+ * @property {boolean} [carry]
+ * @property {(targets: any, wallet?: any) => any} [play]
+ *
+ * @typedef {object} Mission
+ * @property {string} title
+ * @property {MissionPoint} start
+ * @property {number} reward
+ * @property {MissionStage[]} stages
+ * @property {number} [seconds]
+ * @property {string} [from]
+ * @property {string} [ask]
+ * @property {string} [thanks]
+ * @property {boolean} [exam]
+ * @property {boolean} [night]
+ * @property {boolean} [offshore]
+ * @property {boolean} [spot]
+ * @property {{ title: string, times: number }} [unlock]
+ */
+
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
 export const SECONDS_BONUS = 2;

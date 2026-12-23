@@ -39,10 +39,10 @@ const landmarks = [
   { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0, room: "home" },
   { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
   // room のある家は、その子の部屋に入れる
-  ...[
+  .../** @type {[x: number, z: number, color: string, face: number, room?: string][]} */ ([
     [-15.8, -12.6, "#f3a6b4", 0.35, "chiikawa"], [15.8, -14.1, "#8fc3e6", 0.2, "hachiware"], [16.6, 5, "#f5cd6b", 3.0, "usagi"],
     [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4, "momonga"],
-  ].map(([x, z, color, face, room]) => ({ kind: "house", x, z, r: 1.6, color, face, room })),
+  ]).map(([x, z, color, face, room]) => ({ kind: "house", x, z, r: 1.6, color, face, room })),
 ];
 
 // 本屋の住人の持ち場の近くに建てる店。scatter の後で足すのは、先に足すと町じゅうの植物の並びが変わるため
@@ -50,6 +50,7 @@ const bookshop = { kind: "bookshop", x: -1.75, z: -10.5, r: 1.15, face: -0.4, ro
 // まとめてお届けの受け取り場所と届け先。ほかの依頼の場所を使い、草木の並びを変えない
 const haulSpots = [roadside("E", "F", 0.48, 0.8), roadside("A", "B", 0.16, -0.8), roadside("B", "C", 0.8, -0.8)];
 
+/** @type {import("../../missions.js").Mission[]} */
 const missions = [
   {
     title: "おにぎり配達",
@@ -113,6 +114,7 @@ const quests = [{
   finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];
 
+/** @param {{ x: number, z: number, r?: number, face?: number }} house */
 const doorOf = ({ x, z, r, face }) => ({ x: x + Math.sin(face) * (r + 0.6), z: z + Math.cos(face) * (r + 0.6) });
 // 扉の正面の木は、枝葉が入れる目印を隠すので植えない
 const entrances = [...landmarks.filter(({ kind }) => kind === "house"), bookshop].filter(({ room }) => room).map(doorOf);

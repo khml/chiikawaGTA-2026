@@ -98,7 +98,7 @@ const snack = document.getElementById("snack");
 const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
 function chosenAreas() {
   const names = chosen("areas")?.split(",");
-  return Object.values(AREAS).filter(({ id, side }) => !side || !names || names.includes(id));
+  return Object.values(AREAS).filter((/** @type {{ id: string, side?: string }} */ { id, side }) => !side || !names || names.includes(id));
 }
 
 async function start() {
@@ -179,6 +179,7 @@ async function start() {
   secondParcel.visible = false;
   scene.add(parcel, secondParcel);
   let time = 0;
+  /** @type {{ yaw: number, pitch: number, distance: number, sinceDrag: number, target?: THREE.Vector3 }} */
   const view = { yaw: 0.5, pitch: 0.32, distance: 4.2, sinceDrag: 0 };
 
   let active = 0;
@@ -963,7 +964,7 @@ async function start() {
     hear(dt);
   };
 
-  const rendererName = renderer.backend.isWebGPUBackend ? "webgpu" : "webgl";
+  const rendererName = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
   const meter = chosen("meter") ? createMeter(rendererName, drawn) : () => {};
   const ticker = new Ticker();
@@ -1049,7 +1050,7 @@ async function start() {
   visit(characters[active].position);
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
-  window.game = {
+  /** @type {Window & { game?: object }} */ (window).game = {
     characters, cars, view, views, areas, bounds, flight, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
     drawn, notice, features,
     renderer: rendererName,

@@ -117,6 +117,7 @@ function concert() {
 
 const stageFront = { x: stage.x, z: stage.z + FRONT };
 
+/** @type {import("../../missions.js").Mission[]} */
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,

@@ -22,7 +22,14 @@ export class DecorPanel {
   /** onLook(spot) は、選んだ場所が見えるように視点を動かすため。壁と床の色を選ぶときは呼ばない。 */
   /** spots() は、いまの部屋の飾る場所。 */
   constructor(shop, album, { decor, roomId, spots, onChange, onLook, onClose }) {
-    Object.assign(this, { shop, album, decor, roomId, spots, onChange, onLook, place: null });
+    this.shop = shop;
+    this.album = album;
+    this.decor = decor;
+    this.roomId = roomId;
+    this.spots = spots;
+    this.onChange = onChange;
+    this.onLook = onLook;
+    this.place = null;
     byId("decor-close").addEventListener("click", onClose);
     byId("decor-back").addEventListener("click", () => this.choosePlace(null));
   }
@@ -49,7 +56,7 @@ export class DecorPanel {
   hide() {
     byId("decor").hidden = true;
     document.body.classList.remove("decorating");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
   }
 
   choosePlace(place) {
@@ -58,7 +65,7 @@ export class DecorPanel {
     if (place && place !== THEME && place !== last) this.onLook(place);
     this.render();
     // 並びが入れ替わると、選んでいたボタンが消えて、キーで続けて選べなくなる
-    const buttons = [...byId("decor-items").children];
+    const buttons = /** @type {HTMLElement[]} */ ([...byId("decor-items").children]);
     (buttons.find((b) => b.getAttribute("aria-pressed") === "true") ?? buttons[this.places.indexOf(last)] ?? buttons[0])?.focus();
     byId("decor").scrollTop = 0;
   }
@@ -119,7 +126,7 @@ export class DecorPanel {
       const elsewhere = id && place !== THEME && ALL_SPOTS.find((spot) => spot !== place && this.current(spot) === id);
       const item = button(name, elsewhere ? `いまは${elsewhere.name}` : "", () => this.put(place, id));
       if (data) item.prepend(Object.assign(new Image(), { src: data, alt: "" }));
-      item.setAttribute("aria-pressed", id === now);
+      item.setAttribute("aria-pressed", String(id === now));
       return item;
     });
   }

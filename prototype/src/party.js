@@ -31,6 +31,8 @@ export class Stroll {
   constructor(mood, random = Math.random) {
     this.mood = mood;
     this.random = random;
+    /** 次の行き先まで走るか。行き先を決めるたびに選び直す。 */
+    this.run = false;
     this.stop();
   }
 
@@ -42,6 +44,10 @@ export class Stroll {
   /**
    * canWalk(from, to) は、まっすぐ歩いて行けて、休んでも邪魔にならない場所かを答える。
    * mayRest が false の所では休まない。呼ばれていた所や、遊び終えた所が、扉の前のこともある。
+   * @param {number} dt
+   * @param {{ x: number, z: number }} position
+   * @param {(from: any, to: any) => boolean} canWalk
+   * @param {(p: { x: number, z: number }) => boolean} [mayRest]
    */
   update(dt, position, canWalk, mayRest = () => true) {
     const still = { direction: { x: 0, z: 0 }, run: false, hop: false };

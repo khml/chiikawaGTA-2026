@@ -48,7 +48,7 @@ export class InkMaterial extends ShadedBasicMaterial {
   }
 
   setupPositionView(builder) {
-    const position = super.setupPositionView(builder).toVar();
+    const position = /** @type {any} */ (super.setupPositionView(builder)).toVar();
     const width = position.z.negate().mul(0.0032).clamp(0.008, 0.05);
     return position.add(transformNormalToView(normalLocal).normalize().mul(width));
   }
@@ -57,7 +57,7 @@ export class InkMaterial extends ShadedBasicMaterial {
 /** 草は数が多いので、揺れは形を動かさずに描画の側で付ける。places は、草ごとの x と z。 */
 export function swayingMaterial(places, wind) {
   const material = new ShadedBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const place = instancedBufferAttribute(new THREE.InstancedBufferAttribute(places, 2), "vec2");
+  const place = /** @type {any} */ (instancedBufferAttribute)(new THREE.InstancedBufferAttribute(places, 2), "vec2");
   const gust = wind.mul(1.8).add(place.x.mul(0.33)).add(place.y.mul(0.21)).sin();
   const height = positionLocal.y;
   material.positionNode = positionLocal.add(vec3(gust.mul(0.22).add(0.06).mul(height).mul(height).mul(1.6), 0, 0));
@@ -90,8 +90,8 @@ export function shadeUnlit(renderer) {
   // addMaterial は、登録済みの素材を置き換えられない
   renderer.library.materialNodes.set("MeshBasicMaterial", ShadedBasicMaterial);
   // three.js は、動かず変わらない物の更新を省く。元の素材に印がないと、夜になっても昼の明るさのまま残る
-  THREE.MeshBasicMaterial.prototype.shadeNode = unlitShade;
-  InkMaterial.prototype.shadeNode = unlitShade;
+  /** @type {any} */ (THREE.MeshBasicMaterial.prototype).shadeNode = unlitShade;
+  /** @type {any} */ (InkMaterial.prototype).shadeNode = unlitShade;
   // userData の違いは見分けられず、光る看板と光らない看板が同じ描き方になる
   THREE.MeshBasicMaterial.prototype.customProgramCacheKey = function () {
     return this.userData.glow ? "glow" : "shaded";
@@ -99,7 +99,7 @@ export function shadeUnlit(renderer) {
 }
 
 /** 影の縁をならす。three.js の既定は、点の数を減らす代わりに散らすので、広げるとざらつく。 */
-export const softShadow = Fn(({ depthTexture, shadowCoord, shadow }) => {
+export const softShadow = Fn((/** @type {any} */ { depthTexture, shadowCoord, shadow }) => {
   const texel = float(SHADOW_SPREAD / shadow.mapSize.x);
   const at = (x, y) => texture(depthTexture, shadowCoord.xy.add(vec2(x, y).mul(texel))).compare(shadowCoord.z);
   const edges = at(-1, 0).add(at(1, 0)).add(at(0, -1)).add(at(0, 1));

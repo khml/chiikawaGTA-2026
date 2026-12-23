@@ -77,7 +77,14 @@ function stepResident(v, dt, car, cars, visitor) {
  */
 export class Lending {
   constructor(cars, spare, towns, hooks = {}) {
-    Object.assign(this, { cars, spare, towns, hooks, loan: null, returning: [], seen: () => false });
+    this.cars = cars;
+    this.spare = spare;
+    this.towns = towns;
+    this.hooks = hooks;
+    this.loan = null;
+    this.returning = [];
+    /** @type {(p: { x: number, z: number }) => boolean} */
+    this.seen = () => false;
   }
 
   /** position のそばで止まっていて、代わってもらえる町の車。なければ null。 */
@@ -156,6 +163,8 @@ export class Lending {
    * player はプレイヤー（車に乗っていれば車）の位置、driving は借りた車を運転中か。
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
    * seen は、その場所の車が画面に映るか。町の車の片付けと同じく、見えている所では車を消さず、出さない。
+   * @param {number} dt
+   * @param {{ player: any, driving: boolean, visitor: any, seen?: (p: { x: number, z: number }) => boolean }} now
    */
   update(dt, { player, driving, visitor, seen = () => false }) {
     this.seen = seen;

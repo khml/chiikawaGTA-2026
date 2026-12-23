@@ -64,7 +64,15 @@ function createFood(dish) {
  */
 export class MealView {
   constructor({ shop, view, bounds, walls, resident, state, say }) {
-    Object.assign(this, { shop, view, bounds, walls, resident, state, say, eating: new Eating(), table: null });
+    this.shop = shop;
+    this.view = view;
+    this.bounds = bounds;
+    this.walls = walls;
+    this.resident = resident;
+    this.state = state;
+    this.say = say;
+    this.eating = new Eating();
+    this.table = null;
   }
 
   get active() {

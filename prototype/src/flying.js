@@ -113,6 +113,8 @@ export class Flight {
    * キャラを動かしたあとに呼ぶ。lift はボタンを押している間だけ真。
    * allowed が一度でも偽になるか、残り時間が下りるのに要る分だけになったら、押しても上がらない。
    * world は { obstacles: エリアの物, others: 車や人など, bounds }。
+   * @param {number} dt
+   * @param {{ lift: boolean, allowed: boolean, obstacles: any[], others: any[], bounds: any }} input
    */
   update(dt, { lift, allowed, ...world }) {
     const { flyer } = this;

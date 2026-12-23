@@ -33,7 +33,11 @@ export function onPress(button, action) {
   });
 }
 
-/** 押している指を覚える。ボタンが途中で消えても離したことが分かるよう、離すのは window で待つ。 */
+/**
+ * 押している指を覚える。ボタンが途中で消えても離したことが分かるよう、離すのは window で待つ。
+ * @param {HTMLElement} element
+ * @param {{ onDown: (event: PointerEvent) => void, onMove?: (event: PointerEvent) => void, onUp: () => void }} handlers
+ */
 function trackPointer(element, { onDown, onMove, onUp }) {
   let id = null;
   const end = () => {
@@ -46,9 +50,9 @@ function trackPointer(element, { onDown, onMove, onUp }) {
     id = event.pointerId;
     onDown(event);
   });
-  addEventListener("pointermove", (event) => event.pointerId === id && onMove?.(event));
+  addEventListener("pointermove", (/** @type {PointerEvent} */ event) => event.pointerId === id && onMove?.(event));
   for (const type of ["pointerup", "pointercancel"]) {
-    addEventListener(type, (event) => event.pointerId === id && end());
+    addEventListener(type, (/** @type {PointerEvent} */ event) => event.pointerId === id && end());
   }
   // 着信などで画面を離れると、指を離したことが届かない
   addEventListener("blur", end);

@@ -90,7 +90,7 @@ const MOVING = 0.25;
 
 /** 呼ぶ子が後ろを向いている間に近づく。振り向いた時に動いていると、出発の所へもどる。 */
 function daruma({ field, friends, random }) {
-  const [caller, ...rest] = [...friends].sort((a, b) => (b === "ハチワレ") - (a === "ハチワレ"));
+  const [caller, ...rest] = [...friends].sort((a, b) => Number(b === "ハチワレ") - Number(a === "ハチワレ"));
   const goal = pointIn(field, field.length / 2 - 0.5);
   const startOf = (across) => pointIn(field, -field.length / 2 + 0.5, across);
   const runners = rest.map((name, i) => ({ name, style: PLAY_STYLES[name], start: startOf(i ? 1.2 : -1.2), wobble: false }));

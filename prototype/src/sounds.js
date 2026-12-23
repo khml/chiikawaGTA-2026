@@ -91,7 +91,11 @@ export class Listener {
     this.quiet = 0;
   }
 
-  /** 見比べるだけでは分からない音を足す。strength（0〜1）は大きさに掛ける。 */
+  /**
+   * 見比べるだけでは分からない音を足す。strength（0〜1）は大きさに掛ける。
+   * @param {string} name
+   * @param {{ at?: { x: number, z: number }, strength?: number }} [options]
+   */
   emit(name, { at, strength = 1 } = {}) {
     if (!SOUNDS[name]) throw new Error(`知らない音です: ${name}`);
     this.waiting.push({ name, at, strength });

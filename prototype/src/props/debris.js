@@ -41,6 +41,8 @@ export class Debris {
   /**
    * at（世界座標 {x,y,z}）から粒を出す。shape は "flake"（葉や花びら）、"cap"（丸いかさ）、"chunk"（かけら）、"smoke"（煙）。
    * ほかの指定は DebrisPool の emit と同じで、colors は必ず渡す。size は半径。
+   * @param {{ x: number, y: number, z: number }} at
+   * @param {Parameters<DebrisPool["emit"]>[1] & { shape?: string }} options
    */
   emit(at, { shape = "flake", ...options }) {
     this.kinds[shape].pool.emit(at, options);
@@ -68,7 +70,7 @@ export class Debris {
         if (shape === "cap") this.pose.rotation.set(p.vy && p.angle * 0.7, p.angle, 0);
         else this.pose.rotation.set(p.vy ? p.angle * 0.7 : -Math.PI / 2, p.angle, 0);
         if (p.rotation) this.pose.quaternion.copy(p.rotation);
-        this.pose.scale.set(...p.stretch).multiplyScalar(scale);
+        this.pose.scale.set(.../** @type {[number, number, number]} */ (p.stretch)).multiplyScalar(scale);
         this.pose.updateMatrix();
         mesh.setMatrixAt(i, this.pose.matrix);
         mesh.setColorAt(i, this.color.set(p.color));

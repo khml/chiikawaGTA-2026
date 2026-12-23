@@ -12,6 +12,7 @@ const THEMES = { cave: ["#a98d70", "#7d6a58", "#b3a08a"], matsuri: ["#dba868", "
 const SKY_OUTSIDE = { day: "#bfe6f5", dusk: "#f0b7c4", night: "#283a70" };
 
 // 部屋の明かりは昼夜で変えないので、町の光を受けない素材で塗る
+/** @type {(color: string, side?: THREE.Side) => THREE.MeshBasicMaterial} */
 const flatPaint = (color, side = THREE.FrontSide) => new THREE.MeshBasicMaterial({ color, side });
 
 function shell(room) {

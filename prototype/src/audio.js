@@ -207,14 +207,14 @@ const CLICK_AFTER_TOUCH_MS = 700;
 /** ボタンを押した瞬間に1回だけ知らせる。タッチのあとに届く click は数えない。 */
 export function listenButtons(onTap) {
   let touchedAt = -Infinity;
-  const inShop = (event) => event.target.closest?.("#shop");
+  const inShop = (event) => /** @type {Element} */ (event.target).closest?.("#shop");
   // お店の一覧は指でなぞって動かすので、触れただけでは鳴らさない
   addEventListener("touchstart", (event) => {
-    if (!event.target.closest?.(TAPPABLE) || inShop(event)) return;
+    if (!/** @type {Element} */ (event.target).closest?.(TAPPABLE) || inShop(event)) return;
     touchedAt = event.timeStamp;
     onTap();
   }, { capture: true, passive: true });
   addEventListener("click", (event) => {
-    if (event.target.closest?.(TAPPABLE) && (inShop(event) || event.timeStamp - touchedAt >= CLICK_AFTER_TOUCH_MS)) onTap();
+    if (/** @type {Element} */ (event.target).closest?.(TAPPABLE) && (inShop(event) || event.timeStamp - touchedAt >= CLICK_AFTER_TOUCH_MS)) onTap();
   }, true);
 }

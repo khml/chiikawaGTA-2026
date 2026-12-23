@@ -52,6 +52,7 @@ export function create(town) {
   let selected = 0;
   let parked = null;
   let hidden = [];
+  /** @type {typeof LOOK & { target?: object }} */
   const view = { ...LOOK };
 
   const sheet = createSheet({ id: "garage", title: "ガレージ", onClose: restore });

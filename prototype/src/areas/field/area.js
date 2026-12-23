@@ -60,6 +60,7 @@ const hay = [
   roadside("west", "northwest", 0.5, 0.8), roadside("northeast", "east", 0.45, 0.8), roadside("east", "entry", 0.45, 0.8),
 ];
 
+/** @type {import("../../missions.js").Mission[]} */
 const missions = [
   {
     title: "草むしり検定", exam: true, start: { x: 0, z: 12 }, seconds: RANKS[0].seconds, reward: 100,

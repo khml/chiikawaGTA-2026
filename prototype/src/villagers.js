@@ -43,7 +43,7 @@ export function villagerLooks(areas) {
   const posted = areas.map(({ residents = [] }) => residents.map(({ who }) => VILLAGER_LOOKS.indexOf(who)));
   const free = VILLAGER_LOOKS.map((_, i) => i).filter((i) => !posted.flat().includes(i));
   let next = 0;
-  const walkers = new Map([...areas].sort((a, b) => Boolean(a.side) - Boolean(b.side))
+  const walkers = new Map([...areas].sort((a, b) => Number(Boolean(a.side)) - Number(Boolean(b.side)))
     .map((area) => [area, Array.from({ length: area.villagers - (area.residents?.length ?? 0) }, () => free[next++ % free.length])]));
   return areas.map((area, i) => [...walkers.get(area), ...posted[i]]);
 }
@@ -99,6 +99,7 @@ export const passable = (circles, threats) => circles.filter((o) => !o.owner || 
 export class Villagers {
   /** count は、residents（居場所のある住人）を含めたエリアの人数。 */
   constructor(circuits, count, residents = []) {
+    /** @type {any[]} 歩く住人と持ち場の住人は、持つ項目が違う。 */
     this.list = Array.from({ length: count - residents.length }, (_, i) => {
       const circuit = circuits[i % circuits.length];
       const lap = Math.floor(i / circuits.length);
