@@ -53,25 +53,40 @@ function colorOf(name) {
   return colors.get(name);
 }
 
-// mergeGeometries に渡すと、部品ごとに配列を何度も作り直す。起動のたびに町じゅうの物で使うので、まとめた先へ直接書く
+// mergeGeometries に渡すと、部品ごとに配列を何度も作り直す。起動のたびに町じゅうの物で使うので、まとめた先へ直接書く。
+// Vector3 の toArray も使わない。いろいろな種類の配列に使われる関数なので、ブラウザで遅くなる
 export function mergeParts(recipes) {
   const total = recipes.reduce((sum, { geometry }) => sum + (geometry.index ?? geometry.attributes.position).count, 0);
   const [positions, normals, tints] = [0, 1, 2].map(() => new Float32Array(total * 3));
-  const point = new THREE.Vector3();
   const upright = new THREE.Matrix3();
   let at = 0;
   for (const { geometry, color, matrix } of recipes) {
     const { index, attributes: { position, normal } } = geometry;
-    const { r, g, b } = colorOf(color);
-    upright.getNormalMatrix(matrix);
+    const tint = colorOf(color);
+    const m = matrix.elements;
+    const n = upright.getNormalMatrix(matrix).elements;
     const count = (index ?? position).count;
     for (let i = 0; i < count; i++, at += 3) {
       const from = index ? index.getX(i) : i;
-      point.fromBufferAttribute(position, from).applyMatrix4(matrix).toArray(positions, at);
-      point.fromBufferAttribute(normal, from).applyNormalMatrix(upright).toArray(normals, at);
-      tints[at] = r;
-      tints[at + 1] = g;
-      tints[at + 2] = b;
+      const x = position.getX(from);
+      const y = position.getY(from);
+      const z = position.getZ(from);
+      positions[at] = m[0] * x + m[4] * y + m[8] * z + m[12];
+      positions[at + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
+      positions[at + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
+      const u = normal.getX(from);
+      const v = normal.getY(from);
+      const w = normal.getZ(from);
+      const a = n[0] * u + n[3] * v + n[6] * w;
+      const b = n[1] * u + n[4] * v + n[7] * w;
+      const c = n[2] * u + n[5] * v + n[8] * w;
+      const unit = 1 / (Math.sqrt(a * a + b * b + c * c) || 1);
+      normals[at] = a * unit;
+      normals[at + 1] = b * unit;
+      normals[at + 2] = c * unit;
+      tints[at] = tint.r;
+      tints[at + 1] = tint.g;
+      tints[at + 2] = tint.b;
     }
   }
   const merged = new THREE.BufferGeometry();
