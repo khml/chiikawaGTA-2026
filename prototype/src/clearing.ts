@@ -16,6 +16,11 @@ const BODY = 0.36;
 // 道の端で止まっても、車の端に触れない余裕
 const SHOULDER = 0.3;
 const SAMPLE = 0.6;
+const CELL = 0.4;
+// 町の端から端までのますの数より大きければよい
+const CELLS_ACROSS = 100_000;
+// ますの中心から角まで
+const CELL_REACH = CELL * Math.SQRT1_2;
 const HEADINGS = 8;
 const REACH = [0, 2, 4, 6, 8, 10, 13, 16, 20];
 
@@ -34,21 +39,38 @@ export function keepOutOf({ areas, doors, cars }: { areas: BusyArea[]; doors: Po
   ];
 }
 
-const touches = (o: Obstacle, p: Point) => ("r" in o
-  ? Math.hypot(p.x - o.x, p.z - o.z) < o.r + BODY
-  : Math.hypot(p.x - Math.max(o.minX, Math.min(p.x, o.maxX)), p.z - Math.max(o.minZ, Math.min(p.z, o.maxZ))) < BODY);
+/** 物の縁までの距離。立つ体の太さを引いてあり、負なら触れている。 */
+const gapTo = (o: Obstacle, p: Point) => ("r" in o
+  ? Math.hypot(p.x - o.x, p.z - o.z) - o.r - BODY
+  : Math.hypot(p.x - Math.max(o.minX, Math.min(p.x, o.maxX)), p.z - Math.max(o.minZ, Math.min(p.z, o.maxZ))) - BODY);
 
 /** p で立ち止まっても、車と依頼と出入りの邪魔にならないかを答える関数を作る。通路は車の通り道なので含めない。 */
 export function makeClear({ world, obstacles, keepOut }: {
   world: { areaAt(p: Point): AreaWithRoads | null | undefined }; obstacles: Obstacle[]; keepOut: Circle[];
 }) {
-  return (p: Point) => {
+  /** 邪魔になる所までの余裕。p を d だけ動かしても、d より大きくは変わらない。エリアの外では undefined。enough を下回ったら、そこで打ち切る。 */
+  const roomAt = (p: Point, enough = -Infinity) => {
     const area = world.areaAt(p);
-    if (!area) return false;
-    const { x, z } = area.center;
-    if (Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) > HALF_SIZE - 1) return false;
-    if (area.distanceToRoad(p) < ROAD_WIDTH / 2 + SHOULDER) return false;
-    return !keepOut.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r) && !obstacles.some((o) => touches(o, p));
+    if (!area) return undefined;
+    let room = Math.min(
+      HALF_SIZE - 1 - Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)),
+      area.distanceToRoad(p) - ROAD_WIDTH / 2 - SHOULDER);
+    for (let i = 0; i < keepOut.length && room >= enough; i++) room = Math.min(room, Math.hypot(p.x - keepOut[i].x, p.z - keepOut[i].z) - keepOut[i].r);
+    for (let i = 0; i < obstacles.length && room >= enough; i++) room = Math.min(room, gapTo(obstacles[i], p));
+    return room;
+  };
+  // 遊び場を探すと同じ辺りを何千回も調べ、遅い機器では画面が一瞬止まる。
+  // ますの中心の余裕で全体の答えが決まるますは、1回で済ませる
+  const cells = new Map<number, boolean | undefined>();
+  const answerOf = (ix: number, iz: number) => {
+    const room = roomAt({ x: ix * CELL, z: iz * CELL }, -CELL_REACH);
+    return room === undefined || Math.abs(room) <= CELL_REACH ? undefined : room > 0;
+  };
+  return (p: Point) => {
+    const [ix, iz] = [Math.round(p.x / CELL), Math.round(p.z / CELL)];
+    const key = ix * CELLS_ACROSS + iz;
+    if (!cells.has(key)) cells.set(key, answerOf(ix, iz));
+    return cells.get(key) ?? (roomAt(p, 0) ?? -1) >= 0;
   };
 }
 
