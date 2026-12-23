@@ -12,6 +12,7 @@ const REACH = 2.6;
 // 視点を手で動かした直後は、カメラを勝手に舟の後ろへ戻さない
 const CAMERA_REST_SECONDS = 1.5;
 const SHOW_WITHIN = 90;
+const STILL = 0.8;
 
 export function create(town) {
   const { landings } = town.world;
@@ -105,6 +106,12 @@ export function create(town) {
     board,
     get boat() { return boat; },
     get riding() { return Boolean(boat); },
+    /** こぐのを止めていて、ほぼ進んでいない。 */
+    get still() {
+      if (!boat) return false;
+      const { push, steer } = input();
+      return !push && !steer && Math.hypot(boat.vx, boat.vz) < STILL;
+    },
     get aboard() { return Boolean(boat); },
     get busy() { return boat ? off : null; },
     get action() { return boat ? stop : null; },

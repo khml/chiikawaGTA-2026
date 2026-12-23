@@ -34,6 +34,8 @@ export interface MissionStage {
   text: string; short: string; targets: MissionPoint[];
   kind?: string; radius?: number; onFoot?: boolean; noFly?: boolean; carry?: boolean;
   play?(targets: any, wallet?: any): any;
+  /** 舟の上で進める段階。乗り物に乗っている間も、play を進める。 */
+  afloat?: boolean;
 }
 export interface Mission {
   title: string; start: MissionPoint; reward: number; stages: MissionStage[];
@@ -322,7 +324,7 @@ export class MissionBoard {
     }
 
     // 時間切れは上で扱うので、乗っている間も残り時間は減る
-    if (player.aboard) return null;
+    if (player.aboard && !this.stage.afloat) return null;
     const { stage } = this;
     if (this.play) {
       const event = this.play.update(dt, player);

@@ -455,6 +455,25 @@ function marker(shape, radius = 0.55) {
 }
 
 export const markers = {
+  gear: marker((s) => {
+    s.add(new THREE.TorusGeometry(0.22, 0.07, 6, 16), "#c9a25e", [0, 0.36, 0]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      s.add(box(0.11, 0.11, 0.1, 0.02), "#c9a25e", [Math.cos(a) * 0.31, 0.36 + Math.sin(a) * 0.31, 0], { rotate: [0, 0, a] });
+    }
+    s.add(bead, DARK_WOOD, [0, 0.36, 0], { scale: [0.07, 0.07, 0.09] });
+  }, 0.45),
+  // 川の上の目印は、舟の上から見えるよう大きくする
+  hat: marker((s) => {
+    s.add(rod(0.52, 0.52, 0.06, 16), "#f5cd6b", [0, 0.14, 0]);
+    s.add(puff, "#f5cd6b", [0, 0.24, 0], { scale: [0.3, 0.26, 0.3] });
+    s.add(rod(0.31, 0.31, 0.08, 16), "#d9675c", [0, 0.22, 0]);
+  }, 0.8),
+  riverlamp: marker((s) => {
+    s.add(rod(0.42, 0.46, 0.12, 12), WOOD, [0, 0.08, 0]);
+    s.add(box(0.36, 0.44, 0.36, 0.04), "#ffd86b", [0, 0.38, 0]);
+    s.add(box(0.5, 0.09, 0.5, 0.02), DARK_WOOD, [0, 0.66, 0]);
+  }, 0.8),
   flour: marker((s) => {
     s.add(ball, CREAM, [0, 0.3, 0], { scale: [0.3, 0.3, 0.26] });
     s.add(rod(0.06, 0.1, 0.14, 8), "#d9c39a", [0, 0.64, 0]);

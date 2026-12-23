@@ -27,6 +27,7 @@ import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
 import { create as tower, createSettle as towerSettle } from "./tower.js";
 import { create as village } from "./village.js";
+import { create as villageLife } from "./village-life.js";
 import { create as weather } from "./weather.js";
 import { create as welcome } from "./welcome.js";
 import { create as works } from "./town-works.js";
@@ -65,6 +66,7 @@ export const FEATURES = [
   routine,
   // 住人のいまの居場所の下に、山の住人を並べる
   mountainLife,
+  villageLife,
   river,
   boat,
   riverPlay,

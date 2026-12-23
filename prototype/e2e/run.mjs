@@ -68,6 +68,7 @@ export const SUITES = [
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["mountain-life", phone?.join("x")].filter(Boolean).join("-"), file: "mountain-life", phone, hash: "#area=mountain" })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["village-life", phone?.join("x")].filter(Boolean).join("-"), file: "village-life", phone, hash: "#area=village" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["slope", phone?.join("x")].filter(Boolean).join("-"), file: "slope", phone, hash: "#slope" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["wide", phone?.join("x")].filter(Boolean).join("-"), file: "wide", phone })),
   { name: "shake-390x844", file: "shake", phone: PHONES[0] },
