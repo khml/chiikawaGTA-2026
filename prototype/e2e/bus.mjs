@@ -46,6 +46,10 @@ export default async function ({ adv, cmd, draw, ev, go, middleOf, ok, phone, re
   await ok("走っている間は、次の停留所の名前が出る", `${label}.includes('次は${stops[2].name}')`);
   await draw();
   await shot("1riding");
+  if (phone) await ev("document.querySelectorAll('button').forEach((b) => b.textContent === '写真を撮る' && b.click())");
+  else await tap("KeyP", "p");
+  await adv(0.2);
+  await ok("乗っている間は、写真の画面を開かない", "document.getElementById('photo').hidden");
   await action();
   await ok("行き先の画面が、左右と上下にはみ出さず、押す所は40px以上", `(()=>{const panel=document.getElementById('bus');const box=panel.getBoundingClientRect();
     return !panel.hidden&&box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight+.5&&panel.scrollWidth<=panel.clientWidth

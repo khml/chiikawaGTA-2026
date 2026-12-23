@@ -196,6 +196,7 @@ export function create(town) {
     id: "bus",
     bus,
     get riding() { return riding(); },
+    get aboard() { return riding(); },
     get open() { return sheet.open; },
     get box() { return sheet.box; },
     close: sheet.hide,
