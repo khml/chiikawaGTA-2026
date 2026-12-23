@@ -1,7 +1,7 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
-import { scareHunt } from "./scare.js";
+import { scareHunt, treasureSpot } from "./scare.js";
 
 const side = "west";
 const entry = outward(side, -21);
@@ -112,7 +112,7 @@ const missions = [
   {
     title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
     stages: [{
-      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [{ x: -16, z: 0 }],
+      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [treasureSpot],
       play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
     }],
   },

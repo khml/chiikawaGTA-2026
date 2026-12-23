@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { forest } from "../src/areas/forest/area.js";
+import * as AREAS from "../src/areas/index.js";
 import {
   BACK, CHASE_SPEED, HIDE_GAP, hideouts, inLight, NOTICE_SECONDS, patrols, SIGHT, SIGHT_HALF,
 } from "../src/areas/forest/scare.js";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.js";
+import { createWorld } from "../src/world.js";
 import { RUN_SPEED, WALK_SPEED } from "../src/character.js";
 
 const DT = 1 / 30;
@@ -203,4 +205,18 @@ test("出発点は、どの見回りの明かりも届かない", () => {
     board.update(DT, scare.start);
     assert.ok(board.play.guards.every((guard) => guard.state === "patrol"));
   }
+});
+
+test("世界の中へ移した森でも、見回り、茂み、入口は森の中にある", () => {
+  const { areas } = createWorld(Object.values(AREAS));
+  const moved = areas.find(({ id }) => id === "forest");
+  const mission = moved.missions.find(({ night }) => night);
+  const play = mission.stages[0].play(mission.stages[0].targets);
+  const inside = (p) => Math.abs(p.x - moved.center.x) < HALF_SIZE && Math.abs(p.z - moved.center.z) < HALF_SIZE;
+  assert.notEqual(moved.center.x, 0);
+  assert.ok([...play.guards, ...play.hideouts, ...play.targets].every(inside));
+  assert.ok(play.guards.every((guard) => moved.distanceToRoad(guard) < ROAD_WIDTH / 2));
+  play.update(DT, mission.stages[0].targets[0]);
+  play.update(DT, mission.stages[0].targets[0]);
+  assert.ok(gap(play.targets[0], mission.start) < 0.01);
 });

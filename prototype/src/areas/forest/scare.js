@@ -41,6 +41,9 @@ export const hideouts = [
   [12, -2.2], [5.4, 4.9], [-2.6, -2.3], [-5.2, 4.7], [-10, -2.2], [-16.4, 4.4],
 ].map(([x, z]) => ({ x, z, r: 0.7 }));
 
+/** 森の中でのお宝の場所。依頼の場所は世界の座標へ移されるので、ここからのずれで、ほかの場所も移す。 */
+export const treasureSpot = { x: -16, z: 0 };
+
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 
@@ -57,14 +60,19 @@ function approach(from, to, step) {
 
 /**
  * 返す物の約束は missions.js の MissionBoard を参照。
+ * spot は世界の座標、gate と bushes は森の中の座標で受け取る。
  * guards と hideouts は見た目が読む。returnTo は、つかまったキャラを戻す場所で、見た目の側が移して null にする。
  */
-export function scareHunt(spot, home, bushes) {
-  const guards = patrols.map(({ look, ends }) => ({
-    look, ends, ...ends[0], heading: facing(...ends), state: "patrol", age: 0, goal: 1, wait: 0, left: null,
-  }));
+export function scareHunt(spot, gate, bushes) {
+  const shift = ({ x, z, ...rest }) => ({ ...rest, x: x + spot.x - treasureSpot.x, z: z + spot.z - treasureSpot.z });
+  const home = shift(gate);
+  const shelters = hideouts.map(shift);
+  const guards = patrols.map(({ look, ends }) => {
+    const moved = ends.map(shift);
+    return { look, ends: moved, ...moved[0], heading: facing(...moved), state: "patrol", age: 0, goal: 1, wait: 0, left: null };
+  });
   const treasure = { x: spot.x, z: spot.z };
-  const cover = [...hideouts, ...bushes];
+  const cover = [...shelters, ...bushes.map(shift)];
   let carrying = false;
   let trail = [];
   let last = null;
@@ -74,7 +82,7 @@ export function scareHunt(spot, home, bushes) {
   const chasing = () => guards.some(({ state }) => state === "notice" || state === "chase");
 
   const play = {
-    guards, hideouts, hidden: false, returnTo: null,
+    guards, hideouts: shelters, hidden: false, returnTo: null,
     get carrying() {
       return carrying;
     },
