@@ -395,7 +395,7 @@ test("壊れた物のあった場所は、車もキャラも通れる", () => {
 test("壊れた物を抜ける道は、仲間の散歩の道に選べる", () => {
   const { destruction } = everything();
   const bush = { id: "t:p0", kind: "bush", x: 10, z: 10, r: 1 };
-  const open = { distanceToRoad: () => 100 };
+  const open = { roadGap: () => 100 };
   const canWalk = () => isOpenPath(open, { x: 7, z: 10 }, { x: 13, z: 10 }, destruction.standing([bush]));
   assert.equal(canWalk(), false);
   destruction.apply([{ target: bush, broke: true }], [bush]);

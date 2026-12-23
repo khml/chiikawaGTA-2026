@@ -3,6 +3,7 @@ import { create as bgm } from "./bgm.js";
 import { create as boat } from "./boat.js";
 import { create as ferry } from "./ferry.js";
 import { create as bookshop } from "./bookshop.js";
+import { create as boulevard } from "./boulevard.js";
 import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
 import { create as daily } from "./daily.js";
@@ -62,6 +63,7 @@ export const FEATURES = [
   fishing,
   bugs,
   bus,
+  boulevard,
   // 住人の居場所を、道案内と掲示板より先に決める
   routine,
   // 住人のいまの居場所の下に、山の住人を並べる

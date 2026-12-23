@@ -28,6 +28,9 @@ test("草原は120m四方で、草原に接する4つのエリアは60m四方", 
   for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), HALF_SIZE, area.id);
 });
 
+const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
+const nameOf = ({ from, to }) => `${from} ${to}`;
+
 const STEP = 0.5;
 /** 中央から歩いて行ける所。升目で塗り広げて調べる。 */
 function walkable(obstacles, bounds) {
@@ -104,13 +107,47 @@ for (const half of [TOWN_HALF]) {
     }
   });
 
+  test(`${town}：幅が10mなのは草原の大通りの3本だけで、ほかの道と通路は幅を持たない`, () => {
+    for (const area of world.areas) {
+      const wide = area.roads.filter((road) => "half" in road);
+      assert.deepEqual(wide.map(nameOf).sort(), area.id === "meadow" ? [...BOULEVARD].sort() : [], area.id);
+      for (const road of wide) assert.equal(road.half, 5, nameOf(road));
+    }
+  });
+
+  test(`${town}：道の端までの距離は、大通りの外ではどの道も幅5mとして測った距離と同じ`, () => {
+    for (const area of world.areas) {
+      const wide = area.roads.filter((road) => BOULEVARD.includes(nameOf(road)) && area.id === "meadow");
+      for (let x = -area.half; x <= area.half; x += 1.3) {
+        for (let z = -area.half; z <= area.half; z += 1.3) {
+          const p = { x: area.center.x + x, z: area.center.z + z };
+          const plain = area.distanceToRoad(p) - ROAD_WIDTH / 2;
+          const toWide = Math.min(...wide.map(({ points }) => distanceToLine(p, points))) - 5;
+          assert.ok(Math.abs(area.roadGap(p) - Math.min(plain, toWide)) < 1e-9, `${area.id} ${p.x},${p.z}`);
+        }
+      }
+    }
+  });
+
+  test(`${town}：大通りは中心から5mまでが道の上になる`, () => {
+    const { from } = RESERVED.boulevard;
+    for (const [across, gap] of [[0, -5], [4, -1], [-4, -1], [6, 1]]) {
+      assert.ok(Math.abs(meadow.roadGap({ x: -20, z: from.z + across }) - gap) < 1e-9, `${across}`);
+    }
+  });
+
+  test(`${town}：大通りを広げても、草原の固い物と駐車場所は道にかからない`, () => {
+    for (const o of meadow.obstacles.filter((o) => "r" in o)) assert.ok(meadow.roadGap(o) > o.r, JSON.stringify(o));
+    for (const spot of meadow.parking) assert.ok(meadow.roadGap(spot) > 0, JSON.stringify(spot));
+  });
+
   test(`${town}：街並みの固い物は、真ん中の町、道、通路の道をふさがない`, () => {
     const { houses, props, solids } = meadow.outskirts;
     for (const mark of [...houses, ...props]) {
       assert.ok(Math.max(Math.abs(mark.x), Math.abs(mark.z)) > HALF_SIZE - 3, JSON.stringify(mark));
     }
     for (const o of solids) {
-      assert.ok(meadow.distanceToRoad(o) > ROAD_WIDTH / 2 + o.r, JSON.stringify(o));
+      assert.ok(meadow.roadGap(o) > o.r, JSON.stringify(o));
       for (const line of meadow.passages) assert.ok(distanceToLine(o, line) > PASSAGE_ROAD_HALF + o.r, JSON.stringify(o));
     }
   });
@@ -161,12 +198,12 @@ for (const half of [TOWN_HALF]) {
     }
     for (const box of [shopping, ...Object.values(alleys)]) {
       for (let x = box.minX; x <= box.maxX; x += 0.5) {
-        for (let z = box.minZ; z <= box.maxZ; z += 0.5) assert.ok(meadow.distanceToRoad({ x, z }) > ROAD_WIDTH / 2, `道 ${x},${z}`);
+        for (let z = box.minZ; z <= box.maxZ; z += 0.5) assert.ok(meadow.roadGap({ x, z }) > 0, `道 ${x},${z}`);
       }
     }
     assert.ok(busStops.length >= 4 && busStops.length <= 6);
     for (const stop of busStops) {
-      assert.ok(meadow.distanceToRoad(stop) > ROAD_WIDTH / 2 + 1, stop.id);
+      assert.ok(meadow.roadGap(stop) > 1, stop.id);
       for (const o of meadow.obstacles.filter((o) => "r" in o)) assert.ok(Math.hypot(o.x - stop.x, o.z - stop.z) - o.r > 1.3, stop.id);
     }
     assert.deepEqual(Object.keys(alleys).sort(), meadow.outskirts.districts.map(({ id }) => id).sort());
@@ -184,7 +221,7 @@ for (const half of [TOWN_HALF]) {
   test(`${town}：足した道と目印は、真ん中の押せる物に重ならない`, () => {
     const outside = meadow.obstacles.filter((o) => "r" in o && Math.max(Math.abs(o.x), Math.abs(o.z)) > HALF_SIZE - 1);
     for (const p of LOOSE_PLACES.meadow) {
-      assert.ok(meadow.distanceToRoad(p) > ROAD_WIDTH / 2 + SET_RADIUS, `道 ${p.set}`);
+      assert.ok(meadow.roadGap(p) > SET_RADIUS, `道 ${p.set}`);
       for (const o of outside) assert.ok(Math.hypot(o.x - p.x, o.z - p.z) > o.r + SET_RADIUS, `${p.set} ${JSON.stringify(o)}`);
     }
   });

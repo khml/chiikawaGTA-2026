@@ -2,14 +2,17 @@
 import { exitSpots } from "./exit.ts";
 import { pointOn, polyline } from "./layout.js";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
+import type { Light } from "./signals.ts";
 import type { Segment } from "./traffic.ts";
 import type { Pose } from "./vehicle.ts";
 import { forwardOf, leftOf } from "./vehicle.ts";
 
 export interface Line { points: Point[]; lengths: number[]; length: number }
 export interface Stop extends Point { id: string; name: string }
+/** 信号の停止線。at は線の上の道のり。 */
+export interface StopLine { at: number; light: Light }
 /** cars は動いている町の車、things はそのほかの車と人、walls は動かない物。 */
-export interface Road { cars: Circle[]; things: Circle[]; walls: Obstacle[] }
+export interface Road { cars: Circle[]; things: Circle[]; walls: Obstacle[]; signals?: StopLine[] }
 export type BusEvent = "arrived" | "departed" | "skipped" | null;
 type Seen = (p: Point) => boolean;
 interface Detour { from: number; side: number; length: number }
@@ -43,6 +46,15 @@ const SKIP_UNSEEN = 20;
 const SKIP_ANYWAY = 45;
 const BUMP_SECONDS = 2;
 const PROGRESS = 2;
+// 町の車より車体が長い分、停止線の手前に止まる
+const NOSE = 0.6;
+const LINE_SLACK = 0.1;
+// 停止線から、渡り終えた車体の中心まで
+const CROSSED = [11, 12.5, 14];
+// 渡った先が長くふさがったままなら、入ってから、よけるか先へ移る
+const ROOM_PATIENCE = 12;
+// 赤の停止線までがこれより短ければ、止まっているのは信号待ちとみなす。間に町の車が並ぶ分を見込む
+const WAITING_REACH = 25;
 
 const mod = (value: number, size: number) => ((value % size) + size) % size;
 
@@ -57,6 +69,24 @@ export function loopLine(lanes: Segment[], paths: Segment[], names: string[]): L
     return [...lane.points, ...turn.points.slice(1, -1)];
   });
   return polyline([...points, points[0]]);
+}
+
+/** 線の上で、信号の手前に止まる所。lane は、色を尋ねるための車線。 */
+export function stopLines(line: Line, lanes: Segment[], names: string[]): { at: number; lane: Segment }[] {
+  return names.flatMap((from, i) => lanes.filter((lane) => lane.approach && lane.from === from && lane.to === names[(i + 1) % names.length]))
+    .map((lane) => ({ lane, at: nearestOn(line, pointOn(lane, lane.length - lane.stop - NOSE)) }));
+}
+
+/** 線の上で、p に一番近い所の道のり。 */
+function nearestOn(line: Line, p: Point) {
+  let best = 0;
+  let nearest = Infinity;
+  for (let d = 0; d < line.length; d += 0.1) {
+    const q = pointOn(line, d);
+    const gap = Math.hypot(q.x - p.x, q.z - p.z);
+    if (gap < nearest) [nearest, best] = [gap, d];
+  }
+  return best;
 }
 
 function gapTo(o: Obstacle, p: Point) {
@@ -81,6 +111,8 @@ export class Bus {
   /** 進めないでいる秒数。少し進むまで数え続ける。 */
   stalled = 0;
   detour: Detour | null = null;
+  /** 渡った先が空くのを、青で待っている秒数。 */
+  private waited = 0;
   private gone = 0;
   private cause: Cause = "thing";
   private back = 0;
@@ -90,16 +122,7 @@ export class Bus {
   constructor(line: Line, stops: Stop[], start = 0) {
     this.line = line;
     this.stops = stops;
-    this.marks = stops.map((stop) => {
-      let best = 0;
-      let nearest = Infinity;
-      for (let d = 0; d < line.length; d += 0.1) {
-        const p = pointOn(line, d);
-        const gap = Math.hypot(p.x - stop.x, p.z - stop.z);
-        if (gap < nearest) [nearest, best] = [gap, d];
-      }
-      return best;
-    });
+    this.marks = stops.map((stop) => nearestOn(line, stop));
     this.distance = this.marks[start];
     this.at = start;
     this.next = (start + 1) % stops.length;
@@ -160,6 +183,22 @@ export class Bus {
 
   private remaining(to: number) {
     return mod(this.marks[to] - this.distance, this.line.length);
+  }
+
+  /** 次の信号の停止線までの長さ。もう止まりきれないか、信号がなければ Infinity。 */
+  private toLine(signals: StopLine[] = []) {
+    const braking = this.speed ** 2 / (4 * BRAKE);
+    return signals.map(({ at, light }) => {
+      // 停止線にぴったり止まると、わずかに越えた分で1周先の線とみなしてしまう
+      const left = mod(at - this.distance + LINE_SLACK, this.line.length) - LINE_SLACK;
+      return { at, light, left: light !== "red" && left < braking ? Infinity : Math.max(0, left) };
+    }).reduce((a, b) => (a.left <= b.left ? a : b), { at: 0, light: "green" as Light, left: Infinity });
+  }
+
+  /** 信号を渡った先に、車体が収まる空きがあるか。空かないまま入ると、長い車体が残って、どの向きの車も渡れなくなる。 */
+  private hasRoomPast(at: number, { cars, things }: Road) {
+    const taken = [...cars, ...things];
+    return CROSSED.every((d) => this.free(at + d, taken, 0));
   }
 
   /** その停留所に着くまでの、おおよその秒数。停車中なら0。 */
@@ -237,7 +276,12 @@ export class Bus {
     }
     if (this.back > 0) return this.reverse(dt, road);
 
-    const { clear, cause } = this.clearance(road, 1);
+    const ahead = this.clearance(road, 1);
+    const line = this.toLine(road.signals);
+    const isRed = line.light !== "green";
+    const noRoom = !isRed && line.left < LOOK && this.waited < ROOM_PATIENCE && !this.hasRoomPast(line.at, road);
+    const clear = Math.min(ahead.clear, isRed || noRoom ? line.left : Infinity);
+    const { cause } = ahead;
     const toStop = this.remaining(this.next);
     const safe = Math.min(BUS_SPEED, Math.sqrt(2 * BRAKE * 0.7 * clear), Math.sqrt(2 * BRAKE * 0.7 * toStop) + 0.3);
     this.speed = safe < this.speed ? Math.max(safe, this.speed - BRAKE * 2 * dt) : Math.min(safe, this.speed + ACCELERATION * dt);
@@ -251,6 +295,10 @@ export class Bus {
     if (this.detour && mod(this.distance - this.detour.from, this.line.length) > this.detour.length) this.detour = null;
 
     if (cause) this.cause = cause;
+    if (line.left > LOOK) this.waited = 0;
+    if (this.speed < 0.05 && noRoom) this.waited += dt;
+    // 信号待ちまで詰まりとして数えると、赤のたびに下がり始める
+    if (this.speed < 0.05 && (noRoom || (isRed && line.left < WAITING_REACH))) return null;
     if (this.speed < 0.05) this.stalled += dt;
     else if (this.stalled) {
       this.gone += step;

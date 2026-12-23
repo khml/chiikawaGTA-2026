@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { createBusModel, FLOOR, PASSENGER_SEATS, SEATS } from "../areas/meadow/bus-view.js";
 import { BUS_ROUTE, stopSolids } from "../areas/meadow/bus.js";
-import { alightSpots, besideStop, Bus, loopLine } from "../bus.ts";
+import { alightSpots, besideStop, Bus, loopLine, stopLines } from "../bus.ts";
 import { createLineRide } from "../line-ride.js";
 import { sightOf } from "../sight.ts";
 import { forwardOf, leftOf } from "../vehicle.ts";
@@ -20,6 +20,7 @@ export function create(town) {
   const signs = stopSolids(stops);
   const bus = new Bus(loopLine(view.traffic.lanes, view.traffic.paths, BUS_ROUTE), stops);
   const model = createBusModel(town.scene);
+  const lines = stopLines(bus.line, view.traffic.lanes, BUS_ROUTE);
 
   const vehicles = () => bus.circles();
   const things = () => [
@@ -27,6 +28,7 @@ export function create(town) {
   ];
   const road = () => ({
     cars: view.traffic.circles,
+    signals: lines.map(({ at, lane }) => ({ at, light: view.traffic.lightFor(lane) })),
     things: things(),
     // 道をふさがれたときにしか使わないので、そのときだけ集める
     get walls() { return town.obstacles().filter((o) => o.kind !== "bus"); },

@@ -7,7 +7,6 @@ import { VILLAGER_RADIUS } from "./villagers.ts";
 export const PASSAGE_HALF = 7;
 
 const golden = (i) => i * 2.39996;
-const roadGap = (area, p) => area.distanceToRoad(p) - ROAD_WIDTH / 2;
 
 /**
  * エリアを囲む茂み。柵の代わりに、ここから先へは行けないことを示す。
@@ -32,7 +31,7 @@ export const solidsOf = (marks) => marks.map(({ x, z, r, id, kind, breaks }) =>
 
 /** 道、散歩道、名所、clear の円をふさがずに、kinds の物を散らす。 */
 export function scatter(area, kinds, clear) {
-  const isFree = (p, r, taken) => roadGap(area, p) > r + 0.45
+  const isFree = (p, r, taken) => area.roadGap(p) > r + 0.45
     && area.circuits.every(({ points }) => distanceToLine(p, points) > r + VILLAGER_RADIUS + 0.2)
     && [...area.landmarks, ...clear, ...taken].every((o) => Math.hypot(o.x - p.x, o.z - p.z) > r + o.r + 0.5);
   const inner = halfOf(area) - 5;
@@ -71,7 +70,7 @@ export const clearOf = (plants, points) => plants.filter((p) => distanceToLine(p
 
 /** from から to へまっすぐ歩けるか。道を渡るのはよいが、道の上を行き先にはできない。 */
 export function isOpenPath(area, from, to, obstacles, center = { x: 0, z: 0 }) {
-  if (roadGap(area, to) < 0.5 || Math.max(Math.abs(to.x - center.x), Math.abs(to.z - center.z)) > halfOf(area) - 5) return false;
+  if (area.roadGap(to) < 0.5 || Math.max(Math.abs(to.x - center.x), Math.abs(to.z - center.z)) > halfOf(area) - 5) return false;
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.25);
   return Array.from({ length: steps }, (_, i) => (i + 1) / steps).every((t) => {
     const p = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };

@@ -1,19 +1,19 @@
 // 住人が持ち場の間を歩く道すじ。道の脇を通り、物をよけ、車道は渡るだけにする。描画には依存しない。
 // route.ts の道案内は道の中心を通るので、そのまま住人に使うと町の車を止めてしまう。
-import { ROAD_WIDTH } from "./layout.js";
+import { roadHalfOf } from "./layout.js";
 import type { Obstacle, Point } from "./movement.ts";
 
 export interface WalkArea {
   center: Point; half: number; obstacles: Obstacle[];
-  roads: { points: Point[] }[]; parking?: Point[];
+  roads: { points: Point[]; half?: number }[]; parking?: Point[];
 }
 export type WalkGrid = ReturnType<typeof createWalkGrid>;
 
 const CELL = 0.5;
 /** 住人の体の半径に、少しの余りを足した分。 */
 const CLEAR = 0.45;
-const LANE = ROAD_WIDTH / 2;
-const SHOULDER = ROAD_WIDTH / 2 + 1.6;
+// 道の端から外の、路肩として歩く幅
+const SHOULDER = 1.6;
 const ROAD_COST = 6;
 const SHOULDER_COST = 1;
 const OPEN_COST = 1.4;
@@ -37,22 +37,26 @@ export function createWalkGrid({ center, half, obstacles, roads, parking = [] }:
     }
   };
 
-  const near = new Float32Array(size * size).fill(Infinity);
-  for (const { points } of roads) {
+  // いちばん近い道の端までの距離。道の上は負
+  const edge = new Float32Array(size * size).fill(Infinity);
+  for (const road of roads) {
+    const { points } = road;
+    const half = roadHalfOf(road);
+    const reach = half + SHOULDER;
     for (let k = 1; k < points.length; k++) {
       const [a, b] = [points[k - 1], points[k]];
       const [dx, dz] = [b.x - a.x, b.z - a.z];
       const square = dx * dx + dz * dz || 1;
-      paint(Math.min(a.x, b.x) - SHOULDER, Math.max(a.x, b.x) + SHOULDER, Math.min(a.z, b.z) - SHOULDER, Math.max(a.z, b.z) + SHOULDER, (i, x, z) => {
+      paint(Math.min(a.x, b.x) - reach, Math.max(a.x, b.x) + reach, Math.min(a.z, b.z) - reach, Math.max(a.z, b.z) + reach, (i, x, z) => {
         const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / square));
         const gapX = x - a.x - dx * t;
         const gapZ = z - a.z - dz * t;
-        near[i] = Math.min(near[i], Math.sqrt(gapX * gapX + gapZ * gapZ));
+        edge[i] = Math.min(edge[i], Math.sqrt(gapX * gapX + gapZ * gapZ) - half);
       });
     }
   }
-  near.forEach((d, i) => {
-    if (d < SHOULDER) cost[i] = d < LANE ? ROAD_COST : SHOULDER_COST;
+  edge.forEach((gap, i) => {
+    if (gap < SHOULDER) cost[i] = gap < 0 ? ROAD_COST : SHOULDER_COST;
   });
   for (const spot of parking) {
     paint(spot.x - PARKED_REACH, spot.x + PARKED_REACH, spot.z - PARKED_REACH, spot.z + PARKED_REACH, (i, x, z) => {

@@ -1,12 +1,12 @@
 // 虫が出る場所、逃げ方、網が届く距離の決まり。描画は扱わない。
 import { availableAt, pickCreature } from "./creatures.ts";
-import { distanceToLine, ROAD_WIDTH } from "./layout.js";
+import { distanceToLine } from "./layout.js";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 interface Plant extends Point { kind: string; fence?: boolean; turn: number; solid: number }
 interface BugArea {
   id: string; plants: Plant[]; obstacles: Obstacle[]; circuits: { points: Point[] }[];
-  distanceToRoad(p: Point): number;
+  roadGap(p: Point): number;
   /** 図鑑の場所の名前。省くと id。 */
   bugPlace?: string;
   /** 虫の出る所を絞る円。座標は center が原点。 */
@@ -46,7 +46,7 @@ export function bugSpots(area: BugArea): Point[] {
       const out = plant.solid + BESIDE;
       return { x: plant.x + Math.sin(angle) * out, z: plant.z + Math.cos(angle) * out };
     });
-    const spot = spots.find((p) => area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.8
+    const spot = spots.find((p) => area.roadGap(p) > 0.8
       && area.circuits.every(({ points }) => distanceToLine(p, points) > 1.2)
       && !area.obstacles.some((o) => inside(p, o, 0.1)));
     return spot ? [spot] : [];
