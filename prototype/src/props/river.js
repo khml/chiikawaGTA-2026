@@ -5,12 +5,16 @@ import { plainGround } from "../snowy-ground.js";
 import { place, Sculpture } from "../style.js";
 import { water } from "../water-surface.js";
 import { ribbon } from "./ground.js";
-import { ball, DARK_WOOD, plank, rod, WOOD } from "./shapes.js";
+import { ball, bead, DARK_WOOD, plank, rod, WOOD } from "./shapes.js";
 
 const SHORE = 1.6;
 // 通路の道（props/ground.js）より上に水を張り、橋の下に道が透けないようにする
 const HEIGHTS = { bank: 0.022, shallow: 0.028, deep: 0.034 };
 const STONES = ["#b9b3a6", "#a7a196", "#cbc5b6"];
+// 岸に並ぶ数が多く、手のひらほどにしか映らないので、町の岩より粗くする
+const pebble = new THREE.SphereGeometry(1, 7, 5);
+// 柳は房を重ねて描くので、1つずつは粗くても丸く見える
+const foliage = new THREE.SphereGeometry(1, 9, 6);
 const PETALS = ["#f3a6b4", "#fff3c4", "#c3aee6", "#ffffff"];
 
 /** from から to までの川の点。区切りのつなぎ目にすき間が出ないよう、両端の点も入れる。 */
@@ -36,10 +40,10 @@ function reeds(s, { x, z }, seed) {
 function willow(s, { x, z }, seed) {
   const h = 2.6 + (seed % 3) * 0.4;
   s.add(rod(0.16, 0.26, h, 7), "#94765a", [x, h / 2, z]);
-  s.add(ball, "#a3c777", [x, h + 0.5, z], { scale: [1.5, 1.1, 1.5] });
+  s.add(foliage, "#a3c777", [x, h + 0.5, z], { scale: [1.5, 1.1, 1.5] });
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + seed;
-    s.add(ball, i % 2 ? "#93bb6b" : "#b1d184", [x + Math.cos(a) * 1.25, h - 0.15 - (i % 3) * 0.18, z + Math.sin(a) * 1.25], { scale: [0.5, 1.05, 0.5] });
+    s.add(foliage, i % 2 ? "#93bb6b" : "#b1d184", [x + Math.cos(a) * 1.25, h - 0.15 - (i % 3) * 0.18, z + Math.sin(a) * 1.25], { scale: [0.5, 1.05, 0.5] });
   }
 }
 
@@ -55,13 +59,13 @@ function dressBanks(from, to, group, clear) {
       if (n % 5 < 2) reeds(s, at(-0.15), n);
       else if (n % 5 < 4) {
         const size = 0.22 + (n % 3) * 0.1;
-        s.add(ball, STONES[n % 3], [spot.x, size * 0.4, spot.z], { scale: [size * 1.3, size * 0.8, size], rotate: [0, n, 0] });
-        s.add(ball, STONES[(n + 1) % 3], [spot.x + 0.4, size * 0.2, spot.z + 0.2], { scale: [size * 0.7, size * 0.5, size * 0.6] });
+        s.add(pebble, STONES[n % 3], [spot.x, size * 0.4, spot.z], { scale: [size * 1.3, size * 0.8, size], rotate: [0, n, 0] });
+        s.add(pebble, STONES[(n + 1) % 3], [spot.x + 0.4, size * 0.2, spot.z + 0.2], { scale: [size * 0.7, size * 0.5, size * 0.6] });
       } else {
         for (let i = 0; i < 4; i++) {
           const [x, z] = [spot.x + Math.cos(i * 2.4) * 0.35, spot.z + Math.sin(i * 2.4) * 0.35];
           s.add(rod(0.015, 0.02, 0.3, 4), "#7d9f5c", [x, 0.15, z]);
-          s.add(ball, PETALS[(n + i) % 4], [x, 0.33, z], { scale: [0.09, 0.06, 0.09] });
+          s.add(bead, PETALS[(n + i) % 4], [x, 0.33, z], { scale: [0.09, 0.06, 0.09] });
         }
       }
       const tree = at(3);
