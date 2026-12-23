@@ -67,10 +67,10 @@ async function tour({ adv, check, down, ev, ok, shot, up }) {
     return arrived;
   }
 
-  for (const { id, name, side, beyond = "meadow" } of Object.values(AREAS).filter((area) => area.side)) {
+  for (const { id, name, side, beyond = "meadow", passageShift = 0 } of Object.values(AREAS).filter((area) => area.side)) {
     const from = AREAS[beyond];
     // 山は野原の先にあるので、つながっている元のエリアの出口から走り出す
-    const start = outward(side, halfOf(from) - 7);
+    const start = outward(side, halfOf(from) - 7, passageShift);
     await ev(`(() => { const { center } = game.areas.find((area) => area.id === '${beyond}');
       game.characters[game.active].position.set(center.x + ${start.x}, 0, center.z + ${start.z}); game.view.target = null; })()`);
     check(`${name}へ行ける`, await run(SIDES[side], 1, id));

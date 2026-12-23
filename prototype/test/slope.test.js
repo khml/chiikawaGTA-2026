@@ -230,12 +230,13 @@ describe("物理の車と坂", () => {
   });
 
   it("坂を上り下りしても、曲がりながら下っても、タイヤが地面に沈んで見えない", () => {
-    for (const [from, input] of [
-      [{ ...at(-20, 12), heading: NORTH }, { forward: true }],
-      [{ ...at(20, -10), heading: SOUTH }, { forward: true }],
-      [{ ...at(20, -10), heading: SOUTH }, { forward: true, left: true }],
+    for (const [from, input, seconds] of [
+      [{ ...at(-20, 12), heading: NORTH }, { forward: true }, 5],
+      [{ ...at(20, -10), heading: SOUTH }, { forward: true }, 5],
+      // これより長いと、坂を下り終えて囲いに着く
+      [{ ...at(20, -10), heading: SOUTH }, { forward: true, left: true }, 2],
     ]) {
-      const { poses } = simulate(from, input, 5);
+      const { poses } = simulate(from, input, seconds);
       const deepest = Math.min(...poses.slice(60).flatMap(({ x, z, shift, nose }) => TIRES.map(([left, front]) => {
         const tire = new Vector3(left, 0, front).applyQuaternion(nose).add({ x: x + shift.x, y: shift.y, z: z + shift.z });
         return tire.y - height(tire);

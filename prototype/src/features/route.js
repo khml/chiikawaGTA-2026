@@ -48,8 +48,10 @@ body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; widt
 #route-map .choices:empty { display: none; }
 #route-map .tools .go { flex: 1; }
 @media (max-height: 480px) {
-  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 256px; }
+  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 268px; }
   #route-map .chips { flex-wrap: nowrap; }
+  /* 2段にすると、下の一覧の高さが足りなくなる */
+  body.touch #route-map .chips button { min-width: 40px; }
   /* 低い画面では、一覧に残りの高さを渡し、押すボタンは潰さずに下へ置く */
   #route-map .choices { flex: 1; min-height: 40px; max-height: none; align-content: flex-start; }
   #route-map .tools { margin-top: auto; }

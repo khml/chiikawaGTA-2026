@@ -134,8 +134,10 @@ export default async function (tools) {
   console.log(`  三角形: 夏の晴れ ${summer}、冬の晴れ ${winter}`);
 
   // 大きな森は三角形の上限に余裕がないので、飾りは足さず、降る粒の分だけにする
-  const forest = async (sky, season) => {
-    await ev(`${weather}.choose('${season}'); ${weather}.set('${sky}'); game.clock.set(0)`);
+  // 画質が下がると雨や雪の粒と影が減り、比べられなくなる
+  await ev("game.quality.pin(0)");
+  const forest = async (sky, season, clock = 0) => {
+    await ev(`${weather}.choose('${season}'); ${weather}.set('${sky}'); game.clock.set(${clock})`);
     await ev(`(() => { const { center } = game.areas.find((a) => a.id === 'forest');
       game.characters.forEach((c, i) => c.position.set(center.x + i * 0.6, 0, center.z));
       Object.assign(game.view, { yaw: 0.5, pitch: 0.32, distance: 7, target: null });
@@ -151,7 +153,12 @@ export default async function (tools) {
   const snowing = (await forest("snow", "winter")) - woods;
   check("森では、冬の飾りを足さない", Math.abs(decorated) < 200, `${decorated}`);
   check("森の雪の日に増える三角形は、2000まで", snowing <= 2000, `${snowing}（晴れ ${woods}）`);
-  console.log(`  森の三角形: 晴れ ${woods}、冬 ${decorated}、雪 ${snowing}`);
+  // 基準は、いちばん描く量が多い夜で決まっている。夏の夜は虫の分が違うので、冬の晴れと比べる
+  await forest("sunny", "winter", NIGHT_TIME);
+  const clearNight = await forest("sunny", "winter", NIGHT_TIME);
+  const snowyNight = await forest("snow", "winter", NIGHT_TIME);
+  check("夜の大きな森では、雪の日の三角形が、雪のないときより増えない", snowyNight <= clearNight, `${clearNight}→${snowyNight}`);
+  console.log(`  森の三角形: 昼の夏の晴れ ${woods}、冬の飾り ${decorated}、雪 ${snowing}、夜の冬の晴れ ${clearNight}、夜の雪 ${snowyNight}`);
 
   // 雨と雪の日に、キーかタッチだけで、おにぎり配達を時間内に終える
   const [mission] = meadow.missions;
