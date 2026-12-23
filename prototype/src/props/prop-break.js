@@ -25,6 +25,31 @@ export const BURSTS = {
 };
 
 export class PropBreak extends PlantBreak {
+  /**
+   * 倒れ方を物理に任せるときに入れる（features/loose.js）。(plant, event) を受け取り、
+   * 毎コマ見た目を合わせる follow と、元に戻るときの release を返す。任せない種類には null を返す。
+   */
+  toss = () => null;
+
+  broke(event) {
+    super.broke(event);
+    const plant = this.plants.get(event.id);
+    if (plant) plant.tossed = this.toss(plant, event);
+  }
+
+  restored(id) {
+    const plant = this.plants.get(id);
+    plant?.tossed?.release();
+    if (plant) plant.tossed = null;
+    super.restored(id);
+  }
+
+  pose(plant) {
+    if (!plant.tossed) return super.pose(plant);
+    plant.tossed.follow();
+    return true;
+  }
+
   get styles() {
     return PROP_STYLES;
   }
