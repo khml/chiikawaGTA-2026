@@ -27,7 +27,7 @@ export class WaterMarks {
     this.waits = new Map();
     const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
     material.userData.glow = true;
-    this.mesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.84, 1, 28).rotateX(-Math.PI / 2), material, RING_LIMIT);
+    this.mesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.91, 1, 32).rotateX(-Math.PI / 2), material, RING_LIMIT);
     // 色の入れ物がないまま一度描くと、あとから足した色が使われない
     for (let i = 0; i < RING_LIMIT; i++) this.mesh.setColorAt(i, DAY);
     this.mesh.count = 0;

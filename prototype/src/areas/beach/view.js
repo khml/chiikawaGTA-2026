@@ -326,9 +326,9 @@ function glimmer(scene) {
 /** 沖へ伸びる、月の光の帯。揺れる水面で切れ切れになった形にする。 */
 function moonPath(scene) {
   const streaks = Array.from({ length: 44 }, (_, i) => {
-    const out = 0.8 + i * 0.75;
-    const spread = 0.5 + out * 0.06;
-    return new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(spread * (0.55 + ((i * 7) % 5) * 0.13), 1, 0.1 + out * 0.004)
+    const out = 5 + i * 0.7;
+    const spread = 0.3 + out * 0.05;
+    return new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2).scale(spread * (0.4 + ((i * 7) % 5) * 0.13), 1, 0.035 + out * 0.004)
       .translate(-6 + Math.sin(i * 2.4) * spread * 0.8, 0, shoreAt(-6) + out);
   });
   const mesh = litPane(mergeGeometries(streaks), "#8f9a86", "#000000");

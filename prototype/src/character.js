@@ -23,7 +23,8 @@ const FLOAT_SPEED = 0.55;
 // 手を離しても、しばらく漂う
 const DRIFT = 0.7;
 const FLOAT_SINK = 0.3;
-const SWIM_TILT = 1.05;
+// これより倒すと、顔が水に沈む
+const SWIM_TILT = 0.68;
 const CLIMB_SPEED = 1.6;
 const SPLASH_SPEED = 2.2;
 

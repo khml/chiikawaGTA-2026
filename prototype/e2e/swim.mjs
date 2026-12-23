@@ -50,7 +50,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
     await shot("1wade");
   });
   await forward(6, async () => {
-    await ok("深い所へ入ると、操作しなくても泳ぎ始める", `${me}.swimming&&${me}.object.rotation.x>0.8&&${me}.position.y<-0.2`);
+    await ok("深い所へ入ると、操作しなくても泳ぎ始める", `${me}.swimming&&${me}.object.rotation.x>0.5&&${me}.position.y<-0.2`);
     await look(TO_SEA + 0.9);
     await adv(0.05);
     await shot("2swim");
@@ -70,11 +70,12 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
 
   await stand(pier.x, pier.to - 2);
   await look(TO_SEA);
-  await forward(2.2);
+  await forward(3.2);
   await ok("桟橋の先から海へ入れる", `${me}.swimming&&${me}.position.y<-0.2`);
   await look(TO_SHORE);
+  await adv(0.3);
   await shot("5pier");
-  await forward(3.5);
+  await forward(4);
   const top = await ev(local);
   check("はしごの所から、桟橋へ上がれる", top.y === 0 && top.z < pier.to && Math.abs(top.x - pier.x) < pier.half, JSON.stringify(top));
 

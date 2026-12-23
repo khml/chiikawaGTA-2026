@@ -310,7 +310,7 @@ async function start() {
     if (target?.client) return board.accept(target.client.who);
     if (target?.car) return getIn(target.car);
     if (target?.ring) {
-      hud.say(swimRing.toggle(active) ? "うきわを借りたよ。海でぷかぷか浮かべる" : "うきわを返したよ");
+      hud.say(swimRing.toggle(active) ? "うきわを借りたよ！" : "うきわを返したよ");
       return wearRing();
     }
     if (target?.offer) lending.lend(target.offer, obstacles(), bounds, position);
