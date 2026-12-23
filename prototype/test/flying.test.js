@@ -94,12 +94,13 @@ test("持っていて、外を歩いているときだけ飛べる。水の中�
   }
 });
 
-test("配達の段階と車のレースの段階は、すべて飛べない", () => {
+test("配達、車のレース、肝だめしの段階は、すべて飛べない", () => {
   const stages = createWorld(Object.values(AREAS)).areas.flatMap((area) => area.missions)
     .flatMap(({ title, stages }) => stages.map((stage) => ({ title, ...stage })));
   const forbidden = stages.filter((stage) => !mayFly({ owned: true, stage }));
   assert.ok(forbidden.some(({ title }) => title === "旗めぐりレース"));
   assert.ok(forbidden.some(({ title }) => title === "お祭りの差し入れ"));
+  assert.ok(forbidden.some(({ title }) => title === "夜の森の肝だめし"));
   assert.ok(stages.filter(({ carry }) => carry).every((stage) => forbidden.includes(stage)));
 });
 

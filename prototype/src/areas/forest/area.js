@@ -118,7 +118,7 @@ const missions = [
   {
     title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
     stages: [{
-      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [treasureSpot],
+      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, noFly: true, targets: [treasureSpot],
       play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
     }],
   },
