@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Object3D } from "three";
 import { Between, Ticker, TICK_SECONDS } from "../src/ticks.ts";
+import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
 
 for (const fps of [15, 20, 45, 60, 120, 144]) {
   test(`1秒に${fps}回描いても、10秒でゲームは10秒進む`, () => {
@@ -54,3 +55,41 @@ test("別の場所へ移した物は、途中を描かない", () => {
   between.show(0.5);
   assert.equal(object.position.x, 50);
 });
+
+/** 画面と同じく、刻みごとに車を進め、刻みの間を補って描いたときの、1コマごとの車の動き（m）。 */
+function drawnMoves(frames) {
+  const [object, ticker, between] = [new Object3D(), new Ticker(), new Between()];
+  let car = { x: 0, z: 0, heading: 0, speed: MAX_SPEED, steer: 0 };
+  const draw = (seconds) => {
+    for (let ticks = ticker.take(seconds); ticks > 0; ticks--) {
+      between.remember([object]);
+      car = driveCar(car, { forward: true }, TICK_SECONDS);
+      object.position.set(car.x, 0, car.z);
+    }
+    between.show(ticker.progress);
+    const drawn = object.position.z;
+    between.restore();
+    return drawn;
+  };
+  // 走り出しの1刻みは前の姿がないので、数えない
+  let last = draw(0.04);
+  return frames.map((seconds) => {
+    const drawn = draw(seconds);
+    const moved = drawn - last;
+    last = drawn;
+    return moved;
+  });
+}
+
+for (const [name, frames] of [
+  ["交互", [1 / 30, 1 / 60]],
+  ["2コマずつ", [1 / 30, 1 / 30, 1 / 60, 1 / 60]],
+  ["不規則", [1 / 30, 1 / 60, 1 / 60, 1 / 60, 1 / 30, 1 / 30, 1 / 60, 1 / 30, 1 / 30, 1 / 30, 1 / 60]],
+]) {
+  test(`30分の1秒と60分の1秒のコマが${name}に来ても、描かれる車はコマの長さに比例して進む`, () => {
+    const seconds = Array.from({ length: 300 }, (_, i) => frames[i % frames.length]);
+    drawnMoves(seconds).forEach((moved, i) => {
+      assert.ok(Math.abs(moved - MAX_SPEED * seconds[i]) < 1e-4, `${i}コマ目 ${moved}m（${seconds[i]}秒）`);
+    });
+  });
+}
