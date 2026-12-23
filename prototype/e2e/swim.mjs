@@ -116,10 +116,13 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await adv(3);
   await ok("呼んだまま浜へ戻ると、全員が陸へ上がる", "game.together&&game.characters.every(c=>c.depth===0&&c.position.y===0)");
   await look(TO_SEA);
-  await forward(14);
+  const swimmers = "JSON.stringify(game.characters.map(c=>[+(c.position.x-game.area.center.x).toFixed(1),+(c.position.z-game.area.center.z).toFixed(1),c.swimming]))";
+  await forward(phone ? 22 : 26);
+  const offshore = await ev(swimmers);
+  check("もう一度、みんなで沖まで泳げる", JSON.parse(offshore).every(([, , swimming]) => swimming), offshore);
   await ev("document.getElementById('gather').click()");
   await adv(25);
-  await ok("沖で解散すると、仲間は浅い所まで泳いで戻る", `!game.together&&game.characters.every((c,i)=>i===game.active?c.swimming:!c.swimming)`);
+  check("沖で解散すると、仲間は浅い所まで泳いで戻る", await ev(`!game.together&&game.characters.every((c,i)=>i===game.active?c.swimming:!c.swimming)`), await ev(swimmers));
 
   await ev("game.clock.set(300)");
   for (const index of phone ? [0] : [0, 1, 2, 3]) {
