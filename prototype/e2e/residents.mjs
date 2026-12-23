@@ -1,5 +1,5 @@
 // 居場所のある4人の住人。話しかけるたびの吹き出しと、頭や屋根に隠れないかを画面写真で確かめる。
-import { RESIDENT_VOICES } from "../src/voices.js";
+import { remarksFor, RESIDENT_VOICES } from "../src/voices.js";
 
 export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
@@ -50,7 +50,11 @@ export default async function ({ adv, check, ev, go, shot }) {
       }
       await stand(reach + 6);
     }
+    // せりふが一回りしたあとは、天気と季節の一言を1つはさむ
+    const remarks = remarksFor(who, await ev('(({weather,season})=>({weather,season}))(game.features.get("weather"))'));
+    const first = voice.lines.indexOf(said[0]);
+    const own = said.filter((line, i) => line === voice.lines[(first + i) % voice.lines.length]);
     check(`${who}は、話しかけるたびに専用のせりふを順に話す`,
-      said.every((line, i) => line === voice.lines[(voice.lines.indexOf(said[0]) + i) % voice.lines.length]), said.join(" / "));
+      first >= 0 && own.length >= said.length - 1 && said.every((line) => own.includes(line) || remarks.includes(line)), said.join(" / "));
   }
 }

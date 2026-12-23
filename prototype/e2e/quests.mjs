@@ -12,7 +12,7 @@ export default async function (tools) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
     .map(({title,from,start,reward,seconds,stages})=>({i,title,from,start,reward,seconds,play:stages.some(s=>s.play)})))`);
-  check("住人の依頼が7つある", quests.length === 7, quests.map((q) => q.title).join());
+  check("住人の依頼が9つある", quests.length === 9, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 

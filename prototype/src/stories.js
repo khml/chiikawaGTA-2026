@@ -12,11 +12,14 @@ export const REWARDS = { cook: "soupPot", gourmet: "foodMap", bookseller: "nameB
 /** 場所の座標は、そのエリアの中心が原点。 */
 const at = (key, area, x, z) => ({ key, area, x, z });
 
-/** 住人に「おはなし」を聞く場所。依頼の光と話しかける向きを避けて、横に置く。 */
+/** 立て札からこの距離まで近づくと、行動ボタンが「おはなし」になる。 */
+export const TALK_REACH = 1.1;
+
+/** 住人に「おはなし」を聞く場所。依頼の光と話しかける向き、停めた車のドアを避けて、横に置く。 */
 export const TALK_SPOTS = {
   cook: at("cook", "forest", 12.1, -4.6),
   gourmet: at("gourmet", "meadow", -1.15, -1.9),
-  bookseller: at("bookseller", "meadow", 0.1, -5.4),
+  bookseller: at("bookseller", "meadow", -0.8, -5.7),
   explorer: at("explorer", "field", 1.9, 14.3),
 };
 

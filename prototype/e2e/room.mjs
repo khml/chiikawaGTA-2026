@@ -124,9 +124,10 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await walk("KeyS", "s", 5);
   await ok("扉の前で、外に出る案内が出る", "document.getElementById('prompt').textContent.includes('外に出る')");
   await press();
+  // 出たあとは思い思いに歩き出すので、出てすぐの位置を見る
+  const outside = await ev("game.characters.map(k=>[k.position.x,k.position.z])");
   await adv(1);
   await ok("Eで外へ戻る", "!game.indoors");
-  const outside = await ev("game.characters.map(k=>[k.position.x,k.position.z])");
   check("全員が扉の前の近くへ出る", outside.every(([x, z]) => Math.hypot(x - DOOR.x, z - DOOR.z) < 3.5), outside);
   await ok("家や物にめり込んでいない",
     "game.characters.every(k=>game.obstacles.every(o=>!('r' in o)||Math.hypot(k.position.x-o.x,k.position.z-o.z)>=o.r))");

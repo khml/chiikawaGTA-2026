@@ -13,9 +13,13 @@ export default async function (tools) {
     await adv(0.1);
   };
 
-  /** 町の車が来ない所へ、全員をまとめて置く。 */
+  /**
+   * 町の車が来ない所へ、全員を置く。呼んでいない仲間が目の前にいると、行動ボタンは「あいず・あそび」になるので、
+   * 1体のときは仲間を離す。
+   */
   async function moveTo({ x, z }) {
-    await ev(`game.characters.forEach((c,i)=>c.position.set(${x}+(i?0.3*i:0),0,${z}+(i?0.5:0)))`);
+    const apart = await ev("game.together") ? 0 : 6;
+    await ev(`game.characters.forEach((c,i)=>c.position.set(${x}+(i?0.3*i+${apart}:0),0,${z}+(i?0.5:0)))`);
     await ev(`game.characters[game.active].position.set(${x},0,${z})`);
     await adv(0.2);
     await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
@@ -43,6 +47,8 @@ export default async function (tools) {
     await moveTo(await at());
     const shown = await prompt();
     check(`${who}、${name}の場所でボタンが出る`, dish === "ramen" ? shown.includes("依頼をきく") : shown.includes(`${name}を食べる（${price}円）`), shown);
+    if (phone) await ok(`${who}、${name}のボタンがスティックに重ならない`,
+      "document.getElementById('prompt').getBoundingClientRect().left>=document.getElementById('stick').getBoundingClientRect().right");
     const before = await money();
     await start();
     await adv(1.5);

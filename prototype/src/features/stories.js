@@ -8,14 +8,13 @@ import { createMusic } from "../music.js";
 import { KITCHEN_TITLE } from "../notice-board.js";
 import { createFireworks, createFlame, createStoryThing } from "../props/story-things.js";
 import { createSheet, element } from "../sheet.js";
-import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_SPOTS } from "../stories.js";
+import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.js";
 import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.js";
 import { VILLAGER_LOOKS } from "../villagers.js";
 import { createBubble, VillagerView } from "../villager-view.js";
 
 const PICKUP = 1.1;
 const EXAMINE = 1.3;
-const TALK_REACH = 1.1;
 /** 立て札の輪の内側では、後ろの住人の依頼より「おはなし」を選ぶ。 */
 const ON_SPOT = 0.6;
 /** 家の机のそばで、手紙を読む。 */
