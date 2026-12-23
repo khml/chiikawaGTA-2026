@@ -4,7 +4,7 @@ import { isTouchMode } from "./touch.js";
 
 const LAND = "#c4dd9b";
 const DETAIL = 5;
-const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", table: "#b9805a" };
+const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", bookshop: "#4f8f7a", table: "#b9805a" };
 
 /** 地図の中心。エリアにいる間は動かさず、通路を進むにつれて次のエリアへ滑らせる。 */
 export const windowCenter = (v) => {

@@ -1,9 +1,19 @@
 // 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は main.js の town を参照。
+import { create as bgm } from "./bgm.js";
+import { create as bookshop } from "./bookshop.js";
 import { create as bugs } from "./bugs.js";
 import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
+import { create as garage } from "./garage.js";
+import { create as weather } from "./weather.js";
 
 /** 町を受け取って遊びを作る関数。ここに並べた順に、行動ボタンの相手と画面を調べる。 */
 export const FEATURES = [
-  fieldGuide, fishing, bugs,
+  bgm,
+  bookshop,
+  garage,
+  weather,
+  fieldGuide,
+  fishing,
+  bugs,
 ];

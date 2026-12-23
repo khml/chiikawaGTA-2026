@@ -1,0 +1,243 @@
+// 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
+import * as THREE from "three";
+import { ROAD_WIDTH } from "../layout.js";
+import { addInk, Sculpture, toon } from "../style.js";
+import { dropAt } from "../weather.js";
+
+// 木と茂みと遠くの森の色（props/plants.js, area-view.js, props/backdrop.js）を、季節の色へ読み替える
+const FOLIAGE = {
+  "#aecb8e": { spring: "#b9d992", summer: "#93c172", autumn: "#dfba5c", winter: "#adc0a8" },
+  "#a3c384": { spring: "#aed488", summer: "#86b766", autumn: "#d4934c", winter: "#a1b69e" },
+  "#b8d298": { spring: "#c4e09d", summer: "#a0c97d", autumn: "#e4c86c", winter: "#b8c9b2" },
+  "#9cc487": { spring: "#f4bccd", summer: "#7db368", autumn: "#e0713f", winter: "#a2b8a2" },
+  "#a9cd8d": { spring: "#fbd3df", summer: "#8abd6e", autumn: "#ecaa3e", winter: "#b0c4ac" },
+  "#a9c889": { spring: "#b6d88f", summer: "#8fbc6e", autumn: "#d9a852", winter: "#a9bda5" },
+  "#a3c988": { spring: "#f6c6d4", summer: "#83b86a", autumn: "#e58e40", winter: "#a9bea6" },
+  "#7fa68a": { spring: "#86b08a", summer: "#6c9c78", autumn: "#b08a58", winter: "#8aa09c" },
+  "#8bb092": { spring: "#95ba92", summer: "#78a780", autumn: "#bfa262", winter: "#96aba6" },
+};
+const SNOW = new THREE.Color("#f7fbff");
+const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({ from: new THREE.Color(hex), seasons }));
+// これより低い面は、道や敷物なので雪を載せない
+const SNOW_HEIGHT = 0.6;
+
+const sameColor = (c, r, g, b) => Math.abs(c.r - r) + Math.abs(c.g - g) + Math.abs(c.b - b) < 0.01;
+
+/** エリアの形の色を、季節の葉の色にして、上を向いた面に雪を載せる。何度呼んでも、元の色から塗る。 */
+export function createPainter(groups) {
+  const targets = [];
+  const flats = [];
+  const seen = new Set();
+  const point = new THREE.Vector3();
+  for (const group of groups) {
+    group.updateMatrixWorld(true);
+    group.traverse((mesh) => {
+      // 遠くの木と茂みの簡略な形。草まで白くすると地面が白く見えるので、葉の色の物だけを塗る
+      if (mesh.isInstancedMesh) {
+        const { color } = mesh.material;
+        const leaf = palette.find(({ from }) => sameColor(from, color.r, color.g, color.b));
+        if (leaf) return flats.push({ material: mesh.material, seasons: leaf.seasons });
+      }
+      const { color, normal, position } = mesh.geometry?.attributes ?? {};
+      if (!color || !normal || !mesh.material.vertexColors || seen.has(mesh.geometry)) return;
+      seen.add(mesh.geometry);
+      const base = color.array.slice();
+      const leaves = [];
+      const tops = [];
+      for (let i = 0; i < color.count; i++) {
+        const [r, g, b] = base.subarray(i * 3, i * 3 + 3);
+        const leaf = palette.find(({ from }) => sameColor(from, r, g, b));
+        if (leaf) leaves.push([i, leaf.seasons]);
+        if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).y > SNOW_HEIGHT) tops.push(i);
+      }
+      if (leaves.length || tops.length) targets.push({ color, base, leaves, tops });
+    });
+  }
+  const tone = new THREE.Color();
+  return (season, cover) => {
+    for (const { color, base, leaves, tops } of targets) {
+      color.array.set(base);
+      for (const [i, seasons] of leaves) {
+        tone.set(seasons[season]);
+        color.setXYZ(i, tone.r, tone.g, tone.b);
+      }
+      for (const i of tops) {
+        tone.fromArray(color.array, i * 3).lerp(SNOW, cover * 0.92);
+        color.setXYZ(i, tone.r, tone.g, tone.b);
+      }
+      color.needsUpdate = true;
+    }
+    for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
+  };
+}
+
+const pose = new THREE.Object3D();
+
+function instances(geometry, material, count) {
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1 } = {}) {
+  pose.position.set(x, y, z);
+  pose.rotation.set(0, turn, 0);
+  pose.scale.set(scale, scale, scale * stretch);
+  pose.updateMatrix();
+  mesh.setMatrixAt(i, pose.matrix);
+}
+
+const flatDisc = (radius, sides) => new THREE.CircleGeometry(radius, sides).rotateX(-Math.PI / 2);
+
+/** 雨粒や雪。update に渡した視点のまわりにだけ降らせる。 */
+export function createFalling(scene, { width, height, turn = 0, color, opacity = 1, fall }, capacity) {
+  const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
+  const mesh = instances(new THREE.PlaneGeometry(width, height).rotateZ(turn), material, capacity);
+  mesh.visible = false;
+  scene.add(mesh);
+  const ahead = new THREE.Vector3();
+  return {
+    mesh,
+    update(time, camera, count) {
+      mesh.count = Math.min(count, capacity);
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) return;
+      camera.getWorldDirection(ahead).setY(0).normalize();
+      const center = { x: camera.position.x + ahead.x * 7, z: camera.position.z + ahead.z * 7 };
+      for (let i = 0; i < mesh.count; i++) {
+        const { x, y, z } = dropAt(i, time, center, fall);
+        pose.position.set(x, y, z);
+        pose.quaternion.copy(camera.quaternion);
+        // 目の前を通る粒は、画面をふさぐほど大きく映るので消す
+        pose.scale.setScalar(camera.position.distanceToSquared(pose.position) < 14 ? 0 : 1);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i, pose.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+/** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。 */
+export function createPuddles(area, group) {
+  const spots = area.roads.flatMap(({ points }, r) => [0.3, 0.72].map((at, i) => {
+    const k = Math.floor(points.length * at);
+    const [a, b] = [points[k], points[k + 1]];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const side = ((r + i) % 2 ? 1 : -1) * ROAD_WIDTH * 0.3;
+    return { x: a.x + ((b.z - a.z) / length) * side, z: a.z - ((b.x - a.x) / length) * side, turn: Math.atan2(b.x - a.x, b.z - a.z), size: 0.5 + ((r * 3 + i) % 3) * 0.14 };
+  }));
+  const mesh = instances(flatDisc(1, 10), new THREE.MeshBasicMaterial({ color: "#a5cbdc" }), spots.length);
+  mesh.visible = false;
+  group.add(mesh);
+  let shown = 0;
+  return (amount) => {
+    mesh.visible = amount > 0.05;
+    if (!mesh.visible || Math.abs(amount - shown) < 0.02) return;
+    shown = amount;
+    spots.forEach(({ x, z, turn, size }, i) => put(mesh, i, x, 0.027, z, { turn, scale: size * amount, stretch: 1.6 }));
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+}
+
+/** 雪の上の足跡。古いものから順に使い回す。 */
+export function createFootprints(scene, capacity = 90) {
+  const mesh = instances(flatDisc(0.085, 5), new THREE.MeshBasicMaterial({ color: "#e4eefa" }), capacity);
+  mesh.count = 0;
+  scene.add(mesh);
+  const walkers = new Map();
+  let next = 0;
+  return {
+    mesh,
+    /** who が前の足跡から一歩ぶん進んでいたら、足跡を残す。 */
+    walk(who, { x, z }) {
+      const last = walkers.get(who);
+      if (!last) return walkers.set(who, { x, z, side: 1 });
+      const [dx, dz] = [x - last.x, z - last.z];
+      const far = Math.hypot(dx, dz);
+      if (far < 0.4) return;
+      // 交代や乗り降りで飛んだ分は、歩いた跡にしない
+      if (far < 1.5) {
+        const turn = Math.atan2(dx, dz);
+        last.side *= -1;
+        put(mesh, next, x + Math.cos(turn) * 0.11 * last.side, 0.04, z - Math.sin(turn) * 0.11 * last.side, { turn, stretch: 1.5 });
+        next = (next + 1) % capacity;
+        mesh.count = Math.min(capacity, mesh.count + 1);
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+      Object.assign(last, { x, z });
+    },
+    clear() {
+      mesh.count = next = 0;
+      walkers.clear();
+    },
+  };
+}
+
+const UMBRELLAS = ["#8fc3e6", "#f7a8b8", "#f9d977", "#b9d99a"];
+
+/** 住人がさす傘。top は傘のてっぺんの高さ。 */
+export function createUmbrella(i, top) {
+  const group = new THREE.Group();
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.24, 8, 1, true),
+    toon({ color: UMBRELLAS[i % UMBRELLAS.length], side: THREE.DoubleSide }));
+  canopy.position.y = top - 0.12;
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, top - 0.6, 4, 1, true), toon("#a06f47"));
+  stick.position.y = (top + 0.6) / 2 - 0.1;
+  addInk(canopy);
+  group.add(canopy, stick);
+  group.position.x = 0.16;
+  group.visible = false;
+  return group;
+}
+
+/** 冬の木に下げる灯り。昼は色の玉、夜は光って見える。tree は木の形の mesh。 */
+export function hangLights(tree) {
+  lights ??= (() => {
+    const s = new Sculpture();
+    const bulb = new THREE.OctahedronGeometry(0.11);
+    // 木の形（props/plants.js）の葉の、すぐ外側
+    const rings = [[1.25, 1.82], [1.22, 2.08], [1.08, 2.4], [0.9, 2.68]];
+    for (let i = 0; i < 14; i++) {
+      const [r, y] = rings[i % rings.length];
+      const a = i * 2.39996;
+      s.add(bulb, ["#ffe27a", "#ff8f86", "#8fd0ff", "#fff6e0"][i % 4], [Math.cos(a) * r, y, Math.sin(a) * r]);
+    }
+    return s.geometry();
+  })();
+  // 隠れる木を半透明にする処理（camera.js）は素材を書き換えるので、木ごとに素材を分ける
+  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
+  material.userData.glow = true;
+  const mesh = new THREE.Mesh(lights, material);
+  mesh.raycast = () => {};
+  tree.add(mesh);
+  return mesh;
+}
+let lights;
+
+/** 木の根元に散る、春の花と秋の落ち葉。area と group はエリアの座標。 */
+export function createScatter(area, group) {
+  const spots = area.plants.filter(({ kind }) => kind === "tree").flatMap(({ x, z, r }, t) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const a = i * 2.39996 + t;
+      const reach = r * 0.7 + 0.25 + (i % 3) * 0.32;
+      return { x: x + Math.cos(a) * reach, z: z + Math.sin(a) * reach, turn: a * 3, i };
+    })).filter((p) => area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.15);
+  const make = (geometry, colors, y, scale) => {
+    const mesh = instances(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), spots.length);
+    const color = new THREE.Color();
+    spots.forEach(({ x, z, turn, i }, k) => {
+      put(mesh, k, x, y, z, { turn, scale: scale + (i % 3) * scale * 0.2 });
+      mesh.setColorAt(k, color.set(colors[i % colors.length]));
+    });
+    mesh.visible = false;
+    group.add(mesh);
+    return mesh;
+  };
+  const flowers = make(flatDisc(1, 5), ["#ffffff", "#ff9fb5", "#ffe06b", "#ffc2d4"], 0.09, 0.09);
+  const leaves = make(flatDisc(1, 4), ["#e0713f", "#ecaa3e", "#c9583f", "#d9b04c"], 0.036, 0.1);
+  return (season) => {
+    flowers.visible = season === "spring";
+    leaves.visible = season === "autumn";
+  };
+}
