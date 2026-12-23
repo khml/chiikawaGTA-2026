@@ -10,10 +10,13 @@ import { create as save } from "./save.js";
 import { create as loose } from "./loose.js";
 import { create as stories } from "./stories.js";
 import { create as weather } from "./weather.js";
+import { create as welcome } from "./welcome.js";
 import { create as works } from "./town-works.js";
 
 /** 町を受け取って遊びを作る関数。ここに並べた順に、行動ボタンの相手と画面を調べる。 */
 export const FEATURES = [
+  // ほかの遊びが作るときに記録を書く前に、初めて開いた人かを調べる
+  welcome,
   bgm,
   bookshop,
   friends,
