@@ -37,6 +37,8 @@ const LOOKS = {
   // 形は歩く住人と同じで、帽子の色で見分ける
   innkeeper: { data: villagerEars, voice: RESIDENT_VOICES.innkeeper, hat: "#5d8fd6" },
   bellkeeper: { data: villagerPlain, voice: RESIDENT_VOICES.bellkeeper, hat: "#e0604c" },
+  hutkeeper: { data: villagerHorn, voice: RESIDENT_VOICES.hutkeeper, hat: "#4f8a5c" },
+  grower: { data: villagerPlain, voice: RESIDENT_VOICES.grower, hat: "#f28cb1" },
 };
 
 export const VILLAGERS = VILLAGER_LOOKS.map((name) => LOOKS[name]);

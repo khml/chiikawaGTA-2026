@@ -7,6 +7,8 @@ interface Plant extends Point { kind: string; fence?: boolean; turn: number; sol
 interface BugArea {
   id: string; plants: Plant[]; obstacles: Obstacle[]; circuits: { points: Point[] }[];
   roadGap(p: Point): number;
+  /** 虫の出る所を絞る円。座標は center が原点。 */
+  center?: Point; bugWoods?: Circle;
 }
 /** fled は逃げ始めてからの秒数で、止まっていれば null。 */
 export interface Bug extends Point { id: string; fled: number | null; heading: number }
@@ -15,7 +17,7 @@ interface Now {
 }
 
 /** エリアごとに同時に出る数。大きな森は、描く量に余裕がない。 */
-export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1 };
+export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1, mountain: 2 };
 export const NET_REACH = 1.25;
 export const SCARE_DISTANCE = 2.8;
 export const FLEE_SECONDS = 1.4;
@@ -24,7 +26,7 @@ const RESPAWN_SECONDS = 6;
 // 目の前に急に現れず、歩いて行ける遠さ
 const APPEAR = [4, 14];
 const FORGET = 22;
-const PLANT_KINDS = new Set(["tree", "bush", "wood", "stump"]);
+const PLANT_KINDS = new Set(["tree", "bush", "wood", "stump", "pine"]);
 const BESIDE = 0.35;
 
 const away = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,7 +35,9 @@ const inside = (p: Point, o: Obstacle, margin: number) => ("r" in o ? away(p, o)
 
 /** そのエリアで虫がとまれる、草木のそば。車道と住人の散歩道は避ける。 */
 export function bugSpots(area: BugArea): Point[] {
-  return area.plants.filter(({ kind, fence }) => !fence && PLANT_KINDS.has(kind)).flatMap((plant) => {
+  const { bugWoods, center } = area;
+  const inWoods = (p: Point) => !bugWoods || away(p, { x: center.x + bugWoods.x, z: center.z + bugWoods.z }) < bugWoods.r;
+  return area.plants.filter((plant) => !plant.fence && PLANT_KINDS.has(plant.kind) && inWoods(plant)).flatMap((plant) => {
     // 草木の周りを8方向に調べ、最初に空いている所を使う。向きの順は草木ごとにずらす
     const spots = Array.from({ length: 8 }, (_, i) => {
       const angle = plant.turn + (i * Math.PI) / 4;

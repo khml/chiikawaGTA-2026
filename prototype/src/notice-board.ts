@@ -56,7 +56,7 @@ export function restoreRecord(saved: any): { done: Record<string, number>; rank:
 /** いま受けられない理由。受けられるなら null。順番待ちは、掲示板で選べば飛ばせるので理由にしない。 */
 export function reasonOf(board: MissionBoard, mission: Mission) {
   if (board.active && board.mission === mission) return "いま受けている";
-  if (mission.night && !board.dark) return "夜だけの依頼。暗くなると受けられる";
+  if ((mission.night || mission.nightOnly) && !board.dark) return "夜だけの依頼。暗くなると受けられる";
   if (mission.night && board.nightDone) return "今夜はもう終えた。次の夜に受けられる";
   const { unlock } = mission;
   const times = unlock && board.timesOf(unlock.title);
@@ -90,6 +90,7 @@ export function noticeList(areas: NoticeArea[], boards: MissionBoard[]): Notice[
 export function leadOf({ board, mission, title, start, kitchen }: Pick<Notice, "board" | "mission" | "title" | "start" | "kitchen">) {
   const reason = mission && reasonOf(board, mission);
   const [hint, brief] = reason ? [reason, "今は受けられない"]
+    : mission?.own ? ["そり小屋で受けられるよ", "そり小屋へ"]
     : kitchen || mission.from ? ["料理番や依頼主に話しかけると受けられるよ", "話しかける"]
       : mission.spot ? ["「演奏する」で始まるよ", "演奏する"] : ["紫の光に入ると始まるよ", "紫の光へ"];
   return { title, start, lead: "掲示板の依頼", hint, brief };

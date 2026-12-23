@@ -125,6 +125,16 @@ const SHAPES = {
       s.add(bead, CREAM, [x, y - 0.08, -0.1], { scale: [0.045, 0.03, 0.03] });
     }
   },
+  // 星の形の灯りをのせた台
+  starlamp(s) {
+    s.add(rod(0.26, 0.3, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
+    s.add(rod(0.04, 0.05, 0.7, 8), WOOD, [0, 0.43, 0]);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      s.add(rod(0, 0.1, 0.26, 4), "#ffe27a", [-Math.sin(a) * 0.19, 0.95 + Math.cos(a) * 0.19, 0], { rotate: [0, 0, a] });
+    }
+    s.add(ball, "#fff4b8", [0, 0.95, 0], { scale: [0.14, 0.14, 0.09] });
+  },
   blockTower(s) {
     for (const [x, y, color, turn] of /** @type {const} */ ([
       [-0.18, 0.16, "#8fc3e6", 0.1], [0.18, 0.16, "#f3a6b4", -0.15], [0, 0.48, "#f5cd6b", 0.3], [0, 0.8, "#8fbf66", -0.2],

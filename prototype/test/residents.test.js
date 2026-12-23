@@ -17,7 +17,7 @@ const DT = 1 / 30;
 const COOK_TALL = 1.27;
 const ROOF = 2.3;
 const FOUR = ["cook", "gourmet", "bookseller", "explorer"];
-const MOUNTAIN = { innkeeper: "mountain", bellkeeper: "mountain" };
+const MOUNTAIN = { innkeeper: "mountain", bellkeeper: "mountain", hutkeeper: "mountain", grower: "mountain" };
 const PLACES = { cook: "forest", gourmet: "meadow", bookseller: "meadow", explorer: "field" };
 const { areas } = createWorld(Object.values(AREAS));
 const hub = Object.values(AREAS).find((area) => !area.side);
