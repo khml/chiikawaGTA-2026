@@ -12,6 +12,7 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, toon } from "../../style.js";
+import { buildNooks } from "./nooks-view.js";
 import { busStopSigns } from "./bus-view.js";
 import { districtOf } from "./outskirts.js";
 import { buildShopping } from "./shopping-view.js";
@@ -500,6 +501,6 @@ export function buildOutskirts(area, scene) {
   transitions(outskirts.transitions, scene);
   return [
     ...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildShopping(scene),
-    ...buildTower(outskirts.reserved.tower, scene),
+    ...buildTower(outskirts.reserved.tower, scene), ...buildNooks(scene),
   ];
 }

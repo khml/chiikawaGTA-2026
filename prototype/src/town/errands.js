@@ -63,6 +63,7 @@ export function createErrands({ crew, around, screens, scene, camera, clock, sho
       x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position), reach: shop.effect.reach,
       talent: talentOf(CAST[crew.active].name), height: driving ? 0 : leader.position.y,
       cargo: driving?.traits.cargo ?? 1,
+      aboard: around.features.aboard,
       // 大きな相手が跳び越える物と、画面に映る所か
       others: [...crew.parked.map((car) => car.state), ...around.near.flatMap(({ traffic }) => traffic.cars)], seen: (p) => sightOf(camera)(p),
     };

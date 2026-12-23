@@ -143,6 +143,7 @@ for (const half of [TOWN_HALF]) {
 
   test(`${town}：路地、バス停、大通りに空けた場所には固い物が無く、展望台の場所には塔だけがあり、空けた場所と商店街を道が横切らない`, () => {
     const { shopping, tower, alleys, busStops, boulevard } = RESERVED;
+    // 路地は塀だけを建てる所になった。塀の位置と通れる幅は nooks.test.js が調べる
     const circles = meadow.obstacles.filter((o) => "r" in o && o.kind !== "hedge");
     const gapToRect = (o, b) => Math.hypot(Math.max(b.minX - o.x, 0, o.x - b.maxX), Math.max(b.minZ - o.z, 0, o.z - b.maxZ)) - o.r;
     for (const o of circles) {
