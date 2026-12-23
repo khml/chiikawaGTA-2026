@@ -919,7 +919,6 @@ async function start() {
     const elapsed = (now - (previous ?? now)) / 1000;
     const dt = Math.min(0.05, elapsed);
     quality.frame(elapsed);
-    meter(elapsed);
     previous = now;
     step(dt);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
@@ -935,6 +934,7 @@ async function start() {
         below ? 0 : (innerWidth - left) / 2, below ? (innerHeight - top) / 2 : 0, innerWidth, innerHeight);
     } else if (camera.view?.enabled) camera.clearViewOffset();
     renderer.render(indoors.active ? indoors.scene : scene, camera);
+    meter(elapsed);
   });
 
   visit(characters[active].position);
