@@ -20,6 +20,8 @@ export async function createScene({ forceWebGL = false } = {}) {
   document.body.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
+  // 町の全体は動かない。毎コマ計算し直すと、変わらない物の位置まで、すべて計算し直すことになる
+  scene.matrixAutoUpdate = false;
   scene.background = new THREE.Color(SKY);
   // 天気が空の色を変えても、そのまま水面に映るようにする
   skyColor.value = scene.background;
@@ -116,6 +118,10 @@ export function fadeOccluders(occluders, camera, view, dt) {
     }
     // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
     const { center, radius } = group.geometry.boundingSphere;
+    // 町じゅうの物を毎回調べるので、届くはずのない遠くの物は、位置だけで外す
+    const [x, z] = [group.matrixWorld.elements[12], group.matrixWorld.elements[14]];
+    const reach = raycaster.far + (radius + center.length()) * group.scale.x + 1;
+    if (group.userData.opacity === 1 && Math.hypot(x - camera.position.x, z - camera.position.z) > reach) continue;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;
     const hidden = nearby || raycaster.intersectObject(group, true).length > 0;
     const opacity = THREE.MathUtils.damp(group.userData.opacity ?? 1, hidden ? 0.2 : 1, 12, dt);
@@ -124,6 +130,7 @@ export function fadeOccluders(occluders, camera, view, dt) {
 }
 
 function setOpacity(group, value) {
+  if (group.userData.opacity === value) return;
   group.userData.opacity = value;
   group.traverse((o) => {
     if (!o.isMesh) return;

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { addInk, toon } from "./style.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { addInk, Sculpture, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CarDamage } from "./damage.ts";
 import { CAR_TYPES, plainStyle } from "./car-types.ts";
@@ -22,6 +23,53 @@ function roundedBox(...size) {
   const key = size.join();
   if (!boxes.has(key)) boxes.set(key, new RoundedBoxGeometry(...size));
   return boxes.get(key);
+}
+
+// 同じ姿の車は、まとめた形も使い回す
+const bundles = new Map();
+const wheelShapes = new Map();
+const wheelPaint = toon({ vertexColors: true });
+const shared = (geometry) => [boxes, bundles, wheelShapes].some((shapes) => [...shapes.values()].includes(geometry));
+
+/** 動かさない部品を、素材ごとに1つの形にまとめる。1台を50近い部品のまま描くと、車の多い町では描く回数の大半を占める。 */
+function bundleParts(car, parts, look) {
+  const groups = new Map();
+  for (const part of parts) {
+    const key = `${part.material.uuid} ${part.castShadow}`;
+    groups.set(key, [...(groups.get(key) ?? []), part]);
+  }
+  [...groups.values()].forEach((group, i) => {
+    if (group.length < 2) return;
+    const key = `${look} ${i}`;
+    if (!bundles.has(key)) {
+      bundles.set(key, mergeGeometries(group.map((part) => {
+        const { geometry } = part;
+        const shape = geometry.index ? geometry.toNonIndexed() : new THREE.BufferGeometry().copy(geometry);
+        shape.deleteAttribute("uv");
+        part.updateMatrix();
+        return shape.applyMatrix4(part.matrix);
+      })));
+    }
+    const mesh = new THREE.Mesh(bundles.get(key), group[0].material);
+    mesh.castShadow = group[0].castShadow;
+    mesh.receiveShadow = true;
+    if (group[0].children.length) addInk(mesh);
+    for (const part of group) {
+      car.remove(part);
+      if (!shared(part.geometry)) part.geometry.dispose();
+    }
+    car.add(mesh);
+  });
+}
+
+function wheelShape(radius, width) {
+  const key = `${radius} ${width}`;
+  if (!wheelShapes.has(key)) {
+    const tire = new THREE.CylinderGeometry(radius, radius, width, 24).rotateZ(Math.PI / 2);
+    const hub = new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, width + 0.02, 6).rotateZ(Math.PI / 2);
+    wheelShapes.set(key, new Sculpture().add(tire, "#4a4540").add(hub, "#fff6e6").geometry());
+  }
+  return wheelShapes.get(key);
 }
 
 /** @param {{ type?: string, flag?: string, rack?: string, sticker?: string, light?: string }} [style] */
@@ -79,8 +127,6 @@ function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
     add(new THREE.SphereGeometry(0.09, 16, 12), tail, side * 0.58, 0.55, -1.3);
   }
 
-  const tire = new THREE.CylinderGeometry(radius, radius, width, 24).rotateZ(Math.PI / 2);
-  const hub = new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, width + 0.02, 6).rotateZ(Math.PI / 2);
   const wheels = [];
   for (const z of [0.82, -0.82]) {
     for (const side of [-1, 1]) {
@@ -89,12 +135,17 @@ function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
       car.add(pivot);
       const spinner = new THREE.Group();
       pivot.add(spinner);
-      add(tire, dark, 0, 0, 0, spinner);
-      add(hub, cream, 0, 0, 0, spinner);
+      add(wheelShape(radius, width), wheelPaint, 0, 0, 0, spinner);
       wheels.push({ pivot, spinner, steers: z > 0 });
     }
   }
   dressCar(add, style, { body, cream, dark });
+  // ハンドルは回り、傷むとボンネットとバンパーは傾き、前照灯は片方だけ消える
+  const moving = [wheel, hood, ...bumpers, ...headlamps];
+  // 車体の影に隠れて見えない影は描かない
+  for (const part of [wheel, ...bumpers, ...headlamps]) part.castShadow = false;
+  bundleParts(car, car.children.slice(before).filter((o) => /** @type {any} */ (o).isMesh && !moving.includes(/** @type {any} */ (o))),
+    [roofed, style.type, style.flag, style.rack, style.sticker]);
   // lamp は、night.js が "headlight" と名付ける光と同じ側。傷んだときに揃って消える
   return { car, wheels, radius, wheel, tail, body, hood, bumpers, lamp: headlamps[1], parts: car.children.slice(before) };
 }
@@ -104,9 +155,9 @@ function strip({ car, parts }) {
   for (const part of parts) {
     car.remove(part);
     part.traverse((o) => {
-      // 角の丸い箱は、ほかの車も使っている
-      if (![...boxes.values()].includes(o.geometry)) o.geometry?.dispose();
-      o.material?.dispose();
+      // ほかの車も使っている物は残す
+      if (!shared(o.geometry)) o.geometry?.dispose();
+      if (o.material !== wheelPaint) o.material?.dispose();
     });
   }
 }

@@ -32,6 +32,9 @@ export function createQuitting({ around, notice, hud, addItem }) {
   };
 }
 
+// 小さな地図の印は、毎秒20回動けば滑らかに見える。1刻みごとに描き直すと、動きの計算の5%を占める
+const MAP_SECONDS = 1 / 20 - 0.001;
+
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
@@ -43,6 +46,7 @@ export function createQuitting({ around, notice, hud, addItem }) {
  * }} parts
  */
 export function createErrands({ crew, around, screens, scene, camera, clock, shop, hud, markers, minimap, guide, held, huntView, scareView, askingClient, holdNight, showQuitting }) {
+  let sinceMap = 0;
   const { characters, cars } = crew;
   const { notice, ramen, concert } = screens;
   const parcel = createParcel();
@@ -117,6 +121,9 @@ export function createErrands({ crew, around, screens, scene, camera, clock, sho
       // 開始の光がお客さんに重なると、姿が見分けにくい
       markers.update(ramen.open ? { targets: [] } : shown, time);
       showParcels(board);
+      sinceMap += dt;
+      if (dt && sinceMap < MAP_SECONDS) return;
+      sinceMap = 0;
       minimap.draw({
         player, heading: driving ? driving.state.heading : leader.object.rotation.y,
         friends: characters.filter((c, i) => i !== crew.active && !c.riding).map((c) => c.position),
