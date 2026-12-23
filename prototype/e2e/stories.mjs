@@ -2,7 +2,7 @@
 // 長い道のりは近くまで移し、拾う、話す、調べる、読む操作はそのまま行う。
 // 1本が長くならないよう、#story=<人> で話ごとに分ける。screens は小さい画面の収まりだけを見る。
 import { createPilot } from "./pilot.mjs";
-import { LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
+import { COUNTER_SPOT, LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
 
 const RECORD = "chiikawa-town:stories";
 
@@ -84,8 +84,23 @@ export default async function (tools) {
     await pilot.go(to, { until, swim, seconds: 30, reach: 0.4 });
     await adv(0.2);
   };
+  /** 住人が出かけていれば、いまの「おはなし」の場所。眠っていれば呼び鈴で起こす。 */
   const talkAt = async (name, label, scene) => {
-    await approach(TALK_SPOTS[name], `(document.getElementById('prompt').textContent.includes('${label}とおはなし'))`);
+    if (await ev(`Boolean(game.features.get('routine').stateOf('${name}').asleep)`)) {
+      const bell = await ev(`(()=>{const s=game.features.get('routine').stateOf('${name}');return{x:s.x,z:s.z}})()`);
+      await ev(`${me}.position.set(${bell.x},0,${bell.z + 1.2});game.view.target=null`);
+      await adv(0.5);
+      await useAction();
+    }
+    const at = await ev(`game.features.get('routine').signOf('${name}')`);
+    const until = `(document.getElementById('prompt').textContent.includes('${label}とおはなし'))`;
+    if (at) {
+      // 出かけ先は世界の座標で返るので、そのまま近くへ移す
+      await ev(`${me}.position.set(${at.x},0,${at.z + 1.5});game.view.target=null`);
+      await adv(0.6);
+      await pilot.go(at, { until, seconds: 30, reach: 0.4 });
+      await adv(0.2);
+    } else await approach(TALK_SPOTS[name], until);
     check(`${label}の立て札で「おはなし」が出る`, (await prompt()).includes(`${label}とおはなし`), await prompt());
     if (scene) await shot(`${scene}-sign`);
     await useAction();
@@ -109,11 +124,14 @@ export default async function (tools) {
   const told = (name) => ev(`${stories}.told('${name}')`);
 
   /** 次の話に足りない仲良し度を、好きな物を渡して補う。立て札の画面を開いた状態で呼ぶ。 */
-  const befriend = async (name) => {
+  const befriend = async (name, label) => {
     for (let i = 0; i < 4 && !(await ev("Boolean(document.querySelector('#stories [data-story=begin]'))")); i++) {
       await press("#stories header button");
       await adv(61);
-      await useAction();
+      // 待つ間に住人が次の場所へ歩き出すので、朝に戻してから訪ね直す
+      await ev("game.clock.set(0)");
+      await adv(0.5);
+      await talkAt(name, label);
       await press("#stories [data-story=gift]");
     }
   };
@@ -123,7 +141,7 @@ export default async function (tools) {
       await fits(`${label}の立て札`);
       await shot(`${scene}-resident`);
     }
-    await befriend(name);
+    await befriend(name, label);
     await press("#stories [data-story=begin]");
     const lines = await read(scene && `${scene}-talk`);
     check(`${label}の話が始まる`, lines.length >= 2 && await ev(`Boolean(${stories}.progress('${name}'))`), lines);
@@ -161,7 +179,198 @@ export default async function (tools) {
     await adv(0.5);
   };
 
+  /* ---- その後の話とまるた屋 ---- */
+  const heard = (count) => ({ done: { cook: count, gourmet: count, bookseller: count, explorer: count, picnic: 1 } });
+  const clockTo = async (time) => {
+    await ev(`game.clock.set(${time})`);
+    await adv(0.5);
+  };
+  const next = (name) => ev(`(()=>{const p=${stories}.progress('${name}');return p?p.step:null})()`);
+  const startNext = async (name, label, scene) => {
+    await talkAt(name, label);
+    await press("#stories [data-story=begin]");
+    const lines = await read(scene);
+    check(`${label}の続きの話が始まる`, lines.length >= 2 && (await next(name)) === 0, lines);
+  };
+  const tell = async (name, label, scene) => {
+    await talkAt(name, label);
+    return report(name, scene);
+  };
+  const ask = async (name, label) => {
+    await talkAt(name, label);
+    await press("#stories [data-story=invite]");
+    await read();
+  };
+  /** 途中で閉じて開き直しても、同じ段階から続く。 */
+  const resumes = async (name) => {
+    const before = await ev(`JSON.stringify(${stories}.progress('${name}'))`);
+    await reload();
+    await setup();
+    await ok("開き直しても、同じ段階から続く", `JSON.stringify(${stories}.progress('${name}'))===${JSON.stringify(before)}`);
+  };
+  const lettersKept = async (names) => ok("前の手紙とお礼が残っている", `${JSON.stringify(names)}.every(n=>${stories}.lettered(n))&&game.shop.owned.has('soupPot')&&game.shop.owned.has('picnicRug')`);
+  const takePhoto = async () => {
+    const before = await ev("game.album.list.length");
+    if (phone) await menu("写真を撮る");
+    else await tap("KeyP", "p");
+    await adv(1);
+    await press("#photo-shoot");
+    await tools.draw();
+    await ok("写真が撮れる", `game.album.list.length===${before + 1}`);
+    await press("#photo-close");
+    await adv(0.3);
+  };
+  /** 朝か昼に出かけている住人を、持ち場の呼び鈴で呼び戻し、いつもの依頼を受けられることを見る。 */
+  const callBack = async (name, label, time) => {
+    // 移る前と後の場所がどちらも映らない、遠いエリアで待つ
+    await approach({ area: "beach", x: 0, z: 0 }, "true");
+    await clockTo(time);
+    await ok(`${label}は草原に出かけている`, `game.features.get('routine').stateOf('${name}').area==='草原'`);
+    await approach(TALK_SPOTS[name], `document.getElementById('prompt').textContent.includes('${label}を呼ぶ')`);
+    check(`持ち場で「${label}を呼ぶ」が出る`, (await prompt()).includes(`${label}を呼ぶ`), await prompt());
+    await useAction();
+    await adv(1);
+    await ok("呼ぶと持ち場に戻り、依頼を受ける相手になる",
+      `(()=>{const s=game.features.get('routine').stateOf('${name}');return !s.walking&&s.area!=='草原'&&game.villagers.list.some(v=>v.who==='${name}')&&Boolean(game.board.questOf('${name}'))})()`);
+    await shot(`called-${name}`);
+  };
+
   await setup();
+
+  if (who === "cook2") {
+    await seed(heard(3));
+    await setup();
+    await startNext("cook", "料理番", "1cook4");
+    await clockTo(150);
+    await talkAt("gourmet", "食いしん坊");
+    check("朝でないと、味は聞けず、いつ聞けるかを案内する", await ev("!document.querySelector('#stories [data-story=invite]')&&document.getElementById('stories').textContent.includes('朝になったら')"));
+    await press("#stories header button");
+    await clockTo(0);
+    await ask("gourmet", "食いしん坊");
+    await resumes("cook");
+    await ask("bookseller", "本屋");
+    await ask("explorer", "探検家");
+    await tell("cook", "料理番");
+    check("4話が終わる", (await told("cook")) === 4);
+    await startNext("cook", "料理番");
+    await clockTo(0);
+    await examine(STEPS.cook[4][0].spots[0], "湯気を見る", { from: [2, -1] }, "2steam");
+    await read("3steam");
+    await resumes("cook");
+    await tell("cook", "料理番");
+    check("5話まで終えられる", (await told("cook")) === 5);
+    await callBack("cook", "料理番", 0);
+    await lettersKept(["cook", "picnic"]);
+    return;
+  }
+
+  if (who === "gourmet2") {
+    await seed(heard(3));
+    await setup();
+    await startNext("gourmet", "食いしん坊");
+    await examine(STEPS.gourmet[3][0].spots[0], "店番をする", { from: [0, 1.6] }, "1stall");
+    await read();
+    for (const [i, spot] of STEPS.gourmet[3][1].spots.entries()) await examine(spot, "品物を渡す", { from: [0, 1.6] }, i ? null : "2customers");
+    await resumes("gourmet");
+    await tell("gourmet", "食いしん坊");
+    check("4話が終わる", (await told("gourmet")) === 4);
+    await startNext("gourmet", "食いしん坊");
+    await nightfall();
+    await examine(STEPS.gourmet[4][0].spots[0], "おやつを届ける", { from: [-2, 1] }, "3farm");
+    await read();
+    await tell("gourmet", "食いしん坊");
+    check("5話まで終えられる", (await told("gourmet")) === 5);
+    await approach({ area: "beach", x: 0, z: 0 }, "true");
+    await clockTo(281);
+    await ok("夕方は、畑のそばでおやつを配っている", "game.features.get('routine').stateOf('gourmet').doing==='畑のそばでおやつを配っている'");
+    await lettersKept(["gourmet", "picnic"]);
+    return;
+  }
+
+  if (who === "bookseller2") {
+    await seed(heard(3));
+    await setup();
+    await startNext("bookseller", "本屋");
+    for (const [i, spot] of STEPS.bookseller[3][0].spots.entries()) {
+      await examine(spot, "メモを読む", { from: [1.6, 1] }, `1note${i}`);
+      if (!i) await resumes("bookseller");
+    }
+    await tell("bookseller", "本屋");
+    check("4話が終わる", (await told("bookseller")) === 4);
+    await startNext("bookseller", "本屋");
+    await tell("bookseller", "本屋");
+    await nightfall();
+    await call();
+    await examine(STEPS.bookseller[4][1].spots[0], "読み聞かせを聞く", { from: [1.6, 1.6] }, "2night");
+    await read("3reading");
+    check("5話まで終えられる", (await told("bookseller")) === 5);
+    await approach({ area: "beach", x: 0, z: 0 }, "true");
+    await clockTo(400);
+    await ok("夜は、あずまやで本を読んでいて、眠っていない", "(()=>{const s=game.features.get('routine').stateOf('bookseller');return s.doing==='あずまやで本を読んでいる'&&!s.asleep})()");
+    await lettersKept(["bookseller", "picnic"]);
+    return;
+  }
+
+  if (who === "explorer2") {
+    await seed(heard(3));
+    await setup();
+    await startNext("explorer", "探検家");
+    for (const [i, spot] of STEPS.explorer[3][0].spots.entries()) {
+      await approach(spot, "true", { from: [1, 1.5] });
+      await takePhoto();
+      check(`${i + 1}地区目の写真が数えられる`, i === 3 ? (await next("explorer")) === 1 : (await ev(`${stories}.progress('explorer').got.length`)) === i + 1);
+      if (i === 1) await resumes("explorer");
+    }
+    await tell("explorer", "探検家");
+    check("4話が終わる", (await told("explorer")) === 4);
+    await startNext("explorer", "探検家");
+    await tell("explorer", "探検家");
+    await examine(STEPS.explorer[4][1].spots[0], "旗を立てる", { from: [0, 1.6] }, "1flag");
+    await read();
+    await shot("2flag-raised");
+    await tell("explorer", "探検家");
+    check("5話まで終えられる", (await told("explorer")) === 5);
+    await callBack("explorer", "探検家", 150);
+    await lettersKept(["explorer", "picnic"]);
+    return;
+  }
+
+  if (who === "maruta") {
+    await seed(heard(5));
+    await setup();
+    const intro = await read("1intro");
+    check("8話がそろうと、お店の話が始まる", intro.length === 2 && (await next("maruta")) === 0, intro);
+    await examine(LOG_SPOT, "話し合う", { from: [1.5, 1.5] }, "2log");
+    await read("3talk");
+    for (const [i, spot] of STEPS.maruta[0][1].spots.entries()) await collect(spot, "maruta", i ? null : "4parts");
+    await examine(COUNTER_SPOT, "お店を組み立てる", { from: [0, 1.6] });
+    await read();
+    await fits("看板の色");
+    await shot("5colors");
+    await press("#stories [data-story=sign-blue]");
+    await resumes("maruta");
+    await ok("選んだ看板の色が残る", `${stories}.sign==='blue'`);
+    await nightfall();
+    await examine(COUNTER_SPOT, "お店を開ける", { from: [0, 1.8] }, "6open");
+    await read("7customers");
+    for (const [i, spot] of STEPS.maruta[0][4].spots.entries()) await examine(spot, "スープを運ぶ", { from: [0, 1.4] }, i ? null : "8serve");
+    await resumes("maruta");
+    await nightfall();
+    await examine(COUNTER_SPOT, "お店にもどる", { from: [0, 1.6] });
+    await read("9last");
+    await ok("お店の話を終えて、小さな看板をもらえる", `${stories}.told('maruta')===1&&game.shop.owned.has('marutaSign')`);
+    await clockTo(0);
+    await clockTo(281);
+    // 店番は歩いて来るので、道をふさがない所で待つ
+    await approach({ area: "meadow", x: 0, z: 14 }, "true");
+    await adv(60);
+    await ok("夕方は、4人のうち1人が店番をする", "(()=>{const r=game.features.get('routine');return Boolean(r.keeper())&&r.stateOf(r.keeper()).doing==='まるた屋で店番をしている'})()");
+    await examine(COUNTER_SPOT, "スープを飲む", { from: [0, 1.6] }, "10shop");
+    check("スープを無料で飲める", (await ev("document.getElementById('toast').textContent")).includes("スープ"));
+    await readLetter("maruta");
+    await lettersKept(["cook", "picnic", "maruta"]);
+    return;
+  }
 
   if (who === "cook") {
     const [papers] = STEPS.cook[0];
@@ -379,7 +588,7 @@ export default async function (tools) {
   await talkAt("gourmet", "食いしん坊");
   await fits("立て札");
   await shot("6resident");
-  await befriend("gourmet");
+  await befriend("gourmet", "食いしん坊");
   await press("#stories [data-story=begin]");
   await fits("会話");
   await shot("7talk");

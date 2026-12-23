@@ -5,7 +5,7 @@ import { FURNITURE } from "../src/decor.ts";
 import { createFriendship, FRIEND_LEVELS, GAINS, RESTS } from "../src/friendship.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { openWater } from "../src/sea.ts";
-import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, STEPS, TALK_REACH, TALK_SPOTS, UNLOCK } from "../src/stories.ts";
+import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, SHOP, STEPS, TALK_REACH, TALK_SPOTS, UNLOCK } from "../src/stories.ts";
 import { LETTERS, PICNIC_WORDS, STORY_TEXT } from "../src/story-text.ts";
 import { createWorld } from "../src/world.js";
 
@@ -95,8 +95,8 @@ test("4人の話と最後の話は、どれも最後まで終えられ、お礼�
   assert.ok(stories.start(FINALE));
   while (stories.progress(FINALE)) play(stories, FINALE);
   assert.equal(stories.status(FINALE), "complete");
-  assert.deepEqual(stories.rewards, Object.values(REWARDS));
-  for (const id of stories.rewards) {
+  assert.deepEqual(stories.rewards, [...OWNERS, FINALE].map((who) => REWARDS[who]));
+  for (const id of Object.values(REWARDS)) {
     assert.equal(FURNITURE.find((item) => item.id === id)?.price, undefined, id);
   }
 });
@@ -186,4 +186,68 @@ test("どの段階にも案内があり、せりふと手紙は1つ40文字ま�
     });
   }
   for (const line of lines) assert.ok([...line.replace(/^[a-z]+:/, "")].length <= 40, line);
+});
+
+const afterPicnic = () => ({ done: { cook: 3, gourmet: 3, bookseller: 3, explorer: 3, picnic: 1 } });
+const finishOpen = (stories, who) => {
+  assert.ok(stories.start(who), who);
+  for (let i = 0; stories.progress(who); i++) {
+    assert.ok(i < 9, `${who}の話が終わらない`);
+    play(stories, who);
+  }
+};
+
+test("その後の話は、よるのピクニックを終えるまで出ない", () => {
+  const stories = createStories(memory());
+  tellAll(stories);
+  stories.friendship.add("cook", "gift", 10);
+  assert.equal(stories.status("cook"), "complete");
+  assert.ok(!stories.start("cook"));
+  assert.equal(stories.status(SHOP), "locked");
+});
+
+test("ピクニックまで終えた古い記録は、手紙とお礼を残したまま、仲良し度を問わず次の話を聞ける", () => {
+  const stories = createStories(memory(afterPicnic()));
+  for (const who of OWNERS) {
+    assert.equal(stories.status(who), "ready");
+    assert.equal(stories.told(who), 3);
+  }
+  assert.ok([...OWNERS, FINALE].every(stories.lettered));
+  assert.deepEqual(stories.rewards, [...OWNERS, FINALE].map((who) => REWARDS[who]));
+  finishOpen(stories, "cook");
+  assert.ok(stories.lettered("cook"), "話の途中でも手紙は読める");
+});
+
+test("まるた屋は、8話をすべて聞くまで始まらず、終えると看板と4人の手紙がそろう", () => {
+  const drawer = memory(afterPicnic());
+  const stories = createStories(drawer);
+  for (const who of OWNERS) finishOpen(stories, who);
+  assert.equal(stories.status("explorer"), "ready");
+  assert.equal(stories.status(SHOP), "locked");
+  for (const who of OWNERS) finishOpen(stories, who);
+  assert.equal(stories.status(SHOP), "ready");
+  finishOpen(stories, SHOP);
+  assert.equal(stories.status(SHOP), "complete");
+  assert.deepEqual(stories.rewards, Object.values(REWARDS));
+  assert.ok(LETTERS[SHOP].length >= 3);
+  assert.equal(createStories(drawer).told(SHOP), 1);
+});
+
+test("看板の色とお店の段階は、開き直しても残り、知らない色は使わない", () => {
+  const drawer = memory({ done: { cook: 5, gourmet: 5, bookseller: 5, explorer: 5, picnic: 1 } });
+  const stories = createStories(drawer);
+  stories.start(SHOP);
+  play(stories, SHOP);
+  stories.mark(SHOP, "desk");
+  stories.sign = "blue";
+  stories.sign = "rainbow";
+  const after = createStories(drawer);
+  assert.equal(after.sign, "blue");
+  assert.deepEqual(after.progress(SHOP).got, ["desk"]);
+});
+
+test("順番の合わない記録は、手前の話からになる", () => {
+  const stories = createStories(memory({ done: { cook: 5, maruta: 1 } }));
+  assert.equal(stories.told("cook"), 3);
+  assert.equal(stories.told(SHOP), 0);
 });
