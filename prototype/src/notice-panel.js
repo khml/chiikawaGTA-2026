@@ -120,6 +120,8 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
       const { mission, mark } = picked;
       if (mission) picked.board.choose(mission);
       if (board.active) return board;
+      // 相手の住人が移ると、始まる場所も移る
+      Object.assign(mark, { x: picked.start.x, z: picked.start.z });
       const lead = leadOf(picked);
       const { money, timeLeft } = board;
       return {
