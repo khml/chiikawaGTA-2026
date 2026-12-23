@@ -25,7 +25,10 @@ export function addInk(mesh, color = INK) {
     line.quaternion.copy(mesh.quaternion);
     line.scale.copy(mesh.scale);
     mesh.parent.add(line);
-  } else mesh.add(line);
+  } else {
+    line.matrixAutoUpdate = false;
+    mesh.add(line);
+  }
   // 影や当たり判定は元の形だけで足りる
   line.raycast = () => {};
   return mesh;
