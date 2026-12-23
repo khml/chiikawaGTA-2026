@@ -5,8 +5,8 @@ import { LEVELS } from "../src/quality.js";
 const { PAGE = "index" } = process.env;
 const KIB_LIMIT = 850;
 // エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
-const BASELINE = 745_774;
-const GROWTH = 1.2;
+export const BASELINE = 745_774;
+export const GROWTH = 1.2;
 const PC_DISTANCES = [7];
 // スマートフォンの始めの距離と、その1.5倍になる運転中の距離
 const PHONE_DISTANCES = [5.8, 8.7];

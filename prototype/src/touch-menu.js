@@ -67,6 +67,10 @@ export function createTouchMenu(cast, faces, { select, gather, toggleNight }) {
       gathered = together;
       describe();
     },
+    /** 昼と夜を切り替えられない間は、項目を出さない。 */
+    holdNight(held) {
+      nightItem.hidden = held;
+    },
     /** 押すとどうなるかを書く。 */
     showNightToggle(label) {
       nightItem.textContent = `${label}にする`;

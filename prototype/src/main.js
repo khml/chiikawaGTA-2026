@@ -40,6 +40,7 @@ import { createSwimRing, WaterMarks } from "./props/water.js";
 import { createSea, openWater, SwimRing } from "./sea.js";
 import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
+import { ScareView } from "./scare-view.js";
 import { sightOf } from "./sight.js";
 import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
@@ -451,8 +452,8 @@ async function start() {
     const canWalk = (from, to) => world.canWalk(from, to, [...openWater(obstacles(), "wade"), ...parked]);
     characters.forEach((character, i) => {
       if (i === active || character.riding || !character.object.visible) return;
-      // 沖で解散したら、置き去りにせず、浅い所まで泳いで戻らせる
-      const { direction, run, hop } = sea.isOffshore(character.position)
+      // 沖や小島に置き去りにせず、浅い所まで泳いで戻らせる
+      const { direction, run, hop } = sea.isLeftBehind(character.position, characters[active].position)
         ? { direction: sea.homeward(character.position) } : strolls[i].update(dt, character.position, canWalk);
       // 壁のように車を止めると運転の邪魔になるので、住人と同じく跳び上がって下を通す
       const threats = threatsTo(character.position, [driving?.state, ...pushedCars()]);
@@ -584,9 +585,14 @@ async function start() {
     };
     const pickedBy = watchPicks(board);
     const event = board.update(dt, player);
+    characters.forEach((c, i) => (c.dive = i === active ? board.play?.dive ?? 0 : 0));
     happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
     huntView.update(dt, board.play, characters[active], friends, clock.night);
+    scareView.update(dt, board.play, characters[active], CAST[active].top, clock.night);
+    clock.holdNight(Boolean(board.play?.guards));
+    dayButton.hidden = clock.held;
+    touchMenu.holdNight(clock.held);
     if (event?.gift) shop.receive(event.gift);
     if (event?.type === "completed") shop.save();
     hud.update(dt, board, player, askingClient()?.who);
@@ -660,6 +666,7 @@ async function start() {
   });
   const listener = new Listener();
   const huntView = await HuntView.load(load, scene, characters, listener);
+  const scareView = new ScareView(scene, huntView.models);
   const talkers = views.flatMap(({ villagers }) => villagers.list);
   let happened = {};
   // 指を置いただけでは操作と認めないブラウザがある。認められる前に始めると警告が出るので、離したときにも試す

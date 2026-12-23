@@ -1,6 +1,7 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { scareHunt, treasureSpot } from "./scare.js";
 
 const side = "west";
 const entry = outward(side, -21);
@@ -97,6 +98,9 @@ export function hideAndSeek(targets) {
   };
 }
 
+/** 肝だめしの出発点で、お宝を持ち帰る所。夜に森へ来ただけで始まらないよう、道から外す。 */
+const gate = roadside("entry", "middle", 0.1, 3.4);
+
 /** 出前を受け取る、ラーメン屋のカウンターの前。 */
 const counter = { x: ramen.x, z: -2.6 };
 
@@ -111,10 +115,18 @@ const missions = [
       { text: "きのこの家3軒に届けよう", short: "3軒へ出前", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
     ],
   },
+  {
+    title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
+    stages: [{
+      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [treasureSpot],
+      play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
+    }],
+  },
 ];
 
 const clear = [
-  ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions).map((p) => ({ ...p, r: p.hidden ? 1.5 : 1.3 })),
+  ...parking.map((p) => ({ ...p, r: 2 })), // 夜の依頼の場所はよけない。よけると草木の並びが全部変わり、昼の景色まで変わる
+  ...missionSpots(missions.filter(({ night }) => !night)).map((p) => ({ ...p, r: p.hidden ? 1.5 : 1.3 })),
   // カウンターの前と、像の正面は空けておく
   { x: ramen.x, z: -3.4, r: 1.8 }, { x: -16, z: 0, r: 2 },
 ];
