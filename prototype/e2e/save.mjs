@@ -52,10 +52,10 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await ev("window.game?.advance(0.2)");
   };
   /** スマートフォンは「☰」の項目、PCは右下のボタンから開く。 */
-  async function openSheet(label) {
+  async function openSheet() {
     if (!phone) return press("#save-open");
     await press("#menu-button");
-    const index = await ev(`[...document.querySelectorAll('#menu button')].findIndex(b => b.textContent === '${label}')`);
+    const index = await ev(`[...document.querySelectorAll('#menu button')].findIndex(b => b.textContent === 'セーブ')`);
     await ev(`document.querySelectorAll('#menu button')[${index}].id = 'save-item-${index}'`);
     await press(`#save-item-${index}`);
   }
@@ -107,7 +107,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await visit(first.url);
     const wanted = { records: await records(), state: await state() };
 
-    await openSheet("セーブを書き出す");
+    await openSheet();
     await ok("書き出しの画面が開く", "!document.getElementById('save').hidden && document.getElementById('save').textContent.includes('ファイルに書き出す')");
     await fits();
     await shot("1export");
@@ -121,7 +121,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await visit(second.url);
     await ok("別のアドレスには、記録がない", "!localStorage.getItem('chiikawa-town:field-guide') && game.shop.wallet.money !== 4321");
     await ev("game.shop.wallet.money = 7; game.shop.save()");
-    await openSheet("セーブを読み込む");
+    await openSheet();
     await shot("2import");
 
     const before = await records();
@@ -159,7 +159,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
       source: "Object.defineProperty(window, 'localStorage', { get() { throw new Error('使えない') } })",
     });
     await visit(second.url);
-    await openSheet("セーブを読み込む");
+    await openSheet();
     await ok("記録を残せない画面でも起動し、理由が分かる", `(() => { const panel = document.getElementById('save');
       return !panel.hidden && panel.textContent.includes('記録を残せない')
         && [...panel.querySelectorAll('button')].filter(b => b.getClientRects().length).length === 1 })()`);

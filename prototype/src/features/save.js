@@ -144,24 +144,22 @@ export function create(town) {
     }
   }
 
-  /** only は "out" か "into"。なければ両方出す。 */
-  function open(only) {
+  function open() {
     if (sheet.open) return sheet.hide();
     if (town.occupied) return town.say("いまは、セーブを開けないよ");
     const ready = usable(town.storage);
-    out.hidden = !ready || only === "into";
-    into.hidden = !ready || only === "out";
+    out.hidden = into.hidden = !ready;
     status.textContent = ready ? "" : "このブラウザでは記録を残せないので、書き出しも読み込みもできないよ。保存を止める設定や、プライベートな画面かもしれないよ";
     sheet.show();
   }
 
-  town.addMenu("セーブを書き出す", () => open("out"));
-  town.addMenu("セーブを読み込む", () => open("into"));
+  // 書き出しと読み込みを別の項目にすると、小さい画面では「☰」が収まらない
+  town.addMenu("セーブ", open);
   // PCには「☰」がないので、右下のボタンの列に置く
   const turn = document.getElementById("turn");
   const pc = element("button", "セーブ", null, { id: "save-open", type: "button", title: "セーブを書き出す・読み込む" });
   turn.prepend(pc);
-  onPress(pc, () => open());
+  onPress(pc, open);
 
   return {
     id: "save",
