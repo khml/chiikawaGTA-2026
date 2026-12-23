@@ -65,6 +65,7 @@
   #shop-top { position: sticky; top: 0; z-index: 1; background: #fff; border-radius: 10px; }
   #shop-shelves { display: flex; gap: 6px; padding: 6px 0; }
   #shop #shop-shelves button { flex: 1; padding: 6px 2px; font-size: 13px; }
+  #shop #shop-shelves button[hidden] { display: none; }
   #ramen { right: 16px; top: 50%; transform: translateY(-50%); width: 330px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
   #ramen header { display: flex; align-items: center; gap: 10px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #ramen header b { margin-right: auto; }
@@ -132,10 +133,10 @@
   #stories .row { display: flex; gap: 8px; margin: 8px 0; }
   #stories .row button { flex: 1; }
   #notice li.story-row small { font-size: 12px; }
-  #play-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
-  body.touch #play-status { top: calc(var(--t) + 96px); font-size: 12px; }
-  @media (orientation: landscape) { body.touch #play-status { top: calc(var(--t) + 46px); } }
-  #play-status[hidden], body.reading #play-status { display: none; }
+  #play-status, #season-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
+  body.touch #play-status, body.touch #season-status { top: calc(var(--t) + 96px); font-size: 12px; }
+  @media (orientation: landscape) { body.touch #play-status, body.touch #season-status { top: calc(var(--t) + 46px); } }
+  #play-status[hidden], body.reading #play-status, #season-status[hidden], body.reading #season-status { display: none; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
   /* 色に頼らず、残りの長さで具合が分かる棒 */
   #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }
@@ -416,7 +417,7 @@
 </div>
 <section id="shop" class="panel" aria-label="お店" hidden>
   <div id="shop-top">
-  <header><b>おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
+  <header><b id="shop-name">おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
   <p>お客さん：<b id="shop-character"></b><small id="shop-unsaved">この画面では、閉じるとお金と買った物が消えます</small></p>
   <div id="shop-shelves" role="group" aria-label="棚"></div>
   </div>

@@ -2,6 +2,7 @@
 import { create as bgm } from "./bgm.js";
 import { create as bookshop } from "./bookshop.js";
 import { create as bugs } from "./bugs.js";
+import { create as bus } from "./bus.js";
 import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
@@ -10,9 +11,12 @@ import { create as garage } from "./garage.js";
 import { create as resume } from "./resume.js";
 import { create as route } from "./route.js";
 import { create as save } from "./save.js";
+import { create as seasonFestival } from "./season-festival.js";
 import { create as loose } from "./loose.js";
 import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
+import { create as storefronts } from "./storefronts.js";
+import { create as tower, createSettle as towerSettle } from "./tower.js";
 import { create as weather } from "./weather.js";
 import { create as welcome } from "./welcome.js";
 import { create as works } from "./town-works.js";
@@ -27,16 +31,23 @@ export const FEATURES = [
   resume,
   bgm,
   bookshop,
+  storefronts,
+  // 上にいる間は、仲間の動きと行動ボタンを先に引き受ける
+  tower,
   friends,
   stories,
   works,
   garage,
   loose,
   weather,
+  // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
+  seasonFestival,
   fieldGuide,
   nooks,
   fishing,
   bugs,
+  bus,
   route,
   save,
+  towerSettle,
 ];

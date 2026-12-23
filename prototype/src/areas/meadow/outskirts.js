@@ -3,6 +3,8 @@
 import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, ROAD_WIDTH, SIDES } from "../../layout.js";
 import { across, clearOf, hedge } from "../../scenery.js";
 import { nearNook, WALLS } from "./nooks.ts";
+import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
+import { BASE_RADIUS } from "./tower.ts";
 
 // これより内側は、作り込み済みの真ん中の町。何も足さない
 const KEPT = HALF_SIZE - 3;
@@ -28,7 +30,7 @@ export const RESERVED = {
     { id: "water", name: "水辺", x: -23.2, z: 39.1, heading: -1.78 },
     { id: "park", name: "公園", x: -40.6, z: -12.8, heading: 3.02 },
   ],
-  /** 展望台。 */
+  /** 展望台。固い物は塔の胴だけ（tower.ts）。 */
   tower: { x: -34.5, z: -32.5, r: 4.5 },
   /** 路地。地区ごとに1つ。車の入れない細い通り道にする。 */
   alleys: {
@@ -205,6 +207,7 @@ function town(network, circuits, half) {
     ...PROPS.flatMap(({ x, z, solid }) => solid.map(({ dx, dz, r }) => ({ x: x + dx, z: z + dz, r }))),
     ...[...lamps, ...LANTERNS].map(({ x, z, r }) => ({ x, z, r })),
     ...ponds,
+    { x: RESERVED.tower.x, z: RESERVED.tower.z, r: BASE_RADIUS },
   ];
   const { boulevard, shopping, tower, busStops, alleys } = RESERVED;
   const keepOut = (p, r) => [shopping, ...Object.values(alleys), ...FIELDS, ...LOTS].some((box) => inRect(p, box, r + 0.3))
@@ -219,7 +222,7 @@ function town(network, circuits, half) {
     houses: HOUSES, props: PROPS, lamps, lanterns: LANTERNS, ponds: PONDS, creek: CREEK,
     fields: FIELDS, lots: LOTS, flowerbeds: FLOWERBEDS, trees, flowers,
     transitions: transitions(), reserved: RESERVED, districts: DISTRICTS,
-    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r }))],
+    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS],
   };
 }
 
@@ -236,6 +239,7 @@ export function widen(area, half) {
   ];
   return {
     ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
+    landmarks: [...area.landmarks, ...STOREFRONTS],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
     exits: Object.fromEntries(Object.keys(SIDES).map((side) => [side, side])),
@@ -250,6 +254,7 @@ export function widen(area, half) {
       for (const box of outskirts.fields) fill(box, "#d9bd8a");
       for (const box of outskirts.lots) fill(box, "#d8d2c4");
       fill(RESERVED.shopping, "#ead9ae");
+      disc(RESERVED.tower.x, RESERVED.tower.z, 2.4, 2.4, "#e9765f");
       for (const { x, z, r } of outskirts.flowerbeds) disc(x, z, r, r, "#f4c3cf");
       for (const { x, z, r, color } of outskirts.houses) disc(x, z, r, r, color);
       for (const { x, z } of outskirts.trees) disc(x, z, 1.1, 1.1, "#8dba74");

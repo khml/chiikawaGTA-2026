@@ -1,3 +1,4 @@
+import { BASE_RADIUS, doorOf } from "../src/areas/meadow/tower.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
@@ -85,8 +86,8 @@ for (const half of [TOWN_HALF]) {
 
   test(`${town}：いまの家、お店、依頼の場所は、草原の真ん中に残る`, () => {
     for (const key of ["shop", "notice", "landmarks", "parking", "circuits", "residents", "doorstep"]) {
-      // 住人の散歩道は、後ろに足した分を除いて比べる
-      assert.deepEqual(key === "circuits" ? meadow[key].slice(0, before[key].length) : meadow[key], before[key], key);
+      // 住人の散歩道と目印は、後ろに足した分を除いて比べる
+      assert.deepEqual(["circuits", "landmarks"].includes(key) ? meadow[key].slice(0, before[key].length) : meadow[key], before[key], key);
     }
     for (const [name, node] of Object.entries(before.nodes)) assert.deepEqual(meadow.nodes[name], node);
     const own = (list) => list.filter((m) => m.stages.every((s) => s.targets.every((p) => usual.areaAt(p) === before)));
@@ -140,14 +141,15 @@ for (const half of [TOWN_HALF]) {
     }
   });
 
-  test(`${town}：商店街、展望台、路地、バス停、大通りに空けた場所には、固い物が無い`, () => {
+  test(`${town}：路地、バス停、大通りに空けた場所には固い物が無く、展望台の場所には塔だけがあり、空けた場所と商店街を道が横切らない`, () => {
     const { shopping, tower, alleys, busStops, boulevard } = RESERVED;
     // 路地は塀だけを建てる所になった。塀の位置と通れる幅は nooks.test.js が調べる
     const circles = meadow.obstacles.filter((o) => "r" in o && o.kind !== "hedge");
     const gapToRect = (o, b) => Math.hypot(Math.max(b.minX - o.x, 0, o.x - b.maxX), Math.max(b.minZ - o.z, 0, o.z - b.maxZ)) - o.r;
     for (const o of circles) {
-      for (const box of [shopping, ...Object.values(alleys)]) assert.ok(gapToRect(o, box) > 0, JSON.stringify({ o, box }));
-      assert.ok(Math.hypot(o.x - tower.x, o.z - tower.z) - o.r > tower.r, JSON.stringify(o));
+      for (const box of Object.values(alleys)) assert.ok(gapToRect(o, box) > 0, JSON.stringify({ o, box }));
+      const gap = Math.hypot(o.x - tower.x, o.z - tower.z);
+      assert.ok(gap === 0 ? o.r === BASE_RADIUS : gap - o.r > tower.r, JSON.stringify(o));
       assert.ok(distanceToLine(o, [boulevard.from, boulevard.to]) - o.r > boulevard.halfWidth, JSON.stringify(o));
     }
     for (const box of [shopping, ...Object.values(alleys)]) {
@@ -166,7 +168,7 @@ for (const half of [TOWN_HALF]) {
   test(`${town}：歩いて、空けた場所とどの地区の住人の道へも行ける`, () => {
     const { shopping, tower, alleys, busStops } = RESERVED;
     const middle = (b) => ({ x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 });
-    const spots = [middle(shopping), tower, ...Object.values(alleys).map(middle), ...busStops,
+    const spots = [middle(shopping), doorOf(tower), ...Object.values(alleys).map(middle), ...busStops,
       ...meadow.circuits.map(({ points }) => points[0])];
     const reached = walkable(world.areas.flatMap((area) => area.obstacles), world.bounds);
     for (const spot of spots) assert.ok(reached.has(spot), `${spot.x}, ${spot.z}`);

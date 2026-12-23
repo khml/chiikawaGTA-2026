@@ -159,6 +159,122 @@ const PIECES = {
   },
 };
 
+// 店の帳場と、店番と、見本。店番は町の4人とは別の、店ごとの住人
+/** 丸い目を2つ。店番は扉の方（+Z）を向く。 */
+function eyes(s, x, y, z, gap) {
+  for (const side of [-1, 1]) s.add(ball, "#4b3426", [x + side * gap, y, z], { scale: [0.035, 0.05, 0.025] });
+}
+
+Object.assign(PIECES, {
+  shopCounter(s, { x, z }) {
+    s.add(box(1.3, 0.55, 0.5, 0.08), "#9c6f54", [x, 0.275, z]);
+    s.add(box(1.4, 0.07, 0.6), WOOD, [x, 0.585, z]);
+    s.add(box(0.26, 0.14, 0.2, 0.04), "#5fa8a0", [x + 0.4, 0.69, z]);
+  },
+  // かたつむりの仕立て屋
+  snailKeeper(s, { x, z }) {
+    s.add(ball, "#f6dcc0", [x, 0.5, z], { scale: [0.25, 0.5, 0.25] });
+    s.add(ball, "#f6dcc0", [x, 1.05, z], { scale: [0.27, 0.24, 0.24] });
+    s.add(ball, "#b99ad6", [x + 0.08, 0.6, z - 0.28], { scale: [0.42, 0.42, 0.24] });
+    s.add(ring(0.2, 0.045).rotateX(FLAT), "#8f6fb8", [x + 0.08, 0.6, z - 0.05]);
+    for (const side of [-1, 1]) {
+      s.add(rod(0.025, 0.025, 0.24, 6), "#f6dcc0", [x + side * 0.12, 1.34, z], { rotate: [0, 0, -side * 0.3] });
+      s.add(ball, "#e68aa6", [x + side * 0.16, 1.47, z], { scale: [0.055, 0.055, 0.055] });
+    }
+    eyes(s, x, 1.08, z + 0.23, 0.09);
+  },
+  // もぐらの家具職人
+  moleKeeper(s, { x, z }) {
+    s.add(ball, "#8a6a5a", [x, 0.6, z], { scale: [0.38, 0.62, 0.32] });
+    s.add(ball, "#f0d8c4", [x, 0.95, z + 0.24], { scale: [0.19, 0.14, 0.14] });
+    s.add(ball, "#e98a8a", [x, 1.0, z + 0.38], { scale: [0.07, 0.06, 0.06] });
+    s.add(box(0.42, 0.34, 0.06, 0.03), "#8a9a6a", [x, 0.62, z + 0.31]);
+    s.add(rod(0.3, 0.34, 0.1, 14), "#f5cd6b", [x, 1.22, z]);
+    eyes(s, x, 1.1, z + 0.28, 0.12);
+  },
+  // はりねずみのパン職人
+  hedgehogKeeper(s, { x, z }) {
+    s.add(ball, "#a9784e", [x, 0.62, z - 0.05], { scale: [0.42, 0.62, 0.34] });
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 10) * Math.PI - Math.PI / 2;
+      s.add(rod(0, 0.08, 0.2, 5), "#7a5436", [x + Math.sin(a) * 0.42, 0.68 + Math.cos(a) * 0.6, z - 0.08], { rotate: [0, 0, -a] });
+    }
+    s.add(ball, "#f7e3c2", [x, 0.78, z + 0.16], { scale: [0.29, 0.34, 0.2] });
+    s.add(ball, "#4b3426", [x, 0.82, z + 0.36], { scale: [0.05, 0.04, 0.04] });
+    s.add(rod(0.17, 0.15, 0.2, 12), CREAM, [x, 1.33, z]);
+    s.add(ball, CREAM, [x, 1.48, z], { scale: [0.22, 0.14, 0.2] });
+    eyes(s, x, 0.94, z + 0.33, 0.11);
+  },
+  // ふくろうのおもちゃ作り
+  owlKeeper(s, { x, z }) {
+    s.add(ball, "#7fb4cf", [x, 0.72, z], { scale: [0.4, 0.7, 0.33] });
+    s.add(ball, "#e8f4fc", [x, 0.6, z + 0.18], { scale: [0.27, 0.4, 0.19] });
+    for (const side of [-1, 1]) {
+      s.add(ball, CREAM, [x + side * 0.14, 1.08, z + 0.27], { scale: [0.13, 0.13, 0.07] });
+      s.add(ball, "#5f8fc0", [x + side * 0.4, 0.7, z], { scale: [0.09, 0.3, 0.18] });
+      s.add(rod(0, 0.08, 0.2, 6), "#5f8fc0", [x + side * 0.24, 1.42, z], { rotate: [0, 0, -side * 0.4] });
+    }
+    s.add(rod(0, 0.06, 0.12, 6), "#f2a65a", [x, 0.98, z + 0.35], { rotate: [Math.PI, 0, 0] });
+    eyes(s, x, 1.08, z + 0.34, 0.14);
+  },
+
+  shirtRack(s, { x, z }) {
+    for (const side of [-0.5, 0.5]) s.add(rod(0.03, 0.03, 1.2, 8), DARK_WOOD, [x, 0.6, z + side]);
+    s.add(rod(0.025, 0.025, 1.05, 8), DARK_WOOD, [x, 1.2, z], { rotate: [FLAT, 0, 0] });
+    ["#8fc3e6", "#f5cd6b", "#f3a6b4", "#8fbf66"].forEach((color, i) => s.add(box(0.46, 0.55, 0.1, 0.05), color, [x, 0.86, z - 0.33 + i * 0.22]));
+  },
+  hatStand(s, { x, z, r }) {
+    s.add(rod(r * 0.7, r * 0.7, 0.07, 18), WOOD, [x, 0.55, z]);
+    s.add(rod(0.08, 0.2, 0.52, 10), DARK_WOOD, [x, 0.26, z]);
+    for (const [dx, dz, color] of [[-0.2, -0.1, "#e8806c"], [0.2, -0.05, "#f3d17a"], [0, 0.22, "#8fa8dc"]]) {
+      s.add(rod(0.2, 0.2, 0.03, 14), color, [x + dx, 0.62, z + dz]);
+      s.add(ball, color, [x + dx, 0.66, z + dz], { scale: [0.12, 0.11, 0.12] });
+    }
+  },
+  sofa(s, { x, z }) {
+    s.add(box(0.7, 0.3, 1.15, 0.12), "#8a9a6a", [x, 0.25, z]);
+    s.add(box(0.24, 0.72, 1.15, 0.1), "#76865a", [x - 0.26, 0.48, z]);
+    for (const side of [-0.55, 0.55]) s.add(box(0.7, 0.5, 0.18, 0.08), "#76865a", [x, 0.33, z + side]);
+    s.add(ball, "#f5cd6b", [x, 0.52, z - 0.25], { scale: [0.12, 0.2, 0.2] });
+  },
+  cupboard(s, { x, z }) {
+    s.add(box(0.55, 1.15, 0.95, 0.05), WOOD, [x + 0.1, 0.575, z]);
+    s.add(box(0.62, 0.08, 1.05), DARK_WOOD, [x + 0.1, 1.19, z]);
+    for (const side of [-0.23, 0.23]) {
+      s.add(box(0.05, 0.9, 0.38, 0.02), "#e8c999", [x - 0.18, 0.58, z + side]);
+      s.add(ball, DARK_WOOD, [x - 0.23, 0.6, z + side * 0.3], { scale: [0.035, 0.035, 0.035] });
+    }
+  },
+  breadRack(s, { x, z }) {
+    for (const [i, y] of [0.28, 0.62, 0.96].entries()) {
+      s.add(box(0.55, 0.05, 1.15), WOOD, [x, y, z]);
+      for (let k = -1; k <= 1; k++) s.add(ball, i % 2 ? "#d99a55" : "#e8b56c", [x, y + 0.11, z + k * 0.36], { scale: [0.17, 0.11, 0.13 + (i % 3) * 0.02] });
+    }
+    for (const side of [-0.55, 0.55]) s.add(box(0.5, 1.05, 0.06, 0.02), DARK_WOOD, [x, 0.52, z + side]);
+  },
+  oven(s, { x, z }) {
+    s.add(box(0.75, 0.85, 1.0, 0.12), "#c9735a", [x + 0.05, 0.43, z]);
+    s.add(ball, "#c9735a", [x + 0.05, 0.85, z], { scale: [0.37, 0.3, 0.48] });
+    s.add(box(0.06, 0.36, 0.55, 0.02), "#4b3426", [x - 0.33, 0.45, z]);
+    s.add(box(0.05, 0.12, 0.42, 0.02), "#ffb257", [x - 0.36, 0.34, z]);
+    s.add(rod(0.09, 0.09, 0.7, 10), "#9a5a48", [x + 0.2, 1.35, z]);
+  },
+  toyBox(s, { x, z }) {
+    s.add(box(0.75, 0.45, 1.05, 0.08), "#e8806c", [x, 0.23, z]);
+    s.add(box(0.82, 0.08, 1.12, 0.03), "#f5cd6b", [x, 0.48, z]);
+    s.add(ball, "#8fbf66", [x, 0.7, z - 0.25], { scale: [0.19, 0.19, 0.19] });
+    s.add(ball, "#d9a873", [x, 0.68, z + 0.22], { scale: [0.17, 0.18, 0.17] });
+    s.add(ball, "#d9a873", [x, 0.93, z + 0.22], { scale: [0.13, 0.12, 0.13] });
+    for (const side of [-0.09, 0.09]) s.add(ball, "#d9a873", [x, 1.04, z + 0.22 + side], { scale: [0.05, 0.05, 0.05] });
+  },
+  blockPile(s, { x, z }) {
+    for (const [dx, y, dz, color] of /** @type {const} */ ([
+      [0, 0.19, -0.3, "#8fc3e6"], [0, 0.19, 0.15, "#8fbf66"], [-0.05, 0.19, 0.55, "#f3a6b4"], [0, 0.57, -0.1, "#f5cd6b"], [0, 0.93, -0.1, "#c3aee6"],
+    ])) s.add(box(0.36, 0.36, 0.36, 0.04), color, [x + dx, y, z + dz]);
+    s.add(rod(0, 0.22, 0.3, 4), "#e8806c", [x, 1.26, z - 0.1]);
+  },
+});
+
 export const addFurniture = (s, item) => PIECES[item.kind](s, item);
 
 /** 棚の上に並べる小物。x は棚の中心からの左右。 */
@@ -184,6 +300,28 @@ const ON_SHELF = {
     for (const [x, color, size] of [[-0.55, "#e8806c", 0.15], [-0.1, "#8fc3e6", 0.11], [0.45, "#8fbf66", 0.18]]) {
       s.add(ball, color, [x, y + 0.05 + size, z], { scale: [size, size, size] });
     }
+  },
+  hats(s, y, z) {
+    for (const [x, color] of /** @type {const} */ ([[-0.55, "#e8806c"], [0, "#f3d17a"], [0.55, "#8fa8dc"]])) {
+      s.add(rod(0.19, 0.19, 0.04, 14), color, [x, y + 0.08, z]);
+      s.add(ball, color, [x, y + 0.12, z], { scale: [0.11, 0.13, 0.11] });
+    }
+  },
+  clocks(s, y, z) {
+    for (const [x, color, size] of /** @type {const} */ ([[-0.45, "#c9a35b", 0.2], [0.1, "#e8806c", 0.15], [0.55, "#5fa8a0", 0.17]])) {
+      s.add(ball, color, [x, y + 0.05 + size, z], { scale: [size, size, 0.08] });
+      s.add(ball, CREAM, [x, y + 0.05 + size, z + 0.06], { scale: [size * 0.7, size * 0.7, 0.04] });
+    }
+  },
+  loaves(s, y, z) {
+    for (const [x, color] of /** @type {const} */ ([[-0.55, "#d99a55"], [0, "#e8b56c"], [0.55, "#c98a4b"]])) {
+      s.add(ball, color, [x, y + 0.17, z], { scale: [0.23, 0.13, 0.14] });
+    }
+  },
+  toys(s, y, z) {
+    s.add(ball, "#e8806c", [-0.55, y + 0.2, z], { scale: [0.15, 0.15, 0.15] });
+    s.add(box(0.26, 0.26, 0.26, 0.03), "#8fc3e6", [0, y + 0.18, z]);
+    s.add(rod(0, 0.15, 0.34, 10), "#f5cd6b", [0.55, y + 0.22, z]);
   },
   ribbons(s, y, z) {
     for (const [x, color] of /** @type {const} */ ([[-0.5, "#f3a6b4"], [0, "#ffe08a"], [0.5, "#8fc3e6"]])) {

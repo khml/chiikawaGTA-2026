@@ -125,6 +125,34 @@ const SHAPES = {
       s.add(bead, CREAM, [x, y - 0.08, -0.1], { scale: [0.045, 0.03, 0.03] });
     }
   },
+  blockTower(s) {
+    for (const [x, y, color, turn] of /** @type {const} */ ([
+      [-0.18, 0.16, "#8fc3e6", 0.1], [0.18, 0.16, "#f3a6b4", -0.15], [0, 0.48, "#f5cd6b", 0.3], [0, 0.8, "#8fbf66", -0.2],
+    ])) s.add(box(0.32, 0.32, 0.32, 0.04), color, [x, y, 0], { rotate: [0, turn, 0] });
+    s.add(rod(0, 0.2, 0.26, 4), "#e8806c", [0, 1.09, 0]);
+  },
+  toyTrain(s) {
+    s.add(box(0.95, 0.06, 0.34, 0.02), DARK_WOOD, [0, 0.1, 0]);
+    s.add(box(0.42, 0.22, 0.26, 0.05), "#e8806c", [-0.12, 0.28, 0]);
+    s.add(box(0.28, 0.4, 0.3, 0.05), "#5fa8a0", [0.25, 0.37, 0]);
+    s.add(box(0.36, 0.07, 0.36, 0.02), "#f5cd6b", [0.25, 0.6, 0]);
+    s.add(rod(0.08, 0.05, 0.2, 10), "#f5cd6b", [-0.24, 0.48, 0]);
+    for (const x of [-0.3, -0.02, 0.28]) {
+      for (const z of [-0.17, 0.17]) s.add(rod(0.09, 0.09, 0.06, 12), "#4b3426", [x, 0.09, z], { rotate: [FLAT, 0, 0] });
+    }
+  },
+  rockingBird(s) {
+    for (const x of [-0.22, 0.22]) s.add(new THREE.TorusGeometry(0.42, 0.04, 6, 16, Math.PI * 0.7), WOOD, [x, 0.46, 0], { rotate: [0, FLAT, -Math.PI * 0.85] });
+    s.add(box(0.5, 0.06, 0.3, 0.02), WOOD, [0, 0.12, 0]);
+    s.add(ball, "#8fc3e6", [0, 0.46, 0.04], { scale: [0.27, 0.26, 0.34] });
+    s.add(ball, "#8fc3e6", [0, 0.82, -0.18], { scale: [0.2, 0.2, 0.2] });
+    s.add(rod(0, 0.07, 0.16, 8), "#f2a65a", [0, 0.8, -0.42], { rotate: [-FLAT, 0, 0] });
+    for (const x of [-1, 1]) {
+      s.add(bead, "#4b3426", [x * 0.1, 0.88, -0.35], { scale: [0.035, 0.045, 0.03] });
+      s.add(ball, "#5f8fc0", [x * 0.27, 0.48, 0.08], { scale: [0.06, 0.14, 0.2] });
+    }
+    s.add(ball, "#f5cd6b", [0, 1.04, -0.18], { scale: [0.04, 0.1, 0.04] });
+  },
   // 町の住人の話のお礼
   soupPot(s) {
     s.add(rod(0.3, 0.34, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
@@ -164,6 +192,38 @@ const SHAPES = {
     for (const [x, w, color] of /** @type {const} */ ([[-0.16, 0.42, "#8fbf66"], [0.17, 0.4, "#6f9b4c"]])) {
       s.add(box(w, 0.2, 0.02, 0.09), color, [x, -0.17, -0.036 - (x > 0 ? 0.004 : 0)]);
     }
+  },
+  "season-blossom"(s) {
+    s.add(rod(0.22, 0.17, 0.3, 12), "#7fb4cf", [0, 0.15, 0]);
+    s.add(rod(0.03, 0.04, 0.6, 6), DARK_WOOD, [0, 0.56, 0]);
+    for (let i = 0; i < 14; i++) {
+      const [a, y] = [i * 2.39996, 0.72 + (i / 14) * 0.45];
+      const r = 0.3 - Math.abs(y - 0.9) * 0.45;
+      s.add(ball, i % 3 ? "#ffc2d6" : "#fff0f5", [Math.cos(a) * r, y, Math.sin(a) * r], { scale: [0.12, 0.1, 0.12] });
+    }
+  },
+  // 壁に掛けるので、原点を真ん中にする
+  "season-chime"(s) {
+    s.add(box(0.46, 0.06, 0.08, 0.02), WOOD, [0, 0.34, 0]);
+    s.add(rod(0.008, 0.008, 0.16, 4), DARK_WOOD, [0, 0.24, -0.06]);
+    s.add(ball, "#a9ddf0", [0, 0.04, -0.06], { scale: [0.17, 0.16, 0.12] });
+    s.add(bead, "#f7a8c4", [-0.06, 0.06, -0.18], { scale: [0.04, 0.04, 0.02] });
+    s.add(rod(0.006, 0.006, 0.2, 4), DARK_WOOD, [0, -0.2, -0.06]);
+    s.add(box(0.13, 0.28, 0.015, 0.005), CREAM, [0, -0.42, -0.06]);
+  },
+  "season-basket"(s) {
+    s.add(rod(0.36, 0.27, 0.34, 14), WOOD, [0, 0.17, 0]);
+    s.add(new THREE.TorusGeometry(0.33, 0.025, 6, 20, Math.PI), DARK_WOOD, [0, 0.34, 0]);
+    for (const [x, z, color] of /** @type {const} */ ([[-0.17, -0.08, "#9a5b34"], [0.04, -0.17, "#d9a066"], [0.19, 0.04, "#8a5fb5"], [-0.07, 0.15, "#b8496a"], [0.01, 0, "#f5c95a"]])) {
+      s.add(ball, color, [x, 0.4, z], { scale: [0.13, 0.12, 0.13] });
+    }
+  },
+  "season-lantern"(s) {
+    s.add(rod(0.22, 0.27, 0.07, 16), DARK_WOOD, [0, 0.035, 0]);
+    s.add(rod(0.03, 0.03, 0.5, 8), DARK_WOOD, [0, 0.32, 0]);
+    s.add(box(0.44, 0.05, 0.44, 0.02), DARK_WOOD, [0, 0.58, 0]);
+    s.add(box(0.36, 0.4, 0.36, 0.05), "#ffe29a", [0, 0.8, 0]);
+    s.add(rod(0.03, 0.36, 0.18, 4), "#5c6fb0", [0, 1.09, 0], { rotate: [0, Math.PI / 4, 0] });
   },
 };
 

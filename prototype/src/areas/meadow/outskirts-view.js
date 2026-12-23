@@ -13,7 +13,10 @@ import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, toon } from "../../style.js";
 import { buildNooks } from "./nooks-view.js";
+import { busStopSigns } from "./bus-view.js";
 import { districtOf } from "./outskirts.js";
+import { buildShopping } from "./shopping-view.js";
+import { buildTower } from "./tower-view.js";
 
 const WHITE = "#fffaf0";
 const STONE = "#d6d3cb";
@@ -448,20 +451,10 @@ function openSpaces(outskirts, scene) {
   });
   const beds = [
     ...flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]),
-    ...ring(tower, tower.r - 0.6, 18),
-    ...busStops.flatMap((stop) => ring(stop, 1.2, 4)),
     ...[2.9, -2.9].flatMap((side) => Array.from({ length: 26 }, (_, i) => ({ x: boulevard.from.x + 2 + i * 2.9, z: boulevard.from.z + side * 1.35, turn: i }))
       .filter(({ x }) => Math.abs(x - boulevard.junction.x) > 4.5)),
   ];
-  const planters = [];
-  for (let x = shopping.minX + 1.5; x < shopping.maxX; x += 3.6) {
-    for (const z of [shopping.minZ + 0.8, shopping.maxZ - 0.8]) planters.push({ x, z });
-  }
   scatterShape(scene, flowerTuft(["#f59aae", "#ffd65c"]), beds);
-  scatterShape(scene, shape((s) => {
-    block(s, WOOD, [1.2, 0.3, 0.5], [0, 0.15, 0]);
-    for (let i = -2; i <= 2; i++) s.add(petal, i % 2 ? "#f59aae" : "#ffd65c", [i * 0.22, 0.38, 0], { scale: [0.1, 0.1, 0.1] });
-  }), planters);
 }
 
 /**
@@ -504,6 +497,10 @@ export function buildOutskirts(area, scene) {
   }
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
   lamps(outskirts, scene);
+  busStopSigns(outskirts.reserved.busStops, scene);
   transitions(outskirts.transitions, scene);
-  return [...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildNooks(scene)];
+  return [
+    ...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildShopping(scene),
+    ...buildTower(outskirts.reserved.tower, scene), ...buildNooks(scene),
+  ];
 }

@@ -9,13 +9,22 @@ export const SNACK_SECONDS = 60;
 export const KIT_MAX = 3;
 
 /** お店の品。price のない物は、依頼のお礼でもらう。 */
-export interface Item { id: string; kind: string; name: string; price?: number; note?: string }
+export interface Item {
+  id: string; kind: string; name: string; price?: number; note?: string;
+  /** その店だけの品。無ければ、おみせにも並ぶ。 */
+  only?: "bakery" | "toyShop";
+  /** 食べ物の効き目と長さ。無ければプリンと同じ。 */
+  effect?: "speed" | "reach" | "jump"; seconds?: number;
+}
 /** お金と、依頼の記録を持つもの。 */
 export interface Wallet { money: number; done?: unknown; rank?: unknown }
 type Slots = (string | null)[];
 
 export const ITEMS: Item[] = [
   { id: "pudding", kind: "snack", name: "プリン", price: 50, note: "60秒間、足が速くなる" },
+  { id: "nejiri", kind: "snack", name: "ねじりパン", price: 40, note: "45秒間、足が速くなる", only: "bakery", effect: "speed", seconds: 45 },
+  { id: "kurumi", kind: "snack", name: "くるみパン", price: 60, note: "90秒間、拾える範囲が広がる", only: "bakery", effect: "reach", seconds: 90 },
+  { id: "fukuran", kind: "snack", name: "ふくらみパン", price: 60, note: "90秒間、高く跳べる", only: "bakery", effect: "jump", seconds: 90 },
   { id: "ribbon", kind: "hat", name: "赤いリボン", price: 150, note: "1つ買えばみんなで使える" },
   { id: "straw", kind: "hat", name: "麦わら帽子", price: 300, note: "1つ買えばみんなで使える" },
   { id: "crown", kind: "hat", name: "王冠", price: 1200, note: "1つ買えばみんなで使える" },
@@ -36,6 +45,25 @@ export const ITEMS: Item[] = [
 
 /** お店に並べる品。 */
 export const GOODS = ITEMS.filter(({ price }) => price);
+
+/** 買える店。並ぶ品が違うだけで、買う計算は Shop.choose の1つだけ。 */
+export interface Store {
+  id: string; name: string; sells(item: Item): boolean;
+  /** 棚の名前が店の品に合わないときの言い替えと、開いたときに見せる棚。 */
+  labels?: Record<string, string>; first?: string;
+}
+
+const TOY_SHOP_TOO = ["plush", "propeller", "rod", "net"];
+const store = (id: string, name: string, sells: Store["sells"], look: Pick<Store, "labels" | "first"> = {}): Store => ({ id, name, sells, ...look });
+/** id は、general のほかは rooms.ts の部屋の id と同じ。 */
+export const STORES: Record<string, Store> = Object.fromEntries([
+  store("general", "おみせ", ({ only }) => !only),
+  store("clothesShop", "ふくや", ({ kind }) => kind === "hat" || kind === "clothes"),
+  store("furnitureShop", "かぐや", (item) => isDecor(item) && !item.only && item.id !== "plush"),
+  store("bakery", "パンや", ({ kind }) => kind === "snack"),
+  store("toyShop", "おもちゃや", ({ id, only }) => only === "toyShop" || TOY_SHOP_TOO.includes(id),
+    { labels: { "着る物": "遊ぶ道具", "家具": "おもちゃ" }, first: "家具" }),
+].map((s) => [s.id, s]));
 
 /** お店の棚。どの品も、ちょうど1つの棚に並ぶ。 */
 export const SHELVES = [
@@ -105,7 +133,7 @@ export class Shop {
       if (this.wallet.money < item.price) return null;
       this.wallet.money -= item.price;
     }
-    if (item.kind === "snack") this.snackLeft = SNACK_SECONDS;
+    if (item.kind === "snack") this.effect.take(item.effect ?? "speed", item.seconds ?? SNACK_SECONDS);
     else if (item.kind === "kit") this.kits++;
     else if (isBuyOnce(item)) this.owned.add(id);
     else {
