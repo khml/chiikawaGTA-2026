@@ -130,6 +130,12 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 置き換えると、すべての確認の書き直しになり、自作の部分も残る。同じブラウザを使うので、速くなる見込みもない。
 
+## セーブの書き出しと読み込み
+
+スマートフォンは「☰」、PCは右下の「セーブ」から開く。決まりは `src/save-file.js`。
+ファイルに入るのは `chiikawa-town`、`chiikawa-town-photos`、`chiikawa-town-sound`、`chiikawa-town:` で始まる記録すべて。新しい記録は `chiikawa-town:`（`drawer.js`）に置くと、自動で入る。ファイルの形を変えるときは `VERSION` を上げる。
+読み込みは記録をすべて置き換えて、ページを開き直す。開き直すまでは、ゲームが古い状態を書き戻さないよう、このページからの書き込みを止める。
+
 ## 配るファイル
 
 `npm run build` は2通りに作る。
@@ -139,7 +145,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | `dist/site/` | 配る版。プログラムとモデルを分ける。名前に中身の印が付くので、変わらないファイルは2回目から読み込まない |
 | `dist/index.html` | 手元で開いて確かめる版。すべてを埋め込み、サーバーなしで開ける |
 
-デプロイするときは、`deploy/` の2ファイルと `dist/site/`（`site` という名前で）を1つのフォルダーに置き、`apcli deploy up <名前> --dir <フォルダー> --port 80 --project etc` で渡す。
+デプロイは `deploy/deploy.sh` で、決まった名前 `chiikawa-town` のアプリを差し替えて出す。名前を保つと、遊ぶ人の進み具合が残る。手順は [deploy/README.md](deploy/README.md)。
 ビルドすると、圧縮して届く大きさと、何がどれだけ占めるかを表示する。上限は決めていない（1.2までは、1ファイル850KiB以下だった）。WASMも使ってよい。
 
 ### WebGPUで開く
