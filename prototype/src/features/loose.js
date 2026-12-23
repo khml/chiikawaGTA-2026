@@ -12,6 +12,8 @@ const BLOCKED_KEEP = 0.85;
 // これより弱い当たりでは、車体を揺らさない
 const JOLT_FROM = 1.5;
 const RIGHT_REACH = 2.2;
+// 小さな物なので、これより遠いと見分けられない
+const SEEN_METERS = 32;
 const RIGHT_LABEL = "車を起こす";
 
 export async function create(town) {
@@ -75,6 +77,8 @@ export async function create(town) {
     for (const { body, object } of things.list) {
       object.position.copy(body.translation());
       object.quaternion.copy(body.rotation());
+      const { x, z } = town.leader.position;
+      object.visible = Math.hypot(object.position.x - x, object.position.z - z) < SEEN_METERS;
     }
   }
   show();

@@ -1,7 +1,12 @@
 // 押したり積んだりできる物の形。原点は、物理の計算と同じ物の中心。
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { place, Sculpture } from "../style.js";
-import { box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
+import { CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
+
+// 森は描く三角形が上限に近い。数の多い物なので、shapes.js の box より角を粗くする
+const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 1, r);
+const SIDES = 10;
 
 const SHAPES = {
   crate: () => {
@@ -19,14 +24,14 @@ const SHAPES = {
     return shape;
   },
   barrel: () => {
-    const shape = new Sculpture().add(rod(0.27, 0.27, 0.76), WOOD).add(rod(0.3, 0.3, 0.3), WOOD);
-    for (const y of [-0.24, 0.24]) shape.add(rod(0.3, 0.3, 0.07), "#8d8578", [0, y, 0]);
+    const shape = new Sculpture().add(rod(0.27, 0.27, 0.76, SIDES), WOOD).add(rod(0.3, 0.3, 0.3, SIDES), WOOD);
+    for (const y of [-0.24, 0.24]) shape.add(rod(0.3, 0.3, 0.07, SIDES), "#8d8578", [0, y, 0]);
     return shape;
   },
   ball: () => {
     const shape = new Sculpture();
     ["#ff8fa3", CREAM, "#8fc9ea", CREAM, "#ffd65c", CREAM].forEach((color, i) =>
-      shape.add(new THREE.SphereGeometry(0.38, 3, 12, (i * Math.PI) / 3, Math.PI / 3), color));
+      shape.add(new THREE.SphereGeometry(0.38, 2, 8, (i * Math.PI) / 3, Math.PI / 3), color));
     return shape;
   },
 };
