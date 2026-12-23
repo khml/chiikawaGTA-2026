@@ -1,4 +1,5 @@
 // 集合中の仲間が、操作中のキャラについて行く動き。
+import { alleySlots } from "./areas/meadow/nooks.ts";
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
 import { resolvePosition } from "./movement.ts";
 import { FOLLOW_SLOTS } from "./party.ts";
@@ -14,11 +15,12 @@ export function followSlots(leader, obstacles, bounds) {
   const heading = leader.object.rotation.y;
   const sin = Math.sin(heading);
   const cos = Math.cos(heading);
-  // 家の中を目標にすると壁に向かって歩き続けるので、立てる場所へずらす
-  return FOLLOW_SLOTS.map(([side, back]) => resolvePosition({
+  const spots = alleySlots(leader.position, heading, FOLLOW_SLOTS.length) ?? FOLLOW_SLOTS.map(([side, back]) => ({
     x: leader.position.x + side * cos - back * sin,
     z: leader.position.z - side * sin - back * cos,
-  }, obstacles, bounds));
+  }));
+  // 家の中を目標にすると壁に向かって歩き続けるので、立てる場所へずらす
+  return spots.map((spot) => resolvePosition(spot, obstacles, bounds));
 }
 
 export function followDirection(follower, slot) {

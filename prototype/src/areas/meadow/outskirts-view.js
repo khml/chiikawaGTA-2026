@@ -12,6 +12,7 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, toon } from "../../style.js";
+import { buildNooks } from "./nooks-view.js";
 import { districtOf } from "./outskirts.js";
 
 const WHITE = "#fffaf0";
@@ -504,5 +505,5 @@ export function buildOutskirts(area, scene) {
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
   lamps(outskirts, scene);
   transitions(outskirts.transitions, scene);
-  return [...houses(outskirts.houses, scene), ...props(outskirts.props, scene)];
+  return [...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildNooks(scene)];
 }
