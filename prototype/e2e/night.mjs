@@ -109,14 +109,22 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   // 道のまん中と、そのすぐ脇の草
   const at = roadside("E", "F", 0.62);
-  const grass = roadside("E", "F", 0.62, ROAD_WIDTH / 2 + 0.4);
   const ahead = roadside("E", "F", 0.82);
   await ev(`game.characters[0].position.set(${at.x},0,${at.z});Object.assign(game.view,{yaw:${Math.atan2(at.x - ahead.x, at.z - ahead.z)},pitch:.75,distance:7,target:null})`);
   await adv(0.3);
   await ui("hidden");
   let read = await capture();
   const roadColor = read(await onScreen((at.x + ahead.x) / 2, 0.02, (at.z + ahead.z) / 2));
-  const grassColor = read(await onScreen(grass.x, 0, grass.z));
+  // 縦長の画面では、足元の草が画面の外に出る。外を測ると、無関係な色を読んでしまう
+  const [width, height] = await ev("[innerWidth, innerHeight]");
+  let grassAt;
+  for (const along of [0.62, 0.8, 0.9]) for (const side of [1, -1]) {
+    const { x, z } = roadside("E", "F", along, side * (ROAD_WIDTH / 2 + 0.6));
+    const [px, py] = await onScreen(x, 0, z);
+    if (px > 10 && px < width - 10 && py > 10 && py < height - 10) grassAt ??= [px, py];
+  }
+  check("道のわきの草が、画面に映っている", grassAt);
+  const grassColor = read(grassAt);
   check(`夜でも道と草を見分けられる（色の差${apart(roadColor, grassColor)}）`, apart(roadColor, grassColor) >= 18, `${roadColor} / ${grassColor}`);
   const brightness = (c) => c.reduce((a, b) => a + b) / 3;
   check(`夜の地面は真っ暗にならない（明るさ${Math.round(brightness(grassColor))}）`, brightness(grassColor) >= 50, grassColor);
