@@ -163,6 +163,8 @@ const kitchen = { who: "cook", dish: "ramen", guest: { x: ramen.x - 0.5, z: -3.3
 
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
+  /** 北の水車の里への通路の出口。 */
+  exits: { north: "north" },
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
   errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 95, reward: 250 },

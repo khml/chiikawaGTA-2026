@@ -29,6 +29,7 @@ export const FURNITURE: Furniture[] = [
   { id: "bugcage", kind: "furniture", fits: "floor", height: 1, name: "虫かご", note: "図鑑が20種類のお礼" },
   { id: "shellshelf", kind: "furniture", fits: "floor", height: 1.1, name: "貝がらの棚", note: "図鑑が30種類のお礼" },
   { id: "starlamp", kind: "furniture", fits: "floor", height: 1.2, name: "星あかりのランプ", note: "図鑑が40種類のお礼" },
+  { id: "miniwheel", kind: "furniture", fits: "floor", height: 1.1, name: "小さな水車", note: "図鑑が50種類のお礼" },
   { id: "soupPot", kind: "furniture", fits: "floor", height: 1, name: "寸胴の置物", note: "料理番の話のお礼" },
   { id: "foodMap", kind: "furniture", fits: "wall", height: 0, name: "おいしい地図", note: "食いしん坊の話のお礼" },
   { id: "nameBook", kind: "furniture", fits: "floor", height: 1.1, name: "名前入りの本", note: "本屋の話のお礼" },

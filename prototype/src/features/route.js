@@ -15,6 +15,7 @@ const KINDS = {
   resident: { name: "住人", glyph: "人", color: "#2f8f5a" },
   quest: { name: "依頼", glyph: "依", color: "#d02f6a" },
   fishing: { name: "釣り場", glyph: "釣", color: "#2f6fd0" },
+  boat: { name: "舟", glyph: "舟", color: "#1f8a99" },
   pin: { name: "印", glyph: "印", color: "#5b4636" },
 };
 const MARK_RADIUS = 11;
@@ -109,7 +110,10 @@ function createArrows(scene) {
 export function create(town) {
   const router = createRouter(town.areas);
   const guidance = new Guidance(router);
-  const fixed = placesIn(town.areas);
+  const fixed = [
+    ...placesIn(town.areas),
+    ...town.world.landings.map(({ id, name, from }) => ({ id: `boat:${id}`, kind: "boat", label: `${name}の船着き場`, ...from })),
+  ];
   const arrows = createArrows(town.scene);
   const drawer = openDrawer(town.storage, "route");
   const onMap = (p) => Number.isFinite(p?.x) && Number.isFinite(p?.z)

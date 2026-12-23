@@ -5,10 +5,12 @@ import { bugSpots, BUG_LIMIT } from "../src/bug-catching.ts";
 import { ART_SHAPES, creatureSvg } from "../src/creature-art.ts";
 import { availableAt, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../src/creatures.ts";
 import { SHELL_MISSIONS } from "../src/field-guide.ts";
-import { fishingSpot } from "../src/fishing.ts";
+import { BANKS, fishingSpot } from "../src/fishing.ts";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
+import { gapToRiver, LANDINGS } from "../src/river.ts";
 import { createWorld } from "../src/world.js";
 
-const { areas } = createWorld(Object.values(AREAS));
+const { areas, bounds } = createWorld(Object.values(AREAS));
 const areaOf = (id) => areas.find((area) => area.id === id);
 const DAY = 0;
 const NIGHT = 1;
@@ -27,18 +29,20 @@ function exists(place) {
   }
   if (place === "sea") return at(0, shoreAt(0) - 0.6) === "sea";
   if (place === "pier") return at(pier.x, pier.to - 0.5) === "pier";
+  if (place === "river") return BANKS.every((bank) => fishingSpot(bank, areas)?.place === "river");
+  if (place === "riverside") return bugSpots(areaOf("village")).length >= 5;
   if (BUG_LIMIT[place]) return bugSpots(areaOf(place)).length >= 5;
   return Object.entries(SHELL_MISSIONS).some(([title, p]) => p === place && beach.missions.some((m) => m.title === title));
 }
 
-test("図鑑は、魚と虫と貝を合わせた40種類", () => {
-  assert.equal(CREATURES.length, 40);
-  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 40);
-  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 40);
+test("図鑑は、魚と虫と貝を合わせた50種類", () => {
+  assert.equal(CREATURES.length, 50);
+  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 50);
+  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 50);
   for (const kind of Object.keys(KINDS)) assert.ok(CREATURES.some((c) => c.kind === kind), kind);
 });
 
-test("40種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
+test("50種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
   for (const creature of CREATURES) {
     const { id, place, time } = creature;
     assert.ok(PLACES[place] && TIMES[time], id);
@@ -76,6 +80,27 @@ test("山の池と林に、山だけの魚と虫が5種類ずついて、昼に�
     assert.deepEqual(here.map((c) => c.kind), Array(5).fill(kind), place);
     for (const night of [DAY, NIGHT]) assert.ok(availableAt(place, night).length >= 2, `${place} ${night}`);
   }
+});
+
+test("川の魚と水辺の虫が5種類ずついて、昼にも夜にも出会える", () => {
+  for (const [place, kind] of [["river", "fish"], ["riverside", "bug"]]) {
+    const here = CREATURES.filter((c) => c.place === place);
+    assert.deepEqual(here.map((c) => c.kind), Array(5).fill(kind), place);
+    for (const night of [DAY, NIGHT]) assert.ok(availableAt(place, night).length >= 2, `${place} ${night}`);
+  }
+});
+
+test("川の釣り場は、歩いて立てる所にあり、浮きは水の上に出る", () => {
+  const obstacles = areas.flatMap((area) => area.obstacles);
+  for (const bank of BANKS) {
+    const free = resolvePosition(bank, obstacles, bounds, BODY_RADIUS);
+    assert.ok(Math.hypot(free.x - bank.x, free.z - bank.z) < 1e-9, JSON.stringify(bank));
+    assert.ok(gapToRiver(bank.float) < 0, JSON.stringify(bank));
+  }
+});
+
+test("舟を借りる所に立つ人には、川の釣りを出さない", () => {
+  for (const { from } of LANDINGS) assert.equal(fishingSpot(from, areas), null, JSON.stringify(from));
 });
 
 test("山の虫は、頂上の広場から離れた東の林にだけ出る", () => {

@@ -158,6 +158,12 @@ test("望遠鏡でのぞいた車は、大きく映るので、遠くても細�
   assert.ok(drawn().length > far);
 });
 
+test("山頂から見るほど遠い車は、輪郭線を省く", () => {
+  const lines = (dz) => road(parked(), dz).drawn().filter((o) => o.material.side === THREE.BackSide).length;
+  assert.equal(lines(60), 1);
+  assert.equal(lines(180), 0);
+});
+
 test("屋根のない車は、遠くでは透ける窓を省き、屋根のある車は、窓を残す", () => {
   const paneOf = (car) => {
     const { array } = bodyOf(road(car, 30).drawn()).attributes.position;

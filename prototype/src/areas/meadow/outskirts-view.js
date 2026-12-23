@@ -499,7 +499,8 @@ export function* buildOutskirts(area, scene) {
   yield;
   lamps(outskirts, scene);
   busStopSigns(outskirts.reserved.busStops, scene);
-  transitions(outskirts.transitions, scene);
+  // 森への通路は川をまたぐので、飾りが水の中に立たないようにする
+  transitions(outskirts.transitions.filter((spot) => !(area.toRiver?.(spot) < 1.5)), scene);
   yield;
   const tall = [...(yield* houses(outskirts.houses, scene)), ...props(outskirts.props, scene)];
   yield;
