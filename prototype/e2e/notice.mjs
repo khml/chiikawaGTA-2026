@@ -86,6 +86,8 @@ export default async function (tools) {
     await quiet();
     await ev("window.__used=0");
     await pilot.go(exam, { until: "game.board.active", seconds: 10 });
+    check(`${grade.name}を受けられる`, await ev(`game.board.text.includes('${grade.name}')`),
+      await ev("JSON.stringify({text:game.board.text,active:game.board.active,open:game.notice.open,picked:game.notice.picked?.title,left:game.board.timeLeft,exam:game.board.wallet.exam,rank:game.board.wallet.rank,area:game.area.id,p:game.characters[game.active].position})"));
     await ok(`${grade.name}が始まる`, `game.board.active&&game.board.timeLeft<=${grade.seconds}&&game.board.text.includes('${grade.name}')`);
     for (let n = 0; n < grade.count + 5 && await ev("game.board.active"); n++) {
       const weed = await ev("(()=>{const p=game.characters[game.active].position;return [...game.board.targets].sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0]})()");

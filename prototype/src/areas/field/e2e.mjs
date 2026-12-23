@@ -21,11 +21,11 @@ export default async function ({ adv, ev, go, ok, shot, tap }) {
 
   const first = await nextWeed();
   await spot(first);
-  await ok("抜くと本数が増える", `${text}.includes('1本')`);
+  await ok("抜くと本数が増える", `${text}.includes('1/8本')`);
   await ok("新しい草が生えて、12本のまま",
     `game.board.targets.length===12&&!game.board.targets.some(t=>t.x===${first.x}&&t.z===${first.z})`);
   for (let i = 0; i < 6; i++) await spot(await nextWeed());
-  await ok("続けて抜くと本数が増える", `${text}.includes('7本')`);
+  await ok("続けて抜くと本数が増える", `${text}.includes('7/8本')`);
   await adv(0.3);
   await shot("2picked");
 
@@ -42,6 +42,8 @@ export default async function ({ adv, ev, go, ok, shot, tap }) {
   await adv(0.8);
   await ok("車を降りられる", "game.driving===-1");
 
+  // 車を草の上に残すと、近づけない
+  await ev("game.cars[0].state.z+=6");
   const before = await ev("game.board.money");
   await spot(await nextWeed());
   await ok("8本抜くと5級に合格して、抜いた分と祝い金がもらえる", `!game.board.active&&game.board.money>=${before}+100+8*8+100&&game.board.wallet.rank===1`);
