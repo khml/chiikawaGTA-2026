@@ -37,6 +37,19 @@ export const RESIDENT_VOICES = {
   },
 };
 
+const WEATHER_REMARKS = {
+  sunny: "おひさま、ぽかぽか", cloudy: "雲が出てきたね", rain: "雨の音、いいね", snow: "雪だよ、ふわふわ",
+};
+const SEASON_REMARKS = {
+  spring: "お花がきれいだね", summer: "日ざしがまぶしい", autumn: "葉っぱが色づいた", winter: "灯りがきれいだね",
+};
+// 本屋は「雨の日は店じまい」と話すので、雨をよろこぶ言葉にしない
+const OWN_REMARKS = { bookseller: { rain: "今日は早じまいかな" } };
+
+/** 住人がはさむ、天気と季節の一言。 */
+export const remarksFor = (who, { weather, season }) =>
+  [OWN_REMARKS[who]?.[weather] ?? WEATHER_REMARKS[weather], SEASON_REMARKS[season]];
+
 /** 時間切れのあと、もう一度受ける方法。住人の依頼は、開始の光に入っても始まらない。 */
 export const retryHint = (from) => (RESIDENT_VOICES[from]
   ? `${RESIDENT_VOICES[from].name}に話しかけて受け直してね` : "黄色い光に入り直すと再挑戦できるよ");
