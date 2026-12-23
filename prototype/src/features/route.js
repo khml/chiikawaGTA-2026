@@ -125,7 +125,11 @@ export function create(town) {
 
   function residents() {
     return town.views.flatMap(({ villagers }) => villagers.list).filter((v) => v.post)
-      .map((v) => ({ id: `resident:${v.who}`, kind: "resident", label: RESIDENT_VOICES[v.who]?.name ?? "住人", point: () => v }));
+      .map((v) => {
+        const name = RESIDENT_VOICES[v.who]?.name ?? "住人";
+        const doing = town.features.get("routine")?.stateOf(v.who)?.doing;
+        return { id: `resident:${v.who}`, kind: "resident", label: doing ? `${name}（${doing}）` : name, point: () => v };
+      });
   }
 
   /** 受けている依頼があれば次の行き先を、無ければ始められる依頼の場所を返す。 */
