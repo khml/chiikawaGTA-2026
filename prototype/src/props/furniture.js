@@ -7,6 +7,29 @@ import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 const FLAT = Math.PI / 2;
 
 const SHAPES = {
+  "nook-cushion"(s) {
+    s.add(ball, "#e99aae", [0, 0.1, 0], { scale: [0.46, 0.11, 0.46] });
+    s.add(ball, "#c9b4e8", [0, 0.27, 0.02], { scale: [0.3, 0.18, 0.24] });
+    s.add(ball, "#c9b4e8", [-0.14, 0.36, -0.14], { scale: [0.17, 0.16, 0.15] });
+    for (const x of [-0.23, -0.05]) s.add(rod(0, 0.06, 0.1, 4), "#c9b4e8", [x, 0.52, -0.14]);
+    for (const x of [-0.19, -0.09]) s.add(box(0.05, 0.012, 0.012), "#4b3426", [x, 0.37, -0.29]);
+    s.add(ball, "#a98fd0", [0.26, 0.25, -0.1], { scale: [0.07, 0.07, 0.18], rotate: [0, -0.8, 0] });
+  },
+  "nook-lantern"(s) {
+    s.add(rod(0.2, 0.24, 0.07, 12), "#8d8a84", [0, 0.035, 0]);
+    s.add(rod(0.05, 0.05, 0.7, 8), DARK_WOOD, [0, 0.4, 0]);
+    s.add(box(0.34, 0.3, 0.34), "#ffe6a3", [0, 0.9, 0]);
+    for (const x of [-0.17, 0.17]) for (const z of [-0.17, 0.17]) s.add(box(0.05, 0.32, 0.05), WOOD, [x, 0.9, z]);
+    s.add(rod(0, 0.32, 0.18, 4), "#5f9f8f", [0, 1.15, 0], { rotate: [0, Math.PI / 4, 0] });
+  },
+  "nook-birdhouse"(s) {
+    s.add(rod(0.22, 0.26, 0.06, 12), DARK_WOOD, [0, 0.03, 0]);
+    s.add(rod(0.04, 0.04, 0.75, 8), WOOD, [0, 0.42, 0]);
+    s.add(box(0.42, 0.34, 0.36), CREAM, [0, 0.93, 0]);
+    for (const side of [-1, 1]) s.add(box(0.34, 0.05, 0.46), "#e2766a", [side * 0.13, 1.19, 0], { rotate: [0, 0, -side * 0.65] });
+    s.add(ball, "#4b3426", [0, 0.95, -0.18], { scale: [0.08, 0.08, 0.02] });
+    s.add(ball, "#8fc3e6", [0.14, 0.8, -0.23], { scale: [0.08, 0.07, 0.08] });
+  },
   vase(s) {
     s.add(rod(0.3, 0.3, 0.05, 16), WOOD, [0, 0.3, 0]);
     for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.29, 6), DARK_WOOD, [x, 0.145, z]);

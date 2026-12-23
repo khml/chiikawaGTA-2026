@@ -2,6 +2,7 @@
 // 座標は half=60 の草原に合わせて手で決めている。描く物は outskirts-view.js が作る。
 import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, ROAD_WIDTH, SIDES } from "../../layout.js";
 import { across, clearOf, hedge } from "../../scenery.js";
+import { nearNook, WALLS } from "./nooks.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
 import { BASE_RADIUS } from "./tower.ts";
 
@@ -214,7 +215,9 @@ function town(network, circuits, half) {
     || [tower, ...busStops.map((stop) => ({ ...stop, r: 1.6 })), ...FLOWERBEDS].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + r)
     || PONDS.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 1.2 + r), (p.z - z) / (rz + 1.2 + r)) < 1)
     || distanceToLine(p, CREEK) < 1.2 + r;
-  const { trees, flowers } = greenery(network, circuits, half, solids, keepOut);
+  const green = greenery(network, circuits, half, solids, keepOut);
+  // 散らし方を変えると町じゅうの木が並び替わるので、隠れた場所のまわりの分だけをあとから抜く
+  const [trees, flowers] = [green.trees.filter((tree) => !nearNook(tree)), green.flowers];
   return {
     houses: HOUSES, props: PROPS, lamps, lanterns: LANTERNS, ponds: PONDS, creek: CREEK,
     fields: FIELDS, lots: LOTS, flowerbeds: FLOWERBEDS, trees, flowers,
@@ -235,7 +238,7 @@ export function widen(area, half) {
     ...outer.roads.reduce((kept, { points }) => clearOf(kept, points), area.plants.filter(({ fence }) => !fence)),
   ];
   return {
-    ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids], outskirts,
+    ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
     landmarks: [...area.landmarks, ...STOREFRONTS],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
