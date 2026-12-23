@@ -24,10 +24,11 @@ export default async function (tools) {
 
   const seen = new Set();
   /** 相手の動きが見分けられる場面を、1度ずつ撮る。 */
-  async function record(foes) {
-    for (const { look, state, age } of foes) {
+  async function record({ x: meX, z: meZ, foes }) {
+    for (const { x, z, look, state, age } of foes) {
       const scene = `${look}-${state}`;
-      if (seen.has(scene) || age < 0.12 || !["snout-aim", "snout-strike", "stripes-hop", "stripes-ready"].includes(scene)) continue;
+      // 遠いと、動きが写真で見分けられない
+      if (seen.has(scene) || age < 0.12 || Math.hypot(x - meX, z - meZ) > 3.5 || !["snout-aim", "snout-strike", "stripes-hop", "stripes-ready"].includes(scene)) continue;
       seen.add(scene);
       await shot(scene);
     }
@@ -39,7 +40,7 @@ export default async function (tools) {
     for (; seconds < 150; seconds += 0.1) {
       const me = await now();
       if (!me.active) break;
-      await record(me.foes);
+      await record(me);
       const { way, poke } = tactic(me.foes, me);
       const turn = way && Math.atan2(way.x, way.z) - me.yaw - Math.PI;
       await pilot.walk(way ? Math.atan2(Math.sin(turn), Math.cos(turn)) : null);
