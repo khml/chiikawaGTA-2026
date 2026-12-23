@@ -1,6 +1,6 @@
 // 川の見た目。長いので、区切りごとに作る。橋もここに置く。
 import * as THREE from "three";
-import { BRIDGE_PILLARS, BRIDGE, BRIDGE_TERRAIN, nearBridge, onRiver, RIVER } from "../river.ts";
+import { BRIDGE_PILLARS, BRIDGE, BRIDGE_TERRAIN, nearBridge, nearestOnRiver, onRiver, RIVER } from "../river.ts";
 import { plainGround } from "../snowy-ground.js";
 import { place, Sculpture } from "../style.js";
 import { water } from "../water-surface.js";
@@ -71,7 +71,10 @@ function dressBanks(from, to, group, clear) {
   if (s.parts.length) place(s.geometry(), group, { ink: "#6f7f58" });
 }
 
-/** clear は、岸の飾りを置かない所か。 */
+/**
+ * clear は、岸の飾りを置かない所か。
+ * @param {(spot: import("../movement.ts").Point) => boolean} [clear]
+ */
 export function createStretch(from, to, clear = () => false) {
   const group = new THREE.Group();
   const points = pointsBetween(from, to);
@@ -82,6 +85,25 @@ export function createStretch(from, to, clear = () => false) {
   water(ribbon(points, (p) => p.half, 0), "#a5e0e6", HEIGHTS.shallow, group);
   water(ribbon(points, (p) => p.half - 1.3, 0.3), "#74cbdc", HEIGHTS.deep, group);
   dressBanks(from, to, group, clear);
+  return group;
+}
+
+/** 水車の里の水路が、川へ注ぐまでの流れ。from は里の囲いの外へ出る所。 */
+export function createBrook(from) {
+  const group = new THREE.Group();
+  const { x, z } = nearestOnRiver(from);
+  // 下流へ曲げながら注ぐ。まっすぐ突き当てると、流れ込む水に見えない
+  const mouth = { x: x + (from.x - x) * 0.15, z: z + 4 };
+  const points = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24;
+    return { x: from.x + (mouth.x - from.x) * t, z: from.z + (mouth.z - from.z) * t * t, half: 1 + t * t * 0.9 };
+  });
+  // 川の岸の砂より上、川の浅瀬より下に張ると、注ぎ口が川の水とつながって見える
+  const edge = new THREE.Mesh(ribbon(points, (p) => p.half + 0.4, 0.1), plainGround("#dccb9f"));
+  edge.position.y = HEIGHTS.bank - 0.004;
+  edge.receiveShadow = true;
+  group.add(edge);
+  water(ribbon(points, (p) => p.half, 0.06), "#a5e0e6", HEIGHTS.bank + 0.003, group);
   return group;
 }
 
