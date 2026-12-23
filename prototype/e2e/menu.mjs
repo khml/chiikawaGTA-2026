@@ -229,7 +229,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await adv(1.5);
   await ok("お店でお客さんを選べる", "game.active===2&&document.getElementById('shop-character').textContent==='うさぎ'");
   await shot("6shop");
-  await press("#shop-items button", 1);
+  await press('#shop-items button[aria-label^="赤いリボン"]');
   await wait(300);
   await ok("選んだお客さんが買い物できる", "game.characters[2].hatId==='ribbon'&&game.board.money===550");
 
