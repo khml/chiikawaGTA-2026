@@ -22,6 +22,7 @@ export const mixAt = (night) => (night < 0.5 ? ["day", "dusk", night * 2] : ["du
 
 export class DayClock {
   constructor() {
+    this.held = false;
     this.set(0);
   }
 
@@ -34,14 +35,24 @@ export class DayClock {
 
   /** 昼と夜を行き来する。変わっている途中で押すと、向かっている先の反対へ向かう。 */
   toggle() {
-    this.time = nightAt(this.time) < 0.5 ? NIGHT_TIME : 0;
+    if (!this.held) this.fadeTo(nightAt(this.time) < 0.5 ? NIGHT_TIME : 0);
+  }
+
+  fadeTo(time) {
+    this.time = time;
     this.fade = { from: this.night, elapsed: 0 };
+  }
+
+  /** 夜だけの遊びの間は、朝が来ないように時計を止め、切り替えも受け付けない。夕方と明け方に始めた分は、夜にしてから止める。 */
+  holdNight(on) {
+    if (on && !this.held && nightAt(this.time) < 1) this.fadeTo(NIGHT_TIME);
+    this.held = on;
   }
 
   /** 時間を進め、夜になったら "nightfall"、朝になったら "daybreak" を返す。 */
   update(dt) {
     const wasDark = this.night >= 0.5;
-    this.time += dt;
+    if (!this.held) this.time += dt;
     this.night = nightAt(this.time);
     if (this.fade) {
       this.fade.elapsed += dt;

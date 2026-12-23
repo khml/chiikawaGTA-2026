@@ -79,3 +79,31 @@ test("色は、昼から夕焼けを通って夜へ移る", () => {
   assert.deepEqual(mixAt(0.5), ["dusk", "night", 0]);
   assert.deepEqual(mixAt(1), ["dusk", "night", 1]);
 });
+
+test("夜を止めている間は、どれだけ待っても朝にならず、切り替えもできない", () => {
+  const clock = new DayClock();
+  clock.set(DAWN_TIME - 1);
+  clock.holdNight(true);
+  clock.toggle();
+  assert.deepEqual(run(clock, CYCLE_SECONDS), []);
+  assert.equal(clock.night, 1);
+});
+
+test("明け方の薄暗いうちに夜を止めると、すっかり夜になる", () => {
+  const clock = new DayClock();
+  clock.set(DAWN_TIME + 10);
+  clock.holdNight(true);
+  run(clock, TOGGLE_SECONDS + 0.1);
+  assert.equal(clock.night, 1);
+});
+
+test("止めるのをやめると、時間が流れて朝になり、切り替えもできる", () => {
+  const clock = new DayClock();
+  clock.set(NIGHT_TIME);
+  clock.holdNight(true);
+  run(clock, 1);
+  clock.holdNight(false);
+  assert.deepEqual(run(clock, CYCLE_SECONDS - NIGHT_TIME), ["daybreak"]);
+  clock.toggle();
+  assert.deepEqual(run(clock, TOGGLE_SECONDS + 0.1), ["nightfall"]);
+});
