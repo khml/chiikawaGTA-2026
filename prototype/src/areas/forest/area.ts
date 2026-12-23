@@ -1,7 +1,9 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
+import type { Point } from "../../movement.ts";
+import type { Mission, MissionPoint, Play, Player } from "../../missions.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
-import { scareHunt, treasureSpot } from "./scare.js";
+import { scareHunt, treasureSpot } from "./scare.ts";
 
 const side = "west";
 const entry = outward(side, -21);
@@ -19,9 +21,9 @@ const circuits = createCircuits([{ x: -2, z: -7.5, rx: 4.5, rz: 3.2 }, { x: -1, 
 const parking = [roadside("south", "entry", 0.5, PARKING_OFFSET), roadside("northwest", "west", 0.5, -PARKING_OFFSET)];
 
 /** 正面(+Z)を、(x, z) から見て (tx, tz) の方へ向ける回転。 */
-const facing = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
-const tree = (x, z, r, type, turn) => ({ kind: "bigtree", x, z, r, type, face: turn, color: "#6fa860" });
-const home = (x, z, color, door) => ({ kind: "mushhouse", x, z, r: 2, color, face: facing(x, z, ...door) });
+const facing = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
+const tree = (x: number, z: number, r: number, type: number, turn: number) => ({ kind: "bigtree", x, z, r, type, face: turn, color: "#6fa860" });
+const home = (x: number, z: number, color: string, door: [number, number]) => ({ kind: "mushhouse", x, z, r: 2, color, face: facing(x, z, ...door) });
 
 /** 像の体は前後に長いので、円ではなく四角でぶつかる。 */
 export const sphinx = { kind: "sphinx", x: -20.8, z: 0, r: 3.5, face: Math.PI / 2, color: "#d9bd84", halfX: 3.4, halfZ: 2.8 };
@@ -63,7 +65,7 @@ const NEAR = 13;
 const VERY_NEAR = 5;
 
 /** かくれんぼの進み方。場所を案内しない代わりに、いちばん近い子との距離を言葉で伝える。 */
-export function hideAndSeek(targets) {
+export function hideAndSeek(targets: MissionPoint[]): Play {
   let left = [...targets];
   let hint = "かくれた5人を、歩いてさがそう";
   let brief = "5人をさがす";
@@ -77,8 +79,8 @@ export function hideAndSeek(targets) {
     get short() {
       return brief;
     },
-    update(dt, player) {
-      const away = (t) => Math.hypot(t.x - player.x, t.z - player.z);
+    update(dt: number, player: Player) {
+      const away = (t: Point) => Math.hypot(t.x - player.x, t.z - player.z);
       const [nearest] = [...left].sort((a, b) => away(a) - away(b));
       if (player.driving) {
         hint = `車を降りて、歩いてさがそう（あと${left.length}人）`;
@@ -104,7 +106,7 @@ const gate = roadside("entry", "middle", 0.1, 3.4);
 /** 出前を受け取る、ラーメン屋のカウンターの前。 */
 const counter = { x: ramen.x, z: -2.6 };
 
-const missions = [
+const missions: Mission[] = [
   {
     title: "森のかくれんぼ", start: { x: 0.5, z: 4.4 }, seconds: 140, reward: 250,
     stages: [{ text: "かくれた5人を、歩いてさがそう", short: "5人をさがす", onFoot: true, targets: hiders, play: hideAndSeek }],
@@ -144,7 +146,7 @@ export const undergrowth = scatter(land, [
 const plants = [...hedge(), ...passageHedge(side), ...woods];
 
 const solids = [
-  ...landmarks.filter(({ halfX }) => !halfX).map(({ x, z, r }) => ({ x, z, r })),
+  ...landmarks.filter((mark) => !("halfX" in mark)).map(({ x, z, r }) => ({ x, z, r })),
   ...[sphinx, ramen].map(({ x, z, halfX, halfZ }) => ({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ })),
 ];
 

@@ -1,4 +1,4 @@
-import { festival as area } from "./area.js";
+import { festival as area } from "./area.ts";
 import { balloonMarker, build, flagMarker, goalMarker, nextFlagMarker } from "./view.js";
 
 export const festival = {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { heardAt, Listener, MAX_SAME, MAX_SOUNDS, secondsOf, SOUNDS, SWITCH_SECONDS, watchPicks } from "../src/sounds.ts";
 import { MissionBoard } from "../src/missions.ts";
-import { weeding } from "../src/areas/field/weeding.js";
+import { weeding } from "../src/areas/field/weeding.ts";
 
 const DT = 1 / 60;
 const still = { who: 0, position: { x: 0, y: 0, z: 0 }, speed: 0, driving: false, indoors: false, money: 100, talkers: [] };

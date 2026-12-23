@@ -1,6 +1,6 @@
 // 始めの案内と、場所の紹介の札。いつ出すかの決まりは welcome.ts。
 // 操作のしかたは guide.js とPCの説明が受け持つので、ここでは「次に何をするか」だけを言う。
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { fishingSpot } from "../fishing.ts";
 import { element } from "../sheet.js";
 import { onPress } from "../touch.js";

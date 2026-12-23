@@ -6,9 +6,9 @@ import { resolvePosition } from "../../movement.ts";
 import { CAR_RADIUS } from "../../vehicle.ts";
 import { meadow } from "../meadow/index.js";
 import { createWorld } from "../../world.js";
-import { shoreAt } from "./area.js";
+import { shoreAt } from "./area.ts";
 import { beach } from "./index.js";
-import { DIG_RADIUS, DIG_SECONDS, signalAt, treasureHunt } from "./treasure.js";
+import { DIG_RADIUS, DIG_SECONDS, signalAt, treasureHunt } from "./treasure.ts";
 
 const { areas: [, area], bounds } = createWorld([meadow, beach]);
 const local = (x, z) => ({ x: x + area.center.x, z: z + area.center.z });

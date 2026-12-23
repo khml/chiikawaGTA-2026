@@ -14,7 +14,7 @@ import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props
 import { starGeometry } from "../../props/things.js";
 import { PASSAGE_HALF } from "../../scenery.js";
 import { place, Sculpture, signTexture } from "../../style.js";
-import { field, flags } from "./area.js";
+import { field, flags } from "./area.ts";
 
 const HAY = "#e8d27a";
 const PULLED = ["#a9bf58", "#c3cc66", "#8fae4c", "#e3cf78"];

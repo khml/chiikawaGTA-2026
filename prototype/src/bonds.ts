@@ -15,7 +15,7 @@ export const GIFT_BY: Record<string, string> = { "ちいかわ": "flower", "ハ�
 
 const count = (value: any): number => (Number.isFinite(value) && value > 0 ? value : 0);
 
-/** drawer は drawer.js の入れ物。壊れた記録や知らない名前は捨てる。 */
+/** drawer は drawer.ts の入れ物。壊れた記録や知らない名前は捨てる。 */
 export function createBonds(drawer: Drawer, names: string[]) {
   const kept = drawer.read();
   const points = Object.fromEntries(names.map((name) => [name, count(kept?.points?.[name])]));

@@ -1,4 +1,4 @@
-import { isBuyOnce, GOODS, isWorn, KIT_MAX, SHELVES } from "./shop.js";
+import { isBuyOnce, GOODS, isWorn, KIT_MAX, SHELVES } from "./shop.ts";
 
 const byId = (id) => document.getElementById(id);
 

@@ -1,8 +1,8 @@
 // 町の住人の続きのある話。町の立て札と落とし物、会話と手紙の画面、最後のピクニックを受け持つ。
 // 進み方は stories.js、仲良し度は friendship.js が決める。
-import { SONGS, scoreOf } from "../areas/festival/concert.js";
+import { SONGS, scoreOf } from "../areas/festival/concert.ts";
 import { FURNITURE } from "../decor.ts";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { FAVORITES, FRIEND_LEVELS, GIFT_PRICE } from "../friendship.ts";
 import { createMusic } from "../music.ts";
 import { KITCHEN_TITLE } from "../notice-board.ts";

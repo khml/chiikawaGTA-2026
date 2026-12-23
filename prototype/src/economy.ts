@@ -1,7 +1,7 @@
 // 依頼とお手伝いの、1分あたりに稼げる額の目安。値段と報酬の釣り合いを、計算のテストで見るためにある。
-import { PAY, payOf } from "./areas/festival/concert.js";
-import { GOLD_YEN, WEED_YEN } from "./areas/field/weeding.js";
-import { BOIL_BONUS, LIMIT, PRICE, SHIFT_SECONDS } from "./areas/forest/ramen.js";
+import { PAY, payOf } from "./areas/festival/concert.ts";
+import { GOLD_YEN, WEED_YEN } from "./areas/field/weeding.ts";
+import { BOIL_BONUS, LIMIT, PRICE, SHIFT_SECONDS } from "./areas/forest/ramen.ts";
 import type { Mission } from "./missions.ts";
 import { SECONDS_BONUS } from "./missions.ts";
 import type { Point } from "./movement.ts";

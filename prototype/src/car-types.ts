@@ -69,7 +69,7 @@ export const plainStyle = (): CarStyle => ({ type: "standard", color: null, flag
 const itemOf = (slot: string, id: string | null) => SLOTS[slot as Slot]?.items.find((item) => item.id === id);
 const keyOf = (slot: string, id: string | null) => `${slot}:${id}`;
 
-/** 3台の車の姿と、ガレージで買った物。wallet は money を持つもの、drawer は drawer.js の引き出し。 */
+/** 3台の車の姿と、ガレージで買った物。wallet は money を持つもの、drawer は drawer.ts の引き出し。 */
 export class Garage {
   wallet: { money: number };
   drawer: { read(): any; write(record: GarageRecord): void } | null;

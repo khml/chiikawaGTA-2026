@@ -1,5 +1,7 @@
 // 小島の宝さがしの進み方。描画に依存しない。
-import { DIG_SECONDS, STILL_SPEED } from "./treasure.js";
+import type { MissionEvent, MissionPoint, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
+import { DIG_SECONDS, STILL_SPEED } from "./treasure.ts";
 
 /** 印の中心からこの距離で立ち止まると、掘れる。 */
 export const MARK_RADIUS = 0.9;
@@ -9,13 +11,13 @@ const ADMIRE_SECONDS = 1.5;
 /**
  * spots は、小島の印の場所。{ x, z, clue } の clue が、地図に書かれた手がかりになる。
  * 当たりは始めるたびに選び直す。random は試験で同じ場所を選び直すためにある。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
-export function isletTreasure(spots, random = Math.random) {
+export function isletTreasure(spots: (Point & { clue: string })[], random = Math.random) {
   const marks = spots.map(({ x, z, clue }) => ({ x, z, clue, kind: "digspot" }));
   const treasure = marks[Math.floor(random() * marks.length)];
-  let targets = marks;
-  let last = null;
+  let targets: MissionPoint[] = marks;
+  let last: Point | null = null;
   let still = 0;
   let missed = false;
   let found = false;
@@ -36,7 +38,7 @@ export function isletTreasure(spots, random = Math.random) {
     },
     /** 宝が埋まっている印。 */
     treasure,
-    update(dt, player) {
+    update(dt: number, player: Player): MissionEvent | null {
       // 買い物中は時間が止まる
       if (!dt) return null;
       const speed = last ? Math.hypot(player.x - last.x, player.z - last.z) / dt : Infinity;

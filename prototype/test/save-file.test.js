@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openDrawer } from "../src/drawer.js";
-import { Album } from "../src/photos.js";
-import { MAX_BYTES, openSave, packSave, readRecords, REFUSALS, replaceRecords, sealWrites, summarize } from "../src/save-file.js";
-import { Shop } from "../src/shop.js";
+import { openDrawer } from "../src/drawer.ts";
+import { Album } from "../src/photos.ts";
+import { MAX_BYTES, openSave, packSave, readRecords, REFUSALS, replaceRecords, sealWrites, summarize } from "../src/save-file.ts";
+import { Shop } from "../src/shop.ts";
 
 /** 合わせた文字数が limit を超えると書けない、localStorageの代わり。 */
 function memory(initial = {}, limit = Infinity) {

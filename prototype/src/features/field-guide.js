@@ -2,7 +2,7 @@
 import { creatureSvg } from "../creature-art.ts";
 import { creatureOf, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../creatures.ts";
 import { FURNITURE } from "../decor.ts";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { createShellWatch, FieldGuide } from "../field-guide.ts";
 import { createSheet, element } from "../sheet.js";
 

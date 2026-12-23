@@ -1,5 +1,5 @@
 // カメラの枠とボタン、アルバムの画面。写真は WebGL の画面から作るので、ここの部品は写らない。
-import { PHOTO_MAX } from "./photos.js";
+import { PHOTO_MAX } from "./photos.ts";
 import { onPress } from "./touch.js";
 
 const byId = (id) => document.getElementById(id);

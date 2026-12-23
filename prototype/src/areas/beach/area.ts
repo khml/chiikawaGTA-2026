@@ -1,10 +1,11 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
+import type { Mission } from "../../missions.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { WADE_WIDTH } from "../../sea.ts";
-import { shellDiving } from "./diving.js";
-import { isletTreasure } from "./islet.js";
-import { treasureHunt } from "./treasure.js";
+import { shellDiving } from "./diving.ts";
+import { isletTreasure } from "./islet.ts";
+import { treasureHunt } from "./treasure.ts";
 import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "south";
@@ -19,7 +20,7 @@ const network = createNetwork({
 const { roadside } = network;
 
 /** 波打ち際の位置。ここから南は海。 */
-export const shoreAt = (x) => 17 + 1.1 * Math.sin(x * 0.22) + 0.4 * Math.sin(x * 0.61);
+export const shoreAt = (x: number) => 17 + 1.1 * Math.sin(x * 0.22) + 0.4 * Math.sin(x * 0.61);
 
 const pier = { x: 10, half: 1.5, from: 15, to: 25 };
 /** 桟橋の先の、はしごを掛けて手すりを開けた幅（中心から）。 */
@@ -63,7 +64,7 @@ const shells = [
   [-1.4, 14.9], [3.2, 14.3], [7.6, 10.4], [12.4, 10.2], [15.6, 14.6],
 ].map(([x, z]) => ({ x, z }));
 
-/** 宝が埋まる候補。西、中央、東の順に4つずつ（treasure.js の約束）。 */
+/** 宝が埋まる候補。西、中央、東の順に4つずつ（treasure.ts の約束）。 */
 export const treasureSpots = [
   [-18, 9.6], [-14, 13.8], [-13, 8.4], [-8, 13.6],
   [-5.6, 9.4], [-5, 12.6], [-1, 13.8], [4.8, 9.8],
@@ -75,8 +76,7 @@ const bubbles = [
   [-17, 25], [-14.2, 23.2], [-11.4, 25.6], [-8.8, 23], [-6, 25.8], [-3.4, 23], [-0.6, 25.4], [2.2, 24.6],
 ].map(([x, z]) => ({ x, z }));
 
-/** @type {import("../../missions.ts").Mission[]} */
-const missions = [
+const missions: Mission[] = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
     stages: [{ text: "砂浜の貝がらを10こ、歩いてひろおう", short: "貝を10こひろう", kind: "shell", onFoot: true, radius: 0.8, targets: shells }],
@@ -137,8 +137,8 @@ const plants = [
 
 const solids = [
   ...solidsOf(landmarks),
-  // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.js）
-  .../** @type {const} */ ([["shore", 0], ["deep", WADE_WIDTH]]).flatMap(([water, out]) => across(61, 30)
+  // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.ts）
+  ...([["shore", 0], ["deep", WADE_WIDTH]] as const).flatMap(([water, out]) => across(61, 30)
     .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
   { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },
   ...[[-30, -rope.x], [rope.x, 30]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 30 })),
@@ -168,7 +168,7 @@ export const beach = {
     "島が見えるね", "すなのお城、つくったよ", "うきわ、ほしいなあ",
   ],
   mapColor: "#c4dd9b",
-  paintMap(c, disc) {
+  paintMap(c: CanvasRenderingContext2D, disc: (...args: any[]) => void) {
     const strip = (from, to, color) => {
       c.beginPath();
       across(41, 30).forEach((x) => c.lineTo(x, from(x)));

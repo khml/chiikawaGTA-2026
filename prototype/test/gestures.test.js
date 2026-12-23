@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FRIEND_REPLIES, GESTURES, MIN_GAP, planReplies, postponeReply, REPLY_PATIENCE, stopsToReply } from "../src/gestures.js";
+import { FRIEND_REPLIES, GESTURES, MIN_GAP, planReplies, postponeReply, REPLY_PATIENCE, stopsToReply } from "../src/gestures.ts";
 
 const names = Object.keys(FRIEND_REPLIES);
 // 乱数が偏っても、そろわないことを見る

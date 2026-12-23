@@ -1,4 +1,5 @@
 // 演奏会の決まり。曲の譜面、押した時機の判定、できばえ。描画と音の再生に依存しない。
+import type { Note } from "../../music.ts";
 
 // 長音階の、主音から数えた半音
 const SCALE = [0, 2, 4, 5, 7, 9, 11];
@@ -47,18 +48,23 @@ export const SONGS = [
   },
 ];
 
-const hertz = (tonic, degree) =>
+const hertz = (tonic: number, degree: number) =>
   440 * 2 ** ((tonic + 12 * Math.floor(degree / 7) + SCALE[((degree % 7) + 7) % 7] - 69) / 12);
 
+type Song = Pick<(typeof SONGS)[number], "tonic" | "bpm" | "countIn" | "chords" | "bars">;
+type Judgement = keyof typeof WORTH;
+/** 曲の始めからの時刻と、押してから知らせが届くまでの秒数。 */
+interface Clock { time(): number; lag?(): number }
+
 /** 曲を、鳴らす音の並び（notes）、押す時刻（chart）、長さに直す。時刻は曲の始めからの秒。 */
-export function scoreOf({ tonic, bpm, countIn, chords, bars }) {
+export function scoreOf({ tonic, bpm, countIn, chords, bars }: Song) {
   const step = 30 / bpm;
-  const notes = [];
-  const chart = [];
-  const add = (part, at, steps, degree, low) =>
+  const notes: Note[] = [];
+  const chart: number[] = [];
+  const add = (part: Note["part"], at: number, steps: number, degree: number, low: number) =>
     notes.push({ part, at: at * step, seconds: steps * step, hertz: hertz(tonic, degree + low) });
   for (let beat = 0; beat < countIn * 4; beat++) add("click", beat * 2, 0.5, 7, MELODY_LOW);
-  const accompany = (bar, root) => {
+  const accompany = (bar: number, root: number) => {
     for (const slot of [0, 4]) add("bass", bar * 8 + slot, 1.8, root, BASS_LOW);
     for (const slot of [2, 6]) for (const third of [0, 2, 4]) add("chord", bar * 8 + slot, 0.8, root + third, CHORD_LOW);
   };
@@ -83,7 +89,7 @@ export function scoreOf({ tonic, bpm, countIn, chords, bars }) {
  * 曲の時刻。wall は画面の時計、audio は音の時計（鳴らせないときは null）で、どちらも秒。
  * 音の時計が使える間はそれに合わせる。経った分を足すので、途中で使える時計が替わっても時刻は飛ばない。
  */
-export function songClock(wall, audio = () => null) {
+export function songClock(wall: () => number, audio: () => number | null = () => null) {
   let time = 0;
   let held = false;
   let last = [wall(), audio()];
@@ -106,30 +112,30 @@ export function songClock(wall, audio = () => null) {
   };
 }
 
-export const gradeOf = (rate) => (rate >= 0.8 ? "great" : rate >= 0.45 ? "good" : "try");
+export const gradeOf = (rate: number) => (rate >= 0.8 ? "great" : rate >= 0.45 ? "good" : "try");
 
 /** ぴったりは1、まあまあは0.6と数え、10円きざみで払う。 */
-export const payOf = (rate) => PAY.min + 10 * Math.round(((PAY.max - PAY.min) / 10) * rate);
+export const payOf = (rate: number) => PAY.min + 10 * Math.round(((PAY.max - PAY.min) / 10) * rate);
 
 const WORTH = { perfect: 1, good: 0.6, miss: 0 };
 
 /**
- * 1曲ぶんの遊び。返す物の約束は missions.js の MissionBoard を参照。
+ * 1曲ぶんの遊び。返す物の約束は missions.ts の MissionBoard を参照。
  * 時刻は begin で渡す clock の { time(), lag() } から読む。update の dt は上限があり、足すと曲とずれる。
  * lag は、押してからその知らせを処理するまでの秒数。onDone は、最後まで演奏したときに呼ぶ。
  */
-export function perform(song, stage, onDone = () => {}) {
+export function perform(song: Song, stage: any, onDone: () => void = () => {}) {
   const score = scoreOf(song);
   const { chart } = score;
-  const results = [];
-  let clock = null;
+  const results: Judgement[] = [];
+  let clock: Clock | null = null;
   const now = () => clock?.time() ?? 0;
 
-  const judge = (word) => {
+  const judge = (word: Judgement) => {
     results.push(word);
     play.last = { word, at: now() };
   };
-  const expire = (time, wait) => {
+  const expire = (time: number, wait: number) => {
     while (results.length < chart.length && time - chart[results.length] > GOOD + wait) judge("miss");
   };
 
@@ -141,8 +147,8 @@ export function perform(song, stage, onDone = () => {}) {
     finished: false,
     text: "印が線に重なったら鳴らそう",
     short: "印で押す",
-    action: { label: "ならす", use: (repeated) => repeated || press() },
-    begin(given) {
+    action: { label: "ならす", use: (repeated?: boolean) => repeated || press() },
+    begin(given: Clock) {
       clock = given;
     },
     time: now,

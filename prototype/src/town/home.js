@@ -1,18 +1,18 @@
 // 部屋の中と、もようがえ。
 import * as THREE from "three";
 import { DecorPanel } from "../decor-panel.js";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { createIndoors } from "../indoors.js";
 import { turnToward } from "../movement.ts";
 import { RoomDecor } from "../room-decor.ts";
-import { openStorage } from "../shop.js";
+import { openStorage } from "../shop.ts";
 import { onPress } from "../touch.js";
 
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "areas" | "characters" | "camera" | "scene" | "bounds">,
  *   screens: import("./screens.js").Screens, features: import("../features.ts").Features, around: import("./surroundings.js").Surroundings,
- *   crew: import("./crew.js").Crew, view: import("./build.js").View, shop: import("../shop.js").Shop, album: import("../photos.js").Album,
+ *   crew: import("./crew.js").Crew, view: import("./build.js").View, shop: import("../shop.ts").Shop, album: import("../photos.ts").Album,
  * }} parts
  */
 export function createHome({ town, screens, features, around, crew, view, shop, album }) {

@@ -1,4 +1,4 @@
-// 物理エンジンで動く物と、車の傾きと横転。置き場所と重さは loose.js、動きは physics.js と car-body.js、形は props/loose.js。
+// 物理エンジンで動く物と、車の傾きと横転。置き場所と重さは loose.js、動きは physics.ts と car-body.ts、形は props/loose.js。
 import { CarBody } from "../car-body.ts";
 import { LooseThings, looseIn, rampHeight, rampsIn } from "../loose.ts";
 import { DEBRIS_LIMITS } from "../props/debris.js";

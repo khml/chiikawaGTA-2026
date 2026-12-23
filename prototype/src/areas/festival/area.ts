@@ -1,6 +1,8 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
+import type { Point } from "../../movement.ts";
+import type { Mission, Play, Player } from "../../missions.ts";
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
-import { FRONT, PAY, perform, SONGS } from "./concert.js";
+import { FRONT, PAY, perform, SONGS } from "./concert.ts";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { lingering, NEEDS } from "../../talents.ts";
 
@@ -65,7 +67,7 @@ export const LAPS = 2;
 const FLAG_RADIUS = ROAD_WIDTH / 2 + 0.7;
 
 /** 旗めぐりレース。flags を順に LAPS 周する。車に乗っている間だけ旗が進む。 */
-export function flagRace(flags) {
+export function flagRace(flags: Point[]): Play {
   const course = Array.from({ length: LAPS }, () => flags).flat();
   let passed = 0;
   let driving = false;
@@ -87,7 +89,7 @@ export function flagRace(flags) {
       if (!driving) return "車に乗る";
       return `${Math.floor(passed / flags.length) + 1}周目 旗${(passed % flags.length) + 1}/${flags.length}`;
     },
-    update(dt, player) {
+    update(dt: number, player: Player) {
       driving = player.driving;
       const flag = course[passed];
       if (!driving || Math.hypot(player.x - flag.x, player.z - flag.z) >= FLAG_RADIUS) return null;
@@ -112,13 +114,12 @@ const balloonSpots = [
 /** 曲は、最後まで演奏するたびに入れ替える。ボタンが1つなので、選ぶ画面は置かない。 */
 function concert() {
   let turn = 0;
-  return ([spot]) => perform(SONGS[turn % SONGS.length], { x: spot.x, z: spot.z - FRONT, deck: stage.deck }, () => turn++);
+  return ([spot]: Point[]) => perform(SONGS[turn % SONGS.length], { x: spot.x, z: spot.z - FRONT, deck: stage.deck }, () => turn++);
 }
 
 const stageFront = { x: stage.x, z: stage.z + FRONT };
 
-/** @type {import("../../missions.ts").Mission[]} */
-const missions = [
+const missions: Mission[] = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
     stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace, noFly: true }],
@@ -184,7 +185,7 @@ export const festival = {
     "レース、がんばって！", "サーカス、はじまるかな", "風船、とんじゃった",
   ],
   mapColor: "#cfe0a4",
-  paintMap(c, disc) {
+  paintMap(c: CanvasRenderingContext2D, disc: (...args: any[]) => void) {
     disc(plaza.x, plaza.z, plaza.r, plaza.r, "#fbe3c4");
   },
 };

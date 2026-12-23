@@ -1,7 +1,7 @@
 // 依頼の途中で閉じたあと、開き直して「続きから」か「やめる」を選ぶ画面。記録の決まりは resume.ts。
 import { placeCamera } from "../camera.js";
 import { NIGHT_TIME } from "../daytime.ts";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { restorable, RunLog, takeUp, Tracker } from "../resume.ts";
 import { createSheet, element } from "../sheet.js";
 

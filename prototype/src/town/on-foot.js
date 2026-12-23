@@ -14,7 +14,7 @@ import { circleOf } from "./crew.js";
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, shop: import("../shop.js").Shop,
+ *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, shop: import("../shop.ts").Shop,
  *   view: import("./build.js").View, held: any, canFly: () => boolean,
  * }} parts
  */

@@ -3,10 +3,10 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { CREATURES } from "../src/creatures.ts";
 import { FURNITURE } from "../src/decor.ts";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import { createShellWatch, FieldGuide, REWARDS } from "../src/field-guide.ts";
 import { MissionBoard } from "../src/missions.ts";
-import { Shop } from "../src/shop.js";
+import { Shop } from "../src/shop.ts";
 
 const memory = () => {
   const kept = new Map();

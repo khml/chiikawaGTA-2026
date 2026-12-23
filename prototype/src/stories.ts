@@ -92,7 +92,7 @@ export const needOf = (step: Step) => step.need ?? step.spots.length;
 
 const whole = (value: any, max: number): number => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : 0);
 
-/** drawer は drawer.js の入れ物。壊れた記録は、点検して捨てる。 */
+/** drawer は drawer.ts の入れ物。壊れた記録は、点検して捨てる。 */
 export function createStories(drawer: Drawer) {
   const kept = drawer.read();
   const friendship = createFriendship(kept?.friendship);
