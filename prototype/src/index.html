@@ -65,6 +65,7 @@
   #shop-top { position: sticky; top: 0; z-index: 1; background: #fff; border-radius: 10px; }
   #shop-shelves { display: flex; gap: 6px; padding: 6px 0; }
   #shop #shop-shelves button { flex: 1; padding: 6px 2px; font-size: 13px; }
+  #shop #shop-shelves button[hidden] { display: none; }
   #ramen { right: 16px; top: 50%; transform: translateY(-50%); width: 330px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
   #ramen header { display: flex; align-items: center; gap: 10px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #ramen header b { margin-right: auto; }
@@ -416,7 +417,7 @@
 </div>
 <section id="shop" class="panel" aria-label="お店" hidden>
   <div id="shop-top">
-  <header><b>おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
+  <header><b id="shop-name">おみせ</b><span id="shop-money"></span><button id="shop-close">閉じる<span class="key">（E）</span></button></header>
   <p>お客さん：<b id="shop-character"></b><small id="shop-unsaved">この画面では、閉じるとお金と買った物が消えます</small></p>
   <div id="shop-shelves" role="group" aria-label="棚"></div>
   </div>

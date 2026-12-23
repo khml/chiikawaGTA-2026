@@ -102,6 +102,34 @@ const SHAPES = {
       s.add(bead, CREAM, [x, y - 0.08, -0.1], { scale: [0.045, 0.03, 0.03] });
     }
   },
+  blockTower(s) {
+    for (const [x, y, color, turn] of /** @type {const} */ ([
+      [-0.18, 0.16, "#8fc3e6", 0.1], [0.18, 0.16, "#f3a6b4", -0.15], [0, 0.48, "#f5cd6b", 0.3], [0, 0.8, "#8fbf66", -0.2],
+    ])) s.add(box(0.32, 0.32, 0.32, 0.04), color, [x, y, 0], { rotate: [0, turn, 0] });
+    s.add(rod(0, 0.2, 0.26, 4), "#e8806c", [0, 1.09, 0]);
+  },
+  toyTrain(s) {
+    s.add(box(0.95, 0.06, 0.34, 0.02), DARK_WOOD, [0, 0.1, 0]);
+    s.add(box(0.42, 0.22, 0.26, 0.05), "#e8806c", [-0.12, 0.28, 0]);
+    s.add(box(0.28, 0.4, 0.3, 0.05), "#5fa8a0", [0.25, 0.37, 0]);
+    s.add(box(0.36, 0.07, 0.36, 0.02), "#f5cd6b", [0.25, 0.6, 0]);
+    s.add(rod(0.08, 0.05, 0.2, 10), "#f5cd6b", [-0.24, 0.48, 0]);
+    for (const x of [-0.3, -0.02, 0.28]) {
+      for (const z of [-0.17, 0.17]) s.add(rod(0.09, 0.09, 0.06, 12), "#4b3426", [x, 0.09, z], { rotate: [FLAT, 0, 0] });
+    }
+  },
+  rockingBird(s) {
+    for (const x of [-0.22, 0.22]) s.add(new THREE.TorusGeometry(0.42, 0.04, 6, 16, Math.PI * 0.7), WOOD, [x, 0.46, 0], { rotate: [0, FLAT, -Math.PI * 0.85] });
+    s.add(box(0.5, 0.06, 0.3, 0.02), WOOD, [0, 0.12, 0]);
+    s.add(ball, "#8fc3e6", [0, 0.46, 0.04], { scale: [0.27, 0.26, 0.34] });
+    s.add(ball, "#8fc3e6", [0, 0.82, -0.18], { scale: [0.2, 0.2, 0.2] });
+    s.add(rod(0, 0.07, 0.16, 8), "#f2a65a", [0, 0.8, -0.42], { rotate: [-FLAT, 0, 0] });
+    for (const x of [-1, 1]) {
+      s.add(bead, "#4b3426", [x * 0.1, 0.88, -0.35], { scale: [0.035, 0.045, 0.03] });
+      s.add(ball, "#5f8fc0", [x * 0.27, 0.48, 0.08], { scale: [0.06, 0.14, 0.2] });
+    }
+    s.add(ball, "#f5cd6b", [0, 1.04, -0.18], { scale: [0.04, 0.1, 0.04] });
+  },
   // 町の住人の話のお礼
   soupPot(s) {
     s.add(rod(0.3, 0.34, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
