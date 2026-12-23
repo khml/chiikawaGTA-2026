@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { uniform } from "three/tsl";
 import { glints, swayingMaterial } from "../../materials.js";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { caveHome } from "../../props/homes.js";
@@ -67,7 +68,7 @@ function clumpGeometry() {
 }
 
 /** 風にゆれる背の高い草むら。 */
-function meadowGrass(area, scene) {
+function* meadowGrass(area, scene) {
   const wind = uniform(0);
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
     ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
@@ -82,6 +83,7 @@ function meadowGrass(area, scene) {
   const poses = [];
   const pose = new THREE.Object3D();
   for (let i = 0; i < 7000 && poses.length < 3000; i++) {
+    if (i % 1500 === 1499) yield;
     const a = i * 2.39996;
     const r = 36 * Math.sqrt((i + 0.5) / 7000);
     const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
@@ -367,18 +369,25 @@ export function hayMarker() {
   return group;
 }
 
-export function build(area, scene) {
+export const build = inSteps(function* (area, scene) {
   layGround(area, scene);
+  yield;
   paths(area, { trail: "#e4e3a4", parking: "#e4d096", edge: "#c9a46c", road: "#efdcae" }, scene);
+  yield;
   scraps(scene);
+  yield;
   growGrass(area, scene, (p) => Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55);
-  const wind = meadowGrass(area, scene);
+  yield;
+  const wind = yield* meadowGrass(area, scene);
+  yield;
   forest(area, scene);
+  yield;
   for (const { id, x, z } of flags) breakable(scene, id, place(flagGeometry(), scene, { x, z }), { straw: true });
+  yield;
 
   const builders = { shed, cart, desk, pile };
   const sails = [];
-  const marks = area.landmarks.map((mark) => {
+  const build = (mark) => {
     if (mark.kind === "signboard") return breakable(scene, mark.id, signboard(mark, scene), { straw: true });
     if (mark.kind === "cave") return caveHome(mark, scene);
     const shape = mark.kind === "windmill" ? tower() : builders[mark.kind](mark);
@@ -392,7 +401,12 @@ export function build(area, scene) {
       sails.push(sail);
     }
     return mesh;
-  });
+  };
+  const marks = [];
+  for (const mark of area.landmarks) {
+    marks.push(build(mark));
+    yield;
+  }
 
   const fly = fireflies(Array.from({ length: 16 }, (_, i) => {
     const a = i * 2.39996;
@@ -406,5 +420,7 @@ export function build(area, scene) {
     wind.value = time;
     for (const sail of sails) sail.rotation.z = time * 0.55;
   };
-  return [...plantAll(area.plants, scene), ...marks, ...sails, ...placeThings(area, scene)];
-}
+  const plants = plantAll(area.plants, scene);
+  yield;
+  return [...plants, ...marks, ...sails, ...placeThings(area, scene)];
+});

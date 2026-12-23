@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { Object3D } from "three";
 import { Between, Ticker, TICK_SECONDS } from "../src/ticks.ts";
 
-for (const fps of [5, 20, 45, 60, 120, 144]) {
+for (const fps of [15, 20, 45, 60, 120, 144]) {
   test(`1秒に${fps}回描いても、10秒でゲームは10秒進む`, () => {
     const ticker = new Ticker();
     let ticks = 0;
@@ -12,11 +12,26 @@ for (const fps of [5, 20, 45, 60, 120, 144]) {
   });
 }
 
-test("タブを離れて戻ると、空いた時間は捨てて1刻みだけ進む", () => {
+test("タブを離れて戻っても、空いた時間を一度に進めない", () => {
   const ticker = new Ticker();
-  ticker.take(0.01);
-  assert.equal(ticker.take(30), 1);
-  assert.equal(ticker.progress, 0);
+  assert.ok(ticker.take(30) <= 4);
+  assert.equal(ticker.take(TICK_SECONDS), 1);
+});
+
+test("1秒に15回より少なくしか描けないとき、間隔がばらついても、1コマに描かれる動きはそろう", () => {
+  const ticker = new Ticker();
+  ticker.take(0.03);
+  const moved = [0.08, 0.4, 0.24, 0.26, 0.1, 0.35, 0.25].map((seconds) => {
+    const before = ticker.progress;
+    return ticker.take(seconds) + ticker.progress - before;
+  });
+  for (const ticks of moved) assert.ok(Math.abs(ticks - 4) < 1e-9, `${moved}`);
+});
+
+test("進める刻みに上限を付けると、遅れた分を次へ持ち越さない", () => {
+  const ticker = new Ticker();
+  assert.equal(ticker.take(0.2, 2), 2);
+  assert.equal(ticker.take(TICK_SECONDS), 1);
 });
 
 test("刻みの間では、前と今の間の姿を描き、描いた後は今の姿に戻る", () => {

@@ -104,10 +104,11 @@ export class RoofMap {
     span.value = Math.max(box.max.x - box.min.x, box.max.y - box.min.y);
   }
 
-  /** まだの所があれば、1エリア分を描き足す。 */
+  /** 景色のそろった所でまだの所があれば、1エリア分を描き足す。 */
   drawNext() {
-    const view = this.left.shift();
-    if (!view) return;
+    const next = this.left.findIndex(({ built }) => built);
+    if (next < 0) return;
+    const [view] = this.left.splice(next, 1);
     const plants = new Set([...(view.detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
     const corners = [0, 1, 2].map(() => new THREE.Vector3());
     const scale = MAP_CELLS / span.value;

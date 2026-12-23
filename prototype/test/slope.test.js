@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { heightAt, HOLLOW, KNOLL, TOP } from "../src/areas/_slope/hills.ts";
 import { slope } from "../src/areas/_slope/area.js";
 import { meadow } from "../src/areas/meadow/area.js";
+import { Vector3 } from "three";
 import { CarBody, REST_HEIGHT } from "../src/car-body.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
@@ -197,10 +198,12 @@ function simulate(from, input, seconds) {
     body.settle();
     const { x, z, heading, shift } = body.pose;
     if (Math.hypot(x - state.x, z - state.z) > 0.02) state = { ...state, x, z, speed: state.speed * 0.85 };
-    poses.push({ x, z, heading, y: shift.y, up: body.up, tumbling: body.tumbling, body: body.body.translation(), nose: body.body.rotation() });
+    poses.push({ x, z, heading, shift, y: shift.y, up: body.up, tumbling: body.tumbling, body: body.body.translation(), nose: body.body.rotation() });
   }
   return { body, poses, state, physics };
 }
+
+const TIRES = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
 
 describe("物理の車と坂", () => {
   it("止めておくと、その場の地面の高さに乗る", () => {
@@ -223,6 +226,21 @@ describe("物理の車と坂", () => {
       const { poses, body } = simulate(from, (t) => (t < 2.5 ? { forward: true } : { brake: true }), 4);
       assert.ok(poses.every((p) => !p.tumbling), "横転した");
       assert.ok(body.grounded && Math.abs(poses.at(-1).y - height(poses.at(-1))) < 0.25, `${poses.at(-1).y} ${height(poses.at(-1))}`);
+    }
+  });
+
+  it("坂を上り下りしても、曲がりながら下っても、タイヤが地面に沈んで見えない", () => {
+    for (const [from, input] of [
+      [{ ...at(-20, 12), heading: NORTH }, { forward: true }],
+      [{ ...at(20, -10), heading: SOUTH }, { forward: true }],
+      [{ ...at(20, -10), heading: SOUTH }, { forward: true, left: true }],
+    ]) {
+      const { poses } = simulate(from, input, 5);
+      const deepest = Math.min(...poses.slice(60).flatMap(({ x, z, shift, nose }) => TIRES.map(([left, front]) => {
+        const tire = new Vector3(left, 0, front).applyQuaternion(nose).add({ x: x + shift.x, y: shift.y, z: z + shift.z });
+        return tire.y - height(tire);
+      })));
+      assert.ok(deepest > -0.05, `${deepest}`);
     }
   });
 

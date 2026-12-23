@@ -37,6 +37,13 @@ describe("車の足まわり", () => {
     assert.ok(lowestUp(poses) > 0.995 && highest(poses.slice(30)) < 0.06, `${lowestUp(poses)} ${highest(poses)}`);
   });
 
+  it("平らな所では、止まっていても走っていても、地面に沈まず、浮きもしない", () => {
+    for (const speed of [0, 8, 16]) {
+      const { poses } = drive({ speed });
+      for (const { shift } of poses.slice(60)) assert.ok(Math.abs(shift.y) < 0.02, `${speed}: ${shift.y}`);
+    }
+  });
+
   it("坂をまっすぐ上ると前が上がって跳び、着地して走り続ける", () => {
     const { poses, car } = drive({ ramp: RAMP });
     assert.ok(highest(poses) > 0.6, `${highest(poses)}`);

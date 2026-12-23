@@ -19,11 +19,8 @@ export class PlantBreak {
   /** roots は plantAll で植えた先の並び。粒は debris に出す。 */
   constructor(destruction, roots, debris) {
     this.debris = debris;
-    this.plants = this.collect(roots);
-    for (const plant of this.plants.values()) {
-      const { mesh } = plant;
-      plant.home ??= { position: mesh.position.clone(), turn: mesh.quaternion.clone(), size: mesh.scale.x };
-    }
+    this.plants = new Map();
+    this.add(roots);
     this.moving = new Set();
     this.spin = new THREE.Quaternion();
     this.stumpShape = stumpGeometry();
@@ -33,6 +30,15 @@ export class PlantBreak {
   /** @returns {Record<string, string>} 壊れる種類ごとの動き。 */
   get styles() {
     return BREAK_STYLES;
+  }
+
+  /** あとからできた景色の分を足す。 */
+  add(roots) {
+    for (const [id, plant] of this.collect(roots)) {
+      const { mesh } = plant;
+      plant.home ??= { position: mesh.position.clone(), turn: mesh.quaternion.clone(), size: mesh.scale.x };
+      this.plants.set(id, plant);
+    }
   }
 
   collect(roots) {

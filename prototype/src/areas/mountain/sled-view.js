@@ -84,13 +84,15 @@ export function createSledView(scene, center) {
   scene.add(still);
   const sled = sledShape();
 
-  const hut = place(hutShape(), still, grounded(world(HUT)));
-  sign(hut, "そり小屋", 0.95, 0.6);
-  place(sled, still, { ...grounded(world({ x: HUT.x + 1.15, z: HUT.z + 0.2 })), turn: 0.3 });
-  const rack = place(rackShape(), still, grounded(world({ x: RESERVED.sledReturn.x, z: RESERVED.sledReturn.z + 1.3 })));
-  rack.rotation.y = Math.PI;
-  sign(rack, "そり返却所", 1.02, 0.04);
-  flags(still, center);
+  function buildStill() {
+    const hut = place(hutShape(), still, grounded(world(HUT)));
+    sign(hut, "そり小屋", 0.95, 0.6);
+    place(sled, still, { ...grounded(world({ x: HUT.x + 1.15, z: HUT.z + 0.2 })), turn: 0.3 });
+    const rack = place(rackShape(), still, grounded(world({ x: RESERVED.sledReturn.x, z: RESERVED.sledReturn.z + 1.3 })));
+    rack.rotation.y = Math.PI;
+    sign(rack, "そり返却所", 1.02, 0.04);
+    flags(still, center);
+  }
 
   const ride = place(sled, scene);
   ride.rotation.order = "YXZ";
@@ -104,6 +106,8 @@ export function createSledView(scene, center) {
 
   return {
     still,
+    /** 動かない物を作る。起動を延ばさないよう、山の景色ができるまで呼ばない。 */
+    buildStill,
     ride,
     /** 速いそりの後ろに、雪か草のかけらを散らす。 */
     spray(on, at, heading, time, color) {

@@ -10,6 +10,8 @@ const WAKE_DISTANCE = PASSAGE_LENGTH + 1;
 
 const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z + z }));
 
+const boxOf = (o) => ("r" in o ? [o.x - o.r, o.x + o.r, o.z - o.r, o.z + o.r] : [o.minX, o.maxX, o.minZ, o.maxZ]);
+
 const overlaps = (a, b) => {
   const [c, o] = "r" in a ? [a, b] : [b, a];
   // 四角どうしは並べて使わない
@@ -27,9 +29,14 @@ function grouped(obstacles) {
   const solid = obstacles.filter((o) => !(o.fragility ?? PLANT_FRAGILITY[o.kind]));
   const parent = new Map(solid.map((o) => [o, o]));
   const rootOf = (o) => (parent.get(o) === o ? o : rootOf(parent.get(o)));
-  solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
-    if (overlaps(a, b)) parent.set(rootOf(a), rootOf(b));
-  }));
+  // どの2つも比べるので何十万回にもなる。ほとんどは離れているので、数だけの比べ方で先に外す
+  const [left, right, top, bottom] = [0, 1, 2, 3].map((k) => Float64Array.from(solid, (o) => boxOf(o)[k]));
+  for (let i = 0; i < solid.length; i++) {
+    for (let k = i + 1; k < solid.length; k++) {
+      if (left[i] > right[k] || left[k] > right[i] || top[i] > bottom[k] || top[k] > bottom[i]) continue;
+      if (overlaps(solid[i], solid[k])) parent.set(rootOf(solid[i]), rootOf(solid[k]));
+    }
+  }
   return obstacles.map((o) => (parent.has(o) ? { ...o, group: `group:${rootOf(o).id}` } : o));
 }
 

@@ -4,13 +4,14 @@ import { slope } from "./areas/_slope/index.js";
 import { createAudio } from "./audio.js";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
-import { TOUCH_START_DISTANCE } from "./camera.js";
+import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { ConcertView } from "./concert-view.js";
 import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
+import { openDrawer } from "./drawer.ts";
 import { createDrawing } from "./drawing.js";
-import { drawFaces } from "./faces.js";
+import { copyLooks, drawFaces } from "./faces.js";
 import { Features } from "./features.ts";
 import { FEATURES } from "./features/index.js";
 import { Flight } from "./flying.ts";
@@ -23,18 +24,20 @@ import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.ts";
 import { createNotice } from "./notice-panel.js";
 import { Album } from "./photos.ts";
+import { Later } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
 import { WaterMarks } from "./props/water.js";
-import { LEVELS, Quality } from "./quality.ts";
+import { LevelMemory, LEVELS, Quality } from "./quality.ts";
 import { createRepair } from "./repair.js";
 import { ScareView } from "./scare-view.js";
 import { Shake } from "./shake.ts";
 import { openStorage } from "./shop.ts";
 import { Listener } from "./sounds.ts";
 import { createTouchControls, isTouchMode, startsWithTouch } from "./touch.js";
+import { TICK_SECONDS } from "./ticks.ts";
 import { createActions } from "./town/actions.js";
 import { buildTown, createSpareCar } from "./town/build.js";
 import { BOARD_DISTANCE, Crew } from "./town/crew.js";
@@ -79,7 +82,9 @@ function startAt(id, { areas, characters, around }) {
 }
 
 async function start() {
-  const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas() });
+  const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
+  const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
+  performance.mark("town");
   const { renderer, scene, camera, sun, world, areas, bounds, sea, load, characters, cars, villagerModels, views } = built;
   await reach(0.8, "お店をひらいています…");
   const counter = areas.find((area) => area.shop).shop;
@@ -91,8 +96,14 @@ async function start() {
   const destruction = new Destruction();
   const debris = new Debris(scene);
   const waterMarks = new WaterMarks(scene, debris);
-  const plantBreak = new PlantBreak(destruction, views.map((v) => v.detail), debris);
-  const propBreak = new PropBreak(destruction, views, debris);
+  const plantBreak = new PlantBreak(destruction, [], debris);
+  const propBreak = new PropBreak(destruction, [], debris);
+  for (const view of views) {
+    view.whenBuilt((area) => {
+      plantBreak.add([area.detail]);
+      propBreak.add([area]);
+    });
+  }
   const spare = createSpareCar();
   // 借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
   const damageLooks = [...cars, spare].map((car) => new DamageLook(car.model));
@@ -124,12 +135,12 @@ async function start() {
   const crew = new Crew({ characters, cars, around, bounds });
 
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
-  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
-  // 顔の絵に帽子が入らないよう、描いたあとに着せる
+  const looks = startsWithTouch() ? copyLooks(characters) : [];
+  // 顔の絵に帽子が入らないよう、写したあとに着せる
   applyPurchases();
 
-  const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, faces, toggleNight: () => clock.toggle() });
-  startAt(chosen("slope") === null ? chosen("area") : slope.id, { areas, characters, around });
+  const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, toggleNight: () => clock.toggle() });
+  startAt(startsIn, { areas, characters, around });
 
   const waterside = createWaterside({ crew, sea, marks: waterMarks, clock, listener, say });
   const actions = createActions({ crew, around, screens, features, flight, lending, waterside, shop, listener, counter, noticeSpot, kitchen, say });
@@ -159,17 +170,25 @@ async function start() {
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
 
   await reach(0.85, "明かりをつけています…");
-  const drawing = createDrawing(renderer, scene, camera);
+  const drawing = createDrawing(renderer, scene, camera, sun);
+  const levels = new LevelMemory(openDrawer(openStorage(), "quality"));
   const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
-    sun.castShadow = shadows;
+    drawing.shadows = shadows;
     drawing.glow = glow;
-  });
+  }, levels.read(), (level) => levels.write(level));
+  for (const view of views) view.whenBuilt(({ detail, far, ground }) => [detail, far, ground].forEach((o) => drawing.join(o)));
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
   createLeisure({ town: built, drawing, crew, around, screens, features, flight, view, album, shop, menuOpen: () => touchMenu.open, redecorate: home.redecorate, say });
   const day = createDaylight({ town: built, clock, boards, drawing, hud, touchMenu, screens });
+  // 出来上がりを待つ間に、残りの用意を進める。カメラを置くのは、見える物だけを頼むため
+  const { x, y, z } = crew.leader.position;
+  placeCamera(camera, { ...view }, { x, y: y + 0.75, z }, view.distance, 0);
+  // 頼めなくても、描くときに作られるので、起動は止めない
+  const order = async () => document.hidden || drawing.order().catch(() => {});
+  const ordered = order();
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const shake = new Shake(() => lessMotion.matches);
 
@@ -197,6 +216,9 @@ async function start() {
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
     showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
+  const later = new Later();
+  later.add(around.buildRest());
+  later.add(drawFaces(renderer, looks, touchMenu.showFace));
   await reach(0.9, "遊びを用意しています…");
 
   const shared = { characters, cars, view, views, areas, bounds, flight, shop, album, destruction, debris, held, quality, camera, audio, listener, features };
@@ -204,7 +226,7 @@ async function start() {
   const town = openTown({
     crew, around, screens, features, clock, flight, hud, shop, touchMenu,
     parts: {
-      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, faces, daylight, sun, sky, garage,
+      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, daylight, sun, sky, garage, later,
       applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
@@ -212,12 +234,17 @@ async function start() {
 
   around.visit(crew.leader.position);
   await reach(0.96, "もうすぐ始まります…");
+  // 物理の初めての計算は長い。遊び始めてから行うと、最初の数歩が止まって見える
+  step(TICK_SECONDS);
+  // 遊びが足した物の分も、ここで頼む
+  await Promise.all([ordered, order()]);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
   if (!document.hidden) await frames.next();
   finish();
+  performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
 }
 

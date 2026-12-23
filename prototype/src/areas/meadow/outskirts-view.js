@@ -159,16 +159,19 @@ function neighbours(houses) {
   return groups;
 }
 
-function houses(spots, scene) {
+function* houses(spots, scene) {
   const shapes = new Map();
   const shapeOf = (color) => shapes.get(color) ?? shapes.set(color, house({ color })).get(color);
   const panes = houseLights().geometry;
-  return neighbours(spots).map((group) => {
+  const meshes = [];
+  for (const group of neighbours(spots)) {
     const matrices = group.map(({ x, z, face }) => matrixOf({ x, z, turn: face }));
     const mesh = place(joined(group.map(({ color }, i) => [shapeOf(color), matrices[i]])), scene);
     mesh.add(litPane(mergeGeometries(matrices.map((matrix) => panes.clone().applyMatrix4(matrix)))));
-    return mesh;
-  });
+    meshes.push(mesh);
+    yield;
+  }
+  return meshes;
 }
 
 // 大きな建物。正面は +Z
@@ -470,7 +473,7 @@ function shadowGround(half, scene) {
 }
 
 /** 外側の街並みを置き、キャラクターを隠したら半透明にする物を返す。 */
-export function buildOutskirts(area, scene) {
+export function* buildOutskirts(area, scene) {
   const { outskirts } = area;
   const outside = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > HALF_SIZE - 2;
   shadowGround(area.half, scene);
@@ -483,24 +486,34 @@ export function buildOutskirts(area, scene) {
     const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.4, rz: size };
     if (outside(spot)) flat(puddle(spot, 0.1, i), i % 3 ? "#bfd894" : "#d8e8b4", 0.003 + (i % 3) * 0.0015, scene);
   }
+  yield;
   // いまの草原の草の生え方を変えないよう、外側だけに別に生やす
   const grows = (p) => outside(p) && !paved.some(({ minX, maxX, minZ, maxZ }) => p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ);
   growGrass(area, scene, grows, { reach: area.half - 3, tufts: Math.round(area.half * 30), daisies: 0 });
+  yield;
 
   flat(ribbon(outskirts.creek, 0.95, 0.2), "#7fa6a0", 0.0112, scene, 0);
   flat(ribbon(outskirts.creek, 0.7, 0.15), "#9fd8e6", 0.0116, scene, 0);
   openSpaces(outskirts, scene);
+  yield;
   fields(outskirts.fields, scene);
   reeds(outskirts.ponds, scene);
+  yield;
   for (const [district, group] of byDistrict(outskirts.trees)) {
     scatterShape(scene, shape(TREES[district]), group, { ink: "#6f8f5c", shadow: true });
+    yield;
   }
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
+  yield;
   lamps(outskirts, scene);
   busStopSigns(outskirts.reserved.busStops, scene);
   transitions(outskirts.transitions, scene);
-  return [
-    ...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildShopping(scene),
-    ...buildTower(outskirts.reserved.tower, scene), ...buildNooks(scene),
-  ];
+  yield;
+  const tall = [...(yield* houses(outskirts.houses, scene)), ...props(outskirts.props, scene)];
+  yield;
+  tall.push(...(yield* buildShopping(scene)));
+  yield;
+  tall.push(...buildTower(outskirts.reserved.tower, scene));
+  yield;
+  return [...tall, ...buildNooks(scene)];
 }

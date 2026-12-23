@@ -149,7 +149,8 @@ export async function runSuite(suite, { page, shots, phone }) {
         await wait(250);
       }
       // 描画を止める早さによっては1コマも進んでおらず、開始地点の外にいたことが記録されていない
-      await ev("window.__render = false; game.advance(0.1)");
+      // 遊び始めたあとに作る景色も、確かめる物がそろうよう、待たずに作り終える
+      await ev("window.__render = false; game.prepareAll(); game.advance(0.1)");
     };
 
     const { targetId } = await cmd("Target.createTarget", { url: "about:blank" });

@@ -2,24 +2,25 @@
 import type { Object3D, Quaternion, Vector3 } from "three";
 
 export const TICK_SECONDS = 1 / 60;
-// これより長く空いたら、タブを離れていたとみなす。1秒に4回しか描けない機器までは、遊びの速さを保つ
-const AWAY_SECONDS = 0.25;
+// 1コマに進める刻みの上限。1秒に15回描ければ、遊びの速さは変わらない。それより遅い機器では、遊びがゆっくりになる。
+// 遅れた分をすべて追うと、計算で次のコマがさらに遅れ、車が何メートルも飛んで見える。
+// 長く空いたときだけ追うのをやめると、その境目を行き来して、飛ぶコマと止まるコマが交互に出る
+const MOST_TICKS = 4;
 // 1刻みでこれより動いたら、歩いたのではなく別の場所へ移したとみなす。間を補うと、町を横切って見える
 const JUMP_METERS = 3;
 
-/** 描くたびにかかった秒数を受け取り、進める刻みの数を返す。余りは次へ持ち越す。 */
+/** 描くたびにかかった秒数を受け取り、進める刻みの数を返す。余りは次へ持ち越す。most を超えた分は、追いつかずに捨てる。 */
 export class Ticker {
   rest = 0;
 
-  take(seconds: number) {
-    if (seconds > AWAY_SECONDS) {
-      this.rest = 0;
-      return 1;
-    }
-    this.rest += seconds;
+  take(seconds: number, most = MOST_TICKS) {
+    const passed = this.rest + seconds;
     // 誤差で、1刻み分がたまったのに進まないのを防ぐ
-    const count = Math.floor(this.rest / TICK_SECONDS + 1e-6);
-    this.rest = Math.max(0, this.rest - count * TICK_SECONDS);
+    const count = Math.floor(passed / TICK_SECONDS + 1e-6);
+    const limit = Math.min(most, MOST_TICKS);
+    // 余りはそのままにする。変えると、上限で進むコマどうしでも、描かれる動きの幅がそろわない
+    if (count > limit) return limit;
+    this.rest = Math.max(0, passed - count * TICK_SECONDS);
     return count;
   }
 

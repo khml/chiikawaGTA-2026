@@ -164,6 +164,8 @@ export function walkVia(find: (from: Point, to: Point, area?: string) => Point[]
 
 const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOP_HEIGHT = 0.5;
+/** 回り道を入れても、町のどこからでも来る店番（opens）を除けば、道のりはまっすぐの長さのこれだけに収まる。どの予定でも成り立つことは、テストで確かめている。 */
+export const DETOUR = { times: 1.5, metres: 25 };
 
 /** 住人1人の、いまの歩き具合。 */
 export class Stroll {
@@ -205,6 +207,9 @@ export class Stroll {
     if (!this.onPlan || this.stop.key !== stop.key || this.from.key !== from.key) {
       this.stop = stop;
       this.from = from;
+      // 着いたあとは道すじを使わない。起動のときはどの住人も着いているので、探さずに済ませる
+      const longest = between(from, stop) * DETOUR.times + DETOUR.metres;
+      if (!stop.opens && elapsed * WALK_SPEED > longest) return this.stay(stop);
       this.path = this.lineOf(from, stop);
       this.onPlan = true;
     }
