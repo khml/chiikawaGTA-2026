@@ -2,7 +2,7 @@
 // 長い道のりは近くまで移し、拾う、話す、調べる、読む操作はそのまま行う。
 // 1本が長くならないよう、#story=<人> で話ごとに分ける。screens は小さい画面の収まりだけを見る。
 import { createPilot } from "./pilot.mjs";
-import { LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.js";
+import { LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
 
 const RECORD = "chiikawa-town:stories";
 

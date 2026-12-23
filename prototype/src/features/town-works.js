@@ -3,10 +3,10 @@ import { WHEEL_SPEED } from "../areas/festival/view.js";
 import { ferris } from "../areas/festival/area.js";
 import { openDrawer } from "../drawer.js";
 import { createBox, SHAPES } from "../props/town-works.js";
-import { HOME, WIDE_HOME } from "../rooms.js";
+import { HOME, WIDE_HOME } from "../rooms.ts";
 import { createSheet, element } from "../sheet.js";
-import { BOX, give, isBuilt, leftOf, paidOf, restoreWorks, STEP_YEN, WORKS, workOf, worksSolids } from "../town-works.js";
-import { settleCar } from "../vehicle.js";
+import { BOX, give, isBuilt, leftOf, paidOf, restoreWorks, STEP_YEN, WORKS, workOf, worksSolids } from "../town-works.ts";
+import { settleCar } from "../vehicle.ts";
 
 const BOX_REACH = 0.9;
 const WORK_REACH = 1.3;
@@ -18,6 +18,7 @@ export function create(town) {
   const drawer = openDrawer(town.storage, "works");
   let state = restoreWorks(drawer.read());
   const centerOf = (id) => town.areas.find((area) => area.id === id)?.center;
+  /** @type {(place: { area: string, x?: number, z?: number, at?: { x: number, z: number } }) => { x: number, z: number }} */
   const worldOf = ({ area, x, z, at }) => ({ x: centerOf(area).x + (at?.x ?? x), z: centerOf(area).z + (at?.z ?? z) });
   // 作り替えた版でエリアを外しても、残りは建てられる
   const offered = WORKS.filter(({ area }) => centerOf(area));
@@ -58,7 +59,7 @@ export function create(town) {
       element("progress", "", item, { max: work.cost, value: paidOf(state, work.id) }).style.width = "100%";
       const buttons = element("div", "", item);
       buttons.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
-      for (const [name, label, yen] of [["some", `${STEP_YEN}円入れる`, STEP_YEN], ["all", "まとめて入れる", work.cost]]) {
+      for (const [name, label, yen] of /** @type {const} */ ([["some", `${STEP_YEN}円入れる`, STEP_YEN], ["all", "まとめて入れる", work.cost]])) {
         const button = element("button", label, buttons, { type: "button", disabled: !town.wallet.money });
         button.dataset.give = name;
         button.addEventListener("click", () => put(work.id, yen));

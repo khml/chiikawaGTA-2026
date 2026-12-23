@@ -8,7 +8,10 @@ export function element(tag, text = "", parent = null, props = {}) {
   return item;
 }
 
-/** onClose は、閉じるたびに1回呼ばれる。body に中身を入れてから show する。 */
+/**
+ * onClose は、閉じるたびに1回呼ばれる。body に中身を入れてから show する。
+ * @param {{ id: string, title: string, onClose?: () => void }} options
+ */
 export function createSheet({ id, title, onClose }) {
   const panel = element("section", "", document.body, { id, className: "panel sheet", hidden: true });
   panel.setAttribute("aria-label", title);
@@ -23,7 +26,7 @@ export function createSheet({ id, title, onClose }) {
     panel.hidden = true;
     document.body.classList.remove("reading");
     // 閉じたボタンに焦点が残ると、スペースのジャンプが届かない
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
     onClose?.();
   }
   close.addEventListener("click", hide);

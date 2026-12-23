@@ -1,6 +1,6 @@
 // キーボードとマウスの操作。画面に触れる操作は touch.js にある。
 import * as THREE from "three";
-import { talentOf } from "./talents.js";
+import { talentOf } from "./talents.ts";
 import { onPress } from "./touch.js";
 
 const KEYS = {
@@ -18,11 +18,11 @@ export function createInput(canvas, view, onJump, onSelect, onUse, onGather, onC
   addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // ボタンにフォーカスがある間は、Spaceをボタン操作として使えるようにする
-    if (event.code === "Space" && event.target.closest?.("#shop, #decor, #album, #ramen")) return;
+    if (event.code === "Space" && /** @type {Element} */ (event.target).closest?.("#shop, #decor, #album, #ramen")) return;
     if (KEYS[event.code]) held[KEYS[event.code]] = true;
     // 長押しと、もう一度押したのを、使う側で見分けられるようにする
     if (event.code === "Space") onJump(event.repeat);
-    else if (KEYS[event.code]);
+    else if (KEYS[event.code]) {}
     // 押し続けで、乗った直後に降りてしまうのを防ぐ
     else if (event.code === "KeyE") event.repeat || onUse();
     else if (event.code === "KeyF") event.repeat || onGather();

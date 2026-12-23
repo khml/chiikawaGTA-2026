@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAudio } from "../src/audio.js";
-import { SOUNDS } from "../src/sounds.js";
+import { SOUNDS } from "../src/sounds.ts";
 
 /** 呼ばれた形だけを確かめる、音の機能の身代わり。 */
 class FakeContext {

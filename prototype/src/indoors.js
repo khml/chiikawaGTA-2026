@@ -1,17 +1,17 @@
 // 部屋への出入りと、部屋の中の時間の進め方。部屋は町とは別の scene にして、町の光と霧を受けないようにする。
 import * as THREE from "three";
 import { RUN_SPEED, WALK_SPEED } from "./character.js";
-import { blocksView, plainRoom } from "./decor.js";
+import { blocksView, plainRoom } from "./decor.ts";
 import { followDirection, followSlots } from "./follow.js";
-import { inputDirection, square } from "./movement.js";
-import { chooseOrder } from "./party.js";
+import { inputDirection, square } from "./movement.ts";
+import { chooseOrder } from "./party.ts";
 import { applyPose, releasePose } from "./pose.js";
 import { createFurniture } from "./props/furniture.js";
 import { createPhotoFrames } from "./props/photo-frames.js";
 import { buildRoom } from "./props/room.js";
 import { unlitShade } from "./materials.js";
-import { blockedReason, fitCamera, resolveInRoom } from "./room.js";
-import { doorsOf, exitOf, HOME, outsideSpot, restingPose } from "./rooms.js";
+import { blockedReason, fitCamera, resolveInRoom } from "./room.ts";
+import { doorsOf, exitOf, HOME, outsideSpot, restingPose } from "./rooms.ts";
 import { RUN_TILT } from "./touch.js";
 
 const DOOR_REACH = 1.1;

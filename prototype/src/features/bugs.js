@@ -1,8 +1,8 @@
 // 虫とり。網を持っていると草木のそばに虫が現れ、近くにいる間だけジャンプのボタンが「網をふる」になる。
 import * as THREE from "three";
-import { Bugs } from "../bug-catching.js";
+import { Bugs } from "../bug-catching.ts";
 import { WALK_SPEED } from "../character.js";
-import { creatureOf } from "../creatures.js";
+import { creatureOf } from "../creatures.ts";
 import { rod } from "../props/shapes.js";
 import { place, Sculpture } from "../style.js";
 import { creatureModel } from "./creature-model.js";

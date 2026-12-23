@@ -20,7 +20,15 @@ const GUESTS = ["ears", "horn", "plain", "pajama", "armor"];
 /** 1回分のお手伝い。報酬は1杯ごとに wallet へ入れるので、途中でやめても残る。 */
 export class RamenShift {
   constructor(wallet, random = Math.random) {
-    Object.assign(this, { wallet, random, left: SHIFT_SECONDS, over: false, bowls: 0, served: 0, earned: 0, streak: 0, guests: 0 });
+    this.wallet = wallet;
+    this.random = random;
+    this.left = SHIFT_SECONDS;
+    this.over = false;
+    this.bowls = 0;
+    this.served = 0;
+    this.earned = 0;
+    this.streak = 0;
+    this.guests = 0;
     this.welcome();
   }
 
@@ -87,7 +95,7 @@ export class RamenShift {
     const price = PRICE + (this.boiled === "ちょうど" ? BOIL_BONUS : 0) + (order.toppings.length > 2 ? STREAK_BONUS : 0);
     const pay = correct ? Math.min(price, LIMIT - this.earned) : 0;
     this.bowls++;
-    this.served += correct;
+    this.served += Number(correct);
     this.streak = correct ? this.streak + 1 : 0;
     this.earned += pay;
     this.wallet.money += pay;

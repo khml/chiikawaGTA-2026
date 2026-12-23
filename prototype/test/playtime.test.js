@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { localIn, pointIn } from "../src/clearing.js";
-import { createMatch, GAMES, PLAY_STYLES, playRefusal } from "../src/playtime.js";
+import { localIn, pointIn } from "../src/clearing.ts";
+import { createMatch, GAMES, PLAY_STYLES, playRefusal } from "../src/playtime.ts";
 
 const DT = 1 / 60;
 const friends = ["ハチワレ", "うさぎ", "モモンガ"];

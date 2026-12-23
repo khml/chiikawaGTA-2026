@@ -238,6 +238,7 @@ function ramenLights(mesh, scene, { x, z, face }) {
 function glowingSprouts(area, scene) {
   const caps = [];
   const pools = [];
+  /** @type {THREE.Mesh} */
   const base = glowDisc(1, 1, "#163c34");
   undergrowth.filter((p) => p.kind === "sprout" && area.distanceToRoad(p) < ROAD_WIDTH / 2 + 2.6).forEach(({ x, z, r, turn }) => {
     const s = new Sculpture();
@@ -387,6 +388,7 @@ function ramenShop() {
 
 /** のれんと看板の文字は、裏返って見えないよう表だけに貼る。 */
 function addSigns(mesh) {
+  /** @type {(text: string, width: number, height: number, position: [number, number, number], options?: object) => void} */
   const label = (text, width, height, position, options) => {
     const map = signTexture(text, options);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ map }));

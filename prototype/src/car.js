@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { addInk, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { CarDamage } from "./damage.js";
-import { CAR_TYPES, plainStyle } from "./car-types.js";
+import { CarDamage } from "./damage.ts";
+import { CAR_TYPES, plainStyle } from "./car-types.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
-import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.js";
+import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.ts";
 
 const WHEEL_RADIUS = 0.27;
 
@@ -16,6 +16,7 @@ const SEAT_HEIGHT = 0.3;
 
 const paint = toon
 
+/** @param {{ type?: string, flag?: string, rack?: string, sticker?: string, light?: string }} [style] */
 function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
   // 組み直すときに外せるよう、ここで足した部品を覚える。前照灯や傷みの跡は、あとから別に足される
   const before = car.children.length;
@@ -108,7 +109,7 @@ function turnWheels({ wheels, radius }, speed, steer, dt) {
   }
 }
 
-/** 町を走る車の見た目。動きは traffic.js が決める。 */
+/** 町を走る車の見た目。動きは traffic.ts が決める。 */
 export class TrafficView {
   constructor(state, color) {
     this.state = state;
@@ -134,11 +135,16 @@ export class TrafficView {
 export class Car {
   constructor(color, x, z, heading, roofed) {
     this.color = color;
+    /** @type {{ x: number, z: number, heading: number, speed: number, steer: number, [key: string]: any }} 押されたりぶつかったりすると、項目が増える。 */
     this.state = { x, z, heading, speed: 0, steer: 0 };
     this.model = buildModel(color, roofed);
     this.object = this.model.car;
     this.damage = new CarDamage();
     this.roofed = roofed;
+    /** @type {number | undefined} ターボなどで変えた最高速。undefined なら MAX_SPEED。 */
+    this.topSpeed = undefined;
+    /** @type {number | undefined} 路面の滑りにくさ。雨や雪の日に features/weather.js が下げる。 */
+    this.grip = undefined;
     /** 組み立てた姿を比べるための控え。 */
     this.style = JSON.stringify(plainStyle());
     /** 種類ごとの性能。 */
@@ -153,7 +159,7 @@ export class Car {
     this.place();
   }
 
-  /** ガレージで選んだ姿と性能にする。style は car-types.js の Garage.styleOf が返す物。 */
+  /** ガレージで選んだ姿と性能にする。style は car-types.ts の Garage.styleOf が返す物。 */
   setStyle(style) {
     const key = JSON.stringify(style);
     // 買い物のたびに呼ばれるので、姿が同じなら組み直さない

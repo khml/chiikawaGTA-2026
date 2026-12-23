@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { GOODS, isDecor, ITEMS, SHELVES, Shop, SNACK_SECONDS } from "../src/shop.js";
-import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
 
 const { areas: [meadow] } = createWorld([area]);
 const { missions: MISSIONS, obstacles, shop: SHOP } = meadow;

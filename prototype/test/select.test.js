@@ -21,7 +21,7 @@ test("「さっと」は、計算のテストと、車、依頼、スマート�
 });
 
 test("「関係分」は、「さっと」と、変えたファイルに関わる確認を走らせる", () => {
-  const { unit, suites } = atLevel(SUITES, "related", ["prototype/src/room.js"]);
+  const { unit, suites } = atLevel(SUITES, "related", ["prototype/src/room.ts"]);
   assert.ok(unit);
   assert.deepEqual(kinds(suites), ["car", "decor", "mission", "room", "rooms", "touch"]);
   assert.deepEqual(names(suites).filter((name) => name.startsWith("touch")), ["touch-390x844"]);

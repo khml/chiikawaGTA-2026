@@ -6,7 +6,7 @@ import {
   BACK, CHASE_SPEED, HIDE_GAP, hideouts, inLight, NOTICE_SECONDS, patrols, SIGHT, SIGHT_HALF,
 } from "../src/areas/forest/scare.js";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
-import { MissionBoard } from "../src/missions.js";
+import { MissionBoard } from "../src/missions.ts";
 import { createWorld } from "../src/world.js";
 import { RUN_SPEED, WALK_SPEED } from "../src/character.js";
 

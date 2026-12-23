@@ -25,11 +25,12 @@ function createNose() {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), toon("#e8c278"));
   nose.add(tube, ball);
   nose.position.set(0, TIP.y, TIP.z);
-  nose.stretch = (length) => {
-    nose.visible = length > 0.01;
-    tube.scale.z = ball.position.z = Math.max(0.01, length);
-  };
-  return nose;
+  return Object.assign(nose, {
+    stretch(length) {
+      nose.visible = length > 0.01;
+      tube.scale.z = ball.position.z = Math.max(0.01, length);
+    },
+  });
 }
 
 class FoeView {
@@ -71,20 +72,26 @@ class FoeView {
 }
 
 export class HuntView {
-  /** listener は音の受け手。 */
-  static async load(load, scene, characters, listener) {
-    const view = new HuntView();
-    const [tool, ...models] = await Promise.all([fork, ...Object.values(FOES)].map(load));
-    Object.assign(view, { scene, characters, listener, shown: new Map() });
-    view.models = Object.fromEntries(Object.keys(FOES).map((name, i) => [name, models[i]]));
-    view.forks = characters.map(({ object }) => {
+  constructor(scene, characters, listener, tool, models) {
+    this.scene = scene;
+    this.characters = characters;
+    this.listener = listener;
+    this.shown = new Map();
+    this.models = Object.fromEntries(Object.keys(FOES).map((name, i) => [name, models[i]]));
+    this.forks = characters.map(({ object }) => {
       const held = clone(tool.scene);
-      held.traverse((o) => o.isMesh && (o.material = toon({ map: o.material.map }), o.castShadow = true, o.frustumCulled = false));
+      held.traverse((/** @type {THREE.Mesh<any, any>} */ o) =>
+        o.isMesh && (o.material = toon({ map: o.material.map }), o.castShadow = true, o.frustumCulled = false));
       held.visible = false;
       object.add(held);
       return held;
     });
-    return view;
+  }
+
+  /** listener は音の受け手。 */
+  static async load(load, scene, characters, listener) {
+    const [tool, ...models] = await Promise.all([fork, ...Object.values(FOES)].map(load));
+    return new HuntView(scene, characters, listener, tool, models);
   }
 
   /** play は受けている依頼の遊び。相手（foes）のいない遊びなら何も出さない。friends は一緒に来ている仲間。 */

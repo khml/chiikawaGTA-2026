@@ -3,11 +3,11 @@ import * as THREE from "three";
 import { Character, DODGE_JUMP } from "../src/character.js";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { resolvePosition } from "../src/movement.js";
-import { shove, slide } from "../src/shove.js";
-import { Traffic } from "../src/traffic.js";
-import { CAR_RADIUS, carCircles, collideCar, driveCar, ownedCircles, TURBO_SPEED } from "../src/vehicle.js";
-import { isInPath, passable, threatsTo, Villagers } from "../src/villagers.js";
+import { resolvePosition } from "../src/movement.ts";
+import { shove, slide } from "../src/shove.ts";
+import { Traffic } from "../src/traffic.ts";
+import { CAR_RADIUS, carCircles, collideCar, driveCar, ownedCircles, TURBO_SPEED } from "../src/vehicle.ts";
+import { isInPath, passable, threatsTo, Villagers } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 60;

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { AWAY_SECONDS, Lending } from "../src/borrow.js";
-import { CarDamage, WRECKED } from "../src/damage.js";
+import { AWAY_SECONDS, Lending } from "../src/borrow.ts";
+import { CarDamage, WRECKED } from "../src/damage.ts";
 import { ROAD_WIDTH } from "../src/layout.js";
-import { Traffic } from "../src/traffic.js";
-import { carCircles, forwardOf } from "../src/vehicle.js";
-import { VILLAGER_RADIUS } from "../src/villagers.js";
+import { Traffic } from "../src/traffic.ts";
+import { carCircles, forwardOf } from "../src/vehicle.ts";
+import { VILLAGER_RADIUS } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

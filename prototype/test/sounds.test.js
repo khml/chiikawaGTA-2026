@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { heardAt, Listener, MAX_SAME, MAX_SOUNDS, secondsOf, SOUNDS, SWITCH_SECONDS, watchPicks } from "../src/sounds.js";
-import { MissionBoard } from "../src/missions.js";
+import { heardAt, Listener, MAX_SAME, MAX_SOUNDS, secondsOf, SOUNDS, SWITCH_SECONDS, watchPicks } from "../src/sounds.ts";
+import { MissionBoard } from "../src/missions.ts";
 import { weeding } from "../src/areas/field/weeding.js";
 
 const DT = 1 / 60;

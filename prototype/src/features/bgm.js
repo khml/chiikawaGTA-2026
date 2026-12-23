@@ -1,8 +1,8 @@
 // 町の曲。どの曲を流すかは town-choice.js、鳴らし方は loop-music.js が決める。
 import { openDrawer } from "../drawer.js";
-import { createLoopPlayer, playNote } from "../loop-music.js";
-import { createChooser } from "../town-choice.js";
-import { TUNES } from "../town-tunes.js";
+import { createLoopPlayer, playNote } from "../loop-music.ts";
+import { createChooser } from "../town-choice.ts";
+import { TUNES } from "../town-tunes.ts";
 
 /** 秒。CHANGE はエリアと昼夜の入れ替え、CUT は場面に入るときと消すとき。 */
 const CHANGE = 2.5;

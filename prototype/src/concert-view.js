@@ -2,7 +2,7 @@
 // 決まりは areas/festival/concert.js が決める。
 import * as THREE from "three";
 import { FRONT, gradeOf, LEAD, PLACES, SEATS, songClock } from "./areas/festival/concert.js";
-import { createMusic } from "./music.js";
+import { createMusic } from "./music.ts";
 import { ball, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
 
@@ -39,7 +39,12 @@ const byId = (id) => document.getElementById(id);
 export class ConcertView {
   /** villagersAt(p) は p のあるエリアの住人、walls() は住人がよける物。 */
   constructor({ characters, audio, scene, villagersAt, walls, bounds }) {
-    Object.assign(this, { characters, audio, scene, villagersAt, walls, bounds });
+    this.characters = characters;
+    this.audio = audio;
+    this.scene = scene;
+    this.villagersAt = villagersAt;
+    this.walls = walls;
+    this.bounds = bounds;
     this.drums = DRUMS.map(createDrum);
     this.play = null;
     /** 曲の時計を差し替える。画面なしの確認は時間を飛ばして進めるので、音の時計が合わない。 */

@@ -216,6 +216,8 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
   /**
    * to へ向かい、until が真になったら止まる。until がなければ半径 reach で止まる。着けなければ false。
    * lane を付けると、車は左の車線を走る。swim を付けると、海も通る。
+   * @param {{ x: number, z: number }} to
+   * @param {{ reach?: number, until?: string, seconds?: number, lane?: boolean, swim?: boolean }} [options]
    */
   async function go(to, { reach = 0.5, until, seconds = 120, lane = false, swim = false } = {}) {
     const first = await state();

@@ -3,8 +3,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "n
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CREATURES } from "../src/creatures.js";
-import { ALL_SPOTS } from "../src/decor.js";
+import { CREATURES } from "../src/creatures.ts";
+import { ALL_SPOTS } from "../src/decor.ts";
 
 const LOAD_TRIES = 120;
 

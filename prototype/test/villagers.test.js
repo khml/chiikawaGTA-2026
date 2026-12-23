@@ -3,11 +3,11 @@ import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { ROAD_WIDTH } from "../src/layout.js";
-import { Traffic } from "../src/traffic.js";
-import { carCircles } from "../src/vehicle.js";
+import { Traffic } from "../src/traffic.ts";
+import { carCircles } from "../src/vehicle.ts";
 import * as AREAS from "../src/areas/index.js";
-import { ARMOR_VOICE } from "../src/voices.js";
-import { speechOf, TALK_DISTANCE, VILLAGER_LOOKS, VILLAGER_RADIUS, villagerLooks, Villagers } from "../src/villagers.js";
+import { ARMOR_VOICE } from "../src/voices.ts";
+import { speechOf, TALK_DISTANCE, VILLAGER_LOOKS, VILLAGER_RADIUS, villagerLooks, Villagers } from "../src/villagers.ts";
 
 const { areas: [meadow] } = createWorld([area]);
 const { circuits, distanceToRoad, obstacles, parking: PARKING } = meadow;

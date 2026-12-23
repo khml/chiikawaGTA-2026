@@ -5,9 +5,9 @@ import {
   APPEAR_DISTANCE, BOSS_BODY, bossMission, bossRoute, CHASE_REACH, CHASE_SECONDS, HITS, LOST_REACH, LOST_SECONDS, TIRED_SECONDS,
 } from "../src/areas/field/boss.js";
 import { pointOn } from "../src/layout.js";
-import { MissionBoard } from "../src/missions.js";
-import { Traffic } from "../src/traffic.js";
-import { MAX_SPEED } from "../src/vehicle.js";
+import { MissionBoard } from "../src/missions.ts";
+import { Traffic } from "../src/traffic.ts";
+import { MAX_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const DT = 1 / 30;

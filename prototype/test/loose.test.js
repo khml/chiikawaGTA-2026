@@ -3,11 +3,11 @@ import { before, describe, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { GARAGE } from "../src/features/garage.js";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { LOOSE_KINDS, LOOSE_PLACES, LooseThings, looseIn, RAMP_PLACES, RAMP_RUN, SET_RADIUS } from "../src/loose.js";
-import { loadPhysics, Physics } from "../src/physics.js";
+import { LOOSE_KINDS, LOOSE_PLACES, LooseThings, looseIn, RAMP_PLACES, RAMP_RUN, SET_RADIUS } from "../src/loose.ts";
+import { loadPhysics, Physics } from "../src/physics.ts";
 import { missionSpots } from "../src/scenery.js";
-import { TICK_SECONDS } from "../src/ticks.js";
-import { RESTORE_SECONDS } from "../src/tuning.js";
+import { TICK_SECONDS } from "../src/ticks.ts";
+import { RESTORE_SECONDS } from "../src/tuning.ts";
 import { createWorld } from "../src/world.js";
 
 const BOUNDS = [{ minX: -20, maxX: 20, minZ: -20, maxZ: 20 }];

@@ -1,4 +1,4 @@
-// 部屋に作り付けの家具と、奥の棚の小物。独自の意匠。当たり判定は rooms.js の円が持つので、その中に収める。
+// 部屋に作り付けの家具と、奥の棚の小物。独自の意匠。当たり判定は rooms.ts の円が持つので、その中に収める。
 import * as THREE from "three";
 import { ball, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 
@@ -53,7 +53,7 @@ const PIECES = {
     for (const y of [0.3, 0.68]) s.add(box(1.15, 0.07, 0.5), WOOD, [x, y, z], { rotate: [0, ALONG_WALL, 0] });
     const [dx, dz] = [Math.cos(ALONG_WALL), -Math.sin(ALONG_WALL)];
     for (const side of [-0.52, 0.52]) s.add(rod(0.035, 0.035, 0.72, 8), DARK_WOOD, [x + dx * side, 0.36, z + dz * side]);
-    for (const [side, y, color] of [[-0.3, 0.72, "#d98c6a"], [0.3, 0.72, "#8fa8dc"], [0, 0.34, "#d98c6a"]]) {
+    for (const [side, y, color] of /** @type {const} */ ([[-0.3, 0.72, "#d98c6a"], [0.3, 0.72, "#8fa8dc"], [0, 0.34, "#d98c6a"]])) {
       const [px, pz] = [x + dx * side, z + dz * side];
       s.add(rod(0.13, 0.09, 0.18, 10), color, [px, y + 0.09, pz]);
       for (const lean of [-1, 1]) s.add(ball, "#8fbf66", [px + lean * 0.07, y + 0.25, pz], { scale: [0.09, 0.035, 0.06], rotate: [0, 0, lean * 0.6] });
@@ -107,9 +107,9 @@ const PIECES = {
   // 積み木を重ねた棚
   blockShelf(s, { x, z }) {
     const [dx, dz] = [Math.cos(ALONG_WALL), -Math.sin(ALONG_WALL)];
-    for (const [side, y, color] of [
+    for (const [side, y, color] of /** @type {const} */ ([
       [-0.38, 0.18, "#8fc3e6"], [0, 0.18, "#f3a6b4"], [0.38, 0.18, "#8fbf66"], [-0.19, 0.54, "#f5cd6b"], [0.19, 0.54, "#c3aee6"],
-    ]) {
+    ])) {
       s.add(box(0.35, 0.35, 0.4, 0.04), color, [x + dx * side, y, z + dz * side], { rotate: [0, ALONG_WALL, 0] });
     }
     s.add(new THREE.ConeGeometry(0.22, 0.3, 4), "#e8806c", [x, 0.87, z], { rotate: [0, ALONG_WALL + Math.PI / 4, 0] });
@@ -147,7 +147,7 @@ const PIECES = {
   counter(s, { x, z }) {
     s.add(box(0.6, 0.7, 1.05, 0.08), "#9c6f54", [x, 0.35, z]);
     s.add(box(0.68, 0.07, 1.14), WOOD, [x, 0.73, z]);
-    [["#d9675c", 0], ["#5fa8a0", 1], ["#f5cd6b", 2]].forEach(([color, i]) =>
+    /** @type {const} */ ([["#d9675c", 0], ["#5fa8a0", 1], ["#f5cd6b", 2]]).forEach(([color, i]) =>
       s.add(box(0.3 - i * 0.02, 0.07, 0.24), color, [x, 0.8 + i * 0.07, z - 0.26], { rotate: [0, i * 0.25, 0] }));
     s.add(ball, "#ffd86b", [x + 0.05, 0.84, z + 0.3], { scale: [0.1, 0.08, 0.1] });
   },
@@ -175,7 +175,7 @@ const ON_SHELF = {
     }
   },
   jars(s, y, z) {
-    for (const [x, color, tall] of [[-0.5, "#5f8fc0", 0.34], [-0.1, "#9fd3b0", 0.24], [0.4, "#eaf3fb", 0.3]]) {
+    for (const [x, color, tall] of /** @type {const} */ ([[-0.5, "#5f8fc0", 0.34], [-0.1, "#9fd3b0", 0.24], [0.4, "#eaf3fb", 0.3]])) {
       s.add(rod(0.11, 0.11, tall, 10), color, [x, y + 0.05 + tall / 2, z]);
       s.add(rod(0.08, 0.08, 0.06, 10), WOOD, [x, y + 0.08 + tall, z]);
     }
@@ -186,7 +186,7 @@ const ON_SHELF = {
     }
   },
   ribbons(s, y, z) {
-    for (const [x, color] of [[-0.5, "#f3a6b4"], [0, "#ffe08a"], [0.5, "#8fc3e6"]]) {
+    for (const [x, color] of /** @type {const} */ ([[-0.5, "#f3a6b4"], [0, "#ffe08a"], [0.5, "#8fc3e6"]])) {
       for (const side of [-1, 1]) s.add(ball, color, [x + side * 0.1, y + 0.14, z], { scale: [0.11, 0.07, 0.06], rotate: [0, 0, side * 0.4] });
       s.add(ball, CREAM, [x, y + 0.14, z], { scale: [0.05, 0.05, 0.07] });
     }
@@ -209,7 +209,7 @@ function bookWall(s, z) {
   s.add(box(BOOKS_WIDTH + 0.1, 0.08, 0.36), WOOD, [0, 1.58, z]);
 }
 
-/** 奥の壁の棚。z は壁ぎわの位置。kind は rooms.js の trinkets。 */
+/** 奥の壁の棚。z は壁ぎわの位置。kind は rooms.ts の trinkets。 */
 export function addShelfThings(s, kind, { z, width }) {
   if (kind === "books") return bookWall(s, z + 0.1);
   s.add(box(width, 0.1, 0.34), WOOD, [0, 1.25, z]);

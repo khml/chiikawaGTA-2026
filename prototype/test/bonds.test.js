@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BOND_LEVELS, createBonds } from "../src/bonds.js";
+import { BOND_LEVELS, createBonds } from "../src/bonds.ts";
 
 const names = ["ちいかわ", "うさぎ"];
 const drawer = (value = null) => ({ read: () => value, write: (next) => (value = structuredClone(next)) });

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { loadPhysics, Physics } from "../src/physics.js";
-import { TICK_SECONDS } from "../src/ticks.js";
+import { loadPhysics, Physics } from "../src/physics.ts";
+import { TICK_SECONDS } from "../src/ticks.ts";
 import { ChipPool, createWreckage, WRECKS } from "../src/wreckage.js";
 
 const BOUNDS = [{ minX: -20, maxX: 20, minZ: -20, maxZ: 20 }];
