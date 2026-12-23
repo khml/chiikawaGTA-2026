@@ -4,12 +4,14 @@ import * as THREE from "three";
 const SIZE = 96;
 
 /**
- * キャラごとの正面の顔を描き、写しを返す。描けなかったキャラは null で、呼ぶ側は名前を出す。
- * 写しをその場で読み出すと、描き終わりを待って起動が止まる。読み出しは、遊び始めてから readFace で行う。
+ * キャラごとの正面の顔を、横に並べて1枚に描く。描けなかったキャラの所は透明のまま残る。
+ * その場で読み出すと、描き終わりを待って起動が止まる。読み出しは、遊び始めてから readFaces で行う。
  * モデルが初期の向きで、帽子をかぶる前のうちに呼ぶ。後から呼ぶと、かぶり物が絵に残り、外しても消えない。
  */
 export function drawFaces(renderer, characters) {
-  const faces = characters.map(() => null);
+  const sheet = document.createElement("canvas");
+  sheet.width = SIZE * characters.length;
+  sheet.height = SIZE;
   const size = renderer.getSize(new THREE.Vector2());
   const ratio = renderer.getPixelRatio();
   // 飾りの絵のために、ゲームが起動しなくなるのは避ける
@@ -37,10 +39,7 @@ export function drawFaces(renderer, characters) {
         camera.position.set(x, box.max.y - half, box.max.z + 3);
         camera.updateProjectionMatrix();
         renderer.render(stage, camera);
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = SIZE;
-        canvas.getContext("2d").drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
-        faces[i] = canvas;
+        sheet.getContext("2d").drawImage(renderer.domElement, i * SIZE, 0, SIZE, SIZE);
       } finally {
         home.add(object);
       }
@@ -51,16 +50,30 @@ export function drawFaces(renderer, characters) {
     renderer.setPixelRatio(ratio);
     renderer.setSize(size.x, size.y, false);
   }
-  return faces;
+  return sheet;
 }
 
-/** 写しを、画像のURLにする。読み出せない端末では、例外になることも、透明のまま返ることもあるので、どちらも null にする。 */
-export function readFace(canvas) {
+/**
+ * 並べた顔を、1人ずつの画像のURLにする。描けなかったキャラは null で、呼ぶ側は名前を出す。
+ * 1回読み出すたびに描き終わりを待つので、1人ずつ読まず、まとめて1回にする。
+ * 読み出せない端末では、例外になることも、透明のまま返ることもあるので、どちらも null にする。
+ */
+export function readFaces(sheet) {
+  const count = sheet.width / SIZE;
   try {
-    const { data } = canvas.getContext("2d").getImageData(0, 0, SIZE, SIZE);
-    return data.some((value, at) => at % 4 === 3 && value) ? canvas.toDataURL() : null;
+    const context = sheet.getContext("2d");
+    const all = context.getImageData(0, 0, sheet.width, SIZE);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = SIZE;
+    // 書いた絵をすぐURLにするので、画面の部品に預けず手元に置く
+    const single = canvas.getContext("2d", { willReadFrequently: true });
+    return Array.from({ length: count }, (_, i) => {
+      single.putImageData(all, -i * SIZE, 0);
+      const { data } = single.getImageData(0, 0, SIZE, SIZE);
+      return data.some((value, at) => at % 4 === 3 && value) ? canvas.toDataURL() : null;
+    });
   } catch (error) {
     console.info("顔の絵を読み出せないので、名前を出します", error);
-    return null;
+    return Array.from({ length: count }, () => null);
   }
 }

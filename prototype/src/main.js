@@ -10,7 +10,7 @@ import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
 import { createDrawing } from "./drawing.js";
-import { drawFaces, readFace } from "./faces.js";
+import { drawFaces, readFaces } from "./faces.js";
 import { Features } from "./features.ts";
 import { FEATURES } from "./features/index.js";
 import { Flight } from "./flying.ts";
@@ -35,6 +35,7 @@ import { Shake } from "./shake.ts";
 import { openStorage } from "./shop.ts";
 import { Listener } from "./sounds.ts";
 import { createTouchControls, isTouchMode, startsWithTouch } from "./touch.js";
+import { TICK_SECONDS } from "./ticks.ts";
 import { createActions } from "./town/actions.js";
 import { buildTown, createSpareCar } from "./town/build.js";
 import { BOARD_DISTANCE, Crew } from "./town/crew.js";
@@ -125,7 +126,7 @@ async function start() {
   const crew = new Crew({ characters, cars, around, bounds });
 
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
-  const faces = startsWithTouch() ? drawFaces(renderer, characters) : [];
+  const faces = startsWithTouch() ? drawFaces(renderer, characters) : null;
   // 顔の絵に帽子が入らないよう、描いたあとに着せる
   applyPurchases();
 
@@ -213,6 +214,8 @@ async function start() {
 
   around.visit(crew.leader.position);
   await reach(0.96, "もうすぐ始まります…");
+  // 物理の初めての計算は長い。遊び始めてから行うと、最初の数歩が止まって見える
+  step(TICK_SECONDS);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
   const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
@@ -221,12 +224,9 @@ async function start() {
   finish();
   performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
-  for (const [i, face] of faces.entries()) {
-    // 1コマに1人ずつにして、遊び始めを止めない
-    await frames.next();
-    const url = face && readFace(face);
-    if (url) touchMenu.showFace(i, url);
-  }
+  // 遊び始めの重いコマと重ねない
+  await frames.next();
+  if (faces) readFaces(faces).forEach((url, i) => url && touchMenu.showFace(i, url));
 }
 
 start().catch((error) => {
