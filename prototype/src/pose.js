@@ -35,6 +35,21 @@ const SHAPES = {
     LegR: { turns: [[Z, -0.5]] },
   }),
   sit: () => sitting(),
+  // 合図と遊びの姿。写真で選ぶ POSES には入れない
+  cheer: (t) => ({
+    ArmL: raised(1, 0.3 * Math.sin(t * 9)),
+    ArmR: raised(-1, 0.3 * Math.sin(t * 9)),
+    Head: { turns: [[X, -0.12]] },
+  }),
+  dance: (t) => {
+    const beat = Math.sin(t * 6);
+    return {
+      Body: { turns: [[Z, 0.14 * beat]] },
+      Head: { turns: [[Z, -0.2 * beat]] },
+      ArmL: beat > 0 ? raised(1) : { turns: [[X, -0.9]] },
+      ArmR: beat > 0 ? { turns: [[X, -0.9]] } : raised(-1),
+    };
+  },
   // 部屋でうとうとする姿。写真で選ぶ POSES には入れない
   doze: (t) => ({ ...sitting(), Head: { turns: [[X, 0.3 + 0.1 * Math.sin(t * 1.8)], [Z, 0.18]] } }),
 };
