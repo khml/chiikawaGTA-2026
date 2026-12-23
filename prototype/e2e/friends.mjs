@@ -31,7 +31,8 @@ export default async function (tools) {
       await press("#aizu");
     } else {
       if (await ev("game.together")) await tap("KeyF", "f");
-      await ev(`(()=>{const l=${me},f=game.characters.find(c=>c!==l);f.position.set(l.position.x+Math.sin(l.object.rotation.y)*1.2,0,l.position.z+Math.cos(l.object.rotation.y)*1.2)})()`);
+      // 解散した仲間は歩き回り、合図の届く12mの外へ出ることがある。1体は目の前、2体は届く所に置く
+      await ev(`(()=>{const l=${me},r=l.object.rotation.y;game.characters.filter(c=>c!==l).forEach((c,i)=>{const a=r+i*2.1,d=1.2+i*1.5;c.position.set(l.position.x+Math.sin(a)*d,0,l.position.z+Math.cos(a)*d)})})()`);
       await adv(0.05);
       await ok("呼んでいない仲間に向き合うと、行動ボタンに「あいず・あそび」が出る", "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('あいず')");
       await tap("KeyE", "e");
@@ -66,8 +67,6 @@ export default async function (tools) {
     await ev(`(()=>{game.traffic.cars.length=0;const vs=game.villagers.list.filter(v=>!v.post).slice(0,2);const p=${me}.position;vs.forEach((v,i)=>{let best=0,gap=1e9;for(let d=0;d<v.circuit.length;d+=.5){v.distance=d;const q=v.circuit.points[Math.floor(d/v.circuit.length*(v.circuit.points.length-1))];const g=Math.hypot(q.x-p.x,q.z-p.z);if(g<gap){gap=g;best=d}}v.distance=best+i*1.2})})()`);
     await adv(0.3);
     await openList();
-    // PCでは一覧を開くために解散するので、もう一度呼ぶ
-    if (!phone) await ev(`game.together||document.getElementById('gather').click()`);
     await press(`#signals [data-gesture=${id}]`);
     if (!phone) await adv(0.05);
     const log = await ev(`(()=>{const first={friends:{},residents:{}};
@@ -81,7 +80,6 @@ export default async function (tools) {
     check(`「${label}」の返しは、一斉には始まらない`, new Set(starts).size === starts.length, JSON.stringify(starts));
   }
   await openList();
-  if (!phone) await ev("game.together||document.getElementById('gather').click()");
   await press("#signals [data-gesture=dance]");
   await adv(2.6);
   await shot("2dance");
