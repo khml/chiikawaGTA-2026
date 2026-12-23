@@ -116,8 +116,8 @@ export function create(town) {
       paint.add(detail);
       paint.add(far);
       if (UNDECORATED.has(area.id)) return;
-      puddles.push(createPuddles(area.local, detail));
-      scatters.push(createScatter(area.local, detail));
+      puddles.push(createPuddles(area.local, detail, area.center));
+      scatters.push(createScatter(area.local, detail, area.center));
       for (const { kind, id } of area.local.plants) if (kind === "tree") lights.push(hangLights(detail.userData.plants.get(id).mesh));
       decorate();
     });
