@@ -30,6 +30,7 @@ function accept(board, from) {
 /** 住人から受けて、targets を order の順に回る。 */
 function play(area, mission, order = (list) => list) {
   const board = new MissionBoard(area.missions);
+  if (mission.nightOnly) board.setNight(true);
   // その住人の依頼が順番の後ろなら、その番から始める
   const offer = board.offers.get(mission.from);
   offer.turn = offer.list.indexOf(mission);
@@ -61,7 +62,7 @@ test("持ち場の住人それぞれに依頼があり、料理番と探検家�
   assert.deepEqual(given.sort(), [
     "bellkeeper:山の風鈴", "bellkeeper:鐘守りの山だより", "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
     "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐",
-    "gourmet:おいしい物の届け物", "innkeeper:飛んだまくらカバー",
+    "gourmet:おいしい物の届け物", "grower:夜の星さがし", "grower:花の種まき", "hutkeeper:迷子の羊さがし", "hutkeeper:頂上への荷物運び", "innkeeper:飛んだまくらカバー",
   ]);
 });
 
@@ -116,6 +117,7 @@ test("住人の依頼は、エリアの依頼の順番を進めず、いつで�
 test("始めと終わりの知らせに、依頼した住人が付く", () => {
   for (const { area, mission } of questsOf(createWorld(registered))) {
     const board = new MissionBoard(area.missions.filter((m) => !m.from || m.title === mission.title));
+    if (mission.nightOnly) board.setNight(true);
     assert.equal(accept(board, mission.from).from, mission.from);
     const { event } = finishStages(board, mission);
     assert.equal(event.from, mission.from);
