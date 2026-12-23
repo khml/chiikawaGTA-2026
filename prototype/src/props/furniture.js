@@ -60,6 +60,13 @@ const SHAPES = {
     }
     s.add(box(0.3, 0.12, 0.08, 0.03), "#d9675c", [0, 0.68, -0.27]);
   },
+  acorn(s) {
+    s.add(rod(0.3, 0.34, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
+    s.add(ball, "#c98a4b", [0, 0.44, 0], { scale: [0.29, 0.36, 0.29] });
+    s.add(ball, "#7a5436", [0, 0.68, 0], { scale: [0.33, 0.19, 0.33] });
+    s.add(rod(0.03, 0.045, 0.16, 6), DARK_WOOD, [0, 0.9, 0], { rotate: [0, 0, 0.25] });
+    s.add(ball, "#8fbf66", [0.13, 0.95, 0], { scale: [0.13, 0.03, 0.07], rotate: [0, 0, 0.35] });
+  },
   // 丘と太陽の絵
   painting(s) {
     s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
@@ -83,16 +90,19 @@ function rug() {
 
 const PAINTING_HEIGHT = 1.95;
 
+/** 床と壁の家具の形を、parent に作る。 */
+export function buildPiece(id, parent) {
+  const s = new Sculpture();
+  SHAPES[id](s);
+  place(s.geometry(), parent);
+}
+
 /** 家具を1つずつ作っておく。place(id, spot) で場所へ置き、spot が無ければしまう。 */
 export function createFurniture(parent) {
   const pieces = new Map(FURNITURE.filter(({ kind }) => kind === "furniture").map(({ id }) => {
     const holder = new THREE.Group();
     if (id === "rug") holder.add(rug());
-    else {
-      const s = new Sculpture();
-      SHAPES[id](s);
-      place(s.geometry(), holder);
-    }
+    else buildPiece(id, holder);
     holder.name = `decor-${id}`;
     holder.visible = false;
     parent.add(holder);

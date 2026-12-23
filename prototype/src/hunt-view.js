@@ -3,13 +3,17 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { FLEE_SECONDS, POKE_SECONDS } from "./areas/field/hunting.js";
+import { buildPiece } from "./props/furniture.js";
 import { toon } from "./style.js";
 import { createBubble } from "./villager-view.js";
 import fork from "../../assets/models/item_fork.glb";
+import chimera from "../../assets/models/creature_chimera.glb";
 import snout from "../../assets/models/creature_snout.glb";
 import stripes from "../../assets/models/creature_stripes.glb";
 
-const FOES = { snout, stripes };
+const FOES = { snout, stripes, chimera };
+// 元のモデルは、車の2倍には少し小さい
+const CHIMERA_SCALE = 1.3;
 // 鼻先の場所と、のびきったときの長さ
 const TIP = { y: 0.45, z: 0.85 };
 const NOSE = 1.15;
@@ -34,7 +38,8 @@ class FoeView {
     this.object = this.body.object;
     this.object.rotation.order = "YXZ";
     this.bubble = createBubble();
-    this.bubble.sprite.position.y = 1.35;
+    this.scale = foe.look === "chimera" ? CHIMERA_SCALE : 1;
+    this.bubble.sprite.position.y = foe.look === "chimera" ? 2.95 : 1.35;
     this.object.add(this.bubble.sprite);
     if (foe.look === "snout") this.object.add((this.nose = createNose()));
     scene.add(this.object);
@@ -43,18 +48,19 @@ class FoeView {
   update(dt, { look, x, z, heading, state, age, height }) {
     const { object, body } = this;
     const fleeing = state === "flee";
-    const walking = fleeing || (state === "ready" && look === "snout");
+    const walking = fleeing || (state === "ready" && look === "snout") || state === "run";
     // 森へ逃げる途中の木や垣根は、跳ねて越える
     object.position.set(x, fleeing ? Math.abs(Math.sin(age * 9)) * 0.8 : height, z);
     object.rotation.y = heading + (state === "dizzy" ? age * 7 : 0);
-    object.rotation.x = state === "aim" ? -0.3 * Math.min(1, age * 4) : state === "hurt" ? -0.35 : 0;
-    const squash = look === "stripes" && state === "ready" ? 1 - 0.3 * Math.min(1, age * 2) : 1;
+    object.rotation.x = ["aim", "appear"].includes(state) ? -0.3 * Math.min(1, age * 4) : state === "hurt" ? -0.35 : 0;
+    const panting = state === "tired" ? 0.9 + Math.sin(age * 7) * 0.05 : 1;
+    const squash = look === "stripes" && state === "ready" ? 1 - 0.3 * Math.min(1, age * 2) : panting;
     // いきなり消えると、追い払ったのか分からない
-    const size = fleeing ? Math.min(1, (FLEE_SECONDS - age) * 2.5) : 1;
+    const size = fleeing ? Math.min(1, (FLEE_SECONDS - age) * 2.5) * this.scale : this.scale;
     object.scale.set(size * (2 - squash), size * squash, size * (2 - squash));
     this.nose?.stretch(state === "strike" ? NOSE * Math.sin(Math.min(1, age / 0.35) * Math.PI) ** 0.5 : 0);
-    this.bubble.say(state === "aim" ? "！" : state === "dizzy" ? "くるくる…" : fleeing ? "ひゃ〜！" : null);
-    body.speed = fleeing ? 1.8 : walking ? 0.6 : 0;
+    this.bubble.say(state === "aim" ? "！" : state === "appear" ? "がおー！" : state === "tired" ? "ふう、ふう…" : state === "dizzy" ? "くるくる…" : fleeing ? "ひゃ〜！" : null);
+    body.speed = state === "run" ? 4 : fleeing ? 1.8 : walking ? 0.6 : 0;
     body.animate(dt, walking);
   }
 
@@ -95,6 +101,7 @@ export class HuntView {
       view.body.setNight(night);
       view.update(dt, foe);
     }
+    this.showNut(play?.nut);
     this.forks.forEach((held) => (held.visible = false));
     if (!play?.foes) return;
     if (play.fall !== null) {
@@ -104,6 +111,18 @@ export class HuntView {
     this.hold(hero, play);
     friends.forEach((friend, i) => play.friends[i] && this.hold(friend, play.friends[i]));
     for (const { name, at } of play.heard.splice(0)) this.listener.emit(name, { at });
+  }
+
+  /** 置いていった木の実。受け取る場面があるときにだけ作る。 */
+  showNut(at) {
+    if (!at && !this.nut) return;
+    if (!this.nut) {
+      this.nut = new THREE.Group();
+      buildPiece("acorn", this.nut);
+      this.scene.add(this.nut);
+    }
+    this.nut.visible = Boolean(at);
+    if (at) this.nut.position.set(at.x, 0, at.z);
   }
 
   hold(character, { poked, aim }) {

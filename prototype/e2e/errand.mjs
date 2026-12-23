@@ -12,7 +12,7 @@ export default async function (tools) {
   // 配達の順番が来たところから始める
   // 住人から受ける配達はその住人の2番目に、そうでない配達はエリアの順番の最後にある
   await ev(`(()=>{const b=game.board,m=game.area.missions.at(-1);
-    if(m.from)b.offers.get(m.from).done=b.offers.get(m.from).list.indexOf(m);else b.index=b.missions.length-1;b.wait()})()`);
+    if(m.from)b.offers.get(m.from).turn=b.offers.get(m.from).list.indexOf(m);else b.index=b.missions.length-1;b.wait()})()`);
   const { title, start, target } = await ev("(({title,start,stages})=>({title,start,target:stages[0].targets[0]}))(game.area.missions.at(-1))");
   const from = await ev("game.area.id");
   const money = await ev("game.board.money");

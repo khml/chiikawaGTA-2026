@@ -175,7 +175,7 @@ test("持ち物に修理キットがある壊れた記録でも、代金を払�
 });
 
 test("お金が足りないと、どの家具も買えず、お金が減らない", () => {
-  for (const { id, price } of ITEMS.filter(isDecor)) {
+  for (const { id, price } of GOODS.filter(isDecor)) {
     const wallet = { money: price - 1 };
     const shop = new Shop(wallet, 3);
     assert.equal(shop.choose(id, 0), null, id);
@@ -185,7 +185,7 @@ test("お金が足りないと、どの家具も買えず、お金が減らな�
 });
 
 test("家具の代金は1回だけ減り、もう一度選んでも何も起きない", () => {
-  for (const { id, price } of ITEMS.filter(isDecor)) {
+  for (const { id, price } of GOODS.filter(isDecor)) {
     const wallet = { money: 5000 };
     const shop = new Shop(wallet, 3);
     assert.equal(shop.choose(id, 0), "bought", id);
@@ -193,6 +193,17 @@ test("家具の代金は1回だけ減り、もう一度選んでも何も起き�
     assert.equal(wallet.money, 5000 - price, id);
     assert.ok(shop.owned.has(id), id);
   }
+});
+
+test("お礼でもらう家具は、お店に並ばず、買えない。もらうと、開き直しても残る", () => {
+  const storage = memoryStorage();
+  const shop = new Shop({ money: 5000 }, 3, storage);
+  assert.ok(!GOODS.some(({ id }) => id === "acorn"));
+  assert.equal(shop.choose("acorn", 0), null);
+  assert.ok(!shop.owned.has("acorn") && shop.wallet.money === 5000);
+  shop.receive("acorn");
+  shop.save();
+  assert.ok(new Shop({ money: 0 }, 3, storage).owned.has("acorn"));
 });
 
 test("置いた家具と部屋の色は、開き直しても残る", () => {

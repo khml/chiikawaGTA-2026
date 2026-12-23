@@ -76,6 +76,7 @@ export class Shop {
   /** ボタン1つで、買う・使う・外すを切り替える。変化がなければ null。 */
   choose(id, character) {
     const item = itemOf(id);
+    if (!item.price) return null;
     if (item.kind === "kit" && this.kits >= KIT_MAX) return null;
     if (isDecor(item) && this.owned.has(id)) return null;
     const buying = item.kind === "snack" || !this.owned.has(id);
@@ -95,6 +96,11 @@ export class Shop {
     }
     this.save();
     return buying ? "bought" : "switched";
+  }
+
+  /** 依頼のお礼の家具を受け取る。保存は、お金と合わせて呼ぶ側が行う。 */
+  receive(id) {
+    this.owned.add(id);
   }
 
   /** 部屋の場所に家具を置く。itemId が null なら外す。 */

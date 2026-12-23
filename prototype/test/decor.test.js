@@ -39,9 +39,10 @@ test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わ�
   for (const { id } of SPOTS) assert.ok(choicesFor(id, ALL).length > 0, id);
 });
 
-test("家具は8点で、値段は100円から1500円", () => {
-  assert.equal(FURNITURE.length, 8);
-  assert.deepEqual([Math.min(...FURNITURE.map((f) => f.price)), Math.max(...FURNITURE.map((f) => f.price))], [100, 1500]);
+test("お店で買える家具は8点で、値段は100円から1500円。ほかに、お礼でもらう物が1点ある", () => {
+  const prices = FURNITURE.filter(({ price }) => price).map(({ price }) => price);
+  assert.deepEqual([prices.length, Math.min(...prices), Math.max(...prices)], [8, 100, 1500]);
+  assert.equal(FURNITURE.length, 9);
 });
 
 test("どの組み合わせで床に置いても、部屋の歩ける所のどこからでも扉に着ける", () => {
@@ -64,7 +65,7 @@ test("どの組み合わせで床に置いても、部屋の歩ける所のど�
     for (const i of seen) for (const j of near[i]) if (free[j]) seen.add(j);
     assert.equal(seen.size, cells.length, JSON.stringify(room.spots));
   }
-  assert.equal(layouts, 501);
+  assert.equal(layouts, 1546);
 });
 
 test("床の家具は、歩く人の体が届かない所で、壁の内側に収まる", () => {

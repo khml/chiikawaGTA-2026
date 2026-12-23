@@ -1,10 +1,11 @@
 // 家具をお店で買い、おうちの部屋に飾る。買う所から、実際のキーと指で行う。
 import { meadow } from "../src/areas/meadow/area.js";
-import { FURNITURE } from "../src/decor.js";
+import { FURNITURE as ALL } from "../src/decor.js";
 
 const { shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
+const FURNITURE = ALL.filter(({ price }) => price);
 const PRICE = FURNITURE.reduce((sum, { price }) => sum + price, 0);
 const LEFT_MONEY = 40;
 

@@ -103,6 +103,10 @@ function withQuests(place, places) {
   return { ...place, missions: [...place.missions, ...missions] };
 }
 
+/** いくつものエリアを使う依頼。エリアの area.js が adventures(places) で、世界の座標で返す。 */
+const withAdventures = (place, places) => (place.adventures
+  ? { ...place, missions: [...place.missions, ...place.adventures(places)] } : place);
+
 const gapToSquare = (p, { x, z }) =>
   Math.hypot(Math.max(0, Math.abs(p.x - x) - HALF_SIZE), Math.max(0, Math.abs(p.z - z) - HALF_SIZE));
 
@@ -124,7 +128,8 @@ export function createWorld(areas) {
       const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
       return { local: openGates(area, [line]), center };
     }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withQuests(place, all))
+  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
+    .map((place, i, all) => withQuests(place, all))
     // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
     .map((place, i, all) => withErrand(place, all));
 
