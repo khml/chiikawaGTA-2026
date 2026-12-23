@@ -3,6 +3,7 @@ import { ROAD_WIDTH } from "../layout.js";
 import { hitSounds } from "../impact-sounds.ts";
 import { turnToward } from "../movement.ts";
 import { shove } from "../shove.ts";
+import { groundAt } from "../terrain.ts";
 import { drivingInput } from "../touch.js";
 
 // 視点を手で動かした直後は、カメラを勝手に車の後ろへ戻さない
@@ -43,6 +44,6 @@ export function createDriving({ crew, around, spare, destruction, shake, listene
     const wrecked = driving.damage.wrecked;
     if (wrecked && speed === 0) hud.announce({ type: "wrecked" });
     if ((crew.leaving || wrecked) && speed === 0) crew.getOff();
-    return { focus: { x, y: 0.9, z }, distance: view.distance * 1.5 };
+    return { focus: { x, y: groundAt(x, z) + 0.9, z }, distance: view.distance * 1.5 };
   };
 }

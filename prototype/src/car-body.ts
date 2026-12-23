@@ -5,6 +5,7 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import type { Point } from "./movement.ts";
 import type { Physics } from "./physics.ts";
 import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.ts";
+import { groundAt } from "./terrain.ts";
 import { TICK_SECONDS } from "./ticks.ts";
 import type { Pose } from "./vehicle.ts";
 
@@ -50,7 +51,7 @@ export class CarBody {
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
-    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, REST_HEIGHT, z)
+    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + REST_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
       .setFriction(0.35).setRestitution(0.15).setCollisionGroups(CAR_GROUPS), this.body);
@@ -129,7 +130,7 @@ export class CarBody {
 
   place({ x, z, heading }: Pose) {
     this.setTumbling(false);
-    this.body.setTranslation({ x, y: REST_HEIGHT + 0.05, z }, true);
+    this.body.setTranslation({ x, y: groundAt(x, z) + REST_HEIGHT + 0.05, z }, true);
     this.body.setRotation(yaw(heading), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);

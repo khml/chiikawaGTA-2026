@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { place, Sculpture } from "../style.js";
 import { CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
+import { groundAt } from "../terrain.ts";
 
 // 森は描く三角形が上限に近い。数の多い物なので、shapes.js の box より角を粗くする
 const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 1, r);
@@ -51,7 +52,7 @@ export function placeRamp(parent, { x, z, heading, width, length, height }) {
     shape.add(new THREE.BoxGeometry(0.1, height - 0.08, 0.1), DARK_WOOD, [at, height / 2 - 0.04, length - 0.08]);
     shape.add(new THREE.BoxGeometry(0.1, height / 2 - 0.08, 0.1), DARK_WOOD, [at, height / 4 - 0.04, length / 2]);
   }
-  return place(shape.geometry(), parent, { x, z, turn: heading });
+  return place(shape.geometry(), parent, { x, y: groundAt(x, z), z, turn: heading });
 }
 
 /** 種類ごとに形を1つだけ作り、置くたびに使い回す。 */

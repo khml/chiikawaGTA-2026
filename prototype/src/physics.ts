@@ -2,6 +2,7 @@
 import type { Collider, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
 import type { Circle, Obstacle, Point, Rect } from "./movement.ts";
+import { groundAt, type Terrain } from "./terrain.ts";
 import { TICK_SECONDS } from "./ticks.ts";
 
 interface Point3 { x: number; y: number; z: number }
@@ -29,6 +30,8 @@ const GRAVITY = -9.81;
 // 跳ねた物が、囲いや建物を飛び越えて取れない所へ入らない高さ
 const WALL_HEIGHT = 8;
 const GROUND_HALF = 200;
+// 坂の面を区切る幅。崖の立ち上がりがなまらない細かさにする
+const TERRAIN_CELL = 0.5;
 // これより動いたら、歩いたのではなく別の場所へ移したとみなす。間をなぞると、途中の物を全部はね飛ばす
 const JUMP_METERS = 1;
 // 人が止まった物を押す強さ（N）と、力が出なくなる速さ（m/s）。
@@ -86,11 +89,27 @@ export class Physics {
       .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
   }
 
+  /** 高さのあるエリアの坂と崖。平らな床の上に重ねる。高さは0以上なので、床を切り抜かなくてよい。 */
+  addTerrain({ center, half, heightAt }: Terrain) {
+    const cells = Math.ceil((half * 2) / TERRAIN_CELL);
+    const side = cells + 1;
+    // Rapier は、x の列ごとに z の順で並べる
+    const heights = new Float32Array(side * side);
+    for (let column = 0; column < side; column++) {
+      for (let row = 0; row < side; row++) {
+        heights[column * side + row] = Math.max(0, heightAt((column / cells - 0.5) * half * 2, (row / cells - 0.5) * half * 2));
+      }
+    }
+    this.world.createCollider(RAPIER.ColliderDesc.heightfield(cells, cells, heights, { x: half * 2, y: 1, z: half * 2 })
+      .setTranslation(center.x, 0, center.z).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
+  }
+
   /** 車が乗り上げる坂。heading の向きへ上り、奥の端が height の高さになる。 */
   addRamp({ x, z, heading, width, length, height }: Ramp) {
     const [w, sin, cos] = [width / 2, Math.sin(heading), Math.cos(heading)];
     const corners = [[-w, 0, 0], [w, 0, 0], [-w, 0, length], [w, 0, length], [-w, height, length], [w, height, length]];
-    const points = corners.flatMap(([side, y, along]) => [x + side * cos + along * sin, y, z - side * sin + along * cos]);
+    const base = groundAt(x, z);
+    const points = corners.flatMap(([side, y, along]) => [x + side * cos + along * sin, base + y, z - side * sin + along * cos]);
     this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(points)).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
   }
 
@@ -105,7 +124,7 @@ export class Physics {
       const [desc, x, z] = "r" in o ? [RAPIER.ColliderDesc.cylinder(half, o.r), o.x, o.z]
         : [RAPIER.ColliderDesc.cuboid((o.maxX - o.minX) / 2, half, (o.maxZ - o.minZ) / 2), (o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2];
       this.walls.set(o, this.world.createCollider(
-        desc.setTranslation(x, half, z).setFriction(0.3).setCollisionGroups(TOWN_GROUPS)));
+        desc.setTranslation(x, groundAt(x, z) + half, z).setFriction(0.3).setCollisionGroups(TOWN_GROUPS)));
     }
     for (const o of gone) {
       this.world.removeCollider(this.walls.get(o), true);
@@ -147,7 +166,7 @@ export class Physics {
   /** 押し返されずに物をどかす、車と住人。並びが変わっても、離れた所へ移した扱いになる。 */
   moveMovers(circles: Circle[]) {
     circles.forEach(({ x, z, r }, i) => {
-      const at = { x, y: 0.7, z };
+      const at = { x, y: groundAt(x, z) + 0.7, z };
       const known = this.movers[i];
       if (known && known.r === r) {
         const from = known.body.translation();
@@ -156,7 +175,7 @@ export class Physics {
         return;
       }
       if (known) this.world.removeRigidBody(known.body);
-      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 0.7, z));
+      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z));
       this.world.createCollider(RAPIER.ColliderDesc.cylinder(0.7, r).setFriction(0.2).setCollisionGroups(PUSHER_GROUPS), body);
       this.movers[i] = { body, r };
     });
