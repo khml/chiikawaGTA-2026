@@ -263,7 +263,7 @@ async function recoil(type, impact = 6, overspeed = 1) {
   const car = new Car("#ffffff", 0, 0, 0);
   car.setStyle({ ...plainStyle(), type });
   const town = {
-    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], scene: new THREE.Scene(), propBreak: {},
+    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], world: { river: false }, scene: new THREE.Scene(), propBreak: {},
     debris: { moveWith() {} }, destruction: { standing: (o) => o }, solids: [], characters: [], cars: [car],
     driving: car, seated: [], leader: { position: { x: 0, z: 0 } }, movers: () => [],
   };
