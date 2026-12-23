@@ -21,6 +21,7 @@ const WATCH = `(() => {
   requestAnimationFrame(function next() { count(); requestAnimationFrame(next); });
   document.addEventListener("DOMContentLoaded", () => {
     const loading = document.getElementById("loading");
+    if (!loading) return;
     seen.first = !loading.hidden && loading.getBoundingClientRect().height === innerHeight;
     const bar = document.getElementById("loading-bar");
     new MutationObserver(() => seen.shares.push(Number(bar.getAttribute("aria-valuenow")))).observe(bar, { attributes: true });
@@ -28,7 +29,7 @@ const WATCH = `(() => {
   });
 })()`;
 
-export default async function ({ check, cmd, ev, ok, phone, shot, wait }) {
+export default async function ({ check, cmd, ev, ok, wait }) {
   let broken = () => false;
   const server = createServer(async (request, response) => {
     const path = request.url.split("?")[0].slice(1) || "index.html";
@@ -60,16 +61,15 @@ export default async function ({ check, cmd, ev, ok, phone, shot, wait }) {
     check(`町を描いてから、ロード画面が消える（1コマに${drawn}回）`, drawn > TOWN_DRAWS);
     await ok("始まったあとは、ロード画面が残らない", "document.getElementById('loading').getClientRects().length === 0");
 
-    // ここから先の取り寄せの失敗は、わざと起こした物なので、エラーに数えない
-    await cmd("Log.disable");
-    for (const [name, type] of [["モデル", ".glb"], ["プログラム", ".js"]]) {
+    // ここから先の失敗は、わざと起こした物なので、エラーに数えない
+    for (const domain of ["Log", "Runtime"]) await cmd(`${domain}.disable`);
+    for (const [name, type] of [["モデル", ".glb"], ["プログラム", ".js"], ["物理エンジン", ".wasm"]]) {
       broken = (path) => path.endsWith(type);
       check(`${name}を読めないと、「もう一度開く」ボタンが出る`, await open(failed));
       await ok(`${name}を読めないと、起動できなかったことが文で出る`, "document.getElementById('message').textContent.includes('起動できませんでした')");
       await ok(`${name}を読めないとき、動きと進み具合は消える`, "['loading-walk', 'loading-bar'].every((id) => document.getElementById(id).hidden)");
       await ok("ボタンの全体が画面に入り、指で押せる大きさがある",
         "(() => { const r = document.getElementById('loading-retry').getBoundingClientRect(); return r.height >= 40 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()");
-      if (phone) await shot(`failed-${type.slice(1)}`);
     }
     broken = () => false;
     await ev("document.getElementById('loading-retry').click()");
