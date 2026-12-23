@@ -157,7 +157,7 @@ const residents = [{
 }];
 
 /** ラーメン屋のお手伝い。出前と同じ料理番に話しかけて選び、お客さんはカウンターの前に立つ。 */
-const kitchen = { who: "cook", guest: { x: ramen.x - 0.5, z: -3.3 } };
+const kitchen = { who: "cook", dish: "ramen", guest: { x: ramen.x - 0.5, z: -3.3 } };
 
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,

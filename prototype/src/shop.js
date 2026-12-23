@@ -1,9 +1,9 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
 import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.js";
+import { DISHES, Effect, MEAL_SECONDS } from "./meal.js";
 
 export const SNACK_SECONDS = 60;
-export const SNACK_SPEED = 1.5;
 export const KIT_MAX = 3;
 
 export const ITEMS = [
@@ -53,7 +53,8 @@ export class Shop {
     this.enabled = new Set();
     this.hats = Array(castSize).fill(null);
     this.clothes = Array(castSize).fill(null);
-    this.snackLeft = 0;
+    /** 食べた物の効き目。プリンと食事で1つを分け合う。 */
+    this.effect = new Effect();
     this.kits = 0;
     this.room = plainRoom();
     this.load();
@@ -123,8 +124,27 @@ export class Shop {
     return true;
   }
 
+  /** 効き目の残り秒数。書き込むと、プリンと同じ足が速い効き目になる。 */
+  get snackLeft() {
+    return this.effect.left;
+  }
+
+  set snackLeft(seconds) {
+    this.effect.take("speed", seconds);
+  }
+
+  /** 食事の代金を払って効き目を得る。仲間がいても1人分。お金が足りなければ false。 */
+  dine(dish) {
+    const { price, effect } = DISHES[dish];
+    if (this.wallet.money < price) return false;
+    this.wallet.money -= price;
+    this.effect.take(effect, MEAL_SECONDS);
+    this.save();
+    return true;
+  }
+
   update(dt) {
-    this.snackLeft = Math.max(0, this.snackLeft - dt);
+    this.effect.update(dt);
   }
 
   save() {

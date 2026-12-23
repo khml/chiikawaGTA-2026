@@ -201,7 +201,8 @@ export class MissionBoard {
       return { ...event, title, from };
     }
     if (stage.onFoot && player.driving) return null;
-    const reached = this.remaining.find((t) => within(player, t, stage.radius ?? CAR_TARGET_RADIUS));
+    const reach = stage.onFoot ? player.reach ?? 0 : 0;
+    const reached = this.remaining.find((t) => within(player, t, (stage.radius ?? CAR_TARGET_RADIUS) + reach));
     if (!reached) return null;
     this.remaining = this.remaining.filter((t) => t !== reached);
     if (this.remaining.length) return { type: "progress", left: this.remaining.length };

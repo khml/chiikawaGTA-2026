@@ -25,6 +25,8 @@ import { HuntView } from "./hunt-view.js";
 import { DecorPanel } from "./decor-panel.js";
 import { createIndoors } from "./indoors.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
+import { DISHES, mealSpotAt, mealSpotsIn } from "./meal.js";
+import { MealView } from "./meal-view.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
@@ -44,7 +46,7 @@ import { Shake } from "./shake.js";
 import { ShopPanel } from "./shop-panel.js";
 import { ScareView } from "./scare-view.js";
 import { sightOf } from "./sight.js";
-import { openStorage, Shop, SNACK_SPEED } from "./shop.js";
+import { openStorage, Shop } from "./shop.js";
 import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { createDamageSounds, hitSounds } from "./impact-sounds.js";
@@ -92,6 +94,7 @@ async function start() {
   const { areas, bounds } = world;
   const counter = areas.find((area) => area.shop).shop;
   const sea = createSea(areas);
+  const mealSpots = areas.flatMap(mealSpotsIn);
   scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), toon("#cbe0a2")));
   createHills(scene);
   const sky = createSky(scene);
@@ -190,6 +193,7 @@ async function start() {
   let ramen = null;
   // 読み込みの途中に押されたキーが、作る前の演奏会を読まないようにする
   let concert = null;
+  let meal = null;
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
@@ -289,7 +293,7 @@ async function start() {
   const footTarget = () => {
     const { position } = characters[active];
     const gap = sea.rentalGap(position);
-    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position), ring: gap !== null && { gap }, stage: stageTarget() });
+    return footTargetOf(position, { car: nearestCar(characters[active]), client: talkingClient(), offer: lending.offer(position), ring: gap !== null && { gap }, stage: stageTarget(), meal: mealSpotAt(mealSpots, position) });
   };
   const stageTarget = () => {
     const { position } = characters[active];
@@ -310,6 +314,7 @@ async function start() {
 
   function use() {
     if (concert?.active) return;
+    if (meal.active) return meal.cancel();
     if (shopPanel.open) return shopPanel.hide();
     if (ramen.open) return ramen.hide();
     if (decorPanel.open) return decorPanel.hide();
@@ -334,9 +339,13 @@ async function start() {
     if (target?.client) {
       const { who } = target.client;
       if (who !== kitchen?.who) return board.accept(who);
-      return ramen.offer({ name: "出前", note: board.questOf(who).title, pick: () => board.accept(who) });
+      const { x, z } = target.client;
+      const { name, price } = DISHES[kitchen.dish];
+      return ramen.offer({ name: "出前", note: board.questOf(who).title, pick: () => board.accept(who) },
+        { name: `${name}を食べる`, note: `${price}円、90秒間足が速くなる`, pick: () => eat({ dish: kitchen.dish, who, look: { x, z } }) });
     }
     if (target?.stage) return board.begin();
+    if (target?.meal) return eat(target.meal);
     if (target?.car) return getIn(target.car);
     if (target?.ring) {
       hud.say(swimRing.toggle(active) ? "うきわを借りたよ！" : "うきわを返したよ");
@@ -345,6 +354,7 @@ async function start() {
     if (target?.offer) lending.lend(target.offer, obstacles(), bounds, position);
   }
   onPress(prompt, use);
+  const eat = (spot) => meal.start(spot, characters[active], together ? othersOf(characters[active]) : []);
   function wearRing() {
     characters.forEach((c, i) => (c.floating = i === swimRing.wearer));
     swimRingLook.removeFromParent();
@@ -362,6 +372,7 @@ async function start() {
     decorPanel.hide();
     photo.cancel();
     ramen.hide();
+    meal.cancel();
   };
   const decorateButton = document.getElementById("decorate");
   function decorate() {
@@ -375,9 +386,10 @@ async function start() {
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
   const jump = (repeated) => {
     if (photo.open) return repeated || photo.shoot();
+    if (meal.active) return repeated || meal.cancel();
     if (driving || shopPanel.open || decorPanel.open || ramen.open) return;
     if (concert?.active && !repeated) listener.emit("drum");
-    (jumpAction()?.use ?? (() => characters[active].jump()))(repeated);
+    (jumpAction()?.use ?? (() => characters[active].jump(shop.effect.jumpSpeed)))(repeated);
   };
   const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate, () => photo.toggle());
@@ -419,13 +431,25 @@ async function start() {
     album, view, characters,
     together: () => together,
     // 空の文字は、何も言わずに構えない
-    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || touchMenu.open ? "" : null),
+    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || meal.active || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
       renderer.render(indoors.active ? indoors.scene : scene, camera);
       return renderer.domElement;
     },
     onAlbumChange: redecorate,
+  });
+
+  meal = new MealView({
+    shop, view, bounds,
+    walls: (character) => [...wallsFor(character), ...cars.flatMap((car) => car.circles), ...movers()],
+    resident: (who) => views.flatMap(({ villagers }) => villagers.list).find((v) => v.who === who),
+    state: () => ({
+      driving: Boolean(driving), mission: board.active, concert: concert.active, photo: photo.open,
+      panel: shopPanel.open || ramen.open || decorPanel.open, indoors: indoors.active,
+      inWater: characters[active].depth > 0, tumbling: characters[active].tumbling > 0,
+    }),
+    say: (text) => hud.say(text),
   });
 
   /** 選んだ場所へ視点を向ける。途中で利用者が視点を動かしたら、そちらを優先する。 */
@@ -451,7 +475,7 @@ async function start() {
   }
 
   function stepOnFoot(dt, input = held) {
-    const boost = shop.snackLeft > 0 ? SNACK_SPEED : 1;
+    const boost = shop.effect.speed;
     const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
     const leader = characters[active];
     const others = [...cars.flatMap((car) => car.circles), ...movers()];
@@ -538,13 +562,14 @@ async function start() {
     }
     const atHome = !driving && indoors.nearDoor(characters[active].position);
     const target = !driving && footTarget();
-    prompt.hidden = shopPanel.open || concert.active || !(driving || atShop() || atHome || target);
-    const action = driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
+    prompt.hidden = shopPanel.open || concert.active || !(meal.active || driving || atShop() || atHome || target);
+    const action = meal.active ? "やめる" : target?.meal ? `${DISHES[target.meal.dish].name}を食べる（${DISHES[target.meal.dish].price}円）`
+      : driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
       : target?.client ? "依頼をきく" : target?.stage ? "演奏する" : target?.ring ? (swimRing.wearer === null ? "うきわを借りる" : "うきわを返す")
         : target?.offer ? "代わってもらう" : "車に乗る";
     prompt.textContent = isTouchMode() ? action : `E：${action}`;
-    snack.hidden = shop.snackLeft === 0;
-    snack.textContent = `足が速い 残り${Math.ceil(shop.snackLeft)}秒`;
+    snack.hidden = shop.effect.left === 0;
+    snack.textContent = `${shop.effect.label} 残り${Math.ceil(shop.effect.left)}秒`;
     speedometer.hidden = !driving;
     if (driving) document.getElementById("speed-value").textContent = `${Math.round(Math.abs(driving.state.speed) * 3.6)} km/h`;
     document.body.dataset.mode = help.dataset.mode = driving ? "car" : "foot";
@@ -600,7 +625,7 @@ async function start() {
     const place = driving ? driving.state : position;
     const friends = together && !driving ? othersOf(characters[active]) : [];
     const player = {
-      x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position),
+      x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position), reach: shop.effect.reach,
       // 大きな相手が跳び越える物と、画面に映る所か
       others: [...parkedCars().map((car) => car.state), ...near.flatMap(({ traffic }) => traffic.cars)], seen: (p) => sightOf(camera)(p),
     };
@@ -789,7 +814,8 @@ async function start() {
     const playing = concert.active;
     const look = playing ? concert.view : view;
     const { focus, distance } = playing ? concert.step(dt, together ? [characters[active], ...othersOf(characters[active])] : [characters[active]])
-      : shopping ? stepShopping(dt) : cooking ? stepCooking(dt) : driving ? stepDriving(dt) : stepOnFoot(dt, photo.open ? {} : held);
+      : shopping ? stepShopping(dt) : cooking ? stepCooking(dt) : driving ? stepDriving(dt)
+        : meal.active ? meal.step(dt, characters[active], together ? othersOf(characters[active]) : [], held) : stepOnFoot(dt, photo.open ? {} : held);
     // 舞台から降りたら、見ていた場所へ滑らずに切り替える
     if (playing && !concert.active) view.target = null;
     stepStrolling(dt);
@@ -838,7 +864,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, lending, shop, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
+    characters, cars, view, views, areas, bounds, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
     drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },

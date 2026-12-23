@@ -14,6 +14,12 @@ const raised = (side, swing = 0) => ({ turns: [[Z, side * (1.45 + swing)], [Y, -
 
 const SHAPES = {
   wave: (t) => ({ ArmR: raised(-1, 0.4 * Math.sin(t * 8)), Head: { turns: [[Z, 0.12]] } }),
+  // 食事の姿。写真で選ぶ POSES には入れない
+  eat: (t) => ({
+    ArmL: { turns: [[X, -1 - 0.3 * Math.max(0, Math.sin(t * 7))]] },
+    ArmR: { turns: [[X, -1 - 0.3 * Math.max(0, Math.sin(t * 7))]] },
+    Head: { turns: [[X, 0.14 * Math.max(0, Math.sin(t * 7))]] },
+  }),
   jump: () => ({
     ArmL: raised(1, 0.2),
     ArmR: raised(-1, 0.2),

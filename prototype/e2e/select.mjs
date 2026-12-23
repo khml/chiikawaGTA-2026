@@ -52,6 +52,7 @@ const RULES = [
   [/^prototype\/src\/impact-sounds\.js$/, ["impact-sound"]],
   [/^prototype\/src\/action\.js$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.js$/, ["hunt", "boss", "boss-again", "budget"]],
+  [/^prototype\/src\/meal(-view)?\.js$/, ["meal", "shop", "mission", "ramen"]],
   [/^prototype\/src\/ramen-panel\.js$/, ["ramen", "quests", "budget"]],
   [/^prototype\/src\/(scare-view\.js|areas\/forest\/scare\.js)$/, ["scare", "budget"]],
   [/^prototype\/e2e\/hunter\.mjs$/, ["hunt"]],

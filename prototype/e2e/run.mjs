@@ -43,6 +43,7 @@ export const SUITES = [
   ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({ name: ["concert", phone?.join("x")].filter(Boolean).join("-"), file: "concert", phone, hash: "#area=festival" })),
   { name: "party" },
   ...[undefined, ...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: ["ramen", phone?.join("x")].filter(Boolean).join("-"), file: "ramen", phone, hash: "#area=forest" })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["meal", phone?.join("x")].filter(Boolean).join("-"), file: "meal", phone })),
   ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
