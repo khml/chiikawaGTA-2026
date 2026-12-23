@@ -64,6 +64,7 @@ const RULES = [
   [/^prototype\/src\/notice-(board|panel)\.js$/, ["notice", "shop", "area", "menu"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
   [/^prototype\/src\/(flying|props\/propeller)\.js$/, ["fly", "party", "car", "mission"]],
+  [/^prototype\/src\/talents\.js$/, ["talents", "mission", "party", "car", "fly", "menu"]],
   [/^prototype\/src\/repair\.js$/, ["repair", "shop", "damage"]],
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "scare", "budget"]],
