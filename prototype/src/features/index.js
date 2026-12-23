@@ -2,6 +2,7 @@
 import { create as bgm } from "./bgm.js";
 import { create as bookshop } from "./bookshop.js";
 import { create as garage } from "./garage.js";
+import { create as loose } from "./loose.js";
 import { create as weather } from "./weather.js";
 
 /** 町を受け取って遊びを作る関数。ここに並べた順に、行動ボタンの相手と画面を調べる。 */
@@ -9,5 +10,6 @@ export const FEATURES = [
   bgm,
   bookshop,
   garage,
+  loose,
   weather,
 ];

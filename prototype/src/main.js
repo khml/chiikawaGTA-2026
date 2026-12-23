@@ -967,7 +967,7 @@ async function start() {
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
-    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object))];
+    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object)), ...features.moving];
   const tick = () => {
     between.remember(movingObjects());
     step(TICK_SECONDS);
@@ -1015,6 +1015,8 @@ async function start() {
     get near() { return near; },
     get night() { return clock.night; },
     get concert() { return concert.active; },
+    /** 遊びが足した、通れない物。 */
+    get solids() { return features.solids; },
     /** ほかの遊びや画面の途中で、新しい遊びを始められない間は true。 */
     get occupied() {
       return Boolean(driving || board.active || concert.active || meal.active || flight.flyer || photo.open

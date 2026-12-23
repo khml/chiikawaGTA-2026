@@ -1,0 +1,163 @@
+// 物理エンジン（Rapier）の世界。描画を扱わないので、物の動きを描画なしで確かめられる。
+import RAPIER from "@dimforge/rapier3d-compat";
+import { TICK_SECONDS } from "./ticks.js";
+
+const GRAVITY = -9.81;
+// 跳ねた物が、囲いや建物を飛び越えて取れない所へ入らない高さ
+const WALL_HEIGHT = 8;
+const GROUND_HALF = 200;
+// これより動いたら、歩いたのではなく別の場所へ移したとみなす。間をなぞると、途中の物を全部はね飛ばす
+const JUMP_METERS = 1;
+// 人が止まった物を押す強さ（N）と、力が出なくなる速さ（m/s）。
+// 速さによらず同じ力にすると、一度動いた物は、重くてもすぐ歩く速さまで上がる
+const PUSH_FORCE = 260;
+const PUSH_SPEED = 4.5;
+
+// 押す側どうし、押す側と壁は、町の当たり判定（movement.js と vehicle.js）が受け持つので、ここでは当てない
+const groups = (member, filter) => (member << 16) | filter;
+const TOWN = 1;
+const LOOSE = 2;
+const PUSHER = 4;
+const TOWN_GROUPS = groups(TOWN, LOOSE);
+const LOOSE_GROUPS = groups(LOOSE, TOWN | LOOSE | PUSHER);
+const PUSHER_GROUPS = groups(PUSHER, LOOSE);
+
+/** WASM を読む。物理の世界を作る前に、一度だけ待つ。 */
+export const loadPhysics = () => RAPIER.init();
+
+const SHAPES = {
+  box: ({ half: [x, y, z] }) => RAPIER.ColliderDesc.cuboid(x, y, z),
+  ball: ({ r }) => RAPIER.ColliderDesc.ball(r),
+  barrel: ({ r, half }) => RAPIER.ColliderDesc.cylinder(half, r),
+};
+
+export class Physics {
+  constructor(bounds) {
+    this.world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
+    this.world.timestep = TICK_SECONDS;
+    this.bounds = bounds;
+    this.walls = new Map();
+    this.people = new Map();
+    this.movers = [];
+    this.world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF)
+      .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(TOWN_GROUPS));
+  }
+
+  /** 通れない物を、今の町に合わせる。壊れた物は外れ、生え直した物は戻る。 */
+  setWalls(obstacles) {
+    if (obstacles === this.shown) return;
+    this.shown = obstacles;
+    const gone = new Set(this.walls.keys());
+    for (const o of obstacles) {
+      if (gone.delete(o) || this.walls.has(o)) continue;
+      const half = WALL_HEIGHT / 2;
+      const [desc, x, z] = "r" in o ? [RAPIER.ColliderDesc.cylinder(half, o.r), o.x, o.z]
+        : [RAPIER.ColliderDesc.cuboid((o.maxX - o.minX) / 2, half, (o.maxZ - o.minZ) / 2), (o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2];
+      this.walls.set(o, this.world.createCollider(
+        desc.setTranslation(x, half, z).setFriction(0.3).setCollisionGroups(TOWN_GROUPS)));
+    }
+    for (const o of gone) {
+      this.world.removeCollider(this.walls.get(o), true);
+      this.walls.delete(o);
+    }
+  }
+
+  /** 動く物を足す。mass は kg。返す body の位置は、物の中心。 */
+  addLoose({ shape, mass, friction = 0.6, bounce = 0.1, drag = 0.1, ...size }, { x, y, z, turn = 0 }) {
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
+      .setRotation({ x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) })
+      .setLinearDamping(drag).setAngularDamping(drag * 3)
+      // 走る車に押された小さい物が、1刻みで壁を抜けるのを防ぐ
+      .setCcdEnabled(true));
+    this.world.createCollider(SHAPES[shape](size).setMass(mass).setFriction(friction).setRestitution(bounce)
+      .setCollisionGroups(LOOSE_GROUPS), body);
+    return body;
+  }
+
+  /** 押し返されずに物をどかす、車と住人。並びが変わっても、離れた所へ移した扱いになる。 */
+  moveMovers(circles) {
+    circles.forEach(({ x, z, r }, i) => {
+      const at = { x, y: 0.7, z };
+      const known = this.movers[i];
+      if (known && known.r === r) {
+        const from = known.body.translation();
+        if (Math.hypot(from.x - x, from.z - z) > JUMP_METERS) known.body.setTranslation(at, false);
+        known.body.setNextKinematicTranslation(at);
+        return;
+      }
+      if (known) this.world.removeRigidBody(known.body);
+      const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, 0.7, z));
+      this.world.createCollider(RAPIER.ColliderDesc.cylinder(0.7, r).setFriction(0.2).setCollisionGroups(PUSHER_GROUPS), body);
+      this.movers[i] = { body, r };
+    });
+    for (const { body } of this.movers.splice(circles.length)) this.world.removeRigidBody(body);
+  }
+
+  /**
+   * 歩く人を、その体の重さで物に当てる。people は { key, x, y, z, r, mass } の並びで、このコマに歩いた先。
+   * step のあとの heldBack で、重い物に止められた分だけ戻った位置が分かる。
+   */
+  movePeople(people) {
+    const gone = new Set(this.people.keys());
+    for (const { key, x, y, z, r, mass } of people) {
+      gone.delete(key);
+      let person = this.people.get(key);
+      if (!person) {
+        const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y + 0.5, z)
+          .lockRotations().setGravityScale(0).enabledTranslations(true, false, true).setCanSleep(false));
+        const collider = this.world.createCollider(RAPIER.ColliderDesc.cylinder(0.5, r).setMass(mass).setFriction(0.1)
+          .setCollisionGroups(PUSHER_GROUPS), body);
+        person = { body, collider, mass, x, z, vx: 0, vz: 0 };
+        this.people.set(key, person);
+      }
+      const [dx, dz] = [x - person.x, z - person.z];
+      if (Math.hypot(dx, dz) > JUMP_METERS) Object.assign(person, { x, z, vx: 0, vz: 0 });
+      else {
+        const wanted = { x: dx / TICK_SECONDS, z: dz / TICK_SECONDS };
+        const change = Math.hypot(wanted.x - person.vx, wanted.z - person.vz);
+        const speed = Math.hypot(person.vx, person.vz);
+        // 物に触れて速くなろうとする間だけ、足の力の分に限る。ふだんから限ると歩き出しが遅れ、
+        // 遅くなるときまで限ると、止まろうとしても滑る
+        const labored = Math.hypot(wanted.x, wanted.z) > speed && this.isTouching(person);
+        const force = PUSH_FORCE * Math.max(0, 1 - speed / PUSH_SPEED);
+        const share = labored ? Math.min(1, (force / person.mass) * TICK_SECONDS / (change || 1)) : 1;
+        person.vx += (wanted.x - person.vx) * share;
+        person.vz += (wanted.z - person.vz) * share;
+      }
+      person.wanted = { x, z };
+      person.body.setTranslation({ x: person.x, y: y + 0.5, z: person.z }, true);
+      person.body.setLinvel({ x: person.vx, y: 0, z: person.vz }, true);
+    }
+    for (const key of gone) {
+      this.world.removeRigidBody(this.people.get(key).body);
+      this.people.delete(key);
+    }
+  }
+
+  isTouching({ collider }) {
+    let touching = false;
+    this.world.contactPairsWith(collider, (other) => this.world.contactPair(collider, other, (manifold) => {
+      touching ||= manifold.numContacts() > 0;
+    }));
+    return touching;
+  }
+
+  step() {
+    this.world.step();
+    for (const person of this.people.values()) {
+      const { x, z } = person.body.translation();
+      const v = person.body.linvel();
+      Object.assign(person, { x, z, vx: v.x, vz: v.z });
+    }
+  }
+
+  /** 物に押し返された人の、戻った先。歩いたとおりに進めたら null。 */
+  heldBack(key) {
+    const { x, z, wanted } = this.people.get(key);
+    return Math.hypot(wanted.x - x, wanted.z - z) > 1e-3 ? { x, z } : null;
+  }
+
+  isInside({ x, y, z }) {
+    return y > -0.5 && this.bounds.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+  }
+}
