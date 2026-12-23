@@ -85,7 +85,7 @@ export function create(town) {
     lights.forEach((mesh) => (mesh.visible = season() === "winter"));
   }
 
-  /** main.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
+  /** town/daylight.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
   function tint() {
     const night = town.night;
     town.daylight(night);

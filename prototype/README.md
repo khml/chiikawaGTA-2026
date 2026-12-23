@@ -170,7 +170,8 @@ URLに `#meter=on` を付けると、描き方、速さ、起動にかかった�
 
 | 役割 | 計算 | 描画・画面 |
 | --- | --- | --- |
-| 全体の進行 | - | `main.js` |
+| 全体の組み立て | - | `main.js` |
+| 全体の進行（起動、移動、運転、画面、音） | - | `town/`（1刻みの順番は `town/steps.js`） |
 | 操作 | - | `controls.js`（キーとマウス）、`touch.js` |
 | カメラと画質 | `quality.js` | `camera.js`、`style.js` |
 | 昼と夜 | `daytime.js` | `camera.js`、`props/night.js` |
