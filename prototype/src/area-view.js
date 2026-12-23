@@ -77,9 +77,10 @@ export class AreaView {
     const { heightAt } = local;
     if (heightAt) raise(this.detail, heightAt);
     this.far = simplify(this.occluders);
-    const parts = this.detail.children.filter((o) => o.userData.ground);
+    const parts = /** @type {THREE.Mesh[]} */ (this.detail.children.filter((o) => o.userData.ground));
     this.detail.remove(...parts);
     // 平らなエリアの地面は常に描く。坂のあるエリアは、近くと遠くで地面も切り替える
+    /** @type {THREE.Object3D} */
     let ground = new THREE.Group();
     if (!heightAt) ground = mergeGround(parts);
     else {

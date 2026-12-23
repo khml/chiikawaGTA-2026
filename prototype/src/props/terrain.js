@@ -76,6 +76,8 @@ export function terrainSurface({ half, heightAt }, { cell = CELL, chunk = CHUNK 
 
 /**
  * 道や色むらの形を細かく割って、坂に沿わせる。geometry は、索引のない形をエリアの座標で渡す。
+ * @param {THREE.BufferGeometry} geometry
+ * @param {(x: number, z: number) => number} heightAt
  * @param {{ cell?: number, lift?: number }} [options] 粗く割る遠景は、坂の面に潜らないように lift を大きくする
  */
 export function drape(geometry, heightAt, { cell = CELL, lift = LIFT } = {}) {
