@@ -1,7 +1,9 @@
 // 画面の用意と、キャラクターを追うカメラ。
 import * as THREE from "three";
+import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.js";
-import { SKY, unlitShade } from "./style.js";
+import { shadeUnlit, unlitShade } from "./materials.js";
+import { SKY } from "./style.js";
 
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
@@ -9,8 +11,11 @@ const MIN_HORIZONTAL_VIEW = 40;
 // 指で操作する機器は画面が小さく、PCと同じ距離では先の道が見えにくいので、引いて始める
 export const TOUCH_START_DISTANCE = 5.8;
 
-export function createScene() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+/** WebGPUを使えない機器では、three.js がWebGL 2に切り替える。forceWebGL は、その描き方を確かめるときに使う。 */
+export async function createScene({ forceWebGL = false } = {}) {
+  const renderer = new WebGPURenderer({ antialias: true, forceWebGL });
+  await renderer.init();
+  shadeUnlit(renderer);
   renderer.shadowMap.enabled = true;
   document.body.prepend(renderer.domElement);
 

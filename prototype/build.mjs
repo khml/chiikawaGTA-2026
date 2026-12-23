@@ -49,6 +49,14 @@ const compactModels = {
   },
 };
 
+/** 従来の描画の部品まで入ると、three.js が二重になる。alias では three/addons まで置き換わるので使えない。 */
+const onlyWebGPU = {
+  name: "only-webgpu",
+  setup(build) {
+    build.onResolve({ filter: /^three$/ }, ({ resolveDir, kind }) => build.resolve("three/webgpu", { resolveDir, kind }));
+  },
+};
+
 const withExtraArea = {
   name: "extra-area",
   setup({ onLoad }) {
@@ -66,7 +74,7 @@ const result = await build({
   format: "iife",
   target: "es2022",
   charset: "utf8",
-  plugins: [compactModels, ...(extra ? [withExtraArea] : [])],
+  plugins: [onlyWebGPU, compactModels, ...(extra ? [withExtraArea] : [])],
 });
 
 const template = await readFile(at("src/index.html"), "utf8");

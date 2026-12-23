@@ -29,6 +29,7 @@ import { createNoticeBoard, createParcel, createShopfront, Markers } from "./mar
 import { DISHES, mealSpotAt, mealSpotsIn } from "./meal.js";
 import { MealView } from "./meal-view.js";
 import { Minimap } from "./minimap.js";
+import { createMeter } from "./meter.js";
 import { MissionBoard } from "./missions.js";
 import { countDone, KITCHEN_TITLE } from "./notice-board.js";
 import { createNotice } from "./notice-panel.js";
@@ -93,7 +94,7 @@ function chosenAreas() {
 }
 
 async function start() {
-  const { renderer, scene, camera, sun, daylight } = createScene();
+  const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL: chosen("renderer") === "webgl" });
   const world = createWorld(chosenAreas());
   const { areas, bounds } = world;
   const counter = areas.find((area) => area.shop).shop;
@@ -909,12 +910,16 @@ async function start() {
     hear(dt);
   };
 
+  const rendererName = renderer.backend.isWebGPUBackend ? "webgpu" : "webgl";
+  const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
+  const meter = chosen("meter") ? createMeter(rendererName, drawn) : () => {};
   let previous;
   renderer.setAnimationLoop((now) => {
     // タブを離れて戻ったときの大きな時間差で、壁を突き抜けないようにする
     const elapsed = (now - (previous ?? now)) / 1000;
     const dt = Math.min(0.05, elapsed);
     quality.frame(elapsed);
+    meter(elapsed);
     previous = now;
     step(dt);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
@@ -937,7 +942,8 @@ async function start() {
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
     characters, cars, view, views, areas, bounds, flight, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
-    drawn: renderer.info.render, notice,
+    drawn, notice,
+    renderer: rendererName,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める

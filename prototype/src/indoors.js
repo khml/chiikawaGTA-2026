@@ -9,7 +9,7 @@ import { createFurniture } from "./props/furniture.js";
 import { createPhotoFrames } from "./props/photo-frames.js";
 import { buildRoom } from "./props/room.js";
 import { blockedReason, fitCamera, resolveInRoom, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS } from "./room.js";
-import { unlitShade } from "./style.js";
+import { unlitShade } from "./materials.js";
 import { RUN_TILT } from "./touch.js";
 
 const DOOR_REACH = 1.1;

@@ -24,7 +24,7 @@ const RULES = [
   [/^prototype\/(package(-lock)?\.json|build\.mjs|pack\.mjs)$/, WIDE],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
-  [/^prototype\/src\/(main|style|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
+  [/^prototype\/src\/(main|style|materials|layout|movement|scenery|world|area-view|character|camera|cast)\.js$/, WIDE],
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
   [/^prototype\/src\/areas\/index\.js$/, WIDE],
@@ -69,7 +69,7 @@ const RULES = [
   [/^prototype\/src\/(minimap|markers)\.js$/, ["mission", "world", "car"]],
   [/^prototype\/src\/props\/water\.js$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.js$/, ["swim", "sea-play", "area", "party", "car"]],
-  [/^prototype\/src\/quality\.js$/, ["budget", "touch"]],
+  [/^prototype\/src\/(quality|meter)\.js$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.js$/, ["world", "budget", "night"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "share"]],
 ];
