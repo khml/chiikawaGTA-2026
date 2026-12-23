@@ -5,6 +5,8 @@ type Fits = "floor" | "wall" | "rug";
 export interface Furniture {
   id: string; kind: "furniture" | "theme"; name: string; note: string;
   fits?: Fits; height?: number; price?: number;
+  /** おもちゃ屋だけの品。 */
+  only?: "toyShop";
 }
 export interface DecorSpot { id: string; fits: Fits; name: string; angle: number; x: number; z: number }
 /** 部屋の飾り。spots は、場所の id ごとの家具の id。 */
@@ -18,6 +20,9 @@ export const FURNITURE: Furniture[] = [
   { id: "lamp", kind: "furniture", fits: "floor", height: 1.5, name: "灯り", price: 350, note: "おうちの床に飾れる" },
   { id: "bookshelf", kind: "furniture", fits: "floor", height: 1.4, name: "本棚", price: 600, note: "おうちの床に飾れる" },
   { id: "plush", kind: "furniture", fits: "floor", height: 1.3, name: "大きなぬいぐるみ", price: 900, note: "おうちの床に飾れる" },
+  { id: "blockTower", kind: "furniture", fits: "floor", height: 1.2, name: "積み木の塔", price: 300, note: "おうちの床に飾れる", only: "toyShop" },
+  { id: "toyTrain", kind: "furniture", fits: "floor", height: 0.8, name: "おもちゃの汽車", price: 450, note: "おうちの床に飾れる", only: "toyShop" },
+  { id: "rockingBird", kind: "furniture", fits: "floor", height: 1.1, name: "ゆらゆら小鳥", price: 700, note: "おうちの床に飾れる", only: "toyShop" },
   // 値段の無い物は、お店に並ばず、依頼のお礼でだけもらえる
   { id: "acorn", kind: "furniture", fits: "floor", height: 1.1, name: "木の実の置物", note: "キメラを追い払ったお礼" },
   { id: "fishtank", kind: "furniture", fits: "floor", height: 1.1, name: "水槽", note: "図鑑が10種類のお礼" },

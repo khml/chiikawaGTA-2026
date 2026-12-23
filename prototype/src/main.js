@@ -204,7 +204,7 @@ async function start() {
     crew, around, screens, features, clock, flight, hud, shop, touchMenu,
     parts: {
       ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, faces, daylight, sun, sky, garage,
-      applyPurchases, redecorate: home.redecorate, toggleTogether, select, crew, around,
+      applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
   for (const create of FEATURES) features.add(await create(town));

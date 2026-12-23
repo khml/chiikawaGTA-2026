@@ -36,7 +36,7 @@ export function createStatus({ crew, screens, flight, shop, repair, actions }) {
     flightLine.textContent = flight.label;
     if (indoors.active) {
       const label = actions.labelIndoors();
-      prompt.hidden = screens.decor.open || !label;
+      prompt.hidden = screens.shop.open || screens.decor.open || !label;
       prompt.textContent = withKey(label);
       return;
     }

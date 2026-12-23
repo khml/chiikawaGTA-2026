@@ -2,6 +2,7 @@
 // 座標は half=60 の草原に合わせて手で決めている。描く物は outskirts-view.js が作る。
 import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, ROAD_WIDTH, SIDES } from "../../layout.js";
 import { across, clearOf, hedge } from "../../scenery.js";
+import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
 
 // これより内側は、作り込み済みの真ん中の町。何も足さない
 const KEPT = HALF_SIZE - 3;
@@ -216,7 +217,7 @@ function town(network, circuits, half) {
     houses: HOUSES, props: PROPS, lamps, lanterns: LANTERNS, ponds: PONDS, creek: CREEK,
     fields: FIELDS, lots: LOTS, flowerbeds: FLOWERBEDS, trees, flowers,
     transitions: transitions(), reserved: RESERVED, districts: DISTRICTS,
-    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r }))],
+    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS],
   };
 }
 
@@ -233,6 +234,7 @@ export function widen(area, half) {
   ];
   return {
     ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids], outskirts,
+    landmarks: [...area.landmarks, ...STOREFRONTS],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
     exits: Object.fromEntries(Object.keys(SIDES).map((side) => [side, side])),
