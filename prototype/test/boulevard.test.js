@@ -23,6 +23,15 @@ const meadow = world.areas.find((area) => area.id === "meadow");
 const { z: MIDDLE } = meadow.outskirts.reserved.boulevard.from;
 const KINDS = Object.keys(CAR_TYPES).flatMap((type) => [false, true].map((turbo) => ({ type, turbo })));
 
+// 当て方を総当たりすると2分を超えるので、ふだんは代表の組だけにする。LONG=1 で全部を流す
+const LONG = !!process.env.LONG;
+// 当てる組の車は、上限の速さ、ふつうの車、いちばん重い車
+const HITTERS = LONG ? KINDS : [
+  { type: "hayate", turbo: true }, { type: "standard", turbo: false }, { type: "nimotsu", turbo: false },
+];
+const ANGLES = Array.from({ length: LONG ? 16 : 8 }, (_, k) => k);
+const angleOf = (k) => (k / ANGLES.length) * Math.PI * 2;
+
 /** ゲームと同じ順で、運転、押された車の滑り、町の車を1コマずつ進める。 */
 function game({ type = "standard", turbo = false, x, z, heading = EAST, speed = 0, extra = [], traffic } = {}) {
   const car = new Car("#ffffff", x, z, heading);
@@ -110,11 +119,12 @@ test("大通りの速さで当たっても、傷みは元の最高速で当た�
  * 始める場所がすでに何かに重なる組は除き、当てられた組の数を返す。
  */
 function volley(target, each, { extra = [], distance = 4 } = {}) {
+  const offsets = LONG ? [-1.2, -0.7, -0.2, 0, 0.2, 0.7, 1.2] : [-0.7, 0, 0.7];
   let tried = 0;
-  for (const { type, turbo } of KINDS) {
-    for (let k = 0; k < 16; k++) {
-      for (const offset of [-1.2, -0.7, -0.2, 0, 0.2, 0.7, 1.2]) {
-        const heading = (k / 16) * Math.PI * 2;
+  for (const { type, turbo } of HITTERS) {
+    for (const k of ANGLES) {
+      for (const offset of offsets) {
+        const heading = angleOf(k);
         const [fx, fz] = [Math.sin(heading), Math.cos(heading)];
         const x = target.x - fx * distance + fz * offset;
         const z = target.z - fz * distance - fx * offset;
@@ -130,6 +140,8 @@ function volley(target, each, { extra = [], distance = 4 } = {}) {
       }
     }
   }
+  // 重なった始まりを除くので、置き場所によっては半分ほどになる
+  assert.ok(tried > (HITTERS.length * ANGLES.length * offsets.length) / 3, `${tried}`);
   return tried;
 }
 
@@ -146,7 +158,7 @@ const posts = [
 ];
 for (const [name, post] of posts) {
   test(`${name}は、どの角度で当てても重ならず、すり抜けられない`, () => {
-    const tried = volley(post, (g, label) => {
+    volley(post, (g, label) => {
       let before = carCircles(g.car.state);
       run(g, 0.8, () => {
         const now = carCircles(g.car.state);
@@ -155,7 +167,6 @@ for (const [name, post] of posts) {
         before = now;
       });
     });
-    assert.ok(tried > 500, `${tried}`);
   });
 }
 
@@ -173,7 +184,7 @@ test("大通りの茂みは、壊れずには通り抜けられず、壊した�
     });
     if (g.destruction.isBroken(bush.id)) broke++;
   }, { extra: [bush] });
-  assert.ok(tried > 500 && broke > 500, `${tried} ${broke}`);
+  assert.ok(broke > tried / 2, `${tried} ${broke}`);
 });
 
 const overlapOf = (a, b) => Math.max(0, ...carCircles(a).flatMap((p) =>
@@ -182,14 +193,17 @@ const overlapOf = (a, b) => Math.max(0, ...carCircles(a).flatMap((p) =>
 test("大通りの町の車にどの角度で当てても、重なりは浅くすぐ離れ、押された車は壁を抜けず囲いを出ない", () => {
   const lanes = ["northwest north", "north northwest"];
   let [tried, deepest, longest, pushed] = [0, 0, 0, 0];
+  const offsets = LONG ? [-1.2, -0.5, 0, 0.5, 1.2] : [-0.5, 0.5];
+  // 町の車を走らせる分だけ重いので、ふだんは速い2組にする
+  const hitters = LONG ? HITTERS : HITTERS.slice(0, 2);
   for (const name of lanes) {
-    for (const { type, turbo } of KINDS) {
-      for (let k = 0; k < 16; k++) {
-        for (const offset of [-1.2, -0.5, 0, 0.5, 1.2]) {
+    for (const { type, turbo } of hitters) {
+      for (const k of ANGLES) {
+        for (const offset of offsets) {
           const traffic = new Traffic(meadow, 1);
           const [other] = traffic.cars;
           traffic.putOn(other, traffic.lanes.find(({ from, to }) => `${from} ${to}` === name));
-          const heading = (k / 16) * Math.PI * 2;
+          const heading = angleOf(k);
           const [fx, fz] = [Math.sin(heading), Math.cos(heading)];
           const g = game({ type, turbo, heading, traffic,
             x: other.x - fx * 4.5 + fz * offset, z: other.z - fz * 4.5 - fx * offset });
@@ -216,7 +230,8 @@ test("大通りの町の車にどの角度で当てても、重なりは浅く�
       }
     }
   }
-  assert.ok(tried > 1000 && pushed > 300, `${tried} ${pushed} ${deepest} ${longest}`);
+  const all = lanes.length * hitters.length * ANGLES.length * offsets.length;
+  assert.ok(tried > all / 2 && pushed > all / 5, `${tried} ${pushed} ${deepest} ${longest}`);
 });
 
 test("大通りの端と北の縁へ向けて走り続けても、囲いを出ない", () => {
@@ -225,8 +240,8 @@ test("大通りの端と北の縁へ向けて走り続けても、囲いを出�
     ...[EAST, EAST - 0.3, EAST + 0.3].map((heading) => ({ x: 25, z: MIDDLE, heading })),
     ...[-30, -20, -10, 8, 30].flatMap((x) => [2.3, Math.PI, 3.9].map((heading) => ({ x, z: MIDDLE, heading }))),
   ];
-  for (const { type, turbo } of KINDS) {
-    for (const start of starts) {
+  for (const { type, turbo } of HITTERS) {
+    for (const start of starts.filter((_, i) => LONG || i % 2 === 0)) {
       const g = game({ type, turbo, ...start });
       Object.assign(g.car.state, { speed: g.top });
       run(g, 4, () => {

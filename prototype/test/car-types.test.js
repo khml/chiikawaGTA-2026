@@ -196,10 +196,12 @@ test("いちばん遅い車でも、レースや配達は、一番きつい制�
     for (const stage of mission.stages) {
       // 旗のレースは、順番どおりに2周する
       const race = mission.title === "旗めぐりレース";
+      // タイムトライアルは、同じ所を通って折り返す順のまま
+      const ordered = race || mission.title === "大通りタイムトライアル";
       const left = race ? [...stage.targets, ...stage.targets] : [...stage.targets];
       while (left.length) {
         const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
-        if (!race) left.sort((a, b) => cost(a) - cost(b));
+        if (!ordered) left.sort((a, b) => cost(a) - cost(b));
         seconds += cost(left[0]) / speed;
         here = left.shift();
       }

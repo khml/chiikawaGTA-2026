@@ -4,6 +4,7 @@ import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, ou
 import { across, clearOf, hedge } from "../../scenery.js";
 import { nearNook, WALLS } from "./nooks.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
+import { TIME_TRIAL } from "./time-trial.ts";
 import { BASE_RADIUS } from "./tower.ts";
 
 // これより内側は、作り込み済みの真ん中の町。何も足さない
@@ -258,6 +259,8 @@ export function widen(area, half) {
   return {
     ...area, ...network, signals: SIGNALS, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
     landmarks: [...area.landmarks, ...STOREFRONTS],
+    // 後ろに足す。順番の依頼の4番目になる
+    missions: [...area.missions, TIME_TRIAL],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
     exits: Object.fromEntries(Object.keys(SIDES).map((side) => [side, side])),
