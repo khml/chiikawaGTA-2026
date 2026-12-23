@@ -4,7 +4,8 @@ import * as THREE from "three";
 const SIZE = 96;
 
 /**
- * キャラごとの正面の顔を、画像のURLにして返す。描けなかったキャラは null で、呼ぶ側は名前を出す。
+ * キャラごとの正面の顔を描き、写しを返す。描けなかったキャラは null で、呼ぶ側は名前を出す。
+ * 写しをその場で読み出すと、描き終わりを待って起動が止まる。読み出しは、遊び始めてから readFace で行う。
  * モデルが初期の向きで、帽子をかぶる前のうちに呼ぶ。後から呼ぶと、かぶり物が絵に残り、外しても消えない。
  */
 export function drawFaces(renderer, characters) {
@@ -22,9 +23,6 @@ export function drawFaces(renderer, characters) {
     renderer.setPixelRatio(1);
     renderer.setSize(SIZE, SIZE, false);
     const camera = new THREE.OrthographicCamera();
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIZE;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
 
     characters.forEach(({ object }, i) => {
       const home = object.parent;
@@ -39,11 +37,10 @@ export function drawFaces(renderer, characters) {
         camera.position.set(x, box.max.y - half, box.max.z + 3);
         camera.updateProjectionMatrix();
         renderer.render(stage, camera);
-        context.clearRect(0, 0, SIZE, SIZE);
-        context.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
-        // 写せなくても、例外にならず、透明のまま返ることがある
-        if (!context.getImageData(0, 0, SIZE, SIZE).data.some((value, at) => at % 4 === 3 && value)) return;
-        faces[i] = canvas.toDataURL();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = SIZE;
+        canvas.getContext("2d").drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
+        faces[i] = canvas;
       } finally {
         home.add(object);
       }
@@ -55,4 +52,10 @@ export function drawFaces(renderer, characters) {
     renderer.setSize(size.x, size.y, false);
   }
   return faces;
+}
+
+/** 写しを、画像のURLにする。写せなくても例外にならず、透明のまま残ることがあるので、そのときは null を返す。 */
+export function readFace(canvas) {
+  const { data } = canvas.getContext("2d").getImageData(0, 0, SIZE, SIZE);
+  return data.some((value, at) => at % 4 === 3 && value) ? canvas.toDataURL() : null;
 }

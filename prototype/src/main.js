@@ -10,7 +10,7 @@ import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
 import { createDrawing } from "./drawing.js";
-import { drawFaces } from "./faces.js";
+import { drawFaces, readFace } from "./faces.js";
 import { Features } from "./features.ts";
 import { FEATURES } from "./features/index.js";
 import { Flight } from "./flying.ts";
@@ -129,7 +129,7 @@ async function start() {
   // 顔の絵に帽子が入らないよう、描いたあとに着せる
   applyPurchases();
 
-  const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, faces, toggleNight: () => clock.toggle() });
+  const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, toggleNight: () => clock.toggle() });
   startAt(chosen("slope") === null ? chosen("area") : slope.id, { areas, characters, around });
 
   const waterside = createWaterside({ crew, sea, marks: waterMarks, clock, listener, say });
@@ -205,7 +205,7 @@ async function start() {
   const town = openTown({
     crew, around, screens, features, clock, flight, hud, shop, touchMenu,
     parts: {
-      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, faces, daylight, sun, sky, garage,
+      ...shared, scene, world, sea, wallet, markers, minimap, propBreak, load, villagerModels, boards, daylight, sun, sky, garage,
       applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
@@ -222,6 +222,12 @@ async function start() {
   finish();
   performance.mark("ready");
   /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
+  for (const [i, face] of faces.entries()) {
+    // 1コマに1人ずつにして、遊び始めを止めない
+    await frames.next();
+    const url = face && readFace(face);
+    if (url) touchMenu.showFace(i, url);
+  }
 }
 
 start().catch((error) => {
