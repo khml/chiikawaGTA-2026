@@ -51,12 +51,12 @@ const badge = (ball, y, wide, high, out) => cloth((u, v) => {
 }, 28, 5);
 
 /** 顔の穴の縁。体の面の切れ目はぎざぎざなので、これで隠す。 */
-function faceRim(thickness = 0.022) {
+function faceRim(thickness = 0.032) {
   const points = Array.from({ length: 36 }, (_, i) => {
     const angle = (i / 36) * Math.PI * 2;
     const x = Math.cos(angle) * FACE.x;
     const y = FACE.y + Math.sin(angle) * FACE.h;
-    return new THREE.Vector3(x, y, HEAD.z * Math.sqrt(Math.max(0, 1 - (x / HEAD.x) ** 2 - ((y - HEAD.y) / HEAD.h) ** 2)) + 0.004);
+    return new THREE.Vector3(x, y, HEAD.z * Math.sqrt(Math.max(0, 1 - (x / HEAD.x) ** 2 - ((y - HEAD.y) / HEAD.h) ** 2)) + 0.01);
   });
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 60, thickness, 7, true);
 }
@@ -150,7 +150,7 @@ const DESIGNS = {
       for (const y of [0.17, 0.26, 0.35, 0.43]) Body.add(band(TRUNK, y, 0.026, PUFF + 0.006), "#ffffff");
       for (const y of [0.215, 0.305, 0.39]) Body.add(ball(0.017), "#f3a6b8", [0, y, onto(TRUNK, 0, y, PUFF + 0.012)[2]]);
       // 眠り帽。先は横へ垂らす
-      Head.add(band(HEAD, 0.905, 0.05, 0.03), "#ffffff");
+      Head.add(band(HEAD, 0.905, 0.05, 0.042), "#ffffff");
       const hang = new THREE.CatmullRomCurve3([[0, 0.93, -0.02], [0.03, 1.08, -0.04], [0.2, 1.17, -0.06], [0.37, 1.06, -0.06]].map((p) => new THREE.Vector3(...p)));
       const cap = new THREE.TubeGeometry(hang, 16, 1, 14);
       const { position } = cap.attributes;

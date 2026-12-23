@@ -106,7 +106,7 @@ export class ShopPanel {
       if (!look) return;
       const trying = this.trying === item.id;
       look.hidden = owned;
-      look.textContent = trying ? "試着をやめる" : "試着";
+      look.textContent = trying ? "やめる" : "試着";
       look.setAttribute("aria-label", `試着：${item.name}`);
       look.setAttribute("aria-pressed", trying);
     });
