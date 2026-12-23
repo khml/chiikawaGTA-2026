@@ -2,12 +2,13 @@
 // 進み方まで物理に任せないのは、依頼の時間や車の種類の性能が、今の走り方に合わせて決めてあるため。
 import type { Collider, DynamicRayCastVehicleController, Quaternion, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Point } from "./movement.ts";
+import type { Point, Rect } from "./movement.ts";
+import { resolvePosition } from "./movement.ts";
 import type { Physics } from "./physics.ts";
 import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.ts";
 import { groundAt } from "./terrain.ts";
 import { TICK_SECONDS } from "./ticks.ts";
-import type { Pose } from "./vehicle.ts";
+import { CAR_RADIUS, type Pose } from "./vehicle.ts";
 
 type Rotation = Pick<Quaternion, "x" | "y" | "z" | "w">;
 
@@ -57,9 +58,11 @@ export class CarBody {
   collider: Collider;
   wheels: DynamicRayCastVehicleController;
   tumbling = false;
+  bounds: Rect[];
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
+    this.bounds = physics.bounds;
     this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + DROP_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
@@ -115,6 +118,25 @@ export class CarBody {
   settle() {
     if (!this.tumbling && this.up < TUMBLE_BELOW) this.setTumbling(true);
     else if (this.tumbling && this.up > UPRIGHT_ABOVE && this.isStill()) this.setTumbling(false);
+    if (this.tumbling) this.keepInside();
+  }
+
+  /**
+   * 転がる車を囲いの中に留める。囲いは茂みが並ぶだけで、すき間は車が通れるほど広い。
+   * 物理の壁でふさがないのは、となりへの通路の口まで閉じないよう、通ってよい範囲を1か所で決めるため。
+   */
+  keepInside() {
+    const at = this.body.translation();
+    const { x, z } = resolvePosition(at, [], this.bounds, CAR_RADIUS);
+    const [dx, dz] = [x - at.x, z - at.z];
+    const pushed = Math.hypot(dx, dz);
+    if (!pushed) return;
+    const v = this.body.linvel();
+    const outward = Math.min(0, (v.x * dx + v.z * dz) / pushed);
+    // 戻した先の地面が高いと、車体が埋まる
+    const climb = Math.max(0, groundAt(x, z) - groundAt(at.x, at.z));
+    this.body.setTranslation({ x, y: at.y + climb, z }, true);
+    this.body.setLinvel({ x: v.x - (outward * dx) / pushed, y: v.y, z: v.z - (outward * dz) / pushed }, true);
   }
 
   setTumbling(tumbling: boolean) {
