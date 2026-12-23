@@ -56,6 +56,8 @@ const RULES = [
   [/^prototype\/src\/meal(-view)?\.js$/, ["meal", "shop", "mission", "ramen"]],
   [/^prototype\/src\/ramen-panel\.js$/, ["ramen", "quests", "budget"]],
   [/^prototype\/src\/(scare-view\.js|areas\/forest\/scare\.js)$/, ["scare", "budget"]],
+  [/^prototype\/src\/(bug-catching|creature-art|creatures|field-guide|fishing)\.js$|^prototype\/src\/features\/(bugs|creature-model|field-guide|fishing)\.js$/,
+    ["field-guide", "budget"]],
   [/^prototype\/e2e\/hunter\.mjs$/, ["hunt"]],
   [/^prototype\/src\/areas\/field\/boss\.js$/, ["boss", "boss-again"]],
   [/^prototype\/src\/areas\/field\/hunting\.js$/, ["hunt", "quests"]],
