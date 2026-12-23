@@ -13,6 +13,7 @@ import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, toon } from "../../style.js";
 import { districtOf } from "./outskirts.js";
+import { buildTower } from "./tower-view.js";
 
 const WHITE = "#fffaf0";
 const STONE = "#d6d3cb";
@@ -447,7 +448,6 @@ function openSpaces(outskirts, scene) {
   });
   const beds = [
     ...flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]),
-    ...ring(tower, tower.r - 0.6, 18),
     ...busStops.flatMap((stop) => ring(stop, 1.2, 4)),
     ...[2.9, -2.9].flatMap((side) => Array.from({ length: 26 }, (_, i) => ({ x: boulevard.from.x + 2 + i * 2.9, z: boulevard.from.z + side * 1.35, turn: i }))
       .filter(({ x }) => Math.abs(x - boulevard.junction.x) > 4.5)),
@@ -504,5 +504,5 @@ export function buildOutskirts(area, scene) {
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
   lamps(outskirts, scene);
   transitions(outskirts.transitions, scene);
-  return [...houses(outskirts.houses, scene), ...props(outskirts.props, scene)];
+  return [...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildTower(outskirts.reserved.tower, scene)];
 }
