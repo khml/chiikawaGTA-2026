@@ -341,7 +341,7 @@ async function start() {
   onPress(decorateButton, decorate);
 
   const jumpAction = () => jumpActionOf(board, { driving, indoors: indoors.active });
-  const jump = () => driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))();
+  const jump = (repeated) => driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))(repeated);
   const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate);
   createTouchControls(held, jump);
