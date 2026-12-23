@@ -28,6 +28,8 @@ export interface Villager extends Pose {
   moving: boolean; talking: boolean; talks: number; greeting: number; height: number;
   circuit?: Circuit; distance?: number; way?: number; waiting?: number;
   who?: string; post?: { face: number }; lift?: number; reach?: number; hop?: number; hailed?: boolean;
+  /** 持ち場の住人が予定で動くときの欄。strolling は歩いている間、asleep は姿を見せずに眠る間。 */
+  strolling?: boolean; asleep?: boolean; pose?: string; doingLine?: string; pace?: number;
   dodging?: boolean; startled?: number; scared?: boolean; hurry?: boolean;
   friend?: Villager;
   cheer?: { text: string | null; hop?: number; left?: number } | null;
@@ -80,7 +82,7 @@ export function villagerLooks(areas: PopulatedArea[]) {
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
 export function speechOf(
-  { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post }: Partial<Villager> & { remarks?: string[] },
+  { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post, doingLine }: Partial<Villager> & { remarks?: string[] },
   index: number, areaLines: string[], voice?: Partial<Voice>, night?: boolean,
 ): string | null {
   if (dodging) return "わっ！";
@@ -89,6 +91,8 @@ export function speechOf(
   const own = voice?.lines ?? areaLines;
   const lines = night && voice?.night ? [...own, voice.night] : own;
   if (cheer) return cheer.text;
+  // 出かけた先では、していることの一言を先に聞かせる
+  if (talking && doingLine && talks % 3 === 1) return doingLine;
   // 天気と季節の一言は、1回おきにはさむ。持ち場の住人は、専用のせりふを一回り聞いてから
   if (talking && remarks && talks % 2 === 0 && (!post || talks > lines.length)) return remarks[(talks / 2 - 1) % remarks.length];
   if (talking) return lines[(index + talks) % lines.length];
@@ -152,7 +156,8 @@ export class Villagers {
   }
 
   get circles(): Circle[] {
-    return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
+    // 並びは list と同じに保つ。眠っている住人は、大きさを持たない
+    return this.list.map(({ x, z, asleep }) => ({ x, z, r: asleep ? 0 : VILLAGER_RADIUS }));
   }
 
   /** 壊れた物の復帰を待たせる円。持ち場の住人（post を持つ）は立ち去らないので、数えると物が戻らなくなる。 */
@@ -174,7 +179,7 @@ export class Villagers {
       v.height = v.dodging
         ? Math.min(v.hop ?? DODGE_HEIGHT, v.height + RISE_SPEED * dt)
         : Math.max(0, v.height - FALL_SPEED * dt);
-      const talking = Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
+      const talking = !v.asleep && Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
       if (talking && !v.talking) v.talks++;
       v.talking = talking;
       // 持ち場の住人は、依頼を渡す相手なので残る
@@ -251,7 +256,8 @@ export class Villagers {
 
   /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */
   tend(v: Villager, visitor: Point | null, dt: number) {
-    const near = Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
+    v.moving = Boolean(v.strolling) && !v.talking;
+    const near = !v.asleep && Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
     if (near && !v.hailed) v.greeting = GREET_SECONDS;
     v.hailed = near;
     v.greeting = near ? v.greeting - dt : 0;
