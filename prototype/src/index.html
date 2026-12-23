@@ -146,6 +146,10 @@
   #decor-items button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; }
   body.decorating :is(#help, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all) { display: none !important; }
   body:not(.touch) #decorate { left: 16px; bottom: 84px; transform: none; }
+  #garage .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  #garage .choices button[style] { border-left: 14px solid var(--swatch); }
+  #garage p { margin: 4px 0; }
+  #garage button small { color: inherit; }
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
@@ -269,6 +273,7 @@
     body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     body.touch #decor { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 50%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     body.touch .sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 75%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
+    body.touch #garage { max-height: 62%; }
     body.touch #notice { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 75%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     /* 上にお客さんが見えるだけの空きを残す */
     body.touch #ramen { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 72%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
