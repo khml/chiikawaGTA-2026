@@ -64,6 +64,8 @@ const SPLITS = { "north northeast": "lane-north", "northeast east": "lane-east" 
 
 const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
 const BOULEVARD_HALF = 5;
+/** 信号のある分かれ目。どちらも、大通りに脇道が1本つながる。 */
+const SIGNALS = ["north", "lane-north"];
 
 /** 外周の道、草原の出口からそこへ伸びる道、住宅地の道。出口の先は、となりのエリアへの通路と一直線になる。 */
 function outerRoads(area, half) {
@@ -241,7 +243,7 @@ export function widen(area, half) {
     ...outer.roads.reduce((kept, { points }) => clearOf(kept, points), area.plants.filter(({ fence }) => !fence)),
   ];
   return {
-    ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
+    ...area, ...network, signals: SIGNALS, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
     landmarks: [...area.landmarks, ...STOREFRONTS],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
