@@ -17,6 +17,10 @@ export interface Room {
   rest?: Point;
   /** 本を読める場所。 */
   shelf?: Point & { reach: number };
+  /** 買い物ができる場所。ある部屋は商店街の店で、id は shop.ts の STORES と同じ。 */
+  counter?: Point & { reach: number };
+  /** 店番のあいさつ。 */
+  greeting?: string;
   colors: string[]; rings: string[]; doorColor: string; trinkets: string;
 }
 type RoomDefaults = "size" | "standing" | "decorSpots" | "decorable" | "owner" | "enterLabel";
@@ -77,6 +81,34 @@ const BOOKSHOP = round({
   trinkets: "books",
 });
 
+/** 商店街の店。帳場の後ろに店番がいて、左右に見本を置く。 */
+const store = (id: string, name: string, greeting: string, [keeper, left, right]: string[], look: Pick<Room, "colors" | "rings" | "doorColor" | "trinkets">) => round({
+  id, name, greeting, enterLabel: `${name}に入る`, decorable: false,
+  furniture: [
+    { kind: "shopCounter", x: 0, z: -1.7, r: 0.55 },
+    { kind: keeper, x: 0, z: -2.75, r: 0.4 },
+    { kind: left, x: -2.3, z: -0.8, r: 0.65 },
+    { kind: right, x: 2.3, z: -0.8, r: 0.65 },
+  ],
+  counter: { x: 0, z: -1, reach: 1.3 },
+  ...look,
+});
+
+const STORE_ROOMS = [
+  store("clothesShop", "服屋", "いらっしゃい。ゆっくり着てみてね", ["snailKeeper", "shirtRack", "hatStand"], {
+    colors: ["#d9b48c", "#e68aa6", "#fdeef2"], rings: ["#fdeef2", "#e68aa6", "#fdeef2"], doorColor: "#c9587c", trinkets: "hats",
+  }),
+  store("furnitureShop", "家具屋", "座りごこちを、ためしていってね", ["moleKeeper", "sofa", "cupboard"], {
+    colors: ["#b98a5a", "#8a9a6a", "#f2ead6"], rings: ["#f2ead6", "#8a9a6a", "#f2ead6"], doorColor: "#7a5436", trinkets: "clocks",
+  }),
+  store("bakery", "パン屋", "焼きたてだよ。いいにおいでしょう", ["hedgehogKeeper", "breadRack", "oven"], {
+    colors: ["#d8a86c", "#e0894a", "#fff3d6"], rings: ["#fff3d6", "#e0894a", "#fff3d6"], doorColor: "#b96a35", trinkets: "loaves",
+  }),
+  store("toyShop", "おもちゃ屋", "ほう、あそびに来たね", ["owlKeeper", "toyBox", "blockPile"], {
+    colors: ["#e9c48a", "#5f9fd0", "#e8f4fc"], rings: ["#fff7da", "#f5cd6b", "#fff7da"], doorColor: "#3f7fb8", trinkets: "toys",
+  }),
+];
+
 export const ROOMS = [
   HOME,
   friend("chiikawa", 0, "ちいかわ", {
@@ -100,6 +132,7 @@ export const ROOMS = [
     doorColor: "#9b77cc", trinkets: "ribbons",
   }),
   BOOKSHOP,
+  ...STORE_ROOMS,
 ];
 
 export const roomOf = (id: string) => ROOMS.find((room) => room.id === id);

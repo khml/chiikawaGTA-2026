@@ -95,6 +95,7 @@ const RULES = [
   [/^prototype\/src\/(daily|features\/daily)\.[jt]s$/, ["daily"]],
   [/^prototype\/src\/(missions|resume|features\/resume)\.[jt]s$/, ["resume"]],
   [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.js$/, ["wide"]],
+  [/^prototype\/src\/(features\/storefronts|areas\/meadow\/shopping(-view)?|shop|shop-panel|rooms|props\/room-things)\.[jt]s$/, ["storefronts"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 

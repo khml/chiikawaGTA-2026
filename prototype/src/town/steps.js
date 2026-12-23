@@ -1,5 +1,6 @@
 // 1刻みで、何をどの順に進めるか。順番を変えると、当たり判定や見た目が1刻みずれるので、ここにまとめる。
 import { fadeOccluders, placeCamera } from "../camera.js";
+import { turnToward } from "../movement.ts";
 
 // 1周に約2.6秒
 const TURN_SPEED = 2.4;
@@ -37,7 +38,9 @@ export function createSteps({
   function stepIndoors(dt) {
     turnView(dt);
     home.lookAtSpot(dt);
-    indoors.step(dt, crew.leader, crew.together, decor.open || photo.open || features.busy ? {} : held, home.gaze);
+    indoors.step(dt, crew.leader, crew.together, shop.open || decor.open || photo.open || features.busy ? {} : held, home.gaze);
+    // 店の中で試着した姿が見えるよう、カメラの方を向く
+    if (shop.open) crew.leader.object.rotation.y = turnToward(crew.leader.object.rotation.y, view.yaw, dt * 8);
     photo.step(dt, crew.leader, crew.companions);
     indoors.relax(dt, (c) => photo.open && (crew.together || c === crew.leader));
     stepFlight(dt);

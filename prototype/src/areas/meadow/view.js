@@ -99,7 +99,8 @@ export function build(meadow, scene) {
   const builders = { pudding, house, hut, stall, table, taiyaki, bookshop };
   return [
     ...plantAll(meadow.plants, scene),
-    ...meadow.landmarks.map((mark) => {
+    // 商店街の店は、buildOutskirts がまとめて作る
+    ...meadow.landmarks.filter(({ kind }) => kind !== "storefront").map((mark) => {
       if (mark.kind === "home") return roundHome(mark, scene);
       const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
       lightUp(mark, mesh, scene);
