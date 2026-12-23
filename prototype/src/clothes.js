@@ -176,14 +176,15 @@ export const coversHead = (id) => Boolean(DESIGNS[id]?.fabric);
 export class Wardrobe {
   /** object はキャラの根。姿勢が初めのままで、行列が計算済みのときに作る。 */
   constructor(object) {
+    this.worn = [];
     this.meshes = [];
     object.traverse((o) => o.isSkinnedMesh && this.meshes.push(o));
     [this.body] = this.meshes;
+    // 計算のテストは、面のない体で動きだけを確かめる
+    if (!this.body) return;
     this.naked = this.body.geometry;
     this.fromModel = new Map(this.body.skeleton.bones.map((bone) =>
       [bone.name, bone.matrixWorld.clone().invert().multiply(object.matrixWorld)]));
-    this.object = object;
-    this.worn = [];
     this.measured = null;
   }
 
@@ -208,6 +209,7 @@ export class Wardrobe {
   }
 
   wear(id) {
+    if (!this.body) return;
     this.takeOff();
     if (!id) return;
     const { fabric, sew } = DESIGNS[id];
