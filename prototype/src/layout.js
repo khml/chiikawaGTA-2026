@@ -1,6 +1,7 @@
 // 道と散歩道の計算。見た目、走る車、住人、ミッション、地図が同じ値を使う。
 // 座標は地面上の (x, z) で、-Z が北。
 
+/** エリアの半分の幅。定義に half を書いていないエリアは、この広さになる。 */
 export const HALF_SIZE = 30;
 export const ROAD_WIDTH = 5;
 /** 町の車が走る線の、道の中心からのずれ。左右の車線の真ん中を走る。 */
@@ -9,8 +10,15 @@ export const LANE_OFFSET = ROAD_WIDTH / 4;
 export const PARKING_OFFSET = ROAD_WIDTH / 2 + 1.2;
 /** 道をまたぐアーチや門の、中心から柱まで。 */
 export const ARCH_HALF = ROAD_WIDTH / 2 + 0.8;
-/** エリアの中心どうしの間隔。通路の長さは PITCH - HALF_SIZE * 2 になる。 */
-export const PITCH = 80;
+/** エリアの端から隣のエリアの端まで。広さを変えても、通路の長さは変えない。 */
+export const PASSAGE_LENGTH = 20;
+export const halfOf = ({ half = HALF_SIZE }) => half;
+/** 草原の半分の幅。ほかの4つのエリアの2倍の広さがある。 */
+export const TOWN_HALF = 60;
+/** 広い草原でも遠くまで見えるよう、霧と町の車の出し入れの距離に掛ける倍率。 */
+export const viewStretch = (half) => 1 + (half - HALF_SIZE) / 120;
+/** 隣り合うエリアの、中心どうしの間隔。 */
+export const pitchBetween = (a, b) => halfOf(a) + PASSAGE_LENGTH + halfOf(b);
 /** 草原から見た方角。gate は草原の出口の分かれ目、at は通路の中心線の位置（進む向きと直角の座標）。 */
 export const SIDES = {
   north: { x: 0, z: -1, gate: "B", at: 1 },

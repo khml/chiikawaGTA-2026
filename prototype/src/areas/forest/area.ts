@@ -165,7 +165,7 @@ export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
-  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 70, reward: 200 },
+  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 95, reward: 250 },
   circuits, parking, ponds: [], landmarks, plants, solids, residents, missions, kitchen, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",

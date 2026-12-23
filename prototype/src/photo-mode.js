@@ -30,6 +30,7 @@ export function createPhotoMode({ album, view, characters, together, refusal, sa
   let open = false;
   let pose = null;
   let time = 0;
+  let shots = 0;
   let before;
   const zoom = (ratio) => (view.distance = Math.min(9, Math.max(1.8, view.distance * ratio)));
   const turn = (angle) => {
@@ -72,10 +73,13 @@ export function createPhotoMode({ album, view, characters, together, refusal, sa
     if (!open || panel.albumOpen) return;
     const box = panel.frame;
     panel.take(shrink(render(), box));
+    shots++;
   }
 
   return {
     get open() { return open; },
+    /** シャッターを切った回数。アルバムがいっぱいでも数える。 */
+    get shots() { return shots; },
     toggle: () => (open ? close() : show()),
     /** Escape のように、手前の画面から1つずつ閉じる。 */
     cancel: () => (panel.albumOpen ? panel.closeAlbum() : close()),

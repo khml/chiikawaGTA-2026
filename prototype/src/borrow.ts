@@ -50,7 +50,7 @@ export function roadsideSpot(car: Pose, area: RoadArea, walls: Obstacle[], bound
   const spot = (reach: number, turn: number) => ({
     x: car.x + Math.sin(side + turn) * reach, z: car.z + Math.cos(side + turn) * reach,
   });
-  for (const reach of [2.2, 2.8, 3.4, 4.2, 5]) {
+  for (const reach of [2.2, 2.8, 3.4, 4.2, 5, 5.8, 6.6]) {
     for (const turn of [0, 0.5, -0.5, 1, -1, Math.PI, Math.PI - 0.6, Math.PI + 0.6]) {
       const p = spot(reach, turn);
       const free = resolvePosition(p, walls, bounds, VILLAGER_RADIUS);

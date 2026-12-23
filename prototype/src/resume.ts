@@ -32,7 +32,7 @@ interface Drawer { read(): any; write(value: unknown): boolean }
 const REMEMBERED = 20;
 
 export const missionsOf = (board: MissionBoard): Mission[] =>
-  [...board.missions, board.spot, board.nightMission, ...[...board.offers.values()].flatMap(({ list }) => list)].filter(Boolean);
+  [...board.missions, board.spot, board.nightMission, ...[...board.offers.values()].flatMap(({ list }) => list), ...board.extras].filter(Boolean);
 
 /** 依頼の中身が変わると値が変わる。報酬の調整くらいでは、続きを捨てない。 */
 export function markOf({ seconds, stages }: Mission) {

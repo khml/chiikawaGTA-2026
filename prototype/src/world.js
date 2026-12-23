@@ -1,11 +1,11 @@
 // 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
 import { PLANT_FRAGILITY } from "./destruction.ts";
-import { distanceToLine, HALF_SIZE, networkOf, outward, PITCH, SIDES } from "./layout.js";
+import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
 import { square } from "./movement.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
 // 通路に入ったときには、両端のエリアが動き始めている距離
-const WAKE_DISTANCE = 21;
+const WAKE_DISTANCE = PASSAGE_LENGTH + 1;
 
 const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z + z }));
 
@@ -40,7 +40,7 @@ function openGates(area, lines) {
   // solids に id があれば使う。いくつかの円でできた物は、同じ id にするとまとめて壊れる
   const solids = area.solids.map((o, i) => ({ ...o, id: `${area.id}:${o.id ?? `s${i}`}` }));
   return {
-    ...area, ...networkOf(area.nodes, area.roads, lines), plants, solids,
+    ...area, half: halfOf(area), ...networkOf(area.nodes, area.roads, lines), plants, solids,
     obstacles: [
       ...plants.map(({ x, z, solid, kind, fence, id }) => ({ x, z, r: solid, kind: fence ? "hedge" : kind, id })),
       ...solids,
@@ -108,18 +108,22 @@ function withQuests(place, places) {
 const withAdventures = (place, places) => (place.adventures
   ? { ...place, missions: [...place.missions, ...place.adventures(places)] } : place);
 
-const gapToSquare = (p, { x, z }) =>
-  Math.hypot(Math.max(0, Math.abs(p.x - x) - HALF_SIZE), Math.max(0, Math.abs(p.z - z) - HALF_SIZE));
+const gapToSquare = (p, { center: { x, z }, half }) =>
+  Math.hypot(Math.max(0, Math.abs(p.x - x) - half), Math.max(0, Math.abs(p.z - z) - half));
 
 /** areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。 */
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
   const branches = areas.filter((area) => area.side);
-  const centerOf = ({ side }) => (side ? { x: SIDES[side].x * PITCH, z: SIDES[side].z * PITCH } : { x: 0, z: 0 });
+  const centerOf = (area) => {
+    if (!area.side) return { x: 0, z: 0 };
+    const pitch = pitchBetween(hub, area);
+    return { x: SIDES[area.side].x * pitch, z: SIDES[area.side].z * pitch };
+  };
 
   const lineOf = (area) => {
     const center = centerOf(area);
-    const [from, to] = [hub.nodes[SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
+    const [from, to] = [hub.nodes[hub.exits?.[area.side] ?? SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
     return Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
   };
   const places = [
@@ -138,18 +142,19 @@ export function createWorld(areas) {
   for (const place of places) place.obstacles = solid.splice(0, place.obstacles.length);
 
   // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
-  const passages = branches.map(({ side }) => {
-    const [a, b] = [outward(side, HALF_SIZE - 3, -PASSAGE_HALF), outward(side, PITCH - HALF_SIZE + 3, PASSAGE_HALF)];
+  const passages = branches.map((area) => {
+    const { side } = area;
+    const [a, b] = [outward(side, halfOf(hub) - 3, -PASSAGE_HALF), outward(side, pitchBetween(hub, area) - halfOf(area) + 3, PASSAGE_HALF)];
     return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
   });
 
-  const areaAt = (p) => places.find(({ center }) => gapToSquare(p, center) === 0);
+  const areaAt = (p) => places.find((place) => gapToSquare(p, place) === 0);
   return {
     areas: places,
-    bounds: [...places.map(({ center }) => square(HALF_SIZE, center)), ...passages],
+    bounds: [...places.map(({ center, half }) => square(half, center)), ...passages],
     areaAt,
     /** p の近くにあり、動かして細かく描くエリア。 */
-    near: (p) => places.filter(({ center }) => gapToSquare(p, center) < WAKE_DISTANCE),
+    near: (p) => places.filter((place) => gapToSquare(p, place) < WAKE_DISTANCE),
     /** 気ままに歩く仲間が、まっすぐ行けるか。通路に取り残されたら、どちらかのエリアへ向かう。 */
     canWalk(from, to, obstacles) {
       const area = areaAt(to);

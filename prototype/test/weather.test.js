@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { TOWN_HALF, viewStretch } from "../src/layout.js";
 import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 import { speechOf } from "../src/villagers.ts";
 import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
@@ -99,7 +100,7 @@ test("雨と雪の日は車が止まりにくくなるが、止まる距離の�
 });
 
 test("晴れの昼夜の色は変えず、雨の夜は雨の昼より暗くしない", () => {
-  assert.deepEqual(skyLook({ cloud: 0, rain: 0, snow: 0 }, 0), { grey: 0, light: 1, sun: 1, near: 34, far: 120 });
+  assert.deepEqual(skyLook({ cloud: 0, rain: 0, snow: 0 }, 0), { grey: 0, light: 1, sun: 1, near: 34 * viewStretch(TOWN_HALF), far: 120 * viewStretch(TOWN_HALF) });
   const rain = { cloud: 1, rain: 1, snow: 0 };
   assert.ok(skyLook(rain, 1).light > skyLook(rain, 0).light);
   assert.ok(skyLook(rain, 1).light > 0.9);

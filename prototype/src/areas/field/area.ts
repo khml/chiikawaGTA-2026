@@ -96,7 +96,7 @@ const residents = [
 
 // 旗めぐり。どの順に回ってもよい寄り道なので、時間制限を置かない。旗の場所は world.js が決める
 const quests = [{
-  title: "{count}つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 500,
+  title: "{count}つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 640,
   text: "各エリアの旗を、好きな順に回ろう", short: "旗を回る", kind: "tourflag",
 }];
 
@@ -120,7 +120,7 @@ export const fieldArea = {
   id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
-  errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 120, reward: 220 },
+  errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 165, reward: 290 },
   circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
   adventures: (places) => {
     // ボス戦は討伐を終えると開くので、討伐が無ければ出さない
