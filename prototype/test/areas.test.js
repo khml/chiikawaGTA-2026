@@ -125,7 +125,8 @@ for (const area of cases) {
 }
 
 test("エリアの名前はフォルダーと同じで、方角は重ならない", () => {
-  const sides = registered.map((area) => area.side).filter(Boolean);
+  // 同じ所から同じ方角へは、1つしかつなげない
+  const sides = registered.filter((area) => area.side).map((area) => `${area.beyond ?? hub.id}:${area.side}`);
   assert.equal(new Set(sides).size, sides.length);
   for (const { id, side, lines, name } of registered) {
     assert.ok(existsSync(join(folder, id, "index.js")), id);
@@ -145,10 +146,24 @@ test("エリアは、ほかのエリアのファイルを読み込まない", ()
   }
 });
 
+test("エリアの先につないだエリアは、つなぎ元の向こう側にあり、つなぎ元を外すと中心につながる", () => {
+  for (const area of registered.filter(({ beyond }) => beyond)) {
+    const parent = registered.find(({ id }) => id === area.beyond);
+    const centerIn = (list, id) => createWorld(list).areas.find((other) => other.id === id).center;
+    const { x, z } = SIDES[area.side];
+    const [from, to] = [centerIn(registered, parent.id), centerIn(registered, area.id)];
+    assert.equal((to.x - from.x) * x + (to.z - from.z) * z, pitchBetween(parent, area), area.id);
+    const moved = centerIn(registered.filter((other) => other !== parent), area.id);
+    assert.equal(moved.x * x + moved.z * z, pitchBetween(hub, area), area.id);
+  }
+});
+
 test("どのエリアを外しても、残りで世界を作れる", () => {
   for (const area of registered.filter(({ side }) => side)) {
     const { areas, areaAt } = createWorld(registered.filter((other) => other !== area));
     assert.equal(areas.length, registered.length - 1);
+    // 先にエリアをつないであるエリアを外すと、そのエリアが中心へ寄って、空いた所に入る
+    if (area.beyond || registered.some((other) => other.beyond === area.id)) continue;
     const { x, z } = SIDES[area.side];
     assert.equal(areaAt({ x: x * pitchBetween(hub, area), z: z * pitchBetween(hub, area) }), undefined);
     // 出口の茂みが元に戻り、通路の入口をふさぐ

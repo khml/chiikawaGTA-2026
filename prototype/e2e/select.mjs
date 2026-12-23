@@ -66,6 +66,7 @@ const RULES = [
   [/^prototype\/src\/(weather|snowy-ground|features\/weather|props\/weather)\.[jt]s$/, ["weather", "car", "villagers", "budget"]],
   [/^prototype\/src\/(physics|car-body|wreckage|loose|features\/loose|props\/loose)\.[jt]s$/, ["loose", "tumble", "props", "car", "mission", "budget"]],
   [/^prototype\/src\/(terrain\.ts|props\/terrain\.js|areas\/_slope\/.*)$/, ["slope", "car", "mission"]],
+  [/^prototype\/src\/features\/mountain\.js$/, ["area", "weather"]],
   [/^prototype\/src\/action\.[jt]s$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],
   [/^prototype\/src\/meal(-view)?\.[jt]s$/, ["meal", "shop", "mission", "ramen"]],

@@ -6,7 +6,7 @@ import { NearbyDetail } from "./coarse.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { drape, raise, terrainSurface } from "./props/terrain.js";
-import { mixedGround } from "./snowy-ground.js";
+import { mixedGround, slopeGround, snowLead } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
 import { VillagerView } from "./villager-view.js";
@@ -27,7 +27,9 @@ function mergeGround(group, heightAt) {
     const snow = new Float32Array(geometry.attributes.position.count).fill(mesh.userData.snow);
     return geometry.setAttribute("color", evenColor(geometry.attributes.position.count, mesh.material.color)).setAttribute("snow", new THREE.BufferAttribute(snow, 1));
   });
-  const ground = new THREE.Mesh(mergeGeometries(geometries), mixedGround());
+  const merged = mergeGeometries(geometries);
+  if (heightAt) merged.setAttribute("lead", snowLead(merged.attributes.position));
+  const ground = new THREE.Mesh(merged, heightAt ? slopeGround() : mixedGround());
   ground.receiveShadow = true;
   return ground;
 }
@@ -77,9 +79,9 @@ export class AreaView {
     const ground = mergeGround(this.detail, heightAt);
     if (heightAt) {
       // 遠くから見ても坂の形が分かるように、簡略な景色にも同じ面を置く
-      const surface = terrainSurface(local);
-      this.detail.add(surface);
-      this.far.add(surface.clone());
+      this.detail.add(terrainSurface(local));
+      // 遠くからは形が分かればよいので、粗い1つの面にする
+      this.far.add(terrainSurface(local, { cell: 3, chunk: Infinity }));
     }
     for (const group of [this.detail, this.far, ground]) {
       group.position.set(x, 0, z);

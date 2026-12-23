@@ -10,13 +10,23 @@ const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b
 export function mapWindow(p, areas) {
   const hub = areas.find(({ side }) => !side);
   let shown = { x: hub.center.x, z: hub.center.z, half: hub.half };
-  let furthest = 0;
-  for (const { side, center, half } of areas.filter((area) => area.side)) {
-    const beyond = p.x * SIDES[side].x + p.z * SIDES[side].z - hub.half;
-    if (beyond <= furthest) continue;
-    furthest = beyond;
-    const t = Math.min(1, beyond / PASSAGE_LENGTH);
-    shown = { x: center.x * t, z: center.z * t, half: hub.half + (half - hub.half) * t };
+  // 中心から先へ、通り抜けた通路を順にたどる
+  for (let from = hub; from;) {
+    let next = null;
+    let furthest = 0;
+    for (const area of areas.filter((area) => area.side && (areas.find(({ id }) => id === area.beyond) ?? hub) === from)) {
+      const { x, z } = SIDES[area.side];
+      const beyond = (p.x - from.center.x) * x + (p.z - from.center.z) * z - from.half;
+      if (beyond <= furthest) continue;
+      furthest = beyond;
+      next = area;
+    }
+    if (next) {
+      const t = Math.min(1, furthest / PASSAGE_LENGTH);
+      const mix = (a, b) => a + (b - a) * t;
+      shown = { x: mix(from.center.x, next.center.x), z: mix(from.center.z, next.center.z), half: mix(from.half, next.half) };
+    }
+    from = next;
   }
   return shown;
 }

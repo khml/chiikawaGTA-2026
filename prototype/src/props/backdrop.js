@@ -36,8 +36,8 @@ export function forest(area, scene, grows = () => true) {
   trees.castShadow = false;
 }
 
-/** エリアのない斜めの方角と、いちばん外側に置く丘。 */
-export function createHills(scene) {
+/** エリアのない斜めの方角と、いちばん外側に置く丘。areas に重なる丘は置かない。 */
+export function createHills(scene, areas = []) {
   const hills = new Sculpture();
   const spots = [
     ...[[1, -1], [-1, -1], [1, 1], [-1, 1]].map(([x, z]) => [x * 64, z * 64]),
@@ -46,8 +46,13 @@ export function createHills(scene) {
   ];
   // 草原を広げると隣のエリアが外へずれるので、丘も同じだけ外へ出す
   const shift = (v) => v + Math.sign(v) * (TOWN_HALF - HALF_SIZE);
-  spots.forEach(([x, z], i) => hills.add(new THREE.SphereGeometry(1, 20, 10), i % 2 ? "#c3dba0" : "#b6d29a",
-    [shift(x), -2, shift(z)], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] }));
+  const inArea = (x, z) => areas.some(({ center, half }) => Math.hypot(
+    Math.max(0, Math.abs(x - center.x) - half), Math.max(0, Math.abs(z - center.z) - half)) < 16);
+  spots.forEach(([x, z], i) => {
+    if (inArea(shift(x), shift(z))) return;
+    hills.add(new THREE.SphereGeometry(1, 20, 10), i % 2 ? "#c3dba0" : "#b6d29a",
+      [shift(x), -2, shift(z)], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] });
+  });
   place(hills.geometry(), scene, { ink: "#94b27c" }).castShadow = false;
 }
 

@@ -21,8 +21,8 @@ describe("地面の高さの窓口", () => {
     assert.equal(groundAt(92, -52), 0);
   });
 
-  it("いまの5つのエリアは、どこも平ら", () => {
-    const world = createWorld(Object.values(AREAS));
+  it("山より前からある5つのエリアは、どこも平ら", () => {
+    const world = createWorld(Object.values(AREAS).filter((area) => area.id !== "mountain"));
     assert.equal(world.heightAt, null);
     useGround(world.heightAt);
     assert.equal(isHilly(), false);

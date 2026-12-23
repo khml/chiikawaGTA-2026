@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { place, Sculpture } from "./style.js";
 import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
@@ -46,9 +47,20 @@ export function createBubble() {
   };
 }
 
+/** 同じ形の住人を見分けるための、つば付きの帽子。 */
+function createCap(color, height) {
+  const s = new Sculpture();
+  s.add(new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), color);
+  s.add(new THREE.CylinderGeometry(0.29, 0.29, 0.035, 18), color);
+  s.add(new THREE.SphereGeometry(0.055, 8, 6), "#fffaf0", [0, 0.21, 0]);
+  const group = new THREE.Group();
+  place(s.geometry(), group, { y: height });
+  return group;
+}
+
 /** 町の住人の見た目。動きは villagers.ts が決める。 */
 export class VillagerView {
-  constructor(state, { gltf, bubbleHeight = 1.42, voice }, index, lines) {
+  constructor(state, { gltf, bubbleHeight = 1.42, voice, hat }, index, lines) {
     this.lines = lines;
     this.voice = voice;
     this.state = state;
@@ -58,6 +70,7 @@ export class VillagerView {
     this.bubble = createBubble();
     this.bubble.sprite.position.y = bubbleHeight;
     this.object.add(this.bubble.sprite);
+    if (hat) this.object.add(createCap(hat, bubbleHeight - 0.34));
   }
 
   update(dt, night) {

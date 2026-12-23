@@ -50,7 +50,7 @@ test("壊れる名所は、チケットの表の小物だけ", () => {
     [id, [...new Set(obstacles.filter((o) => o.fragility).map((o) => o.kind))].sort()]));
   assert.deepEqual(found, {
     meadow: ["table"], beach: ["campfire", "castle", "parasol"], festival: ["cart"],
-    field: ["cart", "desk", "flag", "pile", "signboard"], forest: [],
+    field: ["cart", "desk", "flag", "pile", "signboard"], forest: [], mountain: [],
   });
 });
 

@@ -1,4 +1,4 @@
-// 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
+// 描画に依存しない、エリアのつながり。草原を中心に東西南北へ置き、beyond を書いたエリアは、そのエリアの先につなげる。
 import { PLANT_FRAGILITY } from "./destruction.ts";
 import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
 import { square } from "./movement.ts";
@@ -92,7 +92,8 @@ function withErrand(place, places) {
 function withQuests(place, places) {
   const { quests = [] } = place;
   const missions = quests.map(({ start, visit, title, text, short, kind, finish, ...quest }) => {
-    const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep }) => doorstep);
+    // 先につないだエリアは、回る先を省いた依頼には足さない。エリアを足すたびに、前からある依頼が長くなる
+    const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep, beyond }) => doorstep && !beyond);
     const visited = goals.length ? goals : [places[0]];
     const targets = visited.flatMap((goal) => shifted([goal.doorstep], goal.center));
     const fill = (words) => words.replace("{places}", visited.map(({ name }) => name).join("と")).replace("{count}", visited.length);
@@ -112,29 +113,37 @@ const withAdventures = (place, places) => (place.adventures
 const gapToSquare = (p, { center: { x, z }, half }) =>
   Math.hypot(Math.max(0, Math.abs(p.x - x) - half), Math.max(0, Math.abs(p.z - z) - half));
 
-/** areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。 */
+/**
+ * areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。
+ * side は、つなぎ元（beyond に書いた id のエリア。省くと中心）から見た方角。
+ */
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
   const branches = areas.filter((area) => area.side);
+  // つなぎ元を外した世界では、中心へつなぎ直す
+  const parentOf = (area) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area) => {
     if (!area.side) return { x: 0, z: 0 };
-    const pitch = pitchBetween(hub, area);
-    return { x: SIDES[area.side].x * pitch, z: SIDES[area.side].z * pitch };
+    const parent = parentOf(area);
+    const from = centerOf(parent);
+    const pitch = pitchBetween(parent, area);
+    return { x: from.x + SIDES[area.side].x * pitch, z: from.z + SIDES[area.side].z * pitch };
   };
 
+  /** 通路の線。世界の座標で返す。 */
   const lineOf = (area) => {
-    const center = centerOf(area);
-    const [from, to] = [hub.nodes[hub.exits?.[area.side] ?? SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
+    const parent = parentOf(area);
+    const exit = parent.nodes[parent.exits?.[area.side] ?? SIDES[area.side].gate];
+    const [from, to] = [shifted([exit], centerOf(parent))[0], shifted([area.nodes[area.entry]], centerOf(area))[0]];
     return Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
   };
-  const places = [
-    { local: openGates(hub, branches.map(lineOf)), center: { x: 0, z: 0 } },
-    ...branches.map((area) => {
-      const center = centerOf(area);
-      const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
-      return { local: openGates(area, [line]), center };
-    }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
+  const places = [hub, ...branches].map((area) => {
+    const center = centerOf(area);
+    // 自分へ入る通路を先頭に置く。道は、その1本だけを敷く（props/ground.js）
+    const lines = [...(area.side ? [area] : []), ...branches.filter((child) => parentOf(child) === area)]
+      .map((child) => shifted(lineOf(child), { x: -center.x, z: -center.z }));
+    return { local: openGates(area, lines), center };
+  }).map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
     .map((place, i, all) => withQuests(place, all))
     // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
     .map((place, i, all) => withErrand(place, all));
@@ -145,7 +154,8 @@ export function createWorld(areas) {
   // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
   const passages = branches.map((area) => {
     const { side } = area;
-    const [a, b] = [outward(side, halfOf(hub) - 3, -PASSAGE_HALF), outward(side, pitchBetween(hub, area) - halfOf(area) + 3, PASSAGE_HALF)];
+    const parent = parentOf(area);
+    const [a, b] = shifted([outward(side, halfOf(parent) - 3, -PASSAGE_HALF), outward(side, pitchBetween(parent, area) - halfOf(area) + 3, PASSAGE_HALF)], centerOf(parent));
     return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
   });
 
@@ -162,7 +172,7 @@ export function createWorld(areas) {
     canWalk(from, to, obstacles) {
       const area = areaAt(to);
       if (areaAt(from)) return areaAt(from) === area && isOpenPath(area, from, to, obstacles, area.center);
-      return Boolean(area) || places[0].passages.some((line) => distanceToLine(to, line) < 1.2);
+      return Boolean(area) || places.some(({ passages }) => passages.some((line) => distanceToLine(to, line) < 1.2));
     },
   };
 }

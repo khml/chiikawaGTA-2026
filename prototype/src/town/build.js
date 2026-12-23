@@ -31,7 +31,7 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   const { areas, bounds } = world;
   const sea = createSea(areas);
   scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), plainGround("#cbe0a2")));
-  createHills(scene);
+  createHills(scene, areas);
   const sky = createSky(scene);
 
   const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });

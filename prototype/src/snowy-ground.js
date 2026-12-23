@@ -5,12 +5,22 @@ import { attribute, color, float, mix, positionWorld, smoothstep, texture, unifo
 import { gradientMap } from "./style.js";
 
 const SNOW = "#eef4fb";
-const MAP_CELLS = 512;
+// 町が南北に長くても、屋根の形が崩れない細かさにする
+const MAP_CELLS = 704;
 // 腰より低い物の下にも雪は吹き込む。観覧車や高い枝は、下の地面を覆うほどではない
 const ROOF_METERS = { least: 1.2, most: 7 };
 
 // エリアの中心から、建物のある端まで
 const MARGIN_METERS = 40;
+// 高い所ほど早く積もる。1mあたりに増える倍率
+const LEAD_PER_METER = 0.15;
+
+/** 頂点の高さに合わせた、lead の値。 */
+export function snowLead(positions) {
+  const lead = new Float32Array(positions.count);
+  for (let i = 0; i < lead.length; i++) lead[i] = 1 + Math.max(0, positions.getY(i)) * LEAD_PER_METER;
+  return new THREE.BufferAttribute(lead, 1);
+}
 
 /** 積もった雪。0〜1。 */
 const cover = uniform(0);
@@ -20,20 +30,28 @@ const roofs = new THREE.DataTexture(new Uint8Array(MAP_CELLS ** 2), MAP_CELLS, M
 roofs.magFilter = roofs.minFilter = THREE.LinearFilter;
 roofs.needsUpdate = true;
 
-/** tone は地面の色、depth はそこに積もる深さ（0〜1）。 */
-function whitened(tone, depth) {
+/** tone は地面の色、depth はそこに積もる深さ（0〜1）、lead は積もる早さの倍率。 */
+function whitened(tone, depth, lead = float(1)) {
   const { x, z } = positionWorld;
   // 一度に白くすると、色が切り替わっただけに見える。まだらに積もり、まだらに溶ける
   const lump = x.mul(0.9).add(z.mul(0.7).sin().mul(1.6)).sin().add(z.mul(1.1).add(x.mul(0.5).sin().mul(1.9)).sin()).mul(0.25).add(0.5);
   const late = lump.mul(0.7);
   const open = float(1).sub(texture(roofs, vec2(x, z).sub(origin).div(span)).r);
-  return mix(tone, color(SNOW), smoothstep(late, late.add(0.3), cover).mul(depth).mul(open));
+  return mix(tone, color(SNOW), smoothstep(late, late.add(0.3), cover.mul(lead)).mul(depth).mul(open));
 }
 
 /** 形ごとに色と積もる深さを変えた地面。頂点に color と snow を持つ形に使う。 */
 export function mixedGround() {
   const material = new MeshToonNodeMaterial({ gradientMap });
   material.colorNode = whitened(/** @type {any} */ (attribute)("color", "vec3"), /** @type {any} */ (attribute)("snow", "float"));
+  return material;
+}
+
+/** 高さのある地面。mixedGround の値に加えて lead を持つ形に使い、高い所から先に積もらせる。 */
+export function slopeGround() {
+  const material = new MeshToonNodeMaterial({ gradientMap });
+  const of = /** @type {any} */ (attribute);
+  material.colorNode = whitened(of("color", "vec3"), of("snow", "float"), of("lead", "float"));
   return material;
 }
 
@@ -78,8 +96,8 @@ export class RoofMap {
   constructor(views) {
     this.left = [...views];
     const box = new THREE.Box2();
-    for (const { area: { center } } of views) {
-      const half = MARGIN_METERS;
+    for (const { area: { center, half: own } } of views) {
+      const half = Math.max(MARGIN_METERS, own);
       box.expandByPoint(new THREE.Vector2(center.x - half, center.z - half)).expandByPoint(new THREE.Vector2(center.x + half, center.z + half));
     }
     origin.value.copy(box.min);
@@ -93,11 +111,14 @@ export class RoofMap {
     const plants = new Set([...(view.detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
     const corners = [0, 1, 2].map(() => new THREE.Vector3());
     const scale = MAP_CELLS / span.value;
+    const { center, local: { heightAt } } = view.area;
+    // 坂の上の低い物を、屋根と数えない
+    const rise = ({ x, z }) => (heightAt ? Math.max(0, heightAt(x - center.x, z - center.z)) : 0);
     const mark = (mesh) => {
       const { index, attributes: { position } } = mesh.geometry;
       for (let i = 0; i < (index ?? position).count; i += 3) {
         corners.forEach((p, k) => p.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(mesh.matrixWorld));
-        if (corners.some(({ y }) => y < ROOF_METERS.least || y > ROOF_METERS.most)) continue;
+        if (corners.some((p) => p.y - rise(p) < ROOF_METERS.least || p.y - rise(p) > ROOF_METERS.most)) continue;
         for (const p of corners) p.set((p.x - origin.value.x) * scale, p.y, (p.z - origin.value.y) * scale);
         eachCovered(corners, MAP_CELLS, (cell) => (roofs.image.data[cell] = 255));
       }
