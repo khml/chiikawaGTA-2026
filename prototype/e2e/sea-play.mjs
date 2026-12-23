@@ -110,6 +110,6 @@ export default async function (tools) {
 
   check("小島から、泳いで浜へ戻れる", await pilot.go(start, { reach: 0.6, swim: true }) && (await ev(`${me}.depth===0`)));
   // 浜から見て、小島に気付けること
-  await look(Math.PI - 0.6, 0.24, phone ? 6.5 : 5);
+  await look(Math.PI + 0.6, 0.24, phone ? 6.5 : 5);
   await both("5from-beach");
 }

@@ -28,7 +28,8 @@ export function isletTreasure(spots, random = Math.random) {
     get text() {
       if (found) return "宝箱を見つけた！";
       if (still) return "ほっています…";
-      return `${missed ? "からっぽだった。" : ""}地図の印は「${treasure.clue}のそば」。沖の小島へ泳いで、×の上で止まろう`;
+      const place = `「${treasure.clue}のそば」`;
+      return missed ? `からっぽだった。地図の印は${place}` : `地図の印は${place}。沖の小島へ泳いで、×の上で止まろう`;
     },
     get short() {
       return found ? "発見！" : still ? "ほっています" : `${treasure.clue}のそば`;
@@ -54,7 +55,7 @@ export function isletTreasure(spots, random = Math.random) {
         return { type: "progress", text: "ここは からっぽ。地図をもう一度見よう" };
       }
       found = true;
-      targets = [{ x: mark.x, z: mark.z, kind: "treasure" }];
+      targets = [{ x: mark.x, z: mark.z, kind: "treasure", hidden: true }];
       return { type: "progress", text: "宝箱をほりだした！" };
     },
   };
