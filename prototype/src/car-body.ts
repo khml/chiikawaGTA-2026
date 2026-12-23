@@ -13,13 +13,18 @@ type Rotation = Pick<Quaternion, "x" | "y" | "z" | "w">;
 
 const MASS = 300;
 const HALF = { x: 0.7, y: 0.28, z: 1.2 };
-/** 平らな地面に止まったときの、車体の中心の高さ。見た目の高さとの差に使う。 */
-export const REST_HEIGHT = 0.62;
+/**
+ * 平らな地面に止まり、車の重さで足まわりが縮んだときの、車体の中心の高さ。見た目の高さとの差に使う。
+ * 足まわりの付け根や硬さを変えたら測り直す。ずれた分だけ、いつも地面に沈むか浮いて見える。
+ */
+export const REST_HEIGHT = 0.511;
+// 置くときの高さ。足まわりが縮む前の高さから、少しだけ落として落ち着かせる
+const DROP_HEIGHT = 0.62;
+// 転がった車は物理の箱より屋根が高いので、裏返るほど見た目を持ち上げないと、屋根が地面に深く埋まる
+const ROLLED_LIFT = 0.109;
 const WHEELS = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
 const WHEEL_RADIUS = 0.3;
 const SUSPENSION = 0.22;
-// 足まわりは車の重さで縮む。縮んだところで車体が REST_HEIGHT に来る高さでないと、止まっていても地面に沈んで見える
-const WHEEL_TOP = -0.159;
 // 坂のふもとや曲がり角では、足まわりが縮みきる前にタイヤが地面へ食い込む。これより深くは見せない
 const SEEN_SINK = 0.02;
 // 車体の上向きが、これより寝たら横転。戻すほうを高くして、境目で行き来しないようにする
@@ -55,13 +60,13 @@ export class CarBody {
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
-    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + REST_HEIGHT, z)
+    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + DROP_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
       .setFriction(0.35).setRestitution(0.15).setCollisionGroups(CAR_GROUPS), this.body);
     this.wheels = this.world.createVehicleController(this.body);
     WHEELS.forEach(([wx, wz], i) => {
-      this.wheels.addWheel({ x: wx, y: WHEEL_TOP, z: wz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSION, WHEEL_RADIUS);
+      this.wheels.addWheel({ x: wx, y: -0.05, z: wz }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, SUSPENSION, WHEEL_RADIUS);
       this.wheels.setWheelSuspensionStiffness(i, 38);
       this.wheels.setWheelSuspensionCompression(i, 3.2);
       this.wheels.setWheelSuspensionRelaxation(i, 4);
@@ -134,7 +139,7 @@ export class CarBody {
 
   place({ x, z, heading }: Pose) {
     this.setTumbling(false);
-    this.body.setTranslation({ x, y: groundAt(x, z) + REST_HEIGHT + 0.05, z }, true);
+    this.body.setTranslation({ x, y: groundAt(x, z) + DROP_HEIGHT + 0.05, z }, true);
     this.body.setRotation(yaw(heading), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -147,7 +152,7 @@ export class CarBody {
     const heading = headingOf(rotation);
     // 見た目の原点は車体の中心の真下の地面にある。傾けると、その分だけ中心が横へずれる
     const tilt = multiply(rotation, yaw(-heading));
-    const foot = turned(tilt, { x: 0, y: -REST_HEIGHT, z: 0 });
+    const foot = turned(tilt, { x: 0, y: -REST_HEIGHT - (ROLLED_LIFT * (1 - this.up)) / 2, z: 0 });
     const shift = { x: foot.x, y: y + foot.y, z: foot.z };
     if (!this.tumbling) shift.y += this.sunk(rotation, { x: x + shift.x, y: shift.y, z: z + shift.z });
     return { x, z, shift, rotation, tilt, heading };
