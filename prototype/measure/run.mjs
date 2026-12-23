@@ -1,6 +1,6 @@
 // 2つの版を、スマートフォンに近い条件で交互に開き、起動と1コマの重さを比べる。
 // 画面を塗る時間は、GPUのない環境では実機とまったく違うので測らない。
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { cpus, loadavg } from "node:os";
@@ -23,6 +23,8 @@ const QUALITY = 2;
 const TOWN_DRAWS = 100;
 const START_SECONDS = 90;
 const CHUNKS = 5;
+// これを超えて奪われたVMでは、同じ版の起動が毎回数秒ずつ揺れた
+const MOST_STOLEN = 0.2;
 const CHUNK_FRAMES = 16;
 const FRAME_SECONDS = 1 / 30;
 const NIGHT_TIME = 300;
@@ -57,6 +59,12 @@ const PREPARE = `(() => {
 })()`;
 
 const busy = () => loadavg()[0] > cpus().length / 2;
+
+/** VMが、ほかのVMにCPUを譲って止まっていた秒数の合計。負荷平均には出ないが、測る時間はその分延びる。 */
+function stolenSeconds() {
+  if (!existsSync("/proc/stat")) return 0;
+  return Number(readFileSync("/proc/stat", "utf8").split("\n")[0].split(/\s+/)[8]) / 100;
+}
 
 async function serve(folder) {
   const packed = new Map();
@@ -178,6 +186,7 @@ async function main() {
   const taken = [[], []];
   const errors = [];
   let crowded = false;
+  const before = { at: Date.now(), stolen: stolenSeconds() };
   for (let pair = 0; pair < Number(options.times); pair++) {
     // 先に測る版が得をしないよう、対ごとに入れ替える
     for (const side of pair % 2 ? [1, 0] : [0, 1]) {
@@ -189,6 +198,7 @@ async function main() {
     console.log(`${pair + 1}/${options.times} 起動 ${taken.map((side) => show("起動", side.at(-1)["起動"] ?? NaN)).join(" → ")}`);
   }
   versions.forEach(({ close }) => close());
+  const stolen = (stolenSeconds() - before.stolen) / ((Date.now() - before.at) / 1000);
 
   const names = [...new Set(taken.flat().flatMap(Object.keys))];
   const rows = names.map((name) => {
@@ -199,12 +209,13 @@ async function main() {
     console.log(`${verdict}\t${name}\t${show(name, base)} → ${show(name, now)}（${ratio.toFixed(2)}倍、揺れ${(wobble * 100).toFixed(1)}%）`);
   }
   const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
-  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、処理の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}`);
+  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、処理の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);
   errors.forEach((error) => console.log(error));
   if (crowded) console.log("途中で負荷が高くなったので、測り直してください");
+  if (stolen > MOST_STOLEN) console.log("ほかのVMにCPUを奪われていて、時間は当てになりません。描く回数と三角形だけを見てください");
   await mkdir(options.out, { recursive: true });
   const file = resolve(options.out, `${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, rows, taken, errors }, null, 1));
+  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, taken, errors }, null, 1));
   console.log(file);
   if (count("重くなった")) process.exitCode = 1;
   if (count("測れなかった") || errors.length || crowded) process.exitCode = 2;
