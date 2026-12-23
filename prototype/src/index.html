@@ -244,6 +244,8 @@
   #album small { display: block; color: #a0303c; font-size: 12px; }
   #album button { font: inherit; min-height: 40px; padding: 4px 10px; border: 2px solid transparent; border-radius: 8px; background: #eee; color: #333; cursor: pointer; }
   #album-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  /* 横向きの低い画面でも、12枚を送らずに見渡せるようにする */
+  @media (max-height: 360px) { #album-list { grid-template-columns: repeat(6, 1fr); } }
   #album #album-list button { padding: 0; min-width: 0; }
   #album img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; }
   #album-image { max-height: calc(100vh - 150px); object-fit: contain; }
