@@ -6,7 +6,7 @@ import { resolvePosition, turnToward } from "./movement.js";
 import { SWIM_FROM } from "./sea.js";
 
 const GRAVITY = 9;
-const JUMP_SPEED = 3.2;
+export const JUMP_SPEED = 3.2;
 const FADE_SECONDS = 0.18;
 const BOARDING_SECONDS = 0.35;
 
@@ -32,6 +32,12 @@ const CLIMB_SPEED = 1.6;
 const DIVE_TILT = 1.35;
 const DIVE_DEPTH = 1.5;
 const SPLASH_SPEED = 2.2;
+// 滑空で落ちる速さの上限と、そのとき前へ進む速さ
+const GLIDE_FALL = 0.6;
+export const GLIDE_SPEED = 2.6;
+const GLIDE_TILT = 0.4;
+// 浅瀬へ下りるときの段差を、浮いたと数えない
+const GLIDE_FROM = 0.05;
 
 // 比のとおりに回すと足が見えないほど速くなるので、多少の滑りを許して抑える
 const MAX_PLAYBACK = 2.2;
@@ -132,14 +138,16 @@ export class Character {
     this.object.rotation.y = heading + Math.PI;
   }
 
-  /** direction は長さ1以下の進行方向。 */
-  update(dt, direction, maxSpeed, obstacles, bounds) {
+  /** direction は長さ1以下の進行方向。glide は、落ちる間をゆるめたい（ボタンを押し続けている）とき真。 */
+  update(dt, direction, maxSpeed, obstacles, bounds, glide = false) {
     if (this.tumbling > 0) return this.stepTumble(dt, obstacles, bounds);
     const diving = this.dive > 0;
     const moving = !diving && Math.hypot(direction.x, direction.z) > 0;
     const { depth, swimming } = this;
     const drifting = swimming && this.floating;
-    const pace = drifting ? Math.min(maxSpeed, FLOAT_SPEED) : swimming ? Math.min(maxSpeed, SWIM_SPEED) : maxSpeed * (depth > 0 ? WADE_PACE : 1);
+    const gliding = glide && !swimming && this.verticalSpeed <= 0 && this.position.y > this.floor + GLIDE_FROM;
+    this.gliding = gliding;
+    const pace = drifting ? Math.min(maxSpeed, FLOAT_SPEED) : swimming ? Math.min(maxSpeed, SWIM_SPEED) : gliding ? Math.max(maxSpeed, GLIDE_SPEED) : maxSpeed * (depth > 0 ? WADE_PACE : 1);
     this.speed = THREE.MathUtils.damp(this.speed, moving ? pace : 0, drifting ? DRIFT : 12, dt);
 
     if (moving) {
@@ -148,7 +156,7 @@ export class Character {
     }
     this.swum = swimming ? this.swum + dt : 0;
     // 前半は頭から水に入り、後半は体を起こして上がる
-    const lean = diving ? (this.dive < 0.5 ? DIVE_TILT : 0) : swimming && moving && !drifting ? SWIM_TILT : 0;
+    const lean = diving ? (this.dive < 0.5 ? DIVE_TILT : 0) : swimming && moving && !drifting ? SWIM_TILT : gliding ? GLIDE_TILT : 0;
     this.object.rotation.x = THREE.MathUtils.damp(this.object.rotation.x, lean, 6, dt);
     const { y: facing } = this.object.rotation;
     const way = drifting ? { x: Math.sin(facing), z: Math.cos(facing) } : direction;
@@ -161,6 +169,7 @@ export class Character {
     this.position.z = next.z;
 
     this.verticalSpeed -= GRAVITY * dt;
+    if (gliding) this.verticalSpeed = Math.max(this.verticalSpeed, -GLIDE_FALL);
     const { floor } = this;
     const { y } = this.position;
     const fallen = y + this.verticalSpeed * dt;
@@ -224,7 +233,7 @@ export class Character {
     const middle = (WALK_SPEED + RUN_SPEED) / 2;
     const { swimming } = this;
     // 泳ぐ動きはモデルにないので、手足は歩く動きでかく
-    const next = swimming ? (this.floating ? "Idle" : "Walk") : !moving || this.flying ? "Idle" : this.speed > middle ? "Run" : "Walk";
+    const next = swimming ? (this.floating ? "Idle" : "Walk") : !moving || this.flying || this.gliding ? "Idle" : this.speed > middle ? "Run" : "Walk";
     if (next !== this.clip) {
       this.actions[this.clip].fadeOut(FADE_SECONDS);
       this.actions[next].reset().fadeIn(FADE_SECONDS).play();

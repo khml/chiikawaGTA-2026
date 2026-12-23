@@ -80,6 +80,14 @@ const missions = [
   },
 ];
 
+// ちいかわがまとめて抜けるよう、2本ずつ寄せて生やす。組どうしは、まとめ抜きが届かないだけ離す
+const patches = [[-7, -4], [0, -5], [7, -4], [-7, 4], [0, 3], [7, 4]]
+  .flatMap(([x, z]) => [{ x: x - 0.8, z }, { x: x + 0.8, z: z + 0.6 }]);
+const weedingJob = {
+  title: "原っぱの草むしり", start: { x: -7, z: 11 }, seconds: 100, reward: 150,
+  stages: [{ text: "車を降りて、草を12本ぬこう", short: "草を12本ぬく", kind: "weed", onFoot: true, radius: 0.75, targets: patches }],
+};
+
 // 探検家の持ち場。受付の机の隣で、地図を広げている
 const residents = [
   { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.4, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
@@ -100,6 +108,9 @@ const scattered = scatter({ ...network, circuits, landmarks }, [
   { kind: "stump", count: 16, r: 0.6 }, { kind: "rock", count: 16, r: 0.6 },
   { kind: "tree", count: 9, r: 0.95, solid: 0.32 }, { kind: "bush", count: 14, r: 0.9 },
 ], clear).filter((p) => Math.abs(p.x) > field.halfX + p.r || Math.abs(p.z) > field.halfZ + p.r);
+
+// 草木の並びを変えないよう、よける場所を決めたあとに足す
+missions.push(weedingJob);
 
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
 const plants = [...hedge(), ...passageHedge(side), ...scattered];

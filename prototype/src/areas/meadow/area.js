@@ -1,6 +1,7 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
+import { lingering, NEEDS } from "../../talents.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -125,6 +126,17 @@ const scattered = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   ...residentSpots(residents), { ...atTable, r: 1.3 },
 ])];
 const plants = scattered.filter((p) => p.fence || !inTheWay(p));
+
+// ハチワレの話し上手を使う依頼。草木の並びを変えないよう、草木を置いたあとに足す
+const listeners = [[12.6, -2.2], [8, -11], [-2.5, -12.6], [-7.6, -4]].map(([x, z]) => ({ x, z }));
+missions.push({
+  title: "お話会のお知らせ", from: "bookseller", start: atStall, seconds: 100, reward: 150,
+  ask: "お話会を知らせてくれる？", thanks: "みんな来てくれそう！",
+  stages: [{
+    text: "印の所でお話会を知らせよう", short: "知らせる", onFoot: true, targets: listeners,
+    play: lingering({ need: NEEDS.talk, text: "印の所でお話会を知らせよう", short: "知らせる", done: "聞いてもらえた！" }),
+  }],
+});
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [

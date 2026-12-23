@@ -1,4 +1,5 @@
 // タッチ画面で景色を広く見せるため、たまに使う操作を、キャラの丸いボタンと「☰」にしまう。
+import { talentOf } from "./talents.js";
 import { onPress } from "./touch.js";
 
 const byId = (id) => document.getElementById(id);
@@ -43,6 +44,7 @@ export function createTouchMenu(cast, faces, { select, gather, toggleNight }) {
     const item = addCharacter(() => select(i));
     if (faces[i]) item.append(picture(i));
     item.append(name);
+    item.dataset.talent = talentOf(name).label;
     return item;
   });
 
@@ -59,6 +61,8 @@ export function createTouchMenu(cast, faces, { select, gather, toggleNight }) {
       active = index;
       who.replaceChildren(faces[index] ? picture(index) : cast[index].name);
       describe();
+      // 項目を足すと、並びの順に頼る押し方（最後は掲示板）がずれるので、CSSで書き出す
+      byId("menu").dataset.talent = `${cast[index].name}：${talentOf(cast[index].name).label}`;
       characters.forEach((item, i) => item.setAttribute("aria-pressed", i === index));
     },
     showTogether(together) {

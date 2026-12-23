@@ -89,13 +89,14 @@ export default async function ({ adv, down, ev, go, ok, put, shot, tap, together
   await adv(1);
   await shot("5weed");
   const wd = MISSIONS[2].stages[0].targets.map((t) => [t.x, t.z]);
-  for (const [x, zz] of wd.slice(0, 7)) {
+  // 操作中のちいかわは、近くの草をもう1本いっしょに抜く
+  await go(...wd[0]);
+  await adv(0.05);
+  await ok("ちいかわは草を2本まとめて抜く", "game.board.remaining.length===6");
+  for (const [x, zz] of wd.slice(1)) {
     await go(x, zz);
     await adv(0.05);
   }
-  await ok("草を7本ぬくと残り1本", "game.board.remaining.length===1");
-  await go(...wd[7]);
-  await adv(0.05);
   await ok("草むしり完了", "game.board.index===0&&game.board.round===1");
   await go(0.6, 3.8);
   await adv(0.1);

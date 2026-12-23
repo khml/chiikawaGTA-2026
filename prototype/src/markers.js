@@ -62,6 +62,23 @@ function book() {
   return group;
 }
 
+/** 宙に浮かぶわたげ。浮いて取る物と分かるように、頭より上に置く。 */
+function fluff() {
+  const group = new THREE.Group();
+  const soft = new THREE.MeshStandardMaterial({ color: "#fffdf6", roughness: 1 });
+  [[0, 1.85, 0, 0.17], [0.16, 1.75, 0.05, 0.1], [-0.15, 1.78, -0.04, 0.11], [0.02, 2.01, 0.02, 0.09]].forEach(([x, y, z, r]) => {
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), soft);
+    puff.position.set(x, y, z);
+    group.add(puff);
+  });
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.34, 0.44, 28), new THREE.MeshBasicMaterial({ color: "#7fc7d9", side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  group.add(ring);
+  return group;
+}
+
 export const SHOP_COLOR = "#2fb8c9";
 export const START_COLOR = "#ffc93c";
 export const TARGET_COLOR = "#ff5c8a";
@@ -73,7 +90,7 @@ export class Markers {
   /** shapes は、目的地に置く物を作る関数の表。stage か場所の kind で選ぶ。 */
   constructor(scene, shapes) {
     this.scene = scene;
-    this.shapes = { weed, book, tourflag, picked: () => beam(PICK_COLOR), ...shapes };
+    this.shapes = { weed, book, tourflag, fluff, picked: () => beam(PICK_COLOR), ...shapes };
     this.shown = new Map();
   }
 
