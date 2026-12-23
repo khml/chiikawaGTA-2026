@@ -1,0 +1,111 @@
+// 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.js が動かす。
+import { RESTORE_DISTANCE, RESTORE_SECONDS } from "./tuning.js";
+
+/** 重さは kg。箱は1人で押せ、わらの束は重くてゆっくり、ビーチボールは軽くてよく跳ねる。 */
+export const LOOSE_KINDS = {
+  crate: { shape: "box", half: [0.3, 0.3, 0.3], mass: 9 },
+  bale: { shape: "box", half: [0.55, 0.32, 0.35], mass: 22, friction: 0.55 },
+  barrel: { shape: "barrel", r: 0.3, half: 0.38, mass: 16 },
+  ball: { shape: "ball", r: 0.38, mass: 0.6, bounce: 0.75, drag: 0.35, friction: 0.5 },
+};
+
+const heightOf = ({ half, r, shape }) => (shape === "ball" ? r : shape === "box" ? half[1] : half);
+// 積む物は少し浮かせる。重なって始まると、はじけ飛ぶ
+const GAP = 0.004;
+
+/** 下から rows の数ずつ並べて積む。 */
+const pile = (kind, rows, pitch) => rows.flatMap((count, level) => Array.from({ length: count }, (_, i) => ({
+  kind, x: (i - (count - 1) / 2) * pitch, z: 0, y: heightOf(LOOSE_KINDS[kind]) * (2 * level + 1) + GAP * (level + 1),
+})));
+const row = (kind, count, pitch) => pile(kind, [count], pitch);
+
+/** 積み方。中心から見た位置で並べる。 */
+const SETS = {
+  crates: pile("crate", [3, 2, 1], 0.64),
+  bales: pile("bale", [2, 1], 1.16),
+  barrels: row("barrel", 3, 0.75),
+  ball: row("ball", 1, 1),
+};
+
+/** エリアの中心から見た置き場所。道、建物、依頼の場所を避ける（loose.test.js が確かめる）。 */
+export const LOOSE_PLACES = {
+  meadow: [{ set: "ball", x: -1, z: 0.5 }, { set: "crates", x: 11, z: -9, turn: 0.5 }, { set: "bales", x: 3.5, z: 25.5 }],
+  beach: [{ set: "ball", x: -9, z: -0.5 }, { set: "barrels", x: 19, z: -19.5, turn: 0.4 }],
+  festival: [{ set: "crates", x: 21, z: -17, turn: 2.4 }, { set: "barrels", x: -19.5, z: -19.5, turn: 0.8 }],
+  field: [{ set: "bales", x: 11, z: 22, turn: 0.3 }, { set: "crates", x: -22, z: 14.5, turn: 1.9 }],
+  forest: [{ set: "bales", x: -13.5, z: 22.5 }, { set: "barrels", x: 9, z: -23 }],
+};
+
+/** 車で跳べる坂。x と z は坂の真ん中で、heading の向きへ上る。 */
+export const RAMP = { width: 2.6, length: 2.8, height: 0.75 };
+export const RAMP_PLACES = {
+  beach: [{ x: -4.5, z: -1, heading: (Math.PI * 3) / 4 }],
+  festival: [{ x: -4, z: 13, heading: Math.PI / 4 }],
+  field: [{ x: -23.5, z: -7, heading: 0 }, { x: 24, z: -4.5, heading: 0 }],
+};
+/** 坂の真ん中から前後に、助走と着地のために空けておく長さと、その帯の幅の半分。 */
+export const RAMP_RUN = { length: 8, half: 1.25 };
+
+/** エリアに置く坂を、世界の座標で返す。x と z は、上り口の真ん中になる。 */
+export const rampsIn = ({ id, center }) => (RAMP_PLACES[id] ?? []).map(({ x, z, heading }) => ({
+  ...RAMP, heading,
+  x: center.x + x - (Math.sin(heading) * RAMP.length) / 2, z: center.z + z - (Math.cos(heading) * RAMP.length) / 2,
+}));
+
+/** 坂の上なら、その場所の高さ。外は0。 */
+export function rampHeight(ramps, p) {
+  for (const { x, z, heading, width, length, height } of ramps) {
+    const [dx, dz, sin, cos] = [p.x - x, p.z - z, Math.sin(heading), Math.cos(heading)];
+    const along = dx * sin + dz * cos;
+    if (along > 0 && along < length && Math.abs(dx * cos - dz * sin) < width / 2) return (height * along) / length;
+  }
+  return 0;
+}
+
+/** いちばん遠い物でも、置き場所の中心からこの距離に収まる。 */
+export const SET_RADIUS = 1.5;
+
+/** エリアに置く物を、世界の座標で返す。 */
+export function looseIn({ id, center }) {
+  return (LOOSE_PLACES[id] ?? []).flatMap(({ set, x, z, turn = 0 }) => SETS[set].map((item) => ({
+    kind: item.kind, y: item.y, turn,
+    x: center.x + x + item.x * Math.cos(turn) + item.z * Math.sin(turn),
+    z: center.z + z - item.x * Math.sin(turn) + item.z * Math.cos(turn),
+  })));
+}
+
+const STILL = { x: 0, y: 0, z: 0 };
+const MOVED = 0.3;
+
+/** 物の並びと、散らかった物を元の場所へ戻す決まり。 */
+export class LooseThings {
+  constructor(physics, places) {
+    this.physics = physics;
+    this.list = places.map((home) => ({ home, kind: home.kind, body: physics.addLoose(LOOSE_KINDS[home.kind], home), away: 0 }));
+  }
+
+  /** player が離れていて、しばらくたった物を戻す。外へ出た物は、すぐに戻す。 */
+  update(dt, player) {
+    for (const thing of this.list) {
+      const at = thing.body.translation();
+      const { home } = thing;
+      if (!this.physics.isInside(at)) {
+        this.putBack(thing);
+        continue;
+      }
+      const moved = Math.hypot(at.x - home.x, at.y - home.y, at.z - home.z) > MOVED;
+      thing.away = moved ? thing.away + dt : 0;
+      const seen = [at, home].some((p) => Math.hypot(p.x - player.x, p.z - player.z) < RESTORE_DISTANCE);
+      if (thing.away > RESTORE_SECONDS && !seen) this.putBack(thing);
+    }
+  }
+
+  putBack(thing) {
+    const { x, y, z, turn } = thing.home;
+    thing.away = 0;
+    thing.body.setTranslation({ x, y, z }, true);
+    thing.body.setRotation({ x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) }, true);
+    thing.body.setLinvel(STILL, true);
+    thing.body.setAngvel(STILL, true);
+  }
+}

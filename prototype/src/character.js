@@ -52,6 +52,8 @@ export class Character {
     /** 海（sea.js の createSea）。入れておくと、水に沈む。 */
     this.sea = null;
     this.floating = false;
+    /** 坂などの上に立つときの、地面の高さ。 */
+    this.ground = 0;
     this.swum = 0;
     const meshes = [];
     this.skins = [];
@@ -117,7 +119,7 @@ export class Character {
 
   /** 足を置く高さ。泳ぐときは、体の真ん中が水面に来るように、傾きに合わせて沈める。 */
   get floor() {
-    if (!this.swimming) return -this.depth;
+    if (!this.swimming) return this.ground - this.depth;
     const bob = 0.03 * Math.sin(this.swum * 2.1) - DIVE_DEPTH * Math.sin(Math.PI * this.dive);
     if (this.floating) return bob - FLOAT_SINK;
     return bob - 0.08 - 0.42 * Math.cos(this.object.rotation.x);
@@ -213,19 +215,22 @@ export class Character {
     this.object.rotation.x = 0;
   }
 
-  /** 座席へ跳び乗り、そのあとは車と一緒に動く。 */
-  ride(dt, seat, heading) {
+  /** 座席へ跳び乗り、そのあとは車と一緒に動く。tilt は車体の傾き（car.js の tilt）。 */
+  ride(dt, seat, heading, tilt) {
     const { boarding } = this;
     boarding.progress = Math.min(1, boarding.progress + dt / BOARDING_SECONDS);
     const t = boarding.progress;
     this.position.copy(boarding.from).lerp(seat, t);
     this.position.y += Math.sin(Math.PI * t) * 0.6;
     this.object.rotation.y = turnToward(this.object.rotation.y, heading, t < 1 ? dt * 12 : 1);
+    this.object.rotation.x = this.object.rotation.z = 0;
+    if (tilt) this.object.quaternion.premultiply(tilt);
     this.animate(dt, false);
   }
 
   getOff({ x, z }) {
     this.riding = false;
+    this.object.rotation.set(0, this.object.rotation.y, 0);
     this.position.set(x, 0, z);
   }
 

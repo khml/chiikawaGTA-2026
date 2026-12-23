@@ -46,6 +46,11 @@ export class Debris {
     this.kinds[shape].pool.emit(at, options);
   }
 
+  /** 形ごとの動かし方を替える。pool は DebrisPool と同じ使い方をする。 */
+  moveWith(shape, pool) {
+    this.kinds[shape].pool = pool;
+  }
+
   /** 今出ている粒の数。 */
   count(shape) {
     return this.kinds[shape].pool.alive.length;
@@ -62,6 +67,7 @@ export class Debris {
         // 地面に落ちたら、葉は寝かせ、かさは起こす
         if (shape === "cap") this.pose.rotation.set(p.vy && p.angle * 0.7, p.angle, 0);
         else this.pose.rotation.set(p.vy ? p.angle * 0.7 : -Math.PI / 2, p.angle, 0);
+        if (p.rotation) this.pose.quaternion.copy(p.rotation);
         this.pose.scale.set(...p.stretch).multiplyScalar(scale);
         this.pose.updateMatrix();
         mesh.setMatrixAt(i, this.pose.matrix);
