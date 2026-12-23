@@ -14,7 +14,10 @@ export default async function ({ adv, check, down, ev, ok, tap, up, wait }) {
 
   /** pick で選んだ物へ、南から speed でぶつかる。相手がいるエリアへ移ってから走らせる。 */
   async function crash(pick, speed) {
-    const target = await ev(`(()=>{const o=game.areas.flatMap(a=>a.obstacles).find(o=>"r" in o&&(${pick})(o));return o&&{x:o.x,z:o.z,r:o.r,kind:o.kind}})()`);
+    const target = await ev(`(()=>{const all=game.areas.flatMap(a=>a.obstacles);
+      // 手前に別の物があると、先にそちらへ当たって違う音が鳴る
+      const clear=o=>!all.some(p=>p!==o&&Math.abs(p.x-o.x)<(p.r??2)+1.6&&p.z>o.z-o.r&&p.z<o.z+o.r+4.5+(p.r??2));
+      const o=game.areas.flatMap(a=>a.obstacles).filter(o=>"r" in o&&(${pick})(o)).find((o,_,found)=>found.length===1||clear(o))??null;return o&&{x:o.x,z:o.z,r:o.r,kind:o.kind}})()`);
     if (!target) return null;
     await ev(`(()=>{const c=game.cars[0];c.damage.repair();Object.assign(c.state,{x:${target.x},z:${target.z + target.r + 2.4},heading:Math.PI,speed:0})})()`);
     await adv(0.5);

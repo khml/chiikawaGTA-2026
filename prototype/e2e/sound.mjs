@@ -49,8 +49,9 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
     await adv(0.1);
     once("ボタンに触れると、1回だけ鳴る", await heard(), "tap");
     await touch("#menu-button");
+    await ev("[...document.querySelectorAll('#menu button')].find((b)=>b.textContent==='音を消す').id='sound-item'");
     await ok("「☰」に「音を消す」がある", "[...document.querySelectorAll('#menu button')].some((b) => b.textContent === '音を消す')");
-    await touch("#menu button:last-child");
+    await touch("#sound-item");
     await adv(0.5);
     await heard();
     await touch("#jump");
@@ -58,7 +59,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
     const silent = await heard();
     check("「☰」で消すと、鳴らない", !(await ev("game.audio.on")) && silent.length === 0, silent.join());
     await touch("#menu-button");
-    await touch("#menu button:last-child");
+    await touch("#sound-item");
     await adv(0.5);
     await heard();
     await touch("#jump");
@@ -130,7 +131,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await tap("KeyE", "e");
   await adv(0.5);
   await heard();
-  await click("#shop-items button:not(:disabled)");
+  await click("#shop-items button:not(:disabled):not(.try)");
   await adv(0.5);
   const bought = await heard();
   check("買い物では、ボタンとお金の音が1回ずつ鳴る", bought.join() === "tap,coin", bought.join());

@@ -105,6 +105,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   await stand(SHOP);
   await use();
   await adv(1);
+  await push("#shop-shelves", "家具");
   const failed = [];
   for (const { name } of FURNITURE) if (!(await push("#shop-items", name))) failed.push(name);
   check("お店の一覧を送ると、家具8点すべてに手が届いて買える", !failed.length, failed);

@@ -32,7 +32,10 @@ export default async function (tools) {
   async function take(from) {
     await pilot.use();
     await adv(0.2);
-    if (from === "cook") await press("#ramen-items button");
+    if (from !== "cook") return;
+    await press("#ramen-items button");
+    // スティックを倒した直後の1回目のタップは、描画を止めている間だけクリックにならないことがある
+    if (!(await ev("game.board.active"))) await press("#ramen-items button");
   }
 
   async function quitAndRetake(start, ask, from) {
