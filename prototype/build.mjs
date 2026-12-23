@@ -74,7 +74,8 @@ const separateWasm = {
       if (embedded.length !== 1) throw new Error("物理エンジンの WASM が見つかりません。パッケージの版が変わっていないか確かめてください");
       const [[call, wasm]] = embedded;
       attached.set(WASM, Buffer.from(wasm, "base64"));
-      return { contents: code.replace(call, `globalThis.MODELS[${JSON.stringify(WASM)}]`), loader: "js" };
+      // 初期化は yield で待てる形に書かれている。配る版では、まだ届いていないことがあるので待つ
+      return { contents: code.replace(call, `(yield globalThis.MODELS[${JSON.stringify(WASM)}])`), loader: "js" };
     });
   },
 };
@@ -148,16 +149,24 @@ if (!extra) {
   const message = document.getElementById("message");
   // モデルを待つ間に、プログラムも取り寄せておく
   document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: "${program}" }));
-  const names = Object.keys(places);
+  const late = ${JSON.stringify(WASM)};
+  const names = Object.keys(places).filter((name) => name !== late);
   let done = 0;
+  const read = async (name) => {
+    const response = await fetch(places[name]);
+    if (!response.ok) throw new Error(places[name] + " を読めません（" + response.status + "）");
+    return new Uint8Array(await response.arrayBuffer());
+  };
   globalThis.MODELS = {};
   try {
-    await Promise.all(names.map(async (name) => {
-      const response = await fetch(places[name]);
-      if (!response.ok) throw new Error(places[name] + " を読めません（" + response.status + "）");
-      MODELS[name] = new Uint8Array(await response.arrayBuffer());
+    const models = Promise.all(names.map(async (name) => {
+      MODELS[name] = await read(name);
       message.textContent = "読み込み中… " + Math.round((++done / names.length) * 100) + "%";
     }));
+    // 配る物の半分を占めるが、町を組み立てたあとまで使わない。待たずに組み立て始め、使う所で待つ
+    MODELS[late] = read(late);
+    MODELS[late].catch(() => {});
+    await models;
     const script = Object.assign(document.createElement("script"), { src: "${program}" });
     script.onerror = () => (message.textContent = "起動できませんでした。もう一度開いてください");
     document.body.append(script);
