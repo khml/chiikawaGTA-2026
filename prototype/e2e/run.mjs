@@ -36,6 +36,7 @@ export const SUITES = [
   ...[undefined, ...PHONES].map((phone) => ({ name: ["quests", phone?.join("x")].filter(Boolean).join("-"), file: "quests", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["room", phone?.join("x")].filter(Boolean).join("-"), file: "room", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["rooms", phone?.join("x")].filter(Boolean).join("-"), file: "rooms", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["works", phone?.join("x")].filter(Boolean).join("-"), file: "works", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["decor", phone?.join("x")].filter(Boolean).join("-"), file: "decor", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["hunt", phone?.join("x")].filter(Boolean).join("-"), file: "hunt", phone, hash: "#area=field" })),
   ...[undefined, ...PHONES.slice(0, 1)].map((phone) => ({ name: ["boss", phone?.join("x")].filter(Boolean).join("-"), file: "boss", phone, hash: "#area=field" })),
@@ -112,9 +113,12 @@ export const SUITES = [
   ...[undefined, ...PHONES].map((phone) => ({ name: ["clothes", phone?.join("x")].filter(Boolean).join("-"), file: "clothes", phone })),
   ...[undefined, ...SCREENS, PHONES[1], PHONES[2]].map((phone) => ({ name: ["photo", phone?.join("x")].filter(Boolean).join("-"), file: "photo", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["notice", phone?.join("x")].filter(Boolean).join("-"), file: "notice", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["field-guide", phone?.join("x")].filter(Boolean).join("-"), file: "field-guide", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["weather", phone?.join("x")].filter(Boolean).join("-"), file: "weather", phone })),
   { name: "share" },
   ...[undefined, ...PHONES].map((phone) => ({ name: ["friends", phone?.join("x")].filter(Boolean).join("-"), file: "friends", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["talents", phone?.join("x")].filter(Boolean).join("-"), file: "talents", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["garage", phone?.join("x")].filter(Boolean).join("-"), file: "garage", phone })),
 ];
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));

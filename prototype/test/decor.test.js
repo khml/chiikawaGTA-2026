@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  arrange, blocksView, choicesFor, FLOOR_RADIUS, FURNITURE, PAINTING_WIDTH, plainRoom, restoreRoom, SPOTS,
+  arrange, blocksView, choicesFor, FLOOR_RADIUS, FURNITURE, PAINTING_WIDTH, plainRoom, restoreRoom, SPOTS, WIDE_SPOTS,
 } from "../src/decor.js";
 import { BODY_RADIUS } from "../src/movement.js";
 import {
-  DOOR_WIDTH, ROOM, ROOM_DOOR, ROOM_FURNITURE, SHELF_WIDTH, WALK_RADIUS, WINDOW_ANGLES, WINDOW_WIDTH,
+  DOOR_WIDTH, ROOM, ROOM_DOOR, ROOM_FURNITURE, SHELF_WIDTH, WALK_RADIUS, WINDOW_ANGLES, WINDOW_WIDTH, ceilingAt, fitCamera,
 } from "../src/room.js";
+import { WIDE_HOME } from "../src/rooms.js";
 
 const ALL = new Set(FURNITURE.map(({ id }) => id));
 const FLOORS = SPOTS.filter(({ fits }) => fits === "floor");
@@ -39,10 +40,10 @@ test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わ�
   for (const { id } of SPOTS) assert.ok(choicesFor(id, ALL).length > 0, id);
 });
 
-test("お店で買える家具は8点で、値段は100円から1500円。ほかに、お礼でもらう物が1点ある", () => {
+test("お店で買える家具は8点で、値段は100円から1500円。ほかに、お礼でもらう物が4点ある", () => {
   const prices = FURNITURE.filter(({ price }) => price).map(({ price }) => price);
   assert.deepEqual([prices.length, Math.min(...prices), Math.max(...prices)], [8, 100, 1500]);
-  assert.equal(FURNITURE.length, 9);
+  assert.equal(FURNITURE.length, 12);
 });
 
 test("どの組み合わせで床に置いても、部屋の歩ける所のどこからでも扉に着ける", () => {
@@ -65,7 +66,7 @@ test("どの組み合わせで床に置いても、部屋の歩ける所のど�
     for (const i of seen) for (const j of near[i]) if (free[j]) seen.add(j);
     assert.equal(seen.size, cells.length, JSON.stringify(room.spots));
   }
-  assert.equal(layouts, 1546);
+  assert.equal(layouts, 19081);
 });
 
 test("床の家具は、歩く人の体が届かない所で、壁の内側に収まる", () => {
@@ -126,4 +127,56 @@ test("カメラとキャラの間にある背の高い家具は隠し、上か�
   assert.ok(blocksView(spot, "bookshelf", beyond(1, 1), focus));
   assert.ok(!blocksView(spot, "bookshelf", beyond(1.05, 3.5), focus));
   assert.ok(!blocksView(spot, "bookshelf", beyond(-1, 1.2), focus));
+});
+
+test("広げたおうちは、前からある飾る場所を変えずに、床と壁の場所が2つずつ増える", () => {
+  assert.deepEqual(WIDE_SPOTS.slice(0, SPOTS.length).map(({ id, fits }) => [id, fits]), SPOTS.map(({ id, fits }) => [id, fits]));
+  const added = WIDE_SPOTS.slice(SPOTS.length).map(({ fits }) => fits).sort();
+  assert.deepEqual(added, ["floor", "floor", "wall", "wall"]);
+  assert.equal(new Set(WIDE_SPOTS.map(({ id }) => id)).size, WIDE_SPOTS.length);
+});
+
+test("広げたおうちの床の物は、歩ける丸の外で壁の内側に離して置かれる", () => {
+  const { radius, walkRadius } = WIDE_HOME.size;
+  const floors = WIDE_SPOTS.filter(({ fits }) => fits === "floor");
+  floors.forEach((a, i) => {
+    const out = Math.hypot(a.x, a.z);
+    assert.ok(out - FLOOR_RADIUS > walkRadius + BODY_RADIUS && out + FLOOR_RADIUS < radius + 0.01, a.id);
+    for (const b of floors.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > FLOOR_RADIUS * 2, `${a.id} ${b.id}`);
+    assert.ok(Math.hypot(a.x, a.z - walkRadius) > 1.5, `${a.id} 扉の前`);
+  });
+});
+
+test("広げたおうちの壁の物は、窓と奥の棚と、ほかの壁の物に重ならない", () => {
+  const { radius } = WIDE_HOME.size;
+  const half = (width) => Math.atan2(width / 2, radius);
+  const apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const walls = WIDE_SPOTS.filter(({ fits }) => fits === "wall");
+  walls.forEach((spot, i) => {
+    for (const angle of WINDOW_ANGLES) assert.ok(apart(spot.angle, angle) > half(PAINTING_WIDTH) + half(WINDOW_WIDTH), spot.id);
+    assert.ok(apart(spot.angle, Math.PI) > half(PAINTING_WIDTH) + half(SHELF_WIDTH), spot.id);
+    for (const other of walls.slice(i + 1)) assert.ok(apart(spot.angle, other.angle) > half(PAINTING_WIDTH) * 2, spot.id);
+  });
+});
+
+test("広げたおうちでも、カメラは壁と天井の内側に収まり、歩ける丸のどこでも近寄りすぎない", () => {
+  const { radius, walkRadius } = WIDE_HOME.size;
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+    for (const r of [0, walkRadius / 2, walkRadius]) {
+      const target = { x: Math.sin(a) * r, y: 0.75, z: Math.cos(a) * r };
+      for (let yaw = 0; yaw < Math.PI * 2; yaw += Math.PI / 8) {
+        const { pitch, distance } = fitCamera(target, yaw, 0.32, 5.8, WIDE_HOME);
+        const flat = Math.cos(pitch) * distance;
+        const out = Math.hypot(target.x + Math.sin(yaw) * flat, target.z + Math.cos(yaw) * flat);
+        assert.ok(out < radius && target.y + Math.sin(pitch) * distance < ceilingAt(out, WIDE_HOME));
+        assert.ok(distance >= 2, `${distance}`);
+      }
+    }
+  }
+});
+
+test("広げて増えた場所に置いた家具は、記録から戻しても残る", () => {
+  const room = arrange(plainRoom(), "wide-front-left", "vase");
+  assert.equal(restoreRoom(room, new Set(["vase"])).spots["wide-front-left"], "vase");
+  assert.deepEqual(choicesFor("wide-front-left", new Set(["vase"])).map(({ id }) => id), ["vase"]);
 });

@@ -1,9 +1,9 @@
 // アルバムと、壁に飾る写真の決まり。描画に依存しないので、容量切れなどを計算のテストで確かめられる。
-import { SPOTS } from "./decor.js";
+import { ALL_SPOTS } from "./decor.js";
 
 export const PHOTO_MAX = 12;
 export const PHOTO_KEY = "chiikawa-town-photos";
-export const WALL_SPOTS = SPOTS.filter(({ fits }) => fits === "wall").map(({ id }) => id);
+export const WALL_SPOTS = ALL_SPOTS.filter(({ fits }) => fits === "wall").map(({ id }) => id);
 
 const RESERVE_KEY = `${PHOTO_KEY}-reserve`;
 // お金や家具の記録は2千字に満たないので、後から増えても書ける大きさ

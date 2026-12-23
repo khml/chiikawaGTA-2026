@@ -10,6 +10,9 @@ export const FURNITURE = [
   { id: "plush", kind: "furniture", fits: "floor", height: 1.3, name: "大きなぬいぐるみ", price: 900, note: "おうちの床に飾れる" },
   // 値段の無い物は、お店に並ばず、依頼のお礼でだけもらえる
   { id: "acorn", kind: "furniture", fits: "floor", height: 1.1, name: "木の実の置物", note: "キメラを追い払ったお礼" },
+  { id: "fishtank", kind: "furniture", fits: "floor", height: 1.1, name: "水槽", note: "図鑑が10種類のお礼" },
+  { id: "bugcage", kind: "furniture", fits: "floor", height: 1, name: "虫かご", note: "図鑑が20種類のお礼" },
+  { id: "shellshelf", kind: "furniture", fits: "floor", height: 1.1, name: "貝がらの棚", note: "図鑑が30種類のお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
 ];
@@ -38,8 +41,20 @@ export const spotsFor = ({ floorAt, wallAt }) => [
 /** 丸いおうちの飾る場所。id と名前は、どの部屋でも同じ。 */
 export const SPOTS = spotsFor({ floorAt: 3.95, wallAt: 4.54 });
 
+/** 広げたおうちの飾る場所。前からある id は変えず、後ろに足すので、置いた家具はそのまま残る。 */
+export const WIDE_SPOTS = [
+  ...spotsFor({ floorAt: 5.15, wallAt: 5.74 }),
+  { id: "wide-front-left", fits: "floor", name: "扉の左", ...at(-32, 5.15) },
+  { id: "wide-front-right", fits: "floor", name: "右の手前", ...at(64, 5.15) },
+  { id: "wide-wall-left", fits: "wall", name: "左の手前の壁", ...at(-86, 5.74) },
+  { id: "wide-wall-right", fits: "wall", name: "右の手前の壁", ...at(86, 5.74) },
+];
+
+/** 広げる前後のどちらかにある場所すべて。記録を読むときは、広げたかを知らなくても残せるよう、こちらを見る。 */
+export const ALL_SPOTS = [...SPOTS, ...WIDE_SPOTS.slice(SPOTS.length)];
+
 const itemOf = (id) => FURNITURE.find((item) => item.id === id);
-const spotOf = (id) => SPOTS.find((spot) => spot.id === id);
+const spotOf = (id) => ALL_SPOTS.find((spot) => spot.id === id);
 
 export const plainRoom = () => ({ spots: {}, theme: null });
 
@@ -59,7 +74,7 @@ export function arrange(room, spotId, itemId) {
 /** 記録から戻す。壊れた記録や、品ぞろえを変える前の記録でも、置ける物だけを残す。 */
 export function restoreRoom(saved, owned) {
   let room = plainRoom();
-  for (const { id } of SPOTS) {
+  for (const { id } of ALL_SPOTS) {
     const item = saved?.spots?.[id];
     if (choicesFor(id, owned).some((choice) => choice.id === item) && !Object.values(room.spots).includes(item)) {
       room = arrange(room, id, item);

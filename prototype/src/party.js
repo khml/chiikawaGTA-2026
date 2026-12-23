@@ -164,7 +164,7 @@ export class Pastime {
       if (this.now.time < i * SECOND_LAG) return null;
       if (distance > 0.25 || !isClear(p)) {
         if (this.now.time > WALK_LIMIT) member.done = true;
-        return { direction: { x: (member.goal.x - p.x) / distance, z: (member.goal.z - p.z) / distance }, run: false };
+        return { direction: { x: (member.goal.x - p.x) / (distance || 1), z: (member.goal.z - p.z) / (distance || 1) }, run: false };
       }
       member.phase = "sit";
     }

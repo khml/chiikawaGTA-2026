@@ -33,6 +33,13 @@ const DENTS = [
 export class DamageLook {
   /** model は { car, hood, bumpers: [前, 後ろ], lamp }。車体の外の灯り（headlight の名前）も一緒に消す。 */
   constructor(model) {
+    this.dents = [];
+    this.mount(model);
+  }
+
+  /** 車が組み直されたら、跡と傾ける部品を新しい車体に付け直す。 */
+  mount(model) {
+    this.dents.forEach((dent) => dent.removeFromParent());
     this.model = model;
     this.stage = 0;
     this.sinceSmoke = 0;
@@ -78,6 +85,7 @@ export class DamageLook {
 
   /** pose は車の世界座標を返す local(左, 前) を持つ物。 */
   update(dt, damage, pose, debris, viewer) {
+    if (pose.model && pose.model !== this.model) this.mount(pose.model);
     if (damage.stage !== this.stage || this.model.body.color.getHex() !== this.color) this.show(damage.stage);
     const smoke = SMOKE[this.stage];
     if (!smoke) return;

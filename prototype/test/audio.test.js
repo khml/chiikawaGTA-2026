@@ -45,6 +45,18 @@ test("消している間は何も鳴らず、エンジンの音も消え、戻�
   assert.deepEqual(names(audio), ["coin"]);
 });
 
+test("雨の音は降り方に合わせて鳴り、音を消すと消える", () => {
+  const audio = createAudio({ Context: FakeContext });
+  audio.start();
+  audio.rain(0.5);
+  const half = audio.rainLevel;
+  audio.rain(1);
+  assert.ok(half > 0 && audio.rainLevel > half);
+  audio.toggle();
+  audio.rain(1);
+  assert.equal(audio.rainLevel, 0);
+});
+
 test("音の入り切りは、開き直しても残る", () => {
   const storage = memory();
   createAudio({ Context: FakeContext, storage }).toggle();
