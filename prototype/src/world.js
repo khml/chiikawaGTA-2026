@@ -114,12 +114,28 @@ const gapToSquare = (p, { center: { x, z }, half }) =>
   Math.hypot(Math.max(0, Math.abs(p.x - x) - half), Math.max(0, Math.abs(p.z - z) - half));
 
 /**
+ * 中心のほかに入れるエリア。つなぎ元を外したエリアは中心へつなぎ直すが、
+ * 同じ方角をほかのエリアが使っていると重なるので、入れない。
+ */
+function connectable(areas) {
+  const ids = new Set(areas.map(({ id }) => id));
+  const orphan = ({ beyond }) => Boolean(beyond) && !ids.has(beyond);
+  const taken = new Set(areas.filter(({ side, beyond }) => side && !beyond).map(({ side }) => side));
+  return areas.filter((area) => {
+    if (!area.side || !orphan(area)) return Boolean(area.side);
+    if (taken.has(area.side)) return false;
+    taken.add(area.side);
+    return true;
+  });
+}
+
+/**
  * areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。
  * side は、つなぎ元（beyond に書いた id のエリア。省くと中心）から見た方角。
  */
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
-  const branches = areas.filter((area) => area.side);
+  const branches = connectable(areas);
   // つなぎ元を外した世界では、中心へつなぎ直す
   const parentOf = (area) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area) => {
@@ -155,7 +171,8 @@ export function createWorld(areas) {
   const passages = branches.map((area) => {
     const { side } = area;
     const parent = parentOf(area);
-    const [a, b] = shifted([outward(side, halfOf(parent) - 3, -PASSAGE_HALF), outward(side, pitchBetween(parent, area) - halfOf(area) + 3, PASSAGE_HALF)], centerOf(parent));
+    const { passageShift: shift = 0 } = area;
+    const [a, b] = shifted([outward(side, halfOf(parent) - 3, shift - PASSAGE_HALF), outward(side, pitchBetween(parent, area) - halfOf(area) + 3, shift + PASSAGE_HALF)], centerOf(parent));
     return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
   });
 
