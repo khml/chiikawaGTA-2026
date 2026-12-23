@@ -1,6 +1,6 @@
 // 日替わりの依頼を掲示板に並べて受け付け、写真と釣りの出来事を依頼へ伝える。決まりは daily.ts。
 import { DailyLog, dailiesFor, dayKeyOf } from "../daily.ts";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { element } from "../sheet.js";
 
 export function create(town) {
