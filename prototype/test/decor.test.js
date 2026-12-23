@@ -24,7 +24,6 @@ const FIXED = [
 ];
 const width = (spot) => (spot.fits === "floor" ? half(FLOOR_RADIUS * 2, gap(spot, { x: 0, z: 0 })) : half(PAINTING_WIDTH, ROOM.radius));
 
-/** 床の家具の置き方すべて。空けておく場所も含む。 */
 test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わせて8か所", () => {
   assert.equal(SPOTS.length, 8);
   assert.equal(new Set(SPOTS.map(({ id }) => id)).size, 8);
