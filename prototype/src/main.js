@@ -177,7 +177,7 @@ async function start() {
     drawing.shadows = shadows;
     drawing.glow = glow;
   }, levels.read(), (level) => levels.write(level));
-  for (const view of views) view.whenBuilt(({ detail, far, ground }) => [detail, far, ground].forEach((o) => drawing.join(o)));
+  for (const view of views) view.whenBuilt(({ detail, far, ground, herd }) => [detail, far, ground, herd.object].forEach((o) => drawing.join(o)));
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
