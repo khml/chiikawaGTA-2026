@@ -968,6 +968,8 @@ async function start() {
         || shopPanel.open || decorPanel.open || ramen.open || notice.open || features.open || features.busy);
     },
     obstacles, movers, applyPurchases, redecorate, toggleTogether,
+    /** ほかの遊びは features.get(id) で呼ぶ。 */
+    features,
     say: (text) => hud.say(text),
     /** お金と買った物を残す。遊びの記録は drawer.js に残す。 */
     save: () => shop.save(),
