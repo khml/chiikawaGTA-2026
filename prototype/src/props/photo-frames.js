@@ -1,12 +1,12 @@
 // おうちの壁に飾る写真の額。かべの絵と同じ場所、同じ大きさにする。
 import * as THREE from "three";
-import { PAINTING_WIDTH, SPOTS } from "../decor.js";
+import { PAINTING_WIDTH } from "../decor.js";
 import { PAINTING_HEIGHT } from "./furniture.js";
 import { WOOD } from "./shapes.js";
 
 const loader = new THREE.TextureLoader();
 
-export function createPhotoFrames(parent) {
+export function createPhotoFrames(parent, spots) {
   const border = new THREE.BoxGeometry(PAINTING_WIDTH, 0.7, 0.05);
   const picture = new THREE.PlaneGeometry(0.76, 0.57);
   const wood = new THREE.MeshBasicMaterial({ color: WOOD });
@@ -14,7 +14,7 @@ export function createPhotoFrames(parent) {
 
   /** photos は、場所の id から写真の data URL への対応。 */
   return (photos) => {
-    for (const spot of SPOTS.filter(({ fits }) => fits === "wall")) {
+    for (const spot of spots.filter(({ fits }) => fits === "wall")) {
       const data = photos[spot.id];
       let frame = frames.get(spot.id);
       if (frame?.data === data) continue;

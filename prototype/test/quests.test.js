@@ -44,7 +44,9 @@ function finish(board, mission, order) {
 function finishStages(board, mission, order = (list) => list) {
   let event;
   for (const stage of mission.stages) {
-    if (stage.play) event = fight(board, onFoot(mission.start)).event;
+    if (board.play?.foes) event = fight(board, onFoot(mission.start)).event;
+    // 印の前で待つ遊びは、得意でない子でも足りる時間だけ立つ
+    else if (stage.play) for (const target of order(stage.targets)) event = board.update(10, onFoot(target));
     else for (const target of order(stage.targets)) event = board.update(0.1, onFoot(target));
   }
   assert.equal(event.type, "completed", mission.title);
@@ -54,10 +56,10 @@ function finishStages(board, mission, order = (list) => list) {
 const permutations = (list) => (list.length < 2 ? [list]
   : list.flatMap((head, i) => permutations(list.filter((_, k) => k !== i)).map((rest) => [head, ...rest])));
 
-test("4人それぞれに依頼があり、料理番と探検家は、はじめから2つを渡す", () => {
+test("4人それぞれに依頼があり、料理番と探検家と本屋は、はじめから2つを渡す", () => {
   const given = questsOf(createWorld(registered)).map(({ mission }) => `${mission.from}:${mission.title}`);
   assert.deepEqual(given.sort(), [
-    "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
+    "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
     "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐", "gourmet:おいしい物の届け物",
   ]);
 });
@@ -102,7 +104,7 @@ test("住人の依頼は、エリアの依頼の順番を進めず、いつで�
   const board = new MissionBoard(meadow.missions);
   const first = board.mission.title;
   assert.equal(board.targets[0], meadow.missions[0].start);
-  for (const mission of meadow.missions.filter((m) => m.from)) {
+  for (const mission of meadow.missions.filter((m) => m.from && !m.unlock)) {
     assert.ok(board.targets.includes(mission.start), mission.title);
     finish(board, mission, (list) => list);
     assert.equal(board.mission.title, first);

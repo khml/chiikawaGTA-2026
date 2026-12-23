@@ -15,12 +15,13 @@ export const jumpActionOf = ({ play }, { driving, indoors }) => (driving || indo
 
 /**
  * 歩いているときの相手。car は停めた車、client は依頼のある住人、offer は代わってもらえる町の車
- * （offer.gap は車の縁まで）、ring は海の家の浮き輪、stage は演奏を始める場所、meal は食事の場所。
+ * （offer.gap は車の縁まで）、ring は海の家の浮き輪、stage は演奏を始める場所、meal は食事の場所、
+ * feature は町に足した遊び（features.js）の相手。
  * 車と比べられるよう、住人も体の縁までの距離にする。
  */
-export function footTargetOf(position, { car, client, offer, ring, stage, meal }) {
+export function footTargetOf(position, { car, client, offer, ring, stage, meal, feature }) {
   return nearest(car && { car, gap: car.distanceTo(position) },
     client && { client, gap: Math.hypot(client.x - position.x, client.z - position.z) - VILLAGER_RADIUS },
     offer && { offer, gap: offer.gap }, ring && { ring, gap: ring.gap }, stage && { stage, gap: stage.gap },
-    meal && { meal, gap: meal.gap });
+    meal && { meal, gap: meal.gap }, feature && { feature, gap: feature.gap });
 }

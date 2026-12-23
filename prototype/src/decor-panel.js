@@ -21,8 +21,8 @@ function button(name, note, onClick) {
 
 export class DecorPanel {
   /** onLook(spot) は、選んだ場所が見えるように視点を動かすため。壁と床の色を選ぶときは呼ばない。 */
-  constructor(shop, album, { onChange, onLook, onClose }) {
-    Object.assign(this, { shop, album, onChange, onLook, place: null });
+  constructor(shop, album, { decor, roomId, onChange, onLook, onClose }) {
+    Object.assign(this, { shop, album, decor, roomId, onChange, onLook, place: null });
     byId("decor-close").addEventListener("click", onClose);
     byId("decor-back").addEventListener("click", () => this.choosePlace(null));
   }
@@ -59,27 +59,33 @@ export class DecorPanel {
     byId("decor").scrollTop = 0;
   }
 
+  /** 写真の壁は、丸いおうちだけにある。 */
+  get walls() {
+    return this.roomId() === "home" ? this.album.walls : {};
+  }
+
   /** その場所に今ある物。 */
   current(place) {
-    const { room } = this.shop;
-    return (place === THEME ? room.theme : this.album.walls[place.id] ?? room.spots[place.id]) ?? null;
+    const room = this.decor.of(this.roomId());
+    return (place === THEME ? room.theme : this.walls[place.id] ?? room.spots[place.id]) ?? null;
   }
 
   choices(place) {
     if (place === THEME) return themesIn(this.shop.owned);
-    const photos = place.fits === "wall" ? this.album.list.map(({ id, data }, i) => ({ id, data, name: `写真${i + 1}` })) : [];
+    const photos = place.fits === "wall" && this.roomId() === "home" ? this.album.list.map(({ id, data }, i) => ({ id, data, name: `写真${i + 1}` })) : [];
     return [...choicesFor(place.id, this.shop.owned), ...photos];
   }
 
   put(place, itemId) {
-    if (place === THEME) this.shop.paint(itemId);
+    const id = this.roomId();
+    if (place === THEME) this.decor.paint(id, itemId);
     // 写真の id は数で、家具の id は文字。壁にはどちらか一方だけを残す
     else if (typeof itemId === "number") {
-      this.shop.decorate(place.id, null);
+      this.decor.decorate(id, place.id, null);
       this.album.hang(place.id, itemId);
     } else {
-      if (this.album.walls[place.id]) this.album.hang(place.id, null);
-      this.shop.decorate(place.id, itemId);
+      if (this.walls[place.id]) this.album.hang(place.id, null);
+      this.decor.decorate(id, place.id, itemId);
     }
     this.onChange();
     this.choosePlace(place);
@@ -92,14 +98,14 @@ export class DecorPanel {
     byId("decor-guide").textContent = !anything ? "飾れる物を、まだ持っていないよ。お店で家具を買えるよ"
       : !place ? "飾る場所を選んでね"
         : this.choices(place).length ? `${place.name}：飾る物を選んでね`
-          : `${place.name}：ここに飾れる物は、お店で買えるよ${place.fits === "wall" ? "。写真を撮っても飾れるよ" : ""}`;
+          : `${place.name}：ここに飾れる物は、お店で買えるよ${place.fits === "wall" && this.roomId() === "home" ? "。写真を撮っても飾れるよ" : ""}`;
     byId("decor-items").replaceChildren(...(place ? this.choiceButtons(place) : PLACES.map((p) => {
       const item = this.choices(p).find(({ id }) => id === this.current(p));
       return button(p.name, item?.name ?? (p === THEME ? "元の色" : "なし"), () => this.choosePlace(p));
     })));
     byId("decor-items").setAttribute("aria-label", place ? `${place.name}に飾る物` : "飾る場所");
     byId("decor").dataset.place = place?.id ?? "";
-    byId("decor-unsaved").hidden = Boolean(shop.storage) && (this.album.kept || !Object.keys(this.album.walls).length);
+    byId("decor-unsaved").hidden = Boolean(shop.storage) && this.decor.kept && (this.album.kept || !Object.keys(this.album.walls).length);
   }
 
   choiceButtons(place) {

@@ -1,5 +1,6 @@
 // キーボードとマウスの操作。画面に触れる操作は touch.js にある。
 import * as THREE from "three";
+import { talentOf } from "./talents.js";
 import { onPress } from "./touch.js";
 
 const KEYS = {
@@ -79,6 +80,7 @@ export function createSelector(cast, onSelect) {
     key.className = "key";
     key.textContent = `${index + 1} `;
     button.append(key, name);
+    button.dataset.talent = talentOf(name).label;
     onPress(button, () => onSelect(index));
     return button;
   });

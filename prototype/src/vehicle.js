@@ -33,21 +33,23 @@ export function carCircles({ x, z, heading }) {
   }));
 }
 
-function nextSpeed(speed, { forward, back, brake }, dt, topSpeed) {
-  if (brake) return approach(speed, 0, HANDBRAKE * dt);
+function nextSpeed(speed, { forward, back, brake }, dt, topSpeed, { accel = 1, grip = 1 }) {
+  if (brake) return approach(speed, 0, HANDBRAKE * grip * dt);
   const throttle = (forward ? 1 : 0) - (back ? 1 : 0);
   if (!throttle) return approach(speed, 0, DRAG * dt);
-  if (speed * throttle < 0) return approach(speed, 0, BRAKE * dt);
-  return approach(speed, throttle > 0 ? topSpeed : -MAX_REVERSE, ACCELERATION * dt);
+  if (speed * throttle < 0) return approach(speed, 0, BRAKE * grip * dt);
+  return approach(speed, throttle > 0 ? topSpeed : -MAX_REVERSE, ACCELERATION * accel * dt);
 }
 
-export function driveCar(car, input, dt, topSpeed = MAX_SPEED) {
-  const speed = nextSpeed(car.speed, input, dt, topSpeed);
+/** traits は車の種類の倍率（car-types.js）。省くと、いつもの車の動き。 */
+export function driveCar(car, input, dt, topSpeed = MAX_SPEED, traits = {}) {
+  const { turn: handling = 1, grip = 1 } = traits;
+  const speed = nextSpeed(car.speed, input, dt, topSpeed, traits);
   const turn = input.steer ?? (input.left ? 1 : 0) - (input.right ? 1 : 0);
   // 速いほど切れ角を抑えないと、最高速で曲がったときにその場で回ってしまう
   const limit = MAX_STEER / (1 + Math.abs(speed) * 0.16);
-  const steer = approach(car.steer, turn * limit, 2.6 * dt);
-  const heading = car.heading + (speed * Math.tan(steer) / WHEEL_BASE) * dt;
+  const steer = approach(car.steer, turn * limit, 2.6 * grip * dt);
+  const heading = car.heading + (speed * Math.tan(steer) / WHEEL_BASE) * handling * dt;
   const f = forwardOf(heading);
   // 触れている相手の記録を落とすと、次のコマで同じ衝突をもう一度数える
   return { ...car, x: car.x + f.x * speed * dt, z: car.z + f.z * speed * dt, heading, speed, steer };
