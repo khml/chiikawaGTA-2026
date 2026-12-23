@@ -88,6 +88,7 @@ const RULES = [
   [/^prototype\/src\/sea\.js$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.js$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.js$/, ["world", "budget", "night"]],
+  [/^prototype\/src\/(save-file|features\/save)\.js$/, ["save"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 
