@@ -91,6 +91,8 @@ const RULES = [
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.[jt]s$/, ["world", "budget", "night"]],
   [/^prototype\/src\/(save-file|features\/save)\.js$/, ["save"]],
+  [/^prototype\/src\/(welcome|features\/welcome)\.[jt]s$/, ["welcome"]],
+  [/^prototype\/src\/(missions|resume|features\/resume)\.[jt]s$/, ["resume"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 
