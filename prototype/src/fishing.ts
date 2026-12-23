@@ -3,11 +3,12 @@
 import { halfOf } from "./layout.js";
 import type { Point } from "./movement.ts";
 
-interface Pond extends Point { rx: number; rz: number }
+/** place は図鑑の場所の名前。省くと草原の池と同じ。 */
+interface Pond extends Point { rx: number; rz: number; place?: "tarn" }
 interface Coast { center: Point; sea: { shoreAt(x: number): number; pier: { x: number; half: number; to: number } } }
 interface FishingArea extends Partial<Coast> { center: Point; half?: number; ponds?: Pond[] }
 /** 釣れる場所。float は、浮きを浮かべる所。 */
-export interface FishingSpot { place: "pond" | "sea" | "pier"; gap: number; float: Point }
+export interface FishingSpot { place: "pond" | "tarn" | "sea" | "pier"; gap: number; float: Point }
 
 // 岸からこの距離までなら、竿を出せる
 const REACH = 1.4;
@@ -22,7 +23,7 @@ function pondSpot({ x, z }: Point, pond: Pond): FishingSpot | null {
   if (!scale) return null;
   const gap = Math.hypot(dx, dz) * (1 - 1 / scale);
   if (gap < -OVERLAP || gap > REACH) return null;
-  return { place: "pond", gap: Math.max(0, gap), float: { x: pond.x + (dx * 0.62) / scale, z: pond.z + (dz * 0.62) / scale } };
+  return { place: pond.place ?? "pond", gap: Math.max(0, gap), float: { x: pond.x + (dx * 0.62) / scale, z: pond.z + (dz * 0.62) / scale } };
 }
 
 function seaSpot(position: Point, { center, sea: { shoreAt, pier } }: Coast): FishingSpot | null {
