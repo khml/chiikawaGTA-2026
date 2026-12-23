@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { BODY_RADIUS, resolvePosition } from "../../movement.ts";
+import { LANDINGS } from "../../river.ts";
 import { CAR_CLIMB } from "../../terrain.ts";
 import * as AREAS from "../index.js";
 import { createWorld } from "../../world.js";
@@ -74,7 +75,7 @@ test("町から頂上まで、野原を通る1続きの道と通路でつなが�
 test("エリアを回る依頼は、先につないだ山を勝手に足さない", () => {
   const { areas } = createWorld(Object.values(AREAS));
   const tour = areas.find(({ id }) => id === "field").missions.find((m) => m.title.includes("旗めぐり"));
-  assert.equal(tour.stages[0].targets.length, areas.length - 1);
+  assert.equal(tour.stages[0].targets.length, areas.filter(({ beyond }) => !beyond).length);
 });
 
 const CELL = 0.5;
@@ -107,9 +108,11 @@ function walk() {
   return { reached, center };
 }
 
-test("歩いて、外周の茂みの外へ出られない", () => {
-  const { reached } = walk();
-  const out = reached.filter(({ x, z }) => z < mountain.half - 2 && (x ** 4 + z ** 4) ** 0.25 > mountain.half - 2.4);
+test("歩いて、船着き場の口のほかは、外周の茂みの外へ出られない", () => {
+  const { reached, center } = walk();
+  const { from } = LANDINGS.find(({ id }) => id === "mountain");
+  const atPier = ({ x, z }) => Math.hypot(center.x + x - from.x, center.z + z - from.z) < 5;
+  const out = reached.filter(({ x, z }) => z < mountain.half - 2 && (x ** 4 + z ** 4) ** 0.25 > mountain.half - 2.4 && !atPier({ x, z }));
   assert.deepEqual(out.slice(0, 3), []);
 });
 

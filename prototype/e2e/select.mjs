@@ -68,6 +68,7 @@ const RULES = [
   [/^prototype\/src\/(physics|car-body|wreckage|loose|features\/loose|props\/loose)\.[jt]s$/, ["loose", "tumble", "props", "car", "mission", "budget"]],
   [/^prototype\/src\/(terrain\.ts|props\/terrain\.js|areas\/_slope\/.*)$/, ["slope", "car", "mission"]],
   [/^prototype\/src\/features\/mountain\.js$/, ["area", "weather"]],
+  [/^prototype\/src\/features\/village\.js$/, ["area", "weather"]],
   [/^prototype\/src\/(features\/mountain-life|areas\/mountain\/life(-view)?)\.js$/, ["mountain-life"]],
   [/^prototype\/src\/(boat|(features|props)\/boat)\.[jt]s$/, ["boat", "ferry", "river-play"]],
   [/^prototype\/src\/(river-play|(features|props)\/river-play)\.[jt]s$/, ["river-play", "boat"]],

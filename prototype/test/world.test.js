@@ -51,6 +51,9 @@ for (const [name, areas] of Object.entries(worlds)) {
     for (const { id, from } of world.landings) {
       assert.ok(spots.some(([x, z]) => Math.hypot(x - from.x, z - from.z) < 1.5), `${id}の船着き場`);
     }
+    // 船着き場への口のように、エリアがわざと空けた所は、囲いの切れ目に数えない
+    const opened = (x, z) => world.areas.some(({ center, local }) =>
+      (local.openings ?? []).some((o) => Math.hypot(center.x + o.x - x, center.z + o.z - z) < o.r));
     for (const [x, z] of spots) {
       // 囲いの外は四角のかどと、縁の細いすき間。橋の上は欄干まで、船着き場は桟橋の手前まで歩ける
       const outside = world.areas.every(({ center, half, passages }) => {
@@ -58,7 +61,7 @@ for (const [name, areas] of Object.entries(worlds)) {
         const beyond = (dx ** 4 + dz ** 4) ** 0.25 > half - 1.5;
         return beyond && !(world.river && (nearBridge({ x, z }) || world.landings.some(({ from }) => Math.hypot(from.x - x, from.z - z) < 5))) && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
       });
-      assert.ok(!outside, `(${x}, ${z})`);
+      assert.ok(!outside || opened(x, z), `(${x}, ${z})`);
     }
   });
 
