@@ -78,7 +78,7 @@ test("いまあるゲームのファイルは、すべて何かの確認に結�
 });
 
 test("段階を指定しないと関係分になる", () => {
-  const changed = ["prototype/src/shop.js"];
+  const changed = ["prototype/src/shop.ts"];
   assert.deepEqual(run("", changed), run("--level 関係分", changed));
 });
 

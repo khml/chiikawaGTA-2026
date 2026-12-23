@@ -8,15 +8,17 @@ export const MAX_BYTES = 16 * 1024 * 1024;
 const MAIN_KEY = "chiikawa-town";
 const PHOTO_KEY = "chiikawa-town-photos";
 const SOUND_KEY = "chiikawa-town-sound";
-// drawer.js の記録。あとから遊びが増えても落とさないよう、名前を並べずに頭の文字で見分ける
+// drawer.ts の記録。あとから遊びが増えても落とさないよう、名前を並べずに頭の文字で見分ける
 const PREFIX = "chiikawa-town:";
 
-export const isSaveKey = (key) => [MAIN_KEY, PHOTO_KEY, SOUND_KEY].includes(key) || key.startsWith(PREFIX);
+type Records = Record<string, string>;
 
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
+export const isSaveKey = (key: string) => [MAIN_KEY, PHOTO_KEY, SOUND_KEY].includes(key) || key.startsWith(PREFIX);
 
-function parsed(text) {
+const isObject = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+function parsed(text: string): any {
   try {
     return JSON.parse(text);
   } catch {
@@ -25,7 +27,7 @@ function parsed(text) {
 }
 
 /** ゲームが読める形の記録か。 */
-function isReadable(key, value) {
+function isReadable(key: string, value: unknown) {
   if (typeof value !== "string") return false;
   if (key === SOUND_KEY) return value === "on" || value === "off";
   const data = parsed(value);
@@ -35,12 +37,12 @@ function isReadable(key, value) {
 }
 
 // 関係のない鍵は、名前を見るだけで中身を読まない
-const saveKeys = (storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(isSaveKey);
+const saveKeys = (storage: Storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(isSaveKey);
 
-export const readRecords = (storage) => Object.fromEntries(saveKeys(storage).map((key) => [key, storage.getItem(key)]));
+export const readRecords = (storage: Storage): Records => Object.fromEntries(saveKeys(storage).map((key) => [key, storage.getItem(key)]));
 
 /** ファイルに書く文字。壊れていてゲームが読めない記録は、入れると読み込みで丸ごと断られるので除く。 */
-export function packSave(records, now = new Date()) {
+export function packSave(records: Records, now = new Date()) {
   const readable = Object.entries(records).filter(([key, value]) => isReadable(key, value));
   return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), records: Object.fromEntries(readable) });
 }
@@ -53,7 +55,7 @@ export const REFUSALS = {
 };
 
 /** 読み込んでよければ { savedAt, records }、だめなら { refusal }。 */
-export function openSave(text) {
+export function openSave(text: string): { refusal: string } | { savedAt: string; records: Records; refusal?: undefined } {
   if (text.length > MAX_BYTES) return { refusal: REFUSALS.large };
   const file = parsed(text);
   if (file === undefined) return { refusal: REFUSALS.broken };
@@ -68,8 +70,8 @@ export function openSave(text) {
 }
 
 /** 置き換える前に見せる中身。 */
-export function summarize(records) {
-  const data = (key) => parsed(records[key] ?? "null");
+export function summarize(records: Records) {
+  const data = (key: string) => parsed(records[key] ?? "null");
   const money = data(MAIN_KEY)?.money;
   const found = data(`${PREFIX}field-guide`)?.found;
   const photos = data(PHOTO_KEY)?.photos;
@@ -80,7 +82,7 @@ export function summarize(records) {
   };
 }
 
-function overwrite(storage, records) {
+function overwrite(storage: Storage, records: Records) {
   // 先に全部消す。古い記録を残したまま書くと、容量が2倍要る
   for (const key of saveKeys(storage)) storage.removeItem(key);
   for (const [key, value] of Object.entries(records)) storage.setItem(key, value);
@@ -90,8 +92,8 @@ function overwrite(storage, records) {
  * 記録をすべて置き換える。途中で書けなくなったら元に戻す。
  * 返すのは { replaced, before }。replaced が false で before があるのは、元にも戻せなかったときだけ。
  */
-export function replaceRecords(storage, records) {
-  let before;
+export function replaceRecords(storage: Storage, records: Records): { replaced: boolean; before?: Records } {
+  let before: Records;
   try {
     before = readRecords(storage);
   } catch {
@@ -114,6 +116,6 @@ export function replaceRecords(storage, records) {
  * このページからの書き込みを、開き直すまで止める。止めないと、開き直す前に動くゲームが、古い状態を書き戻す。
  * localStorage に代入すると記録が1件増えるだけなので、prototype（Storage.prototype）を書き換える。
  */
-export function sealWrites(prototype) {
+export function sealWrites(prototype: Storage) {
   prototype.setItem = prototype.removeItem = prototype.clear = () => {};
 }

@@ -1,5 +1,5 @@
-// セーブの書き出しと読み込みの画面。決まりは save-file.js。
-import { MAX_BYTES, openSave, packSave, readRecords, REFUSALS, replaceRecords, sealWrites, summarize } from "../save-file.js";
+// セーブの書き出しと読み込みの画面。決まりは save-file.ts。
+import { MAX_BYTES, openSave, packSave, readRecords, REFUSALS, replaceRecords, sealWrites, summarize } from "../save-file.ts";
 import { createSheet, element } from "../sheet.js";
 import { onPress } from "../touch.js";
 

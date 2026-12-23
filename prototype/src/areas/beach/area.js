@@ -137,7 +137,7 @@ const plants = [
 
 const solids = [
   ...solidsOf(landmarks),
-  // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.js）
+  // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.ts）
   .../** @type {const} */ ([["shore", 0], ["deep", WADE_WIDTH]]).flatMap(([water, out]) => across(61, 30)
     .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
   { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },

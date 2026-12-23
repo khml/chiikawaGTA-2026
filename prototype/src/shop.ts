@@ -1,5 +1,6 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
+import type { RoomLook } from "./decor.ts";
 import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.ts";
 import { DISHES, Effect, MEAL_SECONDS } from "./meal.ts";
 import { restoreRecord } from "./notice-board.ts";
@@ -7,7 +8,13 @@ import { restoreRecord } from "./notice-board.ts";
 export const SNACK_SECONDS = 60;
 export const KIT_MAX = 3;
 
-export const ITEMS = [
+/** お店の品。price のない物は、依頼のお礼でもらう。 */
+export interface Item { id: string; kind: string; name: string; price?: number; note?: string }
+/** お金と、依頼の記録を持つもの。 */
+export interface Wallet { money: number; done?: unknown; rank?: unknown }
+type Slots = (string | null)[];
+
+export const ITEMS: Item[] = [
   { id: "pudding", kind: "snack", name: "プリン", price: 50, note: "60秒間、足が速くなる" },
   { id: "ribbon", kind: "hat", name: "赤いリボン", price: 150, note: "1つ買えばみんなで使える" },
   { id: "straw", kind: "hat", name: "麦わら帽子", price: 300, note: "1つ買えばみんなで使える" },
@@ -39,41 +46,47 @@ export const SHELVES = [
 ];
 
 /** 体に着ける物。キャラごとに、種類ごとに1つ。 */
-const SLOTS = { hat: "hats", clothes: "clothes" };
-export const isWorn = ({ kind }) => kind in SLOTS;
+const SLOTS: Record<string, "hats" | "clothes"> = { hat: "hats", clothes: "clothes" };
+export const isWorn = ({ kind }: Pick<Item, "kind">) => kind in SLOTS;
 
 /** 部屋に飾る物。お店では買うだけで、使い方は部屋で選ぶ。 */
-export const isDecor = ({ kind }) => kind === "furniture" || kind === "theme";
+export const isDecor = ({ kind }: Pick<Item, "kind">) => kind === "furniture" || kind === "theme";
 
 /** 買うだけで、お店で使う・外すを選ばない物。 */
-export const isBuyOnce = (item) => item.kind === "tool" || isDecor(item);
+export const isBuyOnce = (item: Pick<Item, "kind">) => item.kind === "tool" || isDecor(item);
 
-const itemOf = (id) => ITEMS.find((item) => item.id === id);
+const itemOf = (id: string) => ITEMS.find((item) => item.id === id);
 const SAVE_KEY = "chiikawa-town";
 
 export class Shop {
+  wallet: Wallet;
+  storage: Pick<Storage, "getItem" | "setItem"> | null;
+  owned = new Set<string>();
+  enabled = new Set<string>();
+  hats: Slots;
+  clothes: Slots;
+  /** 食べた物の効き目。プリンと食事で1つを分け合う。 */
+  effect = new Effect();
+  kits = 0;
+  room: RoomLook = plainRoom();
+
   /** wallet は money を持つもの。storage は使えない環境では null。 */
-  constructor(wallet, castSize, storage = null) {
+  constructor(wallet: Wallet, castSize: number, storage: Shop["storage"] = null) {
     this.wallet = wallet;
     this.storage = storage;
-    this.owned = new Set();
-    this.enabled = new Set();
     this.hats = Array(castSize).fill(null);
     this.clothes = Array(castSize).fill(null);
-    /** 食べた物の効き目。プリンと食事で1つを分け合う。 */
-    this.effect = new Effect();
-    this.kits = 0;
-    this.room = plainRoom();
     this.load();
   }
 
-  isOn(id, character) {
+  /** character は、キャラごとに着ける物だけで使う。 */
+  isOn(id: string, character?: number) {
     const slot = SLOTS[itemOf(id).kind];
     return slot ? this[slot][character] === id : this.enabled.has(id);
   }
 
   /** 見せる姿。trying は試着している品で、持ち物や保存の記録には入れない。 */
-  outfit(character, trying = null) {
+  outfit(character: number, trying: string | null = null) {
     const now = { hat: this.hats[character], clothes: this.clothes[character] };
     if (!trying) return now;
     const { kind } = itemOf(trying);
@@ -82,7 +95,7 @@ export class Shop {
   }
 
   /** ボタン1つで、買う・使う・外すを切り替える。変化がなければ null。 */
-  choose(id, character) {
+  choose(id: string, character: number) {
     const item = itemOf(id);
     if (!item.price) return null;
     if (item.kind === "kit" && this.kits >= KIT_MAX) return null;
@@ -107,18 +120,18 @@ export class Shop {
   }
 
   /** 依頼のお礼の家具を受け取る。保存は、お金と合わせて呼ぶ側が行う。 */
-  receive(id) {
+  receive(id: string) {
     this.owned.add(id);
   }
 
   /** 部屋の場所に家具を置く。itemId が null なら外す。 */
-  decorate(spotId, itemId) {
+  decorate(spotId: string, itemId: string | null) {
     this.room = arrange(this.room, spotId, itemId);
     this.save();
   }
 
   /** 部屋の色を選ぶ。null なら元の色。 */
-  paint(theme) {
+  paint(theme: string | null) {
     this.room = { ...this.room, theme };
     this.save();
   }
@@ -136,12 +149,12 @@ export class Shop {
     return this.effect.left;
   }
 
-  set snackLeft(seconds) {
+  set snackLeft(seconds: number) {
     this.effect.take("speed", seconds);
   }
 
   /** 食事の代金を払って効き目を得る。仲間がいても1人分。お金が足りなければ false。 */
-  dine(dish) {
+  dine(dish: keyof typeof DISHES) {
     const { price, effect } = DISHES[dish];
     if (this.wallet.money < price) return false;
     this.wallet.money -= price;
@@ -150,7 +163,7 @@ export class Shop {
     return true;
   }
 
-  update(dt) {
+  update(dt: number) {
     this.effect.update(dt);
   }
 
@@ -168,7 +181,7 @@ export class Shop {
   }
 
   load() {
-    let saved;
+    let saved: any;
     try {
       saved = JSON.parse(this.storage?.getItem(SAVE_KEY) ?? "null");
     } catch {
@@ -176,7 +189,7 @@ export class Shop {
     }
     if (!saved) return;
     // 品ぞろえを変えたあとの古い記録でも起動できるよう、今ある品だけを戻す
-    const known = (ids) => (Array.isArray(ids) ? ids.filter((id) => itemOf(id)) : []);
+    const known = (ids: unknown): string[] => (Array.isArray(ids) ? ids.filter((id) => itemOf(id)) : []);
     if (Number.isSafeInteger(saved.money) && saved.money >= 0) this.wallet.money = saved.money;
     Object.assign(this.wallet, restoreRecord(saved));
     // 使うと減る品は持ち物に数えない。壊れた記録で持っていることになると、代金を払わずに増える

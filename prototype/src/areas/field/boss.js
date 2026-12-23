@@ -49,7 +49,7 @@ export function bossRoute(forest, meadow) {
 }
 
 /**
- * 返す物の約束は missions.js の MissionBoard と hunting.js を参照。
+ * 返す物の約束は missions.ts の MissionBoard と hunting.js を参照。
  * nut は置いていった木の実の場所。まだなら null。
  */
 export const chase = (route) => () => {

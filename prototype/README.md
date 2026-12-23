@@ -15,9 +15,9 @@
 
 - 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.ts` にある。
 - 町を走る車の動きは `src/traffic.ts`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
-- お店の品と値段は `src/shop.js` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
+- お店の品と値段は `src/shop.ts` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.ts`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
-- 写真は P キー（タッチ画面は「☰」の「写真を撮る」）でカメラを構えて撮る。12枚まで。お金や家具とは別のキーに保存し、「もようがえ」で壁の2か所に飾れる。決まりは `src/photos.js`、進め方は `src/photo-mode.js`、画面は `src/photo-panel.js`、写る姿は `src/pose.js`。
+- 写真は P キー（タッチ画面は「☰」の「写真を撮る」）でカメラを構えて撮る。12枚まで。お金や家具とは別のキーに保存し、「もようがえ」で壁の2か所に飾れる。決まりは `src/photos.ts`、進め方は `src/photo-mode.js`、画面は `src/photo-panel.js`、写る姿は `src/pose.js`。
 - 傷んだ車は「修理キット」（お店で80円、3つまで）で直せる。C キー、タッチ画面は「直す」のボタン。運転中は速度の下の棒が車の残りの具合（`src/repair.js`）。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.ts`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 海辺では海に入れる。浅い所は歩き、深い所では自動で泳ぐ。浮き輪は海の家の前で借りて返す（無料）。どこまで入れるか、深さ、浮き輪の決まりは `src/sea.ts`、泳ぐ動きは `src/character.js`、波の輪と浮き輪の形は `src/props/water.js` にある。
@@ -135,8 +135,8 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 ## セーブの書き出しと読み込み
 
-スマートフォンは「☰」、PCは右下の「セーブ」から開く。決まりは `src/save-file.js`。
-ファイルに入るのは `chiikawa-town`、`chiikawa-town-photos`、`chiikawa-town-sound`、`chiikawa-town:` で始まる記録すべて。新しい記録は `chiikawa-town:`（`drawer.js`）に置くと、自動で入る。ファイルの形を変えるときは `VERSION` を上げる。
+スマートフォンは「☰」、PCは右下の「セーブ」から開く。決まりは `src/save-file.ts`。
+ファイルに入るのは `chiikawa-town`、`chiikawa-town-photos`、`chiikawa-town-sound`、`chiikawa-town:` で始まる記録すべて。新しい記録は `chiikawa-town:`（`drawer.ts`）に置くと、自動で入る。ファイルの形を変えるときは `VERSION` を上げる。
 読み込みは記録をすべて置き換えて、ページを開き直す。開き直すまでは、ゲームが古い状態を書き戻さないよう、このページからの書き込みを止める。
 
 ## 配るファイル
@@ -196,7 +196,7 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 | 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
-| ミッションとお店 | `missions.ts`、`shop.js` | `hud.js`、`shop-panel.js` |
+| ミッションとお店 | `missions.ts`、`shop.ts` | `hud.js`、`shop-panel.js` |
 
 ## 丸いおうち
 
@@ -303,7 +303,7 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 - 遊びは、おにごっこ（75秒）、だるまさんがころんだ（80秒）、かけっこ（70秒）。道や扉や依頼の印から離れた、近くの空いた所へ移って始まる。やめるには、一覧の「あそびをやめる」、みんなを呼ぶ（F）、遠くへ行くのどれか。
 - 一緒に遊ぶと仲良し度が上がり、下がらない。なかよしの子は呼ぶ前に手をふり、だいのなかよしの子は、お花やきのみをくれる。
 - 呼んでいない仲間は、ときどき2人で並んで座るか、追いかけっこをする。
-- 決まりは `src/gestures.js`、`src/playtime.ts`、`src/bonds.ts`、`src/clearing.ts`、`src/party.ts`、画面は `src/features/friends.js` と `match.js`。
+- 決まりは `src/gestures.ts`、`src/playtime.ts`、`src/bonds.ts`、`src/clearing.ts`、`src/party.ts`、画面は `src/features/friends.js` と `match.js`。
 
 ### 怖いやつの討伐
 

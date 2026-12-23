@@ -1,5 +1,5 @@
 // 仲間への合図と返し、3つの遊びを始めて終えるまで、一覧の収まり。
-import { REPLY_PATIENCE } from "../src/gestures.js";
+import { REPLY_PATIENCE } from "../src/gestures.ts";
 import { createPilot } from "./pilot.mjs";
 
 export default async function (tools) {

@@ -7,7 +7,7 @@ export const DIVE_SECONDS = 1.6;
 /**
  * spots は、貝の光る泡の場所。もぐっている間は、息切れも、泳ぎ直しもない。
  * dive は、もぐり始めの0から浮かび上がる1までの進み。もぐっていなければ0で、キャラの動きに使う。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
 export function shellDiving(spots) {
   const left = spots.map(({ x, z }) => ({ x, z, kind: "bubbles" }));

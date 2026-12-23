@@ -1,5 +1,5 @@
 // 町の外から中を見る窓口。足した遊びに渡す town と、開発者ツールと自動テストが使う game。
-import { openStorage } from "../shop.js";
+import { openStorage } from "../shop.ts";
 import { onKey } from "./keys.js";
 
 /**
@@ -7,7 +7,7 @@ import { onKey } from "./keys.js";
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
  *   features: import("../features.ts").Features, clock: import("../daytime.ts").DayClock, flight: import("../flying.ts").Flight,
- *   hud: import("../hud.js").MissionHud, shop: import("../shop.js").Shop,
+ *   hud: import("../hud.js").MissionHud, shop: import("../shop.ts").Shop,
  *   touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, parts: Record<string, any>,
  * }} options
  */
@@ -39,7 +39,7 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     /** ほかの遊びは features.get(id) で呼ぶ。 */
     features,
     say: (text) => hud.say(text),
-    /** お金と買った物を残す。遊びの記録は drawer.js に残す。 */
+    /** お金と買った物を残す。遊びの記録は drawer.ts に残す。 */
     save: () => shop.save(),
     /** 「☰」に項目を足し、ボタンを返す。PCには「☰」がないので、addKey も使う。 */
     addMenu(label, action) {

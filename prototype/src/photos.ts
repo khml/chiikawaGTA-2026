@@ -11,15 +11,22 @@ export const RESERVE = 16 * 1024;
 // 壁の掛け替えのような小さな増え方では、空きを確かめない。写真1枚はこれより大きい
 const SMALL_GROWTH = 1024;
 
-const isPhoto = (photo) => Number.isSafeInteger(photo?.id) && typeof photo.data === "string" && photo.data.startsWith("data:image/");
+export interface Photo { id: number; data: string }
+type PhotoStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+const isPhoto = (photo: any): photo is Photo => Number.isSafeInteger(photo?.id) && typeof photo.data === "string" && photo.data.startsWith("data:image/");
 
 export class Album {
+  storage: PhotoStorage | null;
+  kept: boolean;
+  list: Photo[] = [];
+  /** 壁の場所と、飾っている写真の番号。 */
+  walls: Record<string, number> = {};
+
   /** storage は使えない環境では null。kept が false の間は、今の中身が開き直すと消える。 */
-  constructor(storage = null) {
+  constructor(storage: PhotoStorage | null = null) {
     this.storage = storage;
     this.kept = Boolean(storage);
-    this.list = [];
-    this.walls = {};
     this.load();
   }
 
@@ -27,12 +34,12 @@ export class Album {
     return this.list.length >= PHOTO_MAX;
   }
 
-  find(id) {
+  find(id: number) {
     return this.list.find((photo) => photo.id === id) ?? null;
   }
 
   /** 足した写真を返す。いっぱいのときは、replace に消す1枚を指定しないと null。古い物を勝手には消さない。 */
-  add(data, replace = null) {
+  add(data: string, replace: number | null = null) {
     const at = replace === null ? this.list.length : this.list.findIndex(({ id }) => id === replace);
     if (at < 0 || (replace === null && this.full)) return null;
     const photo = { id: Math.max(0, ...this.list.map(({ id }) => id)) + 1, data };
@@ -42,14 +49,14 @@ export class Album {
     return photo;
   }
 
-  remove(id) {
+  remove(id: number) {
     this.unhang(id);
     this.list = this.list.filter((photo) => photo.id !== id);
     this.save();
   }
 
   /** 壁に飾る。同じ写真は1か所だけで、id が null なら外す。 */
-  hang(spot, id) {
+  hang(spot: string, id: number | null) {
     if (!WALL_SPOTS.includes(spot) || (id !== null && !this.find(id))) return;
     this.unhang(id);
     delete this.walls[spot];
@@ -57,7 +64,7 @@ export class Album {
     this.save();
   }
 
-  unhang(id) {
+  unhang(id: number | null) {
     this.walls = Object.fromEntries(Object.entries(this.walls).filter(([, hung]) => hung !== id));
   }
 
@@ -86,7 +93,7 @@ export class Album {
   }
 
   load() {
-    let saved;
+    let saved: any;
     try {
       // 途中で閉じると確認用の空きが残るので、消しておく
       this.storage?.removeItem(RESERVE_KEY);

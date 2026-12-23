@@ -6,7 +6,7 @@ import { spots } from "../src/areas/field/area.js";
 import { weeding } from "../src/areas/field/weeding.js";
 import { MissionBoard } from "../src/missions.ts";
 import { countDone, gradeOf, KITCHEN_TITLE, noticeList, passExam, RANKS, reasonOf, restoreRecord } from "../src/notice-board.ts";
-import { Shop } from "../src/shop.js";
+import { Shop } from "../src/shop.ts";
 import { createWorld } from "../src/world.js";
 
 const open = (definitions = Object.values(AREAS), wallet = { money: 0, done: {}, rank: 0 }) => {

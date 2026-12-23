@@ -17,7 +17,7 @@ const FIRST_GOLD = 3;
 /**
  * spots は草の生える候補の場所で、並び順に使う。乱数にしないのは、試験で同じ順を再現するため。
  * wallet から受ける級を決め、その本数を抜いたら合格。時間切れは不合格で、何も減らない。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
 export function weeding(spots, wallet = {}) {
   const grade = gradeOf(wallet);

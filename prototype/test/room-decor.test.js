@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import { RoomDecor } from "../src/room-decor.ts";
-import { Shop } from "../src/shop.js";
+import { Shop } from "../src/shop.ts";
 
 function memory(entries = {}) {
   const items = new Map(Object.entries(entries));

@@ -36,7 +36,7 @@ const GONE = ["dizzy", "flee"];
 
 /**
  * half は広場の半分の長さ { halfX, halfZ }、away は目を回した相手が逃げていく向き。
- * 返す物の約束は missions.js の MissionBoard を参照。それに加えて、見た目の側が次を読む。
+ * 返す物の約束は missions.ts の MissionBoard を参照。それに加えて、見た目の側が次を読む。
  *   foes     相手。state は動きの種類、age はその動きになってからの秒数
  *   poked    操作中のキャラがつついてからの秒数、aim はその向き
  *   friends  仲間ごとの、つついてからの秒数と向き

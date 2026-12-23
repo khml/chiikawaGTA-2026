@@ -114,7 +114,7 @@ export const payOf = (rate) => PAY.min + 10 * Math.round(((PAY.max - PAY.min) / 
 const WORTH = { perfect: 1, good: 0.6, miss: 0 };
 
 /**
- * 1曲ぶんの遊び。返す物の約束は missions.js の MissionBoard を参照。
+ * 1曲ぶんの遊び。返す物の約束は missions.ts の MissionBoard を参照。
  * 時刻は begin で渡す clock の { time(), lag() } から読む。update の dt は上限があり、足すと曲とずれる。
  * lag は、押してからその知らせを処理するまでの秒数。onDone は、最後まで演奏したときに呼ぶ。
  */

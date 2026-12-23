@@ -59,7 +59,7 @@ function approach(from, to, step) {
 }
 
 /**
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  * spot は世界の座標、gate と bushes は森の中の座標で受け取る。
  * guards と hideouts は見た目が読む。returnTo は、つかまったキャラを戻す場所で、見た目の側が移して null にする。
  */

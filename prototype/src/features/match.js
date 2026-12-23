@@ -1,4 +1,4 @@
-// 仲間との遊びを、町で進める。動きと勝ち負けは playtime.js、遊び場は clearing.js が決める。
+// 仲間との遊びを、町で進める。動きと勝ち負けは playtime.ts、遊び場は clearing.ts が決める。
 import * as THREE from "three";
 import { findField, pointIn } from "../clearing.ts";
 import { createMatch, GAMES, playRefusal } from "../playtime.ts";

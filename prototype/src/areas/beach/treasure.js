@@ -16,7 +16,7 @@ const meter = (level) => "●".repeat(level) + "○".repeat(SIGNAL_RANGES.length
 /**
  * spots は埋まっている候補を、浜の西、中央、東の順に同じ数ずつ並べたもの。
  * 区画ごとに1つ選ぶので、宝が1か所に固まらない。random は試験で同じ場所を選び直すためにある。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
 export function treasureHunt(spots, random = Math.random) {
   const size = spots.length / 3;

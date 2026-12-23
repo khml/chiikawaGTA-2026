@@ -1,6 +1,6 @@
 // カメラを構えて撮り、見返し、消し、おうちに飾る。PCはキーとマウス、スマホは指で行う。
 import { meadow } from "../src/areas/meadow/area.js";
-import { PHOTO_MAX } from "../src/photos.js";
+import { PHOTO_MAX } from "../src/photos.ts";
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };

@@ -2,9 +2,9 @@
 import * as THREE from "three";
 import { CAST } from "../cast.js";
 import { Garage, topSpeedOf } from "../car-types.ts";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { turnToward } from "../movement.ts";
-import { openStorage, Shop } from "../shop.js";
+import { openStorage, Shop } from "../shop.ts";
 import { ShopPanel } from "../shop-panel.js";
 
 /**

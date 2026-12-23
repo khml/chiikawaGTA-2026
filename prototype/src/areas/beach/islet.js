@@ -9,7 +9,7 @@ const ADMIRE_SECONDS = 1.5;
 /**
  * spots は、小島の印の場所。{ x, z, clue } の clue が、地図に書かれた手がかりになる。
  * 当たりは始めるたびに選び直す。random は試験で同じ場所を選び直すためにある。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
 export function isletTreasure(spots, random = Math.random) {
   const marks = spots.map(({ x, z, clue }) => ({ x, z, clue, kind: "digspot" }));

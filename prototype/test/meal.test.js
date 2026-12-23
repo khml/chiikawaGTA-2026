@@ -10,7 +10,7 @@ import {
 } from "../src/meal.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
-import { Shop, SNACK_SECONDS } from "../src/shop.js";
+import { Shop, SNACK_SECONDS } from "../src/shop.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

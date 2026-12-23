@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Car } from "../src/car.js";
 import { CAR_TYPES, COLORS, Garage, GARAGE_CARS, GOLD, SLOTS, topSpeedOf } from "../src/car-types.ts";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import * as AREAS from "../src/areas/index.js";
 import { CHASE_SECONDS } from "../src/areas/field/boss.js";
 import { MissionBoard } from "../src/missions.ts";
