@@ -9,6 +9,17 @@ export const CREAM = "#fffaf0";
 export const ball = new THREE.SphereGeometry(1, 12, 8);
 // 花びら用。数が多く、小さくしか映らないので粗くする
 export const bead = new THREE.SphereGeometry(1, 5, 3);
-export const box = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 2, r);
+const boxes = new Map();
+/**
+ * 角の丸い箱。角の計算が長く、同じ大きさの箱を町じゅうで使うので、計算した点を写して渡す。
+ * 1つを使い回さないのは、受け取った側が動かしたり曲げたりしてよいようにするため。
+ */
+export function box(w, h, d, r = 0.05) {
+  const key = `${w},${h},${d},${r}`;
+  if (!boxes.has(key)) boxes.set(key, new RoundedBoxGeometry(w, h, d, 2, r));
+  const { type, parameters } = boxes.get(key);
+  // 粗い形は、種類と引数から作り直す（coarse.js）
+  return Object.assign(new THREE.BufferGeometry().copy(boxes.get(key)), { type, parameters });
+}
 export const rod = (r1, r2, h, n = 14) => new THREE.CylinderGeometry(r1, r2, h, n);
 export const lathe = (profile, n = 32) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), n);

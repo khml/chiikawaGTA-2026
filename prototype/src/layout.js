@@ -94,17 +94,20 @@ function spans(points) {
 
 /** least より近い所があれば、そこまでの距離の2乗を返す。 */
 function nearer(p, points, least) {
+  // p にはいろいろな形の物が渡される。読むたびに形を調べ直すので、始めに1度だけ読む
+  const px = p.x;
+  const pz = p.z;
   for (const { from, to, left, right, top, bottom } of spans(points)) {
-    const outX = Math.max(left - p.x, 0, p.x - right);
-    const outZ = Math.max(top - p.z, 0, p.z - bottom);
+    const outX = Math.max(left - px, 0, px - right);
+    const outZ = Math.max(top - pz, 0, pz - bottom);
     if (outX * outX + outZ * outZ >= least) continue;
     for (let i = from + 1; i <= to; i++) {
       const a = points[i - 1];
       const dx = points[i].x - a.x;
       const dz = points[i].z - a.z;
-      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-      const x = a.x + dx * t - p.x;
-      const z = a.z + dz * t - p.z;
+      const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz)));
+      const x = a.x + dx * t - px;
+      const z = a.z + dz * t - pz;
       least = Math.min(least, x * x + z * z);
     }
   }

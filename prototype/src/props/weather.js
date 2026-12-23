@@ -18,7 +18,11 @@ const FOLIAGE = {
   "#8bb092": { spring: "#95ba92", summer: "#78a780", autumn: "#bfa262", winter: "#96aba6" },
 };
 const SNOW = new THREE.Color("#f7fbff");
-const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({ from: new THREE.Color(hex), seasons }));
+// 起動のたびに何万もの点を塗るので、色の名前は先に読み解いておく
+const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({
+  from: new THREE.Color(hex),
+  seasons: Object.fromEntries(Object.entries(seasons).map(([season, name]) => [season, new THREE.Color(name)])),
+}));
 // 地面の草の株（props/ground.js）
 const TUFT = new THREE.Color("#7d9f5c");
 // これより低い面は、道や敷物なので雪を載せない
@@ -32,19 +36,26 @@ export function createPainter(groups) {
   const flats = [];
   const tufts = [];
   const seen = new Set();
-  const point = new THREE.Vector3();
-  const tone = new THREE.Color();
   /** いまの季節と積もり方。あとからできた粗い形も、同じ色に塗る。 */
   let now;
   function recolor({ color, base, leaves, tops }, { season, cover }) {
-    color.array.set(base);
-    for (const [i, seasons] of leaves) {
-      tone.set(seasons[season]);
-      color.setXYZ(i, tone.r, tone.g, tone.b);
+    const { array } = color;
+    array.set(base);
+    for (const { from, to, seasons } of leaves) {
+      const { r, g, b } = seasons[season];
+      for (let at = from; at < to; at += 3) {
+        array[at] = r;
+        array[at + 1] = g;
+        array[at + 2] = b;
+      }
     }
-    for (const i of tops) {
-      tone.fromArray(color.array, i * 3).lerp(SNOW, cover * 0.92);
-      color.setXYZ(i, tone.r, tone.g, tone.b);
+    const thick = cover * 0.92;
+    if (thick) {
+      for (const at of tops) {
+        array[at] += (SNOW.r - array[at]) * thick;
+        array[at + 1] += (SNOW.g - array[at + 1]) * thick;
+        array[at + 2] += (SNOW.b - array[at + 2]) * thick;
+      }
     }
     color.needsUpdate = true;
   }
@@ -56,21 +67,23 @@ export function createPainter(groups) {
     const leaves = [];
     const tops = [];
     let leaf;
+    const m = matrixWorld.elements;
     for (let i = 0; i < color.count; i++) {
       const at = i * 3;
       // 部品ごとに同じ色が続くので、色が変わった所でだけ探す
       if (!i || base[at] !== base[at - 3] || base[at + 1] !== base[at - 2] || base[at + 2] !== base[at - 1]) {
         leaf = palette.find(({ from }) => sameColor(from, base[at], base[at + 1], base[at + 2]));
+        if (leaf) leaves.push({ from: at, to: at, seasons: leaf.seasons });
       }
-      if (leaf) leaves.push([i, leaf.seasons]);
-      if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y > SNOW_HEIGHT) tops.push(i);
+      if (leaf) leaves.at(-1).to = at + 3;
+      if (normal.getY(i) > 0.55 && m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13] > SNOW_HEIGHT) tops.push(at);
     }
     if (!leaves.length && !tops.length) return;
     const target = { color, base, leaves, tops };
     targets.push(target);
     if (now) recolor(target, now);
   }
-  for (const group of groups) {
+  function add(group) {
     group.updateMatrixWorld(true);
     group.traverse((mesh) => {
       // 遠くの木と茂みの簡略な形
@@ -86,12 +99,24 @@ export function createPainter(groups) {
       whenCoarse(mesh.geometry, (coarse) => collect(coarse, mesh.matrixWorld));
     });
   }
-  return (season, cover) => {
+  const tintTuft = (material) => material.color.copy(TUFT).lerp(SNOW, now.cover * 0.6);
+  const tintFlat = ({ material, seasons }) => material.color.set(seasons[now.season]).lerp(SNOW, now.cover * 0.45);
+  groups.forEach(add);
+  return Object.assign((season, cover) => {
     now = { season, cover };
     for (const target of targets) recolor(target, now);
-    for (const material of tufts) material.color.copy(TUFT).lerp(SNOW, cover * 0.6);
-    for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
-  };
+    tufts.forEach(tintTuft);
+    flats.forEach(tintFlat);
+  }, {
+    /** あとからできた景色を、いまの季節と積もり方に塗る。 */
+    add(group) {
+      const [tuft, flat] = [tufts.length, flats.length];
+      add(group);
+      if (!now) return;
+      tufts.slice(tuft).forEach(tintTuft);
+      flats.slice(flat).forEach(tintFlat);
+    },
+  });
 }
 
 const pose = new THREE.Object3D();
@@ -237,10 +262,12 @@ export function createTracks(scene, capacity = 240) {
 
 /** 小さな花を、積もるにつれて雪に埋める。 */
 export function createBurial(groups) {
-  const beds = groups.flatMap((group) => group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
-  return (cover) => {
+  const beds = [];
+  const add = (group) => beds.push(...group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
+  groups.forEach(add);
+  return Object.assign((cover) => {
     for (const { mesh, all } of beds) mesh.count = Math.round(all * (1 - cover));
-  };
+  }, { add });
 }
 
 const UMBRELLAS = ["#8fc3e6", "#f7a8b8", "#f9d977", "#b9d99a"];

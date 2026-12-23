@@ -12,7 +12,8 @@ export default async function (tools) {
   const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
-  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
+  // 番人と花育ての4つは、夜だけの依頼を含むので、mountain-life で確かめる
+  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from&&!['hutkeeper','grower'].includes(m.from))
     .map(({title,from,start,reward,seconds,stages,ask,thanks})=>({i,title,from,start,reward,seconds,ask,thanks,play:stages.some(s=>s.play)})))`);
   check("住人の依頼が12ある", quests.length === 12, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");

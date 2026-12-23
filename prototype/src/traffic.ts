@@ -174,8 +174,11 @@ function seededRandom(seed: number) {
   };
 }
 
-const farFrom = (p: Point, circles: Circle[], margin: number) =>
-  circles.every((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r + margin);
+/** 走る車が、前の空きを探るたびに町じゅうの物で調べる。距離を測るのは、縦にも横にも近い物だけにする。 */
+const farFrom = (p: Point, circles: Circle[], margin: number) => circles.every((c) => {
+  const reach = c.r + margin;
+  return Math.abs(c.x - p.x) > reach || Math.abs(c.z - p.z) > reach || Math.hypot(c.x - p.x, c.z - p.z) > reach;
+});
 
 export class Traffic {
   neighbours: (id: string) => string[];

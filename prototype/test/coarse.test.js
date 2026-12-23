@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import * as THREE from "three";
 import { coarseOf, coarsePart, NearbyDetail } from "../src/coarse.js";
+import { box } from "../src/props/shapes.js";
 import { createPainter } from "../src/props/weather.js";
 import { place, Sculpture } from "../src/style.js";
 
@@ -81,5 +82,15 @@ describe("区画ごとの細かさ", () => {
     const { color, normal } = far.geometry.attributes;
     const top = Array.from({ length: color.count }, (_, i) => i).find((i) => normal.getY(i) > 0.9);
     assert.ok(color.getX(top) > 0.8);
+  });
+
+  it("角の丸い箱を動かしても、あとで作る同じ大きさの箱は元の形で、遠くでは粗くなる", () => {
+    const moved = box(0.7, 0.4, 0.3);
+    const before = [...moved.attributes.position.array];
+    moved.translate(1, 2, 3);
+    const next = box(0.7, 0.4, 0.3);
+    assert.deepEqual([...next.attributes.position.array], before);
+    assert.ok(coarsePart(next).attributes.position.count < next.attributes.position.count);
+    assert.equal(coarsePart(moved), moved);
   });
 });

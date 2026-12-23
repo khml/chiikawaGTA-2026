@@ -18,12 +18,13 @@ const SCOPE_ZOOM = 2.6;
 const SCOPE_ARM = 0.6;
 
 /** 遠くの簡略な町は灯りを持たないので、建物の所に窓明かりの点を置く。 */
-function farWindows({ area: { local }, far }) {
+function farWindows(view) {
+  const { area: { local } } = view;
   const spots = [...local.landmarks, ...(local.outskirts?.houses ?? []), ...(local.outskirts?.lamps ?? [])];
   if (!spots.length) return null;
   const { sprite } = glints(new Float32Array(spots.flatMap(({ x, z }) => [x, WINDOW_HEIGHT, z])), { color: "#ffcf73", size: 1.3, fog: false });
   sprite.visible = false;
-  far.add(sprite);
+  view.whenBuilt(({ far }) => far.add(sprite));
   return sprite;
 }
 
@@ -44,6 +45,7 @@ export function create(town) {
   const near = ({ x, z }) => Math.hypot(x - scope.x, z - scope.z) < SCOPE_REACH + mark.r;
 
   function look() {
+    town.around.showAll();
     peek = { yaw: view_.yaw, pitch: view_.pitch, fov: camera.fov };
     Object.assign(view_, SCOPE_VIEW);
     town.say("町のほうが見えるよ");
@@ -64,7 +66,7 @@ export function create(town) {
     const season = town.features.get("weather")?.season ?? "spring";
     if (season === dressed) return;
     dressed = season;
-    view.detail.userData.season?.(season);
+    view.whenBuilt(({ detail }) => detail.userData.season?.(season));
   }
 
   /** 天気が霧を決めたあとに呼ぶ。 */
