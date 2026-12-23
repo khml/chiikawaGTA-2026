@@ -17,9 +17,9 @@ export const BAND = { min: 150, max: 450 };
  *   遊びのある依頼は、道のりでは決まらないので、制限時間の PLAY_SHARE。制限が無ければ PLAY
  *   曲の長さのように分かっている物は SECONDS に書く
  */
-const START = 20;
-const CAR = 4;
-const FOOT = 1.5;
+export const START = 20;
+export const CAR = 4;
+export const FOOT = 1.5;
 const PLAY_SHARE = 0.6;
 const PLAY = 90;
 const SECONDS: Record<string, number> = { 演奏会: 45 };
@@ -51,9 +51,9 @@ const extraOf = ({ exam, spot, reward }: Mission) => (exam ? RANKS[0].count * WE
 /** 1回分の { seconds, yen, perMinute }。制限時間が余れば、その分の上乗せも数える。 */
 export function earningOf(mission: Mission) {
   const play = mission.stages.some((stage) => stage.play);
-  const active = SECONDS[mission.title] ?? (play ? (mission.seconds ? mission.seconds * PLAY_SHARE : PLAY) : travelSeconds(mission));
-  const spare = mission.seconds ? Math.max(0, Math.floor(mission.seconds - active)) : 0;
-  const yen = mission.reward + spare * SECONDS_BONUS + extraOf(mission);
+  const active = mission.estimate ?? SECONDS[mission.title] ?? (play ? (mission.seconds ? mission.seconds * PLAY_SHARE : PLAY) : travelSeconds(mission));
+  const spare = mission.seconds && !mission.flat ? Math.max(0, Math.floor(mission.seconds - active)) : 0;
+  const yen = mission.reward + spare * SECONDS_BONUS + (mission.flat ? 0 : extraOf(mission));
   const seconds = active + START;
   return { seconds: Math.round(seconds), yen, perMinute: Math.round((yen / seconds) * 60) };
 }
