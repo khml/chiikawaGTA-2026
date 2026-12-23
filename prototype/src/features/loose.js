@@ -1,0 +1,142 @@
+// 物理エンジンで動く物と、車の傾きと横転。置き場所と重さは loose.js、動きは physics.js と car-body.js、形は props/loose.js。
+import { CarBody } from "../car-body.js";
+import { LooseThings, looseIn, rampHeight, rampsIn } from "../loose.js";
+import { DEBRIS_LIMITS } from "../props/debris.js";
+import { ChipPool, createWreckage } from "../wreckage.js";
+import { BODY_RADIUS } from "../movement.js";
+import { loadPhysics, Physics } from "../physics.js";
+import { createLooseLooks, placeRamp } from "../props/loose.js";
+
+const PERSON_MASS = 32;
+// 物に押し返されてこれだけずれたら、車を止める。これより小さいずれは、次の刻みで追いつく
+const BLOCKED_METERS = 0.02;
+const BLOCKED_KEEP = 0.85;
+// これより弱い当たりでは、車体を揺らさない
+const JOLT_FROM = 1.5;
+const RIGHT_REACH = 2.2;
+// 小さな物なので、これより遠いと見分けられない
+const SEEN_METERS = 32;
+const RIGHT_LABEL = "車を起こす";
+
+export async function create(town) {
+  await loadPhysics();
+  const physics = new Physics(town.bounds);
+  const things = new LooseThings(physics, town.areas.flatMap(looseIn));
+  const look = createLooseLooks(town.scene);
+  for (const thing of things.list) thing.object = look(thing.kind);
+  town.propBreak.toss = createWreckage(physics);
+  town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
+  const ramps = town.areas.flatMap(rampsIn);
+  for (const ramp of ramps) {
+    physics.addRamp(ramp);
+    placeRamp(town.scene, ramp);
+  }
+  const ground = town.areas.flatMap(({ obstacles }) => obstacles);
+  let walls = ground;
+  /** 遊びが建てる物は途中で増える。毎刻み並べ直すと重いので、数が変わったときだけにする。 */
+  function wallsNow() {
+    const { solids } = town;
+    if (walls.length !== ground.length + solids.length) walls = [...ground, ...solids];
+    return walls;
+  }
+
+  const bodies = new Map();
+  /** 借りた町の車は途中で加わり、返すと外れる。 */
+  function matchCars() {
+    for (const car of town.cars) if (!bodies.has(car)) bodies.set(car, new CarBody(physics, car.state));
+    for (const [car, body] of bodies) {
+      if (town.cars.includes(car)) continue;
+      body.remove();
+      bodies.delete(car);
+      car.tumbling = false;
+      car.shift.set(0, 0, 0);
+      car.tilt.identity();
+    }
+  }
+
+  function joltCars() {
+    const { driving } = town;
+    if (!driving) return;
+    for (const { target, impact, direction, broke } of driving.state.hits ?? []) {
+      if (broke || impact < JOLT_FROM) continue;
+      bodies.get(driving).jolt(direction, impact);
+      bodies.get(target.owner)?.jolt({ x: -direction.x, z: -direction.z }, impact);
+    }
+  }
+
+  /** 物理が決めた姿を、車へ返す。 */
+  function takePose(car, body) {
+    const { x, z, heading, shift, tilt } = body.pose;
+    if (body.tumbling) Object.assign(car.state, { x, z, heading, speed: 0 });
+    else if (Math.hypot(x - car.state.x, z - car.state.z) > BLOCKED_METERS) {
+      Object.assign(car.state, { x, z, speed: car.state.speed * BLOCKED_KEEP });
+    }
+    car.tumbling = body.tumbling;
+    Object.assign(car.shift, shift);
+    car.tilt.copy(tilt);
+    car.place();
+  }
+
+  function show() {
+    for (const { body, object } of things.list) {
+      object.position.copy(body.translation());
+      object.quaternion.copy(body.rotation());
+      const { x, z } = town.leader.position;
+      object.visible = Math.hypot(object.position.x - x, object.position.z - z) < SEEN_METERS;
+    }
+  }
+  show();
+
+  const drivenBody = () => (town.driving ? bodies.get(town.driving) : null);
+  const liftUp = (body) => ({ label: RIGHT_LABEL, use: () => body.right() });
+
+  return {
+    id: "loose",
+    list: things.list,
+    physics,
+    bodies,
+    ramps,
+    /** 1刻みの計算にかかった時間（ミリ秒）。 */
+    cost: 0,
+    moving: things.list.map(({ object }) => object),
+    get busy() {
+      const body = drivenBody();
+      return body?.stuck ? liftUp(body) : null;
+    },
+    /** 降りている間に、倒れたままの車のそばで起こせる。 */
+    target({ x, z, indoors }) {
+      if (indoors) return null;
+      const near = [...bodies].filter(([, body]) => body.stuck)
+        .map(([car, body]) => ({ gap: Math.max(0, car.distanceTo({ x, z })), ...liftUp(body) }))
+        .filter(({ gap }) => gap < RIGHT_REACH);
+      return near.sort((a, b) => a.gap - b.gap)[0] ?? null;
+    },
+    step(dt, { indoors, paused }) {
+      if (indoors || paused || !dt) return;
+      const began = performance.now();
+      const walkers = town.characters.filter((c) => !c.riding && c.object.visible);
+      physics.setWalls(town.destruction.standing(wallsNow()));
+      physics.movePeople(walkers.map((c) => ({ key: c.name, ...c.position, r: BODY_RADIUS, mass: PERSON_MASS })));
+      physics.moveMovers(town.movers());
+      matchCars();
+      joltCars();
+      for (const [car, body] of bodies) body.follow(car.state);
+      physics.step();
+      for (const [car, body] of bodies) {
+        body.settle();
+        takePose(car, body);
+      }
+      // 乗った人は先に動かしてあるので、車の姿が決まってから座り直さないと、1コマ遅れて見える
+      const { driving } = town;
+      town.seated.forEach((c, i) => c.ride(0, driving.seat(i), driving.state.heading, driving.tilt));
+      for (const c of walkers) {
+        const back = physics.heldBack(c.name);
+        if (back) Object.assign(c.position, back);
+        c.ground = rampHeight(ramps, c.position);
+      }
+      things.update(dt, town.leader.position);
+      show();
+      this.cost = performance.now() - began;
+    },
+  };
+}

@@ -11,6 +11,7 @@ import { nearest } from "./action.js";
  *   action             ジャンプのボタンの役目を替える間 { label, use(repeated) }
  *   target(at)         行動ボタンの相手 { gap, label, use() }。いなければ null。at は { x, z, indoors }
  *   solids             通れない物 [{ x, z, r }]
+ *   moving             毎刻み動く見た目。描く速さが刻みと違っても、なめらかに見せる
  *   shot               カメラの映す所 { focus, distance }。ふだんは null
  *   drive(character)   呼んでいない仲間の動きを引き受ける { direction, run, speed, hop }。引き受けないなら null
  *   mayRest(p)         仲間が歩き回りで p を休む所にしてよいか
@@ -51,6 +52,10 @@ export class Features {
 
   get solids() {
     return this.list.flatMap(({ solids = [] }) => solids);
+  }
+
+  get moving() {
+    return this.list.flatMap(({ moving = [] }) => moving);
   }
 
   first(name) {
