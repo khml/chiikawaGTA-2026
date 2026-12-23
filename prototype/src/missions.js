@@ -4,7 +4,7 @@ import { tipOf } from "./talents.js";
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
-const SECONDS_BONUS = 2;
+export const SECONDS_BONUS = 2;
 // 2周目からは制限時間を縮める。これより縮めると、道なりに走って間に合わなくなる
 const TIGHTEN = 0.9;
 const MIN_TIME_SCALE = 0.7;

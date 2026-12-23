@@ -1,9 +1,8 @@
 // 部屋の「もようがえ」の画面。場所を選ぶと、そこに置ける持ち物が並ぶ。
-import { choicesFor, SPOTS, themesIn } from "./decor.js";
+import { ALL_SPOTS, choicesFor, themesIn } from "./decor.js";
 
 const byId = (id) => document.getElementById(id);
 const THEME = { id: "theme", name: "壁と床の色" };
-const PLACES = [...SPOTS, THEME];
 
 function button(name, note, onClick) {
   const item = document.createElement("button");
@@ -21,10 +20,15 @@ function button(name, note, onClick) {
 
 export class DecorPanel {
   /** onLook(spot) は、選んだ場所が見えるように視点を動かすため。壁と床の色を選ぶときは呼ばない。 */
-  constructor(shop, album, { decor, roomId, onChange, onLook, onClose }) {
-    Object.assign(this, { shop, album, decor, roomId, onChange, onLook, place: null });
+  /** spots() は、いまの部屋の飾る場所。 */
+  constructor(shop, album, { decor, roomId, spots, onChange, onLook, onClose }) {
+    Object.assign(this, { shop, album, decor, roomId, spots, onChange, onLook, place: null });
     byId("decor-close").addEventListener("click", onClose);
     byId("decor-back").addEventListener("click", () => this.choosePlace(null));
+  }
+
+  get places() {
+    return [...this.spots(), THEME];
   }
 
   get open() {
@@ -55,7 +59,7 @@ export class DecorPanel {
     this.render();
     // 並びが入れ替わると、選んでいたボタンが消えて、キーで続けて選べなくなる
     const buttons = [...byId("decor-items").children];
-    (buttons.find((b) => b.getAttribute("aria-pressed") === "true") ?? buttons[PLACES.indexOf(last)] ?? buttons[0])?.focus();
+    (buttons.find((b) => b.getAttribute("aria-pressed") === "true") ?? buttons[this.places.indexOf(last)] ?? buttons[0])?.focus();
     byId("decor").scrollTop = 0;
   }
 
@@ -93,13 +97,13 @@ export class DecorPanel {
 
   render() {
     const { place, shop } = this;
-    const anything = PLACES.some((p) => this.choices(p).length);
+    const anything = this.places.some((p) => this.choices(p).length);
     byId("decor-back").hidden = !place;
     byId("decor-guide").textContent = !anything ? "飾れる物を、まだ持っていないよ。お店で家具を買えるよ"
       : !place ? "飾る場所を選んでね"
         : this.choices(place).length ? `${place.name}：飾る物を選んでね`
           : `${place.name}：ここに飾れる物は、お店で買えるよ${place.fits === "wall" && this.roomId() === "home" ? "。写真を撮っても飾れるよ" : ""}`;
-    byId("decor-items").replaceChildren(...(place ? this.choiceButtons(place) : PLACES.map((p) => {
+    byId("decor-items").replaceChildren(...(place ? this.choiceButtons(place) : this.places.map((p) => {
       const item = this.choices(p).find(({ id }) => id === this.current(p));
       return button(p.name, item?.name ?? (p === THEME ? "元の色" : "なし"), () => this.choosePlace(p));
     })));
@@ -112,7 +116,7 @@ export class DecorPanel {
     const now = this.current(place);
     const none = { id: null, name: place === THEME ? "元の色" : "なし" };
     return [none, ...this.choices(place)].map(({ id, name, data }) => {
-      const elsewhere = id && place !== THEME && SPOTS.find((spot) => spot !== place && this.current(spot) === id);
+      const elsewhere = id && place !== THEME && ALL_SPOTS.find((spot) => spot !== place && this.current(spot) === id);
       const item = button(name, elsewhere ? `いまは${elsewhere.name}` : "", () => this.put(place, id));
       if (data) item.prepend(Object.assign(new Image(), { src: data, alt: "" }));
       item.setAttribute("aria-pressed", id === now);

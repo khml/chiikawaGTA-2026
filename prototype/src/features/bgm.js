@@ -32,7 +32,7 @@ export function create(town) {
     step(dt, { indoors }) {
       const play = town.board.play;
       const id = choose(dt, {
-        area: town.here.id, night: town.night, indoors, concert: town.concert,
+        area: town.here.id, night: town.night, indoors, concert: town.concert || Boolean(town.features.get("stories")?.celebrating),
         chimera: Boolean(play?.foes?.some(({ look }) => look === "chimera")), scare: Boolean(play?.guards),
       });
       // 「音を消す」の間は、聞こえない音を作らない

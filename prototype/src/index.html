@@ -122,6 +122,20 @@
   .sheet > header button { background: #eee; color: #333; font-size: 13px; white-space: nowrap; }
   .sheet button[aria-pressed="true"] { background: #6d3fd9; }
   .sheet button:disabled { background: #e6e6e6; color: #767676; cursor: default; }
+  /* 家で手紙を開くと、下に残る「もようがえ」が手紙の文に重なる */
+  body:has(#stories:not([hidden])) #decorate { display: none; }
+  #left #story-chip { border: 0; font: inherit; font-size: 13px; font-weight: 700; text-align: left; color: inherit; cursor: pointer; pointer-events: auto; border-left: 5px solid #ff8a3d; }
+  body.touch #left #story-chip { min-height: 40px; font-size: 12px; line-height: 16px; padding: 4px 8px; }
+  body.indoors #story-chip, body.performing #story-chip { display: none; }
+  #stories p.line { font-size: 16px; line-height: 1.7; margin: 8px 0; }
+  #stories .stack { display: grid; gap: 6px; margin: 8px 0; }
+  #stories .row { display: flex; gap: 8px; margin: 8px 0; }
+  #stories .row button { flex: 1; }
+  #notice li.story-row small { font-size: 12px; }
+  #play-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
+  body.touch #play-status { top: calc(var(--t) + 96px); font-size: 12px; }
+  @media (orientation: landscape) { body.touch #play-status { top: calc(var(--t) + 46px); } }
+  #play-status[hidden], body.reading #play-status { display: none; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
   /* 色に頼らず、残りの長さで具合が分かる棒 */
   #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }
@@ -228,7 +242,7 @@
   body.touch:has(#toast:not([hidden])) #help { visibility: hidden; }
   body.touch #toast { font-size: 16px; width: max-content; max-width: calc(100vw - 60px); box-sizing: border-box; pointer-events: none; }
   /* 画面の中央はキャラと車がいるので、右下の運転のボタンの上に出す。その上は空けておく */
-  body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
+  body.touch #prompt { z-index: 2; left: auto; right: var(--r); bottom: calc(var(--b) + 84px); transform: none; min-width: 88px; max-width: calc(100vw - var(--l) - var(--r) - 128px); min-height: 40px; padding: 0 12px; font-size: 15px; background: #fff3b8; }
   body.touch #speed { right: calc(var(--r) + 96px); bottom: calc(var(--b) + 90px); padding: 2px 8px; font-size: 15px; pointer-events: none; }
   /* 速度の帯の高さを変えずに、下の余白に重ねる */
   body.touch #condition { position: absolute; left: 8px; right: 8px; bottom: 1px; height: 2px; }
@@ -285,6 +299,9 @@
   @media (orientation: portrait) {
     /* 地図とお金と効き目の下。依頼の1行には重ねる */
     #guide-all { top: calc(var(--t) + 108px); }
+    /* 1列だと画面の下まで伸び、外側に触れて閉じる所が残らない */
+    body.touch #menu { grid-template-columns: repeat(2, 1fr); }
+    body.touch #menu button { min-width: 0; padding: 0 8px; font-size: 13px; }
   }
   @media (orientation: landscape) {
     /* 右の効き目の残りと横に重ならない幅にする */
@@ -296,9 +313,9 @@
     #guide { top: calc(var(--t) + 158px); }
   }
   @media (orientation: landscape) and (max-height: 360px) {
-    /* 項目が増えると、2列では左下のスティックの高さまで伸びる */
-    body.touch #menu { grid-template-columns: repeat(3, 1fr); }
-    body.touch #menu button { min-width: 0; padding: 0 6px; font-size: 13px; }
+    /* 12項目の3段が、右の行動ボタンと左下のスティックの上にちょうど収まる。列や余白を変えると重なる */
+    body.touch #menu { grid-template-columns: repeat(4, 1fr); top: 46px; padding: 4px; gap: 2px; }
+    body.touch #menu button { min-width: 0; min-height: 40px; height: 40px; padding: 0 6px; font-size: 13px; }
   }
   #decor-items img { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 4px; }
   body.photographing :is(#left, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all, #prompt, #repair, #decorate, #speed) { display: none !important; }
@@ -379,7 +396,7 @@
   <kbd>Q</kbd> <kbd>R</kbd> / ドラッグ：視点を回す<br>
   <kbd>F</kbd>：みんなを呼ぶ / 解散する<br>
   ホイール：ズーム　<kbd>N</kbd>：昼と夜　<kbd>M</kbd>/<kbd>K</kbd>：音/曲<br>
-  <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代　<kbd>P</kbd>：写真</div>
+  <kbd>1</kbd>〜<kbd>4</kbd>：キャラ交代　<kbd>P</kbd>：写真<br><kbd>B</kbd>：図鑑</div>
 </div>
 </div>
 <div id="who">

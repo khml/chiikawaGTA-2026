@@ -5,7 +5,7 @@ import { ball, lathe, rod, WOOD } from "./shapes.js";
 
 // 茂みは町でいちばん数が多く、描く量の4割を占める。根元のかたまりと、数センチの花びらは粗くしても見分けがつかない
 const lowPuff = new THREE.SphereGeometry(1, 9, 6);
-const petal = new THREE.OctahedronGeometry(1);
+export const petal = new THREE.OctahedronGeometry(1);
 
 /** もこもこの茂み。半径1で作り、置くときに拡大する。 */
 function bushGeometry(seed) {

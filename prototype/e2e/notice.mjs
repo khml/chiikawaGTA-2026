@@ -57,7 +57,8 @@ export default async function (tools) {
   await ok("案内は取り消せる", `game.notice.picked===null&&!${title}.startsWith('掲示板')`);
   if (phone) {
     await press("#menu-button");
-    await press("#menu button:last-child");
+    await ev("[...document.querySelectorAll('#menu button')].find((b)=>b.textContent==='依頼の掲示板').dataset.e2e='notice'");
+    await press("#menu [data-e2e=notice]");
     await ok("「☰」からも掲示板を開ける", "game.notice.open");
   } else await open();
   await choose(`案内する：${WEEDING}`);

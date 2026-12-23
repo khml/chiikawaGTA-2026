@@ -13,6 +13,8 @@ import { nearest } from "./action.js";
  *   solids             通れない物 [{ x, z, r }]
  *   moving             毎刻み動く見た目。描く速さが刻みと違っても、なめらかに見せる
  *   shot               カメラの映す所 { focus, distance }。ふだんは null
+ *   drive(character)   呼んでいない仲間の動きを引き受ける { direction, run, speed, hop }。引き受けないなら null
+ *   mayRest(p)         仲間が歩き回りで p を休む所にしてよいか
  *   step(dt, now)      毎コマ呼ぶ。now は { indoors, paused }。paused の間は、町の時間に合わせて止める
  */
 export class Features {
@@ -66,6 +68,18 @@ export class Features {
 
   target(at) {
     return nearest(...this.list.map((feature) => feature.target?.(at))) ?? null;
+  }
+
+  drive(character) {
+    for (const feature of this.list) {
+      const move = feature.drive?.(character);
+      if (move) return move;
+    }
+    return null;
+  }
+
+  mayRest(p) {
+    return this.list.every((feature) => feature.mayRest?.(p) ?? true);
   }
 
   step(dt, now) {

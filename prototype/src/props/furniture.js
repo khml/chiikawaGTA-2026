@@ -67,6 +67,72 @@ const SHAPES = {
     s.add(rod(0.03, 0.045, 0.16, 6), DARK_WOOD, [0, 0.9, 0], { rotate: [0, 0, 0.25] });
     s.add(ball, "#8fbf66", [0.13, 0.95, 0], { scale: [0.13, 0.03, 0.07], rotate: [0, 0, 0.35] });
   },
+  // 水草と小さな魚の入った水槽
+  fishtank(s) {
+    s.add(box(0.74, 0.5, 0.46), DARK_WOOD, [0, 0.25, 0]);
+    s.add(box(0.7, 0.44, 0.42, 0.04), "#a9e6e2", [0, 0.74, 0]);
+    s.add(box(0.74, 0.05, 0.46, 0.01), WOOD, [0, 0.99, 0]);
+    for (const [x, h] of [[-0.24, 0.26], [-0.17, 0.18], [0.25, 0.22]]) s.add(rod(0.012, 0.02, h, 5), "#5fae6c", [x, 0.54 + h / 2, -0.22]);
+    for (const [x, y, color] of [[-0.05, 0.8, "#f0903c"], [0.16, 0.66, "#f59fb4"]]) {
+      s.add(ball, color, [x, y, -0.22], { scale: [0.08, 0.055, 0.03] });
+      s.add(rod(0.001, 0.05, 0.08, 4), color, [x + 0.1, y, -0.22], { rotate: [0, 0, FLAT] });
+      s.add(bead, "#4b3426", [x - 0.04, y + 0.01, -0.25], { scale: [0.014, 0.014, 0.01] });
+    }
+  },
+  // 台にのせた虫かご。中は空にする
+  bugcage(s) {
+    s.add(rod(0.3, 0.3, 0.05, 16), WOOD, [0, 0.36, 0]);
+    for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.35, 6), DARK_WOOD, [x, 0.175, z]);
+    s.add(rod(0.27, 0.27, 0.07, 16), "#8fbf66", [0, 0.42, 0]);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      s.add(rod(0.012, 0.012, 0.42, 4), "#f2c14e", [Math.cos(a) * 0.23, 0.66, Math.sin(a) * 0.23]);
+    }
+    s.add(rod(0.1, 0.27, 0.14, 16), "#8fbf66", [0, 0.93, 0]);
+    s.add(ball, DARK_WOOD, [0, 1.02, 0], { scale: [0.045, 0.045, 0.045] });
+    s.add(ball, "#73bb74", [0.03, 0.49, 0], { scale: [0.14, 0.035, 0.08] });
+  },
+  // 貝がらを並べた2段の棚
+  shellshelf(s) {
+    for (const x of [-0.34, 0.34]) s.add(box(0.06, 1, 0.3, 0.02), WOOD, [x, 0.5, 0]);
+    for (const y of [0.08, 0.52, 0.96]) s.add(box(0.74, 0.05, 0.32, 0.01), DARK_WOOD, [0, y, 0]);
+    for (const [i, color] of ["#f8b7c4", "#8fd0e8", "#f4a261", "#c3aee6", "#6fc6b8", "#ffe3bd"].entries()) {
+      const [x, y] = [-0.2 + (i % 3) * 0.2, i < 3 ? 0.65 : 0.21];
+      s.add(ball, color, [x, y, -0.08], { scale: [0.085, 0.1, 0.05] });
+      s.add(bead, CREAM, [x, y - 0.08, -0.1], { scale: [0.045, 0.03, 0.03] });
+    }
+  },
+  // 町の住人の話のお礼
+  soupPot(s) {
+    s.add(rod(0.3, 0.34, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
+    s.add(rod(0.3, 0.27, 0.55, 18), "#c9d2d8", [0, 0.36, 0]);
+    s.add(rod(0.32, 0.32, 0.05, 18), "#9aa6b0", [0, 0.66, 0]);
+    s.add(ball, DARK_WOOD, [0, 0.72, 0], { scale: [0.06, 0.05, 0.06] });
+    for (const x of [-1, 1]) s.add(box(0.1, 0.05, 0.08, 0.02), "#9aa6b0", [x * 0.33, 0.52, 0]);
+  },
+  foodMap(s) {
+    s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
+    s.add(box(PAINTING_WIDTH - 0.14, 0.56, 0.05, 0.01), "#fbf0cf", [0, 0, -0.012]);
+    for (const [x, y, color] of [[-0.22, 0.12, "#f3a6b4"], [0.2, 0.15, "#f5cd6b"], [-0.18, -0.14, "#8fbf66"], [0.24, -0.1, "#8fc3e6"]]) {
+      s.add(ball, color, [x, y, -0.04], { scale: [0.055, 0.055, 0.02] });
+    }
+    s.add(box(0.2, 0.07, 0.02, 0.03), "#a8774e", [0.02, -0.01, -0.04], { rotate: [0, 0, 0.3] });
+  },
+  nameBook(s) {
+    s.add(rod(0.24, 0.3, 0.07, 16), DARK_WOOD, [0, 0.035, 0]);
+    s.add(rod(0.05, 0.05, 0.62, 8), WOOD, [0, 0.37, 0]);
+    s.add(box(0.56, 0.05, 0.4, 0.02), WOOD, [0, 0.7, 0], { rotate: [-0.4, 0, 0] });
+    for (const x of [-0.12, 0.12]) s.add(box(0.23, 0.05, 0.34, 0.02), "#fffaf0", [x, 0.76, -0.01], { rotate: [-0.4, 0, x * 0.5] });
+    s.add(box(0.04, 0.02, 0.36, 0.008), "#d9675c", [0, 0.775, -0.02], { rotate: [-0.4, 0, 0] });
+  },
+  oldCompass(s) {
+    s.add(rod(0.24, 0.3, 0.07, 16), DARK_WOOD, [0, 0.035, 0]);
+    s.add(rod(0.06, 0.06, 0.55, 8), WOOD, [0, 0.33, 0]);
+    s.add(rod(0.28, 0.28, 0.09, 20), "#c9a35b", [0, 0.66, 0]);
+    s.add(rod(0.23, 0.23, 0.02, 20), CREAM, [0, 0.715, 0]);
+    s.add(box(0.05, 0.02, 0.18, 0.008), "#d9675c", [0, 0.73, -0.08]);
+    s.add(box(0.05, 0.02, 0.18, 0.008), "#4f86c6", [0, 0.73, 0.08]);
+  },
   // 丘と太陽の絵
   painting(s) {
     s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
@@ -78,9 +144,15 @@ const SHAPES = {
   },
 };
 
-function rug() {
+/** 敷物は重ねた丸で描く。[半径, 色, 高さ] の並び。 */
+const RUGS = {
+  rug: [[1.9, "#7fa6cf", 0.02], [1.65, "#fffaf0", 0.024], [1.4, "#f3b6c0", 0.028], [0.75, "#fffaf0", 0.032], [0.5, "#ffd98a", 0.036]],
+  picnicRug: [[1.9, "#d9675c", 0.02], [1.55, "#fffaf0", 0.024], [1.2, "#d9675c", 0.028], [0.85, "#fffaf0", 0.032], [0.5, "#d9675c", 0.036]],
+};
+
+function rug(rings) {
   const group = new THREE.Group();
-  for (const [radius, color, y] of [[1.9, "#7fa6cf", 0.02], [1.65, "#fffaf0", 0.024], [1.4, "#f3b6c0", 0.028], [0.75, "#fffaf0", 0.032], [0.5, "#ffd98a", 0.036]]) {
+  for (const [radius, color, y] of rings) {
     const ring = new THREE.Mesh(new THREE.CircleGeometry(radius, 40).rotateX(-FLAT), new THREE.MeshBasicMaterial({ color }));
     ring.position.y = y;
     group.add(ring);
@@ -101,7 +173,7 @@ export function buildPiece(id, parent) {
 export function createFurniture(parent) {
   const pieces = new Map(FURNITURE.filter(({ kind }) => kind === "furniture").map(({ id }) => {
     const holder = new THREE.Group();
-    if (id === "rug") holder.add(rug());
+    if (RUGS[id]) holder.add(rug(RUGS[id]));
     else buildPiece(id, holder);
     holder.name = `decor-${id}`;
     holder.visible = false;

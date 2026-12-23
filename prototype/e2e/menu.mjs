@@ -238,9 +238,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   check("かぶっている帽子は、顔の絵に描かない", (await faces()) === bareFaces);
 
   // 描画の結果を読み出せない端末の代わりに、読み出しを失敗させる
-  for (const [how, body] of [["例外になる", "throw new Error('読み出せない')"], ["何も書き込まれない", ""]]) {
+  for (const [how, method, body] of [["例外になる", "getImageData", "throw new Error('読み出せない')"], ["何も書き込まれない", "drawImage", ""]]) {
     const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument",
-      { source: `WebGL2RenderingContext.prototype.readPixels=function(){${body}}` });
+      { source: `CanvasRenderingContext2D.prototype.${method}=function(){${body}}` });
     await reload();
     await ok(`顔の読み出しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent===game.cars[0].object.parent)");
     await press("#who-button");
