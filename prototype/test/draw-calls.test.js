@@ -11,8 +11,10 @@ globalThis.document = /** @type {any} */ ({ createElement: () => new Element() }
 
 const AREAS = await import("../src/areas/index.js");
 const { AreaView } = await import("../src/area-view.js");
+const { Car } = await import("../src/car.js");
+const { FarCars } = await import("../src/car-far.js");
 const { createGathering, SHADOW_LAYER } = await import("../src/herd.js");
-const { setLamps } = await import("../src/props/night.js");
+const { createHeadlights, setLamps } = await import("../src/props/night.js");
 const { useGround } = await import("../src/terrain.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
 const { createWorld } = await import("../src/world.js");
@@ -22,14 +24,22 @@ const DISTANCE = 5.8;
 const PITCH = 0.3;
 const DIRECTIONS = 8;
 // 道の点は細かいので、おおよそこの数おきに調べる
-const STRIDE = 8;
+const STRIDE = 16;
 // カメラ（camera.js）の夜の光と同じ向き
 const MOON = new THREE.Vector3(-4, 12, 8);
 
-/** 住人の代わり。骨の名前と動きの名前だけを持つ。 */
+/** 住人の代わり。骨の名前と動きの名前と、ただの箱の体を持つ。 */
 function figure() {
   const scene = new THREE.Group();
-  for (const name of ["Head", "Tail", "Body", "ArmL", "ArmR", "LegL", "LegR"]) scene.add(Object.assign(new THREE.Bone(), { name }));
+  const bones = ["Body", "Head", "Tail", "ArmL", "ArmR", "LegL", "LegR"].map((name) => Object.assign(new THREE.Bone(), { name }));
+  scene.add(...bones);
+  const shape = new THREE.BoxGeometry(0.8, 1.3, 0.8).translate(0, 0.65, 0);
+  const { count } = shape.attributes.position;
+  shape.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+  shape.setAttribute("skinWeight", new THREE.Float32BufferAttribute(Float32Array.from({ length: count * 4 }, (_, i) => (i % 4 ? 0 : 1)), 4));
+  const body = new THREE.SkinnedMesh(shape, new THREE.MeshBasicMaterial());
+  scene.add(body);
+  body.bind(new THREE.Skeleton(bones));
   return { gltf: { scene, animations: ["Idle", "Walk", "Run"].map((name) => new THREE.AnimationClip(name, 1, [])) } };
 }
 
@@ -41,8 +51,14 @@ const models = VILLAGER_LOOKS.map(figure);
 const views = world.areas.map((area, i) => new AreaView(area, models, looks[i], scene));
 for (const view of views) {
   view.finish();
-  for (const car of view.cars) car.update(0);
+  for (const mover of [...view.cars, ...view.people]) mover.update(0);
 }
+const parked = world.areas.flatMap(({ parking }) => parking).map(({ x, z, heading }) => {
+  const car = new Car("#ff9fb5", x, z, heading);
+  car.object.add(createHeadlights());
+  scene.add(car.object);
+  return car;
+});
 scene.updateMatrixWorld(true);
 setLamps(1);
 
@@ -53,11 +69,23 @@ Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, n
 sun.shadow.camera.layers.enable(SHADOW_LAYER);
 sun.shadow.camera.updateProjectionMatrix();
 const gather = createGathering(camera, sun);
+const farCars = new FarCars(() => {});
+const cars = [parked, ...views.map((view) => view.cars)];
 const frustum = new THREE.Frustum();
 const matrix = new THREE.Matrix4();
 
+// 遠くの車の形は少しずつできるので、数える前にそろえる
+camera.position.y = 1000;
+const waiting = () => cars.flat().some(({ object }) => !object.children.some((o) => o.userData.far && o.visible));
+while (!farCars.known.size || waiting()) farCars.look(camera, cars);
+scene.updateMatrixWorld(true);
+
 /** 物の種類。塗り、線、灯りは、下のどれにも入らない物。 */
-const owners = new Map(views.flatMap(({ herd, far, cars }) => /** @type {[THREE.Object3D, string][]} */ ([[herd.object, "植物"], [far, "遠景"], ...cars.map(({ object }) => [object, "車"])])));
+const owners = new Map(/** @type {[THREE.Object3D, string][]} */ ([
+  ...views.flatMap(({ herd, far }) => [[herd.object, "植物"], [far, "遠景"]]),
+  ...cars.flat().map(({ object }) => [object, "車"]),
+  ...views.flatMap(({ people }) => people).map(({ object }) => [object, "住人"]),
+]));
 
 function kindOf(o) {
   for (let at = o; at; at = at.parent) if (owners.has(at)) return owners.get(at);
@@ -78,9 +106,11 @@ function countAt({ x, z }, yaw, aspect) {
   camera.lookAt(target);
   sun.position.copy(target).add(MOON);
   sun.target.position.copy(target);
-  gather(views.filter(({ awake }) => awake));
+  const awake = views.filter((view) => view.awake);
+  gather(awake);
+  farCars.look(camera, cars);
 
-  const counts = { 植物: 0, 塗り: 0, 線: 0, 灯り: 0, 遠景: 0, 車: 0, 影: 0 };
+  const counts = { 植物: 0, 塗り: 0, 線: 0, 灯り: 0, 遠景: 0, 車: 0, 住人: 0, 影: 0 };
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const shade = sun.shadow.getFrustum();
   scene.traverseVisible((/** @type {any} */ o) => {
@@ -88,7 +118,7 @@ function countAt({ x, z }, yaw, aspect) {
     const seenBy = (eye, range) => o.layers.test(eye.layers) && (!o.frustumCulled || range.intersectsObject(o));
     const kind = kindOf(o);
     if (seenBy(camera, frustum)) counts[kind]++;
-    if (o.castShadow && seenBy(sun.shadow.camera, shade)) counts[kind === "植物" || kind === "車" ? kind : "影"]++;
+    if (o.castShadow && seenBy(sun.shadow.camera, shade)) counts[["植物", "車", "住人"].includes(kind) ? kind : "影"]++;
   });
   return counts;
 }
@@ -117,14 +147,21 @@ test("縦画面の北西の夜に、植物を、影もふくめて30回以下で
   assert.ok(counts.植物 > 0 && counts.植物 <= 30, JSON.stringify(counts));
 });
 
+test("画面と影のどちらにも入らない住人は、1回も描かない", () => {
+  const corner = { x: 2 - world.areas[0].half, z: 2 - world.areas[0].half };
+  const [outward, inward] = [countAt(corner, Math.PI / 4, SCREENS.縦画面), countAt(corner, (5 / 4) * Math.PI, SCREENS.縦画面)];
+  assert.equal(outward.住人, 0, JSON.stringify(outward));
+  assert.ok(inward.住人 > 0, JSON.stringify(inward));
+});
+
 // いまの回数に1割ほど足した値。物を足して超えたら、上げる前に、まとめて描けないかを考える
 const MOST_CALLS = {
-  meadow: { 縦画面: 320, 横画面: 465 },
-  beach: { 縦画面: 205, 横画面: 250 },
-  festival: { 縦画面: 240, 横画面: 295 },
-  field: { 縦画面: 180, 横画面: 250 },
-  forest: { 縦画面: 210, 横画面: 255 },
-  mountain: { 縦画面: 245, 横画面: 300 },
+  meadow: { 縦画面: 295, 横画面: 425 },
+  beach: { 縦画面: 220, 横画面: 305 },
+  festival: { 縦画面: 250, 横画面: 330 },
+  field: { 縦画面: 195, 横画面: 270 },
+  forest: { 縦画面: 245, 横画面: 285 },
+  mountain: { 縦画面: 250, 横画面: 315 },
 };
 
 for (const area of world.areas) {

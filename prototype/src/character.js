@@ -7,6 +7,8 @@ import { SWIM_FROM } from "./sea.ts";
 import { climbStep, groundAt, isHilly } from "./terrain.ts";
 
 const GRAVITY = 9;
+const BODY_CENTER = 0.7;
+const BODY_REACH = 1.5;
 export const JUMP_SPEED = 3.2;
 const FADE_SECONDS = 0.18;
 const BOARDING_SECONDS = 0.35;
@@ -97,6 +99,20 @@ export class Character {
       gltf.animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
     this.clip = "Idle";
     this.actions.Idle.play();
+  }
+
+  /**
+   * 画面に入っていない間は描かせない。操作する4体は、どんな姿でも消えないよう、いつも描く。
+   * 範囲は、立った姿の中心と、手を上げても座っても収まる半径（キャラの大きさ）で決める。姿から毎コマ測ると、描くより重い。
+   */
+  hideOffscreen() {
+    this.object.updateMatrixWorld(true);
+    const reach = new THREE.Sphere(new THREE.Vector3(0, BODY_CENTER, 0), BODY_REACH).applyMatrix4(this.object.matrixWorld);
+    this.object.traverse((/** @type {any} */ o) => {
+      if (!o.isSkinnedMesh) return;
+      o.boundingSphere = reach.clone().applyMatrix4(o.matrixWorld.clone().invert());
+      o.frustumCulled = true;
+    });
   }
 
   setNight(amount) {
