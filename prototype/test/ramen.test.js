@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BOIL, BOIL_LIMIT, LARGE_EVERY, LIMIT, RamenShift, SHIFT_SECONDS, SOUPS, TOPPINGS,
-} from "../src/areas/forest/ramen.js";
+} from "../src/areas/forest/ramen.ts";
 import { VILLAGER_LOOKS } from "../src/villagers.ts";
 
 /** 乱数の代わり。毎回同じ並びを返す。 */

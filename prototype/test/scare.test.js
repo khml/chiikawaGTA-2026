@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { forest } from "../src/areas/forest/area.js";
+import { forest } from "../src/areas/forest/area.ts";
 import * as AREAS from "../src/areas/index.js";
 import {
   BACK, CHASE_SPEED, HIDE_GAP, hideouts, inLight, NOTICE_SECONDS, patrols, SIGHT, SIGHT_HALF,
-} from "../src/areas/forest/scare.js";
+} from "../src/areas/forest/scare.ts";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.ts";
 import { createWorld } from "../src/world.js";

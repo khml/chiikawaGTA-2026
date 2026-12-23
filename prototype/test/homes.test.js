@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fieldArea } from "../src/areas/field/area.js";
+import { fieldArea } from "../src/areas/field/area.ts";
 import { meadow } from "../src/areas/meadow/area.js";
 import { CAVE_FURNITURE, CAVE_WALL_RADIUS, fromHome } from "../src/homes.ts";
 import { HALF_SIZE } from "../src/layout.js";

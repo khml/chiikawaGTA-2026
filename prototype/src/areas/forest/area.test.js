@@ -4,7 +4,7 @@ import { MissionBoard } from "../../missions.ts";
 import { resolvePosition } from "../../movement.ts";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
-import { FIND_RADIUS } from "./area.js";
+import { FIND_RADIUS } from "./area.ts";
 import { forest } from "./index.js";
 
 const { areas: [, area], bounds } = createWorld([meadow, forest]);

@@ -1,4 +1,6 @@
 // 夜の森の肝だめしの進み方。見回りの道、明かりの届く範囲、隠れ方を決める。描画に依存しない。
+import type { MissionEvent, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
 import { turnToward } from "../../movement.ts";
 
 /** 明かりの届く距離と、正面からの開き。床に描く明かりも同じ値で作る。 */
@@ -44,13 +46,13 @@ export const hideouts = [
 /** 森の中でのお宝の場所。依頼の場所は世界の座標へ移されるので、ここからのずれで、ほかの場所も移す。 */
 export const treasureSpot = { x: -16, z: 0 };
 
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const facing = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z);
 
-export const inLight = (guard, p) => gap(guard, p) < SIGHT && Math.cos(facing(guard, p) - guard.heading) >= Math.cos(SIGHT_HALF);
+export const inLight = (guard: Point & { heading: number }, p: Point) => gap(guard, p) < SIGHT && Math.cos(facing(guard, p) - guard.heading) >= Math.cos(SIGHT_HALF);
 
 /** from を to へ step だけ近づける。着いたら true。 */
-function approach(from, to, step) {
+function approach(from: Point, to: Point, step: number) {
   const left = gap(from, to);
   const share = left > step ? step / left : 1;
   from.x += (to.x - from.x) * share;
@@ -63,22 +65,23 @@ function approach(from, to, step) {
  * spot は世界の座標、gate と bushes は森の中の座標で受け取る。
  * guards と hideouts は見た目が読む。returnTo は、つかまったキャラを戻す場所で、見た目の側が移して null にする。
  */
-export function scareHunt(spot, gate, bushes) {
-  const shift = ({ x, z, ...rest }) => ({ ...rest, x: x + spot.x - treasureSpot.x, z: z + spot.z - treasureSpot.z });
+export function scareHunt(spot: Point, gate: Point, bushes: (Point & { r: number })[]) {
+  const shift = <P extends Point>(p: P): P => ({ ...p, x: p.x + spot.x - treasureSpot.x, z: p.z + spot.z - treasureSpot.z });
   const home = shift(gate);
   const shelters = hideouts.map(shift);
   const guards = patrols.map(({ look, ends }) => {
     const moved = ends.map(shift);
-    return { look, ends: moved, ...moved[0], heading: facing(...moved), state: "patrol", age: 0, goal: 1, wait: 0, left: null };
+    return { look, ends: moved, ...moved[0], heading: facing(moved[0], moved[1]), state: "patrol", age: 0, goal: 1, wait: 0, left: null as Point | null };
   });
+  type Guard = (typeof guards)[number];
   const treasure = { x: spot.x, z: spot.z };
   const cover = [...shelters, ...bushes.map(shift)];
   let carrying = false;
-  let trail = [];
-  let last = null;
+  let trail: Point[] = [];
+  let last: Point | null = null;
   let driving = false;
 
-  const change = (guard, state) => Object.assign(guard, { state, age: 0 });
+  const change = (guard: Guard, state: string) => Object.assign(guard, { state, age: 0 });
   const chasing = () => guards.some(({ state }) => state === "notice" || state === "chase");
 
   const play = {
@@ -104,13 +107,13 @@ export function scareHunt(spot, gate, bushes) {
     update,
   };
 
-  function drop(at) {
+  function drop(at: Point) {
     carrying = false;
     Object.assign(treasure, { x: at.x, z: at.z });
   }
 
   /** 歩いてきた道を戻った所。そこも照らされる近さなら、さらに戻る。 */
-  function retreat(from) {
+  function retreat(from: Point) {
     let walked = 0;
     let before = from;
     for (let i = trail.length - 1; i >= 0; i--) {
@@ -125,7 +128,7 @@ export function scareHunt(spot, gate, bushes) {
     return home;
   }
 
-  function patrol(guard, dt) {
+  function patrol(guard: Guard, dt: number) {
     guard.wait -= dt;
     const to = guard.ends[guard.goal];
     guard.heading = turnToward(guard.heading, facing(guard, to), dt * TURN_RATE);
@@ -135,7 +138,7 @@ export function scareHunt(spot, gate, bushes) {
   }
 
   /** 1体を動かし、player をつかまえたら true。 */
-  function move(guard, dt, player) {
+  function move(guard: Guard, dt: number, player: Player) {
     guard.age += dt;
     if (guard.state === "rest") {
       if (guard.age >= REST_SECONDS) change(guard, "back");
@@ -166,7 +169,7 @@ export function scareHunt(spot, gate, bushes) {
     return false;
   }
 
-  function update(dt, player) {
+  function update(dt: number, player: Player): MissionEvent | null {
     // 買い物中は時間が止まる
     if (!dt) return null;
     const now = { x: player.x, z: player.z };

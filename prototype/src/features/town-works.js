@@ -1,6 +1,6 @@
 // 町づくり。草原の箱にお金を入れると町に物が建ち、そばで眺めたり乗ったりできる。
 import { WHEEL_SPEED } from "../areas/festival/view.js";
-import { ferris } from "../areas/festival/area.js";
+import { ferris } from "../areas/festival/area.ts";
 import { openDrawer } from "../drawer.ts";
 import { createBox, SHAPES } from "../props/town-works.js";
 import { HOME, WIDE_HOME } from "../rooms.ts";

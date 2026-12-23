@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import * as AREAS from "../src/areas/index.js";
-import { weeding } from "../src/areas/field/weeding.js";
+import { weeding } from "../src/areas/field/weeding.ts";
 import { Character, RUN_SPEED } from "../src/character.js";
 import {
   BOOST_SPEED, DISHES, Eating, EATING_SECONDS, Effect, EXTRA_REACH, HIGH_JUMP, MEAL_SECONDS,

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import {
   APPEAR_DISTANCE, BOSS_BODY, bossMission, bossRoute, CHASE_REACH, CHASE_SECONDS, HITS, LOST_REACH, LOST_SECONDS, TIRED_SECONDS,
-} from "../src/areas/field/boss.js";
+} from "../src/areas/field/boss.ts";
 import { pointOn } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.ts";
 import { Traffic } from "../src/traffic.ts";

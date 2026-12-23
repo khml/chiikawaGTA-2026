@@ -1,4 +1,6 @@
 // 草むしり検定の進み方。描画に依存しない。
+import type { MissionEvent, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
 import { gradeOf, passExam } from "../../notice-board.ts";
 
 export const WEED_COUNT = 12;
@@ -19,7 +21,7 @@ const FIRST_GOLD = 3;
  * wallet から受ける級を決め、その本数を抜いたら合格。時間切れは不合格で、何も減らない。
  * 返す物の約束は missions.ts の MissionBoard を参照。
  */
-export function weeding(spots, wallet = {}) {
+export function weeding(spots: Point[], wallet: Parameters<typeof gradeOf>[0] = {}) {
   const grade = gradeOf(wallet);
   const weeds = spots.slice(0, WEED_COUNT).map(({ x, z }) => ({ x, z, kind: "grass" }));
   let cursor = WEED_COUNT;
@@ -30,10 +32,10 @@ export function weeding(spots, wallet = {}) {
   let sincePick = Infinity;
   let driving = false;
 
-  function spawn(player) {
+  function spawn(player: Point) {
     const free = spots.map((_, i) => (cursor + i) % spots.length)
       .filter((i) => weeds.every((w) => w.x !== spots[i].x || w.z !== spots[i].z));
-    const gap = (i) => Math.hypot(spots[i].x - player.x, spots[i].z - player.z);
+    const gap = (i: number) => Math.hypot(spots[i].x - player.x, spots[i].z - player.z);
     const next = free.find((i) => gap(i) >= MIN_SPAWN_DISTANCE) ?? free.reduce((a, b) => (gap(a) >= gap(b) ? a : b));
     cursor = next + 1;
     const { x, z } = spots[next];
@@ -51,7 +53,7 @@ export function weeding(spots, wallet = {}) {
       if (driving) return "車を降りる";
       return count ? `${count}/${grade.count}本` : "草をぬく";
     },
-    update(dt, player) {
+    update(dt: number, player: Player): MissionEvent | null {
       sincePick += dt;
       driving = player.driving;
       if (driving) return null;

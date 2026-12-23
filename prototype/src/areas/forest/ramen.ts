@@ -17,18 +17,30 @@ export const LARGE_EVERY = 4;
 // お客さんの姿。VILLAGER_LOOKS の名前
 const GUESTS = ["ears", "horn", "plain", "pajama", "armor"];
 
+interface Order { guest: string; large: boolean; soup: string; toppings: string[] }
+
 /** 1回分のお手伝い。報酬は1杯ごとに wallet へ入れるので、途中でやめても残る。 */
 export class RamenShift {
-  constructor(wallet, random = Math.random) {
+  wallet: { money: number };
+  random: () => number;
+  left = SHIFT_SECONDS;
+  over = false;
+  bowls = 0;
+  served = 0;
+  earned = 0;
+  streak = 0;
+  guests = 0;
+  order: Order;
+  soup: string | null;
+  /** ゆでている秒数。 */
+  boil: number | null;
+  /** 上げたときのゆで加減。 */
+  boiled: string | null;
+  toppings: string[];
+
+  constructor(wallet: { money: number }, random = Math.random) {
     this.wallet = wallet;
     this.random = random;
-    this.left = SHIFT_SECONDS;
-    this.over = false;
-    this.bowls = 0;
-    this.served = 0;
-    this.earned = 0;
-    this.streak = 0;
-    this.guests = 0;
     this.welcome();
   }
 
@@ -69,7 +81,7 @@ export class RamenShift {
     return this.step === "topping" && this.toppings.length === this.order.toppings.length;
   }
 
-  chooseSoup(soup) {
+  chooseSoup(soup: string) {
     if (this.step === "soup") this.soup = soup;
   }
 
@@ -81,7 +93,7 @@ export class RamenShift {
   }
 
   /** 具を入れる。入っていれば戻す。注文の数より多くは入らない。 */
-  toggle(topping) {
+  toggle(topping: string) {
     if (this.step !== "topping") return;
     if (this.toppings.includes(topping)) this.toppings = this.toppings.filter((t) => t !== topping);
     else if (!this.ready) this.toppings.push(topping);
@@ -107,7 +119,7 @@ export class RamenShift {
     this.over = true;
   }
 
-  update(dt) {
+  update(dt: number) {
     if (this.over) return;
     this.left = Math.max(0, this.left - dt);
     this.over = this.left === 0;

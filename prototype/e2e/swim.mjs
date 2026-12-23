@@ -1,5 +1,5 @@
 // 海で泳ぐ。浅い所から沖、桟橋からの出入り、浮き輪、ついて来る仲間を、実際のキーと指で確かめる。
-import { beach, rope } from "../src/areas/beach/area.js";
+import { beach, rope } from "../src/areas/beach/area.ts";
 
 const { shoreAt, pier, rental } = beach.sea;
 const WEST = -8;

@@ -191,10 +191,10 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 | キャラクター | `movement.ts`、`party.ts` | `cast.js`、`character.js`、`follow.js`、`hats.js` |
 | 車 | `vehicle.ts`、`traffic.ts` | `car.js` |
 | 住人 | `villagers.ts` | `villager-view.js` |
-| 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.ts`（曲の音） |
+| 演奏会 | `areas/festival/concert.ts` | `concert-view.js`、`music.ts`（曲の音） |
 | 町の曲 | `town-tunes.ts`、`town-choice.ts` | `loop-music.ts`、`features/bgm.js` |
 | 世界のつながり | `world.js` | `area-view.js` |
-| エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
+| エリアの内容 | `areas/<名前>/area.ts`（草原とひな型は、まだ `area.js`） | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
 | ミッションとお店 | `missions.ts`、`shop.ts` | `hud.js`、`shop-panel.js` |
 
@@ -325,7 +325,7 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 
 ### ラーメン屋のお手伝い
 
-- 料理番に話しかけると、「出前」か「お手伝い」を選ぶ。選ぶ画面は項目の並びで、`src/ramen-panel.js` の `offer` に足す。注文と採点は `src/areas/forest/ramen.js`。
+- 料理番に話しかけると、「出前」か「お手伝い」を選ぶ。選ぶ画面は項目の並びで、`src/ramen-panel.js` の `offer` に足す。注文と採点は `src/areas/forest/ramen.ts`。
 - お手伝いは90秒。注文どおりで1杯40円、麺がちょうどよければ10円を足す。間違えた1杯は0円で、お金は減らない。
 - 3杯続けて注文どおりに出すと具が3つになって10円増え、間違えると2つに戻る。1回で受け取れるのは360円まで。
 - 4人に1人は食いしん坊で大盛りを頼み、麺がちょうどよくなるまでが長い。

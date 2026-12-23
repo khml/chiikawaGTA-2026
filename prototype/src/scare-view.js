@@ -1,8 +1,8 @@
-// 肝だめしの見た目。見回りと床の明かり、お宝、隠れる茂みを、依頼の間だけ出す。動きは areas/forest/scare.js が決める。
+// 肝だめしの見た目。見回りと床の明かり、お宝、隠れる茂みを、依頼の間だけ出す。動きは areas/forest/scare.ts が決める。
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
-import { SIGHT, SIGHT_HALF } from "./areas/forest/scare.js";
+import { SIGHT, SIGHT_HALF } from "./areas/forest/scare.ts";
 import { glowDisc } from "./props/night.js";
 import { toon } from "./style.js";
 import { createBubble } from "./villager-view.js";

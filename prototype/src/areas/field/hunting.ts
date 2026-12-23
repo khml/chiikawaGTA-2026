@@ -1,4 +1,6 @@
 // 討伐の進み方。描画に依存しない。
+import type { MissionEvent, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
 import { turnToward } from "../../movement.ts";
 
 export const LIVES = 3;
@@ -30,8 +32,11 @@ const WAVES = [
 ];
 export const FOE_COUNT = WAVES.flat().length;
 
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const facing = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z);
+/** 相手。動きの途中だけの値は、その動きが足す。 */
+type Foe = Point & { look: string; heading: number; hp: number; state: string; age: number; height: number; [extra: string]: any };
+type Fighter = Player & { friends?: Point[] };
 const GONE = ["dizzy", "flee"];
 
 /**
@@ -43,16 +48,16 @@ const GONE = ["dizzy", "flee"];
  *   heard    鳴らす音。読んだ側が空にする
  *   fall     しりもちで飛ばされる向き。読んだ側が消す
  */
-export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
+export const hunting = ({ halfX, halfZ }: { halfX: number; halfZ: number }, away: Point) => ([center]: Point[]) => {
   let wave = 0;
   let resting = 0;
   let lives = LIVES;
   let safe = 0;
   let driving = false;
-  let player = null;
-  let news = null;
+  let player: Fighter | null = null;
+  let news: string | null = null;
 
-  const appear = ([kind, x, z]) => ({
+  const appear = ([kind, x, z]: any) => ({
     kind: "foe", look: kind, x: center.x + x * halfX, z: center.z + z * halfZ,
     heading: 0, hp: KINDS[kind].hp, state: "ready", age: 0, height: 0,
   });
@@ -76,17 +81,17 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     update,
   };
 
-  const change = (foe, state) => Object.assign(foe, { state, age: 0, struck: false });
-  const say = (name, { x, z }) => play.heard.push({ name, at: { x, z } });
-  const nearest = (from, reach) => play.targets.filter((foe) => gap(foe, from) < reach)
+  const change = (foe: Foe, state: string) => Object.assign(foe, { state, age: 0, struck: false });
+  const say = (name: string, { x, z }: Point) => play.heard.push({ name, at: { x, z } });
+  const nearest = (from: Point, reach: number) => play.targets.filter((foe) => gap(foe, from) < reach)
     .sort((a, b) => gap(a, from) - gap(b, from))[0];
 
-  function clampToPlaza(foe) {
+  function clampToPlaza(foe: Point) {
     foe.x = Math.max(center.x - halfX, Math.min(center.x + halfX, foe.x));
     foe.z = Math.max(center.z - halfZ, Math.min(center.z + halfZ, foe.z));
   }
 
-  function hit(foe, from) {
+  function hit(foe: Foe, from: Point) {
     foe.hp -= 1;
     foe.shove = facing(from, foe);
     say("bonk", foe);
@@ -107,7 +112,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     if (foe) hit(foe, player);
   }
 
-  function strike(foe) {
+  function strike(foe: Foe) {
     if (safe > 0) return;
     lives -= 1;
     safe = SAFE_SECONDS;
@@ -116,7 +121,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     news = `しりもち！ あと${lives}回でおしまい`;
   }
 
-  function moveSnout(foe, dt) {
+  function moveSnout(foe: Foe, dt: number) {
     const { speed, near, aim, strike: striking, rest, reach, half } = SNOUT;
     if (foe.state === "ready") {
       foe.heading = turnToward(foe.heading, facing(foe, player), dt * 4);
@@ -138,7 +143,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     } else if (foe.state === "rest" && foe.age >= rest) change(foe, "ready");
   }
 
-  function moveStripes(foe, dt) {
+  function moveStripes(foe: Foe, dt: number) {
     const { crouch, hop, far, touch } = STRIPES;
     if (foe.state === "ready") {
       foe.heading = turnToward(foe.heading, facing(foe, player), dt * 8);
@@ -155,7 +160,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     }
   }
 
-  function moveFoe(foe, dt) {
+  function moveFoe(foe: Foe, dt: number) {
     foe.age += dt;
     if (foe.state !== "hop") foe.height = Math.max(0, foe.height - dt * 3);
     if (foe.state === "hurt") {
@@ -176,7 +181,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
   }
 
   /** 仲間は、そばへ来た相手をときどきつつく。任せきりでは終わらないよう、間を長くあける。 */
-  function help(dt, friends) {
+  function help(dt: number, friends: Point[]) {
     play.friends = friends.map((at, i) => ({ poked: Infinity, wait: FRIEND_SECONDS * (0.4 + i * 0.3), ...play.friends[i], x: at.x, z: at.z }));
     for (const friend of play.friends) {
       friend.poked += dt;
@@ -188,7 +193,7 @@ export const hunting = ({ halfX, halfZ }, away) => ([center]) => {
     }
   }
 
-  function update(dt, now) {
+  function update(dt: number, now: Fighter): MissionEvent | null {
     player = now;
     driving = now.driving;
     play.poked += dt;

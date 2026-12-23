@@ -8,10 +8,10 @@ import { createSea, openWater } from "../../sea.ts";
 import { CAR_RADIUS } from "../../vehicle.ts";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/area.js";
-import { beach, digSpots, islet } from "./area.js";
-import { DIVE_REACH, DIVE_SECONDS, shellDiving } from "./diving.js";
-import { isletTreasure, MARK_RADIUS } from "./islet.js";
-import { DIG_SECONDS } from "./treasure.js";
+import { beach, digSpots, islet } from "./area.ts";
+import { DIVE_REACH, DIVE_SECONDS, shellDiving } from "./diving.ts";
+import { isletTreasure, MARK_RADIUS } from "./islet.ts";
+import { DIG_SECONDS } from "./treasure.ts";
 
 const world = createWorld([meadow, beach]);
 const [, area] = world.areas;

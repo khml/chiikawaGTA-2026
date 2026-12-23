@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EARLY, GOOD, LEAD, PAY, payOf, perform, PERFECT, scoreOf, songClock, SONGS } from "../src/areas/festival/concert.js";
+import { EARLY, GOOD, LEAD, PAY, payOf, perform, PERFECT, scoreOf, songClock, SONGS } from "../src/areas/festival/concert.ts";
 import { festival } from "../src/areas/festival/index.js";
 import { meadow } from "../src/areas/meadow/index.js";
 import { MissionBoard } from "../src/missions.ts";

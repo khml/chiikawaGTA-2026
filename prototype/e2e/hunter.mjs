@@ -1,5 +1,5 @@
 // 討伐の相手へ近づいて、つつく。計算のテストとブラウザの確認で、同じ動きを使う。
-import { POKE_REACH } from "../src/areas/field/hunting.js";
+import { POKE_REACH } from "../src/areas/field/hunting.ts";
 import { RUN_SPEED } from "../src/character.js";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

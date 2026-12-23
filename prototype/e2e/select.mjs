@@ -69,7 +69,7 @@ const RULES = [
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],
   [/^prototype\/src\/meal(-view)?\.[jt]s$/, ["meal", "shop", "mission", "ramen"]],
   [/^prototype\/src\/ramen-panel\.[jt]s$/, ["ramen", "quests", "budget"]],
-  [/^prototype\/src\/(scare-view\.js|areas\/forest\/scare\.js)$/, ["scare", "budget"]],
+  [/^prototype\/src\/(scare-view|areas\/forest\/scare)\.[jt]s$/, ["scare", "budget"]],
   [/^prototype\/src\/(bug-catching|creature-art|creatures|field-guide|fishing)\.[jt]s$|^prototype\/src\/features\/(bugs|creature-model|field-guide|fishing)\.[jt]s$/,
     ["field-guide", "budget"]],
   [/^prototype\/e2e\/hunter\.mjs$/, ["hunt"]],
