@@ -1,6 +1,7 @@
 // 原作の絵に近づけるための、2段階の塗りと茶色い輪郭線。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { coarsePart, rememberCoarse } from "./coarse.js";
 import { InkMaterial } from "./materials.js";
 
 export const INK = "#5b4636";
@@ -30,6 +31,19 @@ export function addInk(mesh, color = INK) {
   return mesh;
 }
 
+function mergeParts(recipes) {
+  const merged = mergeGeometries(recipes.map(({ geometry, color, matrix }) => {
+    const part = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    for (const name of Object.keys(part.attributes)) if (!["position", "normal"].includes(name)) part.deleteAttribute(name);
+    part.applyMatrix4(matrix);
+    const { r, g, b } = new THREE.Color(color);
+    const count = part.attributes.position.count;
+    return part.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3).map((_, i) => [r, g, b][i % 3]), 3));
+  }));
+  merged.computeBoundingSphere();
+  return merged;
+}
+
 /** 色の違う部品を1つの形にまとめる。部品ごとに描くと、草原全体では描画の回数が多すぎる。 */
 export class Sculpture {
   constructor() {
@@ -37,20 +51,16 @@ export class Sculpture {
   }
 
   add(geometry, color, [x, y, z] = [0, 0, 0], { rotate = [0, 0, 0], scale = [1, 1, 1] } = {}) {
-    const part = geometry.index ? geometry.toNonIndexed() : geometry.clone();
-    for (const name of Object.keys(part.attributes)) if (!["position", "normal"].includes(name)) part.deleteAttribute(name);
-    part.applyMatrix4(new THREE.Matrix4().compose(
-      new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotate)), new THREE.Vector3(...scale)));
-    const { r, g, b } = new THREE.Color(color);
-    const count = part.attributes.position.count;
-    part.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3).map((_, i) => [r, g, b][i % 3]), 3));
-    this.parts.push(part);
+    const matrix = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotate)), new THREE.Vector3(...scale));
+    this.parts.push({ geometry, color, matrix });
     return this;
   }
 
   geometry() {
-    const merged = mergeGeometries(this.parts);
-    merged.computeBoundingSphere();
+    const parts = [...this.parts];
+    const merged = mergeParts(parts);
+    rememberCoarse(merged, () => mergeParts(parts.map((part) => ({ ...part, geometry: coarsePart(part.geometry) }))));
     return merged;
   }
 }

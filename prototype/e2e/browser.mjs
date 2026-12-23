@@ -129,8 +129,12 @@ export async function runSuite(suite, { page, shots, phone }) {
       )
         errors.push(JSON.stringify(params).slice(0, 300));
     };
+    // ブラウザが途中で落ちると返事が来ない。待っている操作を失敗にしないと、確認が終わらなくなる
+    const lost = new Error("ブラウザが途中で終わりました");
+    socket.onclose = () => waiting.forEach(({ reject }) => reject(lost));
     const cmd = (method, params = {}) =>
       new Promise((resolve, reject) => {
+        if (socket.readyState !== WebSocket.OPEN) return reject(lost);
         waiting.set(++id, { resolve, reject });
         socket.send(JSON.stringify({ id, method, params, sessionId }));
       });

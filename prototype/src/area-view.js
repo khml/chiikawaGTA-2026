@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { NearbyDetail } from "./coarse.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
@@ -67,6 +68,8 @@ export class AreaView {
       group.position.set(x, 0, z);
       scene.add(group);
     }
+
+    this.nearby = new NearbyDetail(this.detail);
 
     this.traffic = new Traffic(area, area.traffic);
     this.villagers = new Villagers(area.circuits, area.villagers, residentsIn(area));

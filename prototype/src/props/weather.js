@@ -1,5 +1,6 @@
 // 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
 import * as THREE from "three";
+import { coarseOf } from "../coarse.js";
 import { ROAD_WIDTH } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
 import { dropAt } from "../weather.ts";
@@ -29,6 +30,21 @@ export function createPainter(groups) {
   const flats = [];
   const seen = new Set();
   const point = new THREE.Vector3();
+  function collect(geometry, matrixWorld) {
+    const { color, normal, position } = geometry.attributes;
+    if (!color || !normal || seen.has(geometry)) return;
+    seen.add(geometry);
+    const base = color.array.slice();
+    const leaves = [];
+    const tops = [];
+    for (let i = 0; i < color.count; i++) {
+      const [r, g, b] = base.subarray(i * 3, i * 3 + 3);
+      const leaf = palette.find(({ from }) => sameColor(from, r, g, b));
+      if (leaf) leaves.push([i, leaf.seasons]);
+      if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y > SNOW_HEIGHT) tops.push(i);
+    }
+    if (leaves.length || tops.length) targets.push({ color, base, leaves, tops });
+  }
   for (const group of groups) {
     group.updateMatrixWorld(true);
     group.traverse((mesh) => {
@@ -38,19 +54,9 @@ export function createPainter(groups) {
         const leaf = palette.find(({ from }) => sameColor(from, color.r, color.g, color.b));
         if (leaf) return flats.push({ material: mesh.material, seasons: leaf.seasons });
       }
-      const { color, normal, position } = mesh.geometry?.attributes ?? {};
-      if (!color || !normal || !mesh.material.vertexColors || seen.has(mesh.geometry)) return;
-      seen.add(mesh.geometry);
-      const base = color.array.slice();
-      const leaves = [];
-      const tops = [];
-      for (let i = 0; i < color.count; i++) {
-        const [r, g, b] = base.subarray(i * 3, i * 3 + 3);
-        const leaf = palette.find(({ from }) => sameColor(from, r, g, b));
-        if (leaf) leaves.push([i, leaf.seasons]);
-        if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).y > SNOW_HEIGHT) tops.push(i);
-      }
-      if (leaves.length || tops.length) targets.push({ color, base, leaves, tops });
+      if (!mesh.geometry || !mesh.material.vertexColors) return;
+      // 遠くで差し替わる粗い形も塗らないと、離れた所だけ季節が変わらない
+      for (const geometry of [mesh.geometry, coarseOf(mesh.geometry)]) if (geometry) collect(geometry, mesh.matrixWorld);
     });
   }
   const tone = new THREE.Color();
