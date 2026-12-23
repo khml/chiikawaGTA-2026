@@ -1,7 +1,7 @@
 ---
 id: "0024"
 title: "歩く、乗る、お金が入るなどの効果音を鳴らす"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["sound"]
 depends_on: ["0010"]
@@ -58,14 +58,14 @@ blocks: ["0025"]
 
 ## 受け入れ基準
 
-- [ ] 表の場面のすべてで、決めた音が1回ずつ鳴ることを、ブラウザでの確認で示せる
-- [ ] Mキーと、スマートフォンの「☰」から音を消せて、消している間は何も鳴らない
-- [ ] 音の入り切りが、開き直しても残ることを、ブラウザでの確認で示せる
-- [ ] 音の機能がない場合と、保存が使えない場合でも、ゲームが始まり、エラーが出ないことを、テストで確認できる
-- [ ] 同じ音を続けて20回鳴らしても、同時に鳴る数が上限を超えないことを、計算のテストで確認できる
-- [ ] ページが隠れている間は、音が止まる
-- [ ] 音を加えて増える共有用のファイルが10KiB以下で、全体が決めた上限に収まる
-- [ ] 利用者が、PCとスマートフォンで聞いて、大きさと感じを確かめている
+- [x] 表の場面のすべてで、決めた音が1回ずつ鳴ることを、ブラウザでの確認で示せる
+- [x] Mキーと、スマートフォンの「☰」から音を消せて、消している間は何も鳴らない
+- [x] 音の入り切りが、開き直しても残ることを、ブラウザでの確認で示せる
+- [x] 音の機能がない場合と、保存が使えない場合でも、ゲームが始まり、エラーが出ないことを、テストで確認できる
+- [x] 同じ音を続けて20回鳴らしても、同時に鳴る数が上限を超えないことを、計算のテストで確認できる
+- [x] ページが隠れている間は、音が止まる
+- [x] 音を加えて増える共有用のファイルが10KiB以下で、全体が決めた上限に収まる
+- [x] 利用者が、PCとスマートフォンで聞いて、大きさと感じを確かめている
 
 ## 優先度
 
@@ -80,4 +80,27 @@ blocks: ["0025"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 6886dc1（`main`）。行番号もこの版のもの
+- 検証: `npm test`（866b4b9、551件、不合格0、exit 0）。`npm run test:browser -- --level 全件`（02a1358、2593件、不合格0、exit 0。`sound` 23件と`sound-390x844` 7件を含む）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 表の場面で、決めた音が1回ずつ鳴る | `prototype/src/sounds.js:9` | `prototype/e2e/sound.mjs:120` | `prototype/README.md:22` | 2fc5d3b | pass |
+| 2 Mキーと「☰」から消せて、消している間は鳴らない | `prototype/src/main.js:604` | `prototype/e2e/sound.mjs:179` | `prototype/README.md:23` | 9f97029 | pass |
+| 3 入り切りが、開き直しても残る | `prototype/src/audio.js:147` | `prototype/e2e/sound.mjs:181` | `prototype/README.md:22` | 899084c | pass |
+| 4 音の機能や保存が使えなくても始まり、エラーが出ない | `prototype/src/audio.js:25` | `prototype/test/audio.test.js:79` | `prototype/README.md:22` | 899084c | pass |
+| 5 20回続けても、同時に鳴る数が上限を超えない | `prototype/src/sounds.js:143` | `prototype/test/sounds.test.js:109` | `prototype/README.md:22` | 899084c | pass |
+| 6 ページが隠れている間は止まる | `prototype/src/audio.js:19` | `prototype/e2e/sound.mjs:192` | `prototype/README.md:23` | 899084c | pass |
+| 7 増える分が10KiB以下で、全体が上限に収まる | `prototype/src/audio.js:43` | `prototype/e2e/budget.mjs:17` | `prototype/README.md:124` | 4b2a0d4 | pass |
+| 8 利用者が大きさと感じを確かめている | `prototype/src/sounds.js:10` | `prototype/test/sounds.test.js:33` | `prototype/README.md:23` | 2fc5d3b | pass |
+
+- 基準7: 共有用のファイルは713,691バイト（4b2a0d4）。入れる前の`main`より約3.5KiB増えた
+- 基準8: 利用者の「OKってことにして」（2026-12-23）で受け入れた。聞いた機器と感想は示されていない。音の大きさや感じの直しは、求められたら別のチケットで行う
+
+### 目標への貢献
+
+- `docs/product/product-1.0.md`の「主な動きや出来事を、効果音でも感じられる。音は消せる」を満たす。ぶつかる、壊れるときの音は0025で扱う
