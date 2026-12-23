@@ -75,6 +75,7 @@ const RULES = [
   [/^prototype\/src\/(ferry|(features|props)\/ferry)\.[jt]s$/, ["ferry"]],
   [/^prototype\/src\/line-ride\.js$/, ["bus", "ferry"]],
   [/^prototype\/src\/(river|(features|props)\/river)\.[jt]s$/, ["river", "boat", "ferry", "slope", "budget"]],
+  [/^prototype\/src\/(river-season|(features|props)\/river-season)\.[jt]s$/, ["river-season", "budget"]],
   [/^prototype\/src\/(features\/sled|areas\/mountain\/sled(-view)?)\.[jt]s$/, ["sled", "area"]],
   [/^prototype\/src\/action\.[jt]s$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],

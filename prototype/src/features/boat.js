@@ -111,6 +111,8 @@ export function create(town) {
     /** ほかの舟がよける所。 */
     get circles() { return boat ? boatCircles(boat) : []; },
     moving: [model.group],
+    /** 夜の灯りを付ける舟。桟橋につないだ分と、乗っている分。 */
+    get lanterns() { return [...moored.filter(({ landing }) => landing !== from).map(({ landing }) => mooring(landing)), ...(boat ? [boat] : [])]; },
     get shot() {
       if (!boat) return null;
       return { focus: { x: boat.x, y: 0.9, z: boat.z }, distance: Math.max(6, look.distance * 1.4) };
