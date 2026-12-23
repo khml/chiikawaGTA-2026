@@ -12,6 +12,8 @@ const SPEECH_SECONDS = 2.5;
 const ARRIVED = 0.12;
 // 仲間の頭が重ならず、手元の食べ物が見えるよう、上から引いて映す
 const CAMERA = { pitch: 0.6, distance: 4.8 };
+// 真正面だと、口元の食べ物が顔を隠す
+const FACING = 0.45;
 // 手元から口元まで。顔の前に出ないと、大きな頭に隠れる
 const HELD = { y: 0.34, z: 0.44 };
 const BITE = 0.14;
@@ -69,13 +71,12 @@ export class MealView {
     return this.eating.active;
   }
 
-  /** spot は { dish, look, who? }。look は食べながら向く所。 */
+  /** spot は { dish, look, who? }。look は店や食卓のある所。 */
   start(spot, leader, friends) {
     const { price } = DISHES[spot.dish];
     const refused = mealRefusal(this.state()) ?? (this.shop.wallet.money < price ? `お金が足りないよ（${price}円）` : null);
     if (refused) return this.say(refused);
-    const toward = (from) => Math.atan2(spot.look.x - from.x, spot.look.z - from.z);
-    const heading = toward(leader.position);
+    const heading = Math.atan2(spot.look.x - leader.position.x, spot.look.z - leader.position.z);
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
     const eaters = [leader, ...friends].map((character, i) => {
       const [side, ahead] = i ? MEAL_SEATS[i - 1] : [0, 0];
@@ -83,10 +84,10 @@ export class MealView {
       const seat = { x: x + side * cos + ahead * sin, z: z - side * sin + ahead * cos };
       return { character, seat, food: createFood(spot.dish) };
     });
-    // 近い方の斜めから映す。後ろからでは、食べ物が体に隠れる
-    const [yaw] = [1.25, -1.25].map((side) => heading + side)
+    // 店の側から映すと、屋根や幹が手前に入る。通りの側から映し、食べる子がこちらを向く
+    const [yaw] = [2.5, -2.5].map((side) => heading + side)
       .sort((a, b) => Math.cos(b - this.view.yaw) - Math.cos(a - this.view.yaw));
-    this.table = { spot, eaters, toward, yaw, time: 0 };
+    this.table = { spot, eaters, yaw, time: 0 };
     this.view.sinceDrag = 1;
     this.eating.start(spot.dish);
     this.speak("eat");
@@ -118,7 +119,7 @@ export class MealView {
 
   /** 食べている間の1コマ。交代、解散、移動の操作などがあればやめる。カメラの見る先と距離を返す。 */
   step(dt, leader, friends, input) {
-    const { eaters, toward, yaw } = this.table;
+    const { eaters, yaw } = this.table;
     const moved = input.forward || input.back || input.left || input.right || input.stick?.x || input.stick?.y;
     const changed = leader !== eaters[0].character || friends.length !== eaters.length - 1;
     const stopped = moved || changed || mealRefusal(this.state());
@@ -133,7 +134,7 @@ export class MealView {
       const others = eaters.filter((o) => o.character !== character)
         .map((o) => ({ x: o.character.position.x, z: o.character.position.z, r: 0.38 }));
       character.update(dt, direction, WALK_SPEED * 1.6, [...this.walls(character), ...others], this.bounds);
-      if (!walking) character.object.rotation.y = turnToward(character.object.rotation.y, toward(character.position), dt * 8);
+      if (!walking) character.object.rotation.y = turnToward(character.object.rotation.y, yaw + FACING, dt * 8);
       applyPose(character, "eat", time);
       food.position.set(0, HELD.y + BITE * bite, HELD.z);
       character.object.add(food);
