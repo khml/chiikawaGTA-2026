@@ -97,6 +97,7 @@ const RULES = [
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],
+  [/^prototype\/src\/(bench|bench-plan|meter|shop)\.[jt]s$/, ["bench"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.[jt]s$/, ["world", "budget", "night"]],
   [/^prototype\/src\/(save-file|features\/save)\.[jt]s$/, ["save"]],
   [/^prototype\/src\/(welcome|features\/welcome)\.[jt]s$/, ["welcome"]],

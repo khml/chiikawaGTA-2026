@@ -2,6 +2,7 @@
 import * as AREAS from "./areas/index.js";
 import { slope } from "./areas/_slope/index.js";
 import { createAudio } from "./audio.js";
+import { createBench } from "./bench.js";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
 import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
@@ -82,6 +83,8 @@ function startAt(id, { areas, characters, around }) {
 }
 
 async function start() {
+  // 記録を開く前に呼ぶ
+  const bench = chosen("bench") === "on" ? createBench(Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");
@@ -239,13 +242,15 @@ async function start() {
   // 遊びが足した物の分も、ここで頼む
   await Promise.all([ordered, order()]);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")), bench });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
   if (!document.hidden) await frames.next();
   finish();
   performance.mark("ready");
-  /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
+  const game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
+  /** @type {Window & { game?: object }} */ (window).game = game;
+  await bench?.run(game, crew, frames);
 }
 
 start().catch((error) => {

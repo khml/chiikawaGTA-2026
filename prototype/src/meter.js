@@ -1,4 +1,6 @@
 // 実機で描き方の速さを見比べるための表示。遊ぶときは出さない。
+import { slowFrame } from "./bench-plan.ts";
+
 const SAMPLE_SECONDS = 1;
 // 取り寄せと組み立ての、どちらが起動を延ばしているかを分ける。プログラムは、モデルが届いてから動き出す
 const arrived = performance.now();
@@ -47,7 +49,7 @@ export function createMeter(name, drawn, quality) {
     times.push(seconds);
     total += seconds;
     if (total < SAMPLE_SECONDS) return;
-    const slow = times.sort((a, b) => a - b)[Math.floor(times.length * 0.95)];
+    const slow = slowFrame(times);
     label.textContent = `${name} ${(times.length / total).toFixed(0)}fps ${(slow * 1000).toFixed(0)}ms ${drawn.calls}回 ${(drawn.triangles / 10_000).toFixed(0)}万 画質${quality.level} ${startupText()}`;
     times = [];
     total = 0;
