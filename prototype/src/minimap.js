@@ -1,4 +1,4 @@
-import { HALF_SIZE, PITCH, ROAD_WIDTH } from "./layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH, ROAD_WIDTH, SIDES } from "./layout.js";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { isTouchMode } from "./touch.js";
 
@@ -6,11 +6,20 @@ const LAND = "#c4dd9b";
 const DETAIL = 5;
 const LANDMARK_COLORS = { pudding: "#f6a83f", taiyaki: "#d99a4a", stall: "#f3a6b4", hut: "#62c5d3", bookshop: "#4f8f7a", table: "#b9805a" };
 
-/** 地図の中心。エリアにいる間は動かさず、通路を進むにつれて次のエリアへ滑らせる。 */
-export const windowCenter = (v) => {
-  const t = Math.max(0, Math.min(1, (Math.abs(v) - HALF_SIZE) / (PITCH - HALF_SIZE * 2)));
-  return Math.sign(v) * t * PITCH;
-};
+/** 地図に出す四角。エリアにいる間は動かさず、通路を進むにつれて次のエリアの中心と広さへ滑らせる。 */
+export function mapWindow(p, areas) {
+  const hub = areas.find(({ side }) => !side);
+  let shown = { x: hub.center.x, z: hub.center.z, half: hub.half };
+  let furthest = 0;
+  for (const { side, center, half } of areas.filter((area) => area.side)) {
+    const beyond = p.x * SIDES[side].x + p.z * SIDES[side].z - hub.half;
+    if (beyond <= furthest) continue;
+    furthest = beyond;
+    const t = Math.min(1, beyond / PASSAGE_LENGTH);
+    shown = { x: center.x * t, z: center.z * t, half: hub.half + (half - hub.half) * t };
+  }
+  return shown;
+}
 
 /** 上を北に固定した地図。ふだんはPCが今いるエリア、タッチが自分の周りを出し、押すと世界全体に切り替える。 */
 export class Minimap {
@@ -43,9 +52,9 @@ export class Minimap {
       c.fillStyle = color;
       c.fill();
     };
-    const { center } = area;
+    const { center, half } = area;
     c.fillStyle = area.mapColor;
-    c.fillRect(center.x - HALF_SIZE, center.z - HALF_SIZE, HALF_SIZE * 2, HALF_SIZE * 2);
+    c.fillRect(center.x - half, center.z - half, half * 2, half * 2);
     c.save();
     c.translate(center.x, center.z);
     area.paintMap?.(c, disc);
@@ -78,8 +87,9 @@ export class Minimap {
     // タッチの画面の地図は丸く切り抜くので四隅が見えない。世界全体は円に収まるまで引き、
     // ふだんは自分を中心にする（エリアを中心にしたままだと、隅にいる自分が消える）
     const round = isTouchMode();
-    const span = this.wide ? this.reach * 2 * (round ? Math.SQRT2 : 1) : HALF_SIZE * 2;
-    const center = round ? player : { x: windowCenter(player.x), z: windowCenter(player.z) };
+    const shown = mapWindow(player, this.world.areas);
+    const span = this.wide ? this.reach * 2 * (round ? Math.SQRT2 : 1) : (round ? HALF_SIZE : shown.half) * 2;
+    const center = round ? player : shown;
     this.scale = this.canvas.width / span;
     this.left = (this.wide ? 0 : center.x) - span / 2;
     this.top = (this.wide ? 0 : center.z) - span / 2;

@@ -1,5 +1,5 @@
 // 描画に依存しない、仲間が立ち止まってよい場所と、遊べる広さの決まり。
-import { HALF_SIZE, ROAD_WIDTH } from "./layout.js";
+import { halfOf, ROAD_WIDTH } from "./layout.js";
 
 const BODY = 0.36;
 // 道の端で止まっても、車の端に触れない余裕
@@ -33,7 +33,7 @@ export function makeClear({ world, obstacles, keepOut }) {
     const area = world.areaAt(p);
     if (!area) return false;
     const { x, z } = area.center;
-    if (Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) > HALF_SIZE - 1) return false;
+    if (Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) > halfOf(area) - 1) return false;
     if (area.distanceToRoad(p) < ROAD_WIDTH / 2 + SHOULDER) return false;
     return !keepOut.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r) && !obstacles.some((o) => touches(o, p));
   };

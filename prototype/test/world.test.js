@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { HALF_SIZE, PITCH, SIDES } from "../src/layout.js";
-import { windowCenter } from "../src/minimap.js";
+import { HALF_SIZE, pitchBetween, SIDES } from "../src/layout.js";
+import { mapWindow } from "../src/minimap.js";
 import { resolvePosition } from "../src/movement.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
 import { createWorld } from "../src/world.js";
@@ -79,14 +79,23 @@ test("通路に入ると両端のエリアが動き、奥にいる間は片方�
   const { x, z } = SIDES[template.side];
   const near = (along) => world.near({ x: x * along, z: z * along }).map(({ id }) => id);
   assert.deepEqual(near(0), ["meadow"]);
-  assert.deepEqual(near(PITCH / 2), ["meadow", template.id]);
-  assert.deepEqual(near(PITCH), [template.id]);
+  const pitch = pitchBetween(hub, template);
+  assert.deepEqual(near(pitch / 2), ["meadow", template.id]);
+  assert.deepEqual(near(pitch), [template.id]);
 });
 
 test("地図は、エリアの中では動かず、通路でなめらかに次のエリアへ移る", () => {
-  assert.equal(windowCenter(29), 0);
-  assert.equal(windowCenter(-PITCH + 29), -PITCH);
-  assert.equal(windowCenter(PITCH / 2), PITCH / 2);
+  const { areas } = createWorld([hub, template]);
+  const { x, z } = SIDES[template.side];
+  const pitch = pitchBetween(hub, template);
+  const at = (along) => mapWindow({ x: x * along, z: z * along }, areas);
+  const centered = (along) => ({ x: x * along + 0, z: z * along + 0, half: HALF_SIZE });
+  const same = (actual, expected) => {
+    for (const key of ["x", "z", "half"]) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-9, `${key} ${actual[key]}`);
+  };
+  same(at(29), centered(0));
+  same(at(pitch - 29), centered(pitch));
+  same(at(pitch / 2), centered(pitch / 2));
 });
 
 const errands = (areas) => createWorld(areas).areas.filter(({ errand }) => errand)

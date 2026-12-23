@@ -1,6 +1,6 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
-import { distanceToLine } from "../layout.js";
+import { distanceToLine, HALF_SIZE, halfOf } from "../layout.js";
 import { glints } from "../materials.js";
 import { place, Sculpture } from "../style.js";
 import { ball, DARK_WOOD, rod } from "./shapes.js";
@@ -11,9 +11,13 @@ const CLEARING = 9.5;
 /** エリアのすぐ外を囲む森。通路のところは空ける。grows は、そこに木が生えるか（エリアの座標）。 */
 export function forest(area, scene, grows = () => true) {
   const woods = new Sculpture();
-  for (let i = 0; i < 90; i++) {
-    const a = (i / 90) * Math.PI * 2;
-    const r = 37 + ((i * 17) % 11);
+  const half = halfOf(area);
+  // 広いエリアでは、囲いの角にかからない所まで輪を広げ、木の間が空かないよう本数も増やす
+  const grow = (half - HALF_SIZE) * 1.2;
+  const count = Math.round((90 * half) / HALF_SIZE);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const r = 37 + grow + ((i * 17) % 11);
     const h = 3.6 + ((i * 7) % 5) * 0.6;
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
     if (!grows({ x, z }) || area.passages.some((line) => distanceToLine({ x, z }, line) < CLEARING)) continue;

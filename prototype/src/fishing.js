@@ -1,5 +1,7 @@
 // 釣りの場所と、浮きが沈んでから引くまでの決まり。描画は扱わない。
 
+import { halfOf } from "./layout.js";
+
 // 岸からこの距離までなら、竿を出せる
 const REACH = 1.4;
 // 当たり判定の円のすき間では水ぎわより内側に立てるので、少しまでは岸とみなす
@@ -38,7 +40,7 @@ export function fishingSpot(position, areas) {
       const spot = pondSpot(position, pond);
       if (spot) return spot;
     }
-    if (area.sea && Math.abs(position.x - area.center.x) <= 30 && Math.abs(position.z - area.center.z) <= 30) {
+    if (area.sea && Math.abs(position.x - area.center.x) <= halfOf(area) && Math.abs(position.z - area.center.z) <= halfOf(area)) {
       return seaSpot(position, area);
     }
   }

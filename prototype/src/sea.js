@@ -1,4 +1,5 @@
 // 描画に依存しない、海の決まり。どこまで入れるか、どれだけ沈むか、浮き輪をだれが着けているか。
+import { halfOf } from "./layout.js";
 
 /** 波打ち際から、歩いて入れる所まで。 */
 export const WADE_WIDTH = 3;
@@ -25,7 +26,7 @@ export function createSea(areas) {
   const area = areas.find(({ sea }) => sea);
   const { shoreAt, pier, rental, islet } = area?.sea ?? {};
   const local = ({ x, z }) => ({ x: x - area.center.x, z: z - area.center.z });
-  const contains = (p) => Boolean(area) && Math.abs(p.x - area.center.x) <= 30 && Math.abs(p.z - area.center.z) <= 30;
+  const contains = (p) => Boolean(area) && Math.abs(p.x - area.center.x) <= halfOf(area) && Math.abs(p.z - area.center.z) <= halfOf(area);
 
   /** 小島の波打ち際からの距離。島の上は負。 */
   function offIslet({ x, z }) {

@@ -36,6 +36,7 @@ const plants = [...hedge(), ...passageHedge(side), ...scatter({ ...network, circ
 
 export const template = {
   id: "_template", name: "ひな型", side, entry: "entry", ...network,
+  // 60m四方でないエリアは half（半分の幅、m）をここに書き、hedge、passageHedge、scatter にも同じ値を渡す
   circuits, parking, ponds: [], landmarks, plants, residents, missions, villagers: 2, traffic: 2,
   // 植物のほかに、ぶつかる物。円 {x, z, r} か 四角 {minX, maxX, minZ, maxZ}
   solids: solidsOf(landmarks),
