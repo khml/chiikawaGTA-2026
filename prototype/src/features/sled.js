@@ -41,6 +41,7 @@ export function create(town) {
   const book = new SledBook(openDrawer(town.storage, "sled"));
   const jumps = new JumpMeter(ramps);
   const view = createSledView(town.scene, center);
+  town.views[index].whenBuilt(view.buildStill);
   const { camera, view: look } = town;
 
   /** 借りている間だけある。 */

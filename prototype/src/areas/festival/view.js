@@ -1,5 +1,6 @@
 // お祭り広場の見た目。
 import * as THREE from "three";
+import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -411,15 +412,20 @@ function gateArch(scene) {
   return mesh;
 }
 
-export function build(area, scene) {
+export const build = inSteps(function* (area, scene) {
   layGround(area, scene);
+  yield;
   growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5);
+  yield;
   forest(area, scene);
+  yield;
   const strings = bunting();
   place(strings.geometry, scene, { ink: "#c2977f" });
   scene.add(bulbs(strings.lamps, 0.12));
+  yield;
 
   const wheel = ferrisWheel(scene);
+  yield;
   scene.userData.tick = wheel.turn;
   pool(scene, ferris.x - 2, ferris.z, 6, "#4a2c48");
   pool(scene, plaza.x, plaza.z, 9, "#3c2a14");
@@ -445,13 +451,15 @@ export function build(area, scene) {
     },
     cart: (mark, turn) => place(cart(), scene, { x: mark.x, z: mark.z, turn }),
   };
-  return [
-    ...plantAll(area.plants, scene, {
-      balloons: { shapes: [0, 1, 2].map(balloonsGeometry) },
-      tub: { shapes: [0, 1, 2].map(tubGeometry) },
-    }),
-    ...area.landmarks.filter(({ kind }) => builders[kind]).map((mark) => breakable(scene, mark.id, builders[mark.kind](mark, mark.face))),
-    gateArch(scene),
-    ...wheel.meshes,
-  ];
-}
+  const plants = plantAll(area.plants, scene, {
+    balloons: { shapes: [0, 1, 2].map(balloonsGeometry) },
+    tub: { shapes: [0, 1, 2].map(tubGeometry) },
+  });
+  yield;
+  const marks = [];
+  for (const mark of area.landmarks.filter(({ kind }) => builders[kind])) {
+    marks.push(breakable(scene, mark.id, builders[mark.kind](mark, mark.face)));
+    yield;
+  }
+  return [...plants, ...marks, gateArch(scene), ...wheel.meshes];
+});

@@ -33,6 +33,12 @@ const RECORDS = {
 const CURRENT = { "chiikawa-town": JSON.stringify({ money: 5 }), "chiikawa-town:bonds": JSON.stringify({ points: {} }), other: "よその記録" };
 const fileWith = (changes) => JSON.stringify({ ...JSON.parse(packSave(RECORDS)), ...changes });
 
+test("機器の速さで決まる画質の記録は、ほかの機器へ持っていくファイルに入れない", () => {
+  const storage = memory({ "chiikawa-town-sound": "on" });
+  openDrawer(storage, "quality").write({ level: 3, at: 0 });
+  assert.deepEqual(Object.keys(readRecords(storage)), ["chiikawa-town-sound"]);
+});
+
 test("ゲームが残す記録と、まだ知らない chiikawa-town: の記録を、すべて書き出す", () => {
   const storage = memory({ "chiikawa-town-sound": "on", "chiikawa-town:まだ知らない遊び": "[1]", other: "よその記録" });
   new Shop({ money: 0 }, 4, storage).save();

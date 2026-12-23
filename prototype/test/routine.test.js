@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS, NIGHT_TIME } from "../src/daytime.ts";
 import { MissionBoard } from "../src/missions.ts";
-import { KEEPING, PLAN, READING, Routine, settle, SLOTS, slotSeconds, SNACKS, Stroll, TOUR, WALK_SPEED, WATERSIDE, walkVia } from "../src/routine.ts";
+import { DETOUR, KEEPING, PLAN, READING, Routine, settle, SLOTS, slotSeconds, SNACKS, Stroll, TOUR, WALK_SPEED, WATERSIDE, walkVia } from "../src/routine.ts";
 import { districtOf } from "../src/areas/meadow/outskirts.js";
 import { COUNTER_SPOT, FLAG_SPOT, KEYS, SHOP_SPOT, STEPS } from "../src/stories.ts";
 import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
@@ -44,6 +44,34 @@ test("利用者が見ていてもいなくても、1日の間に4か所すべて
       assert.equal(reached.size, 4, `${who}`);
     }
   }
+});
+
+test("どの予定の道のりも、着いたとみなす長さより短く、道すじを探さずに置いても、探したときと同じ所に着いている", () => {
+  const changed = new Routine(world.areas.flatMap((area) => area.local.residents ?? []));
+  let told = false;
+  let keeper = null;
+  let day = 0;
+  settle(changed, { told: () => told, keeper: () => keeper }, () => day);
+  for (told of [false, true]) {
+    for (keeper of [null, ...WHO]) {
+      for (day of TOUR.keys()) {
+        for (const who of WHO) {
+          const home = areaOf.get(who).id;
+          const s = stroll(who, changed);
+          const stops = changed.stopsOf(who).map((stop) => ({ ...stop, area: stop.area ?? home }));
+          stops.forEach((to, i) => {
+            if (to.opens) return;
+            const from = stops.at(i - 1);
+            const { length } = s.lineOf(from, to);
+            assert.ok(length <= gap(from, to) * DETOUR.times + DETOUR.metres, `${who} ${from.doing}から${to.doing}まで ${length}`);
+          });
+        }
+      }
+    }
+  }
+  const s = new Stroll(routine, "gourmet", () => assert.fail("道すじを探した"));
+  s.place(0);
+  assert.deepEqual([s.arrived, s.stop.key, s.point.x, s.point.z], [true, routine.due("gourmet", 0).stop.key, routine.due("gourmet", 0).stop.x, routine.due("gourmet", 0).stop.z]);
 });
 
 test("歩く道は物にめり込まず、車道は渡るだけで、途切れず進む", () => {

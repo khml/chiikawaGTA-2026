@@ -68,6 +68,7 @@ export function create(town) {
 
   function climb() {
     if (town.features.get("friends")?.playing) return town.say("あそびが終わってから、のぼろう");
+    town.around.showAll();
     up = { before: { distance: view.distance, pitch: view.pitch }, ink: hideInk(), peek: null, glide: null };
     moveAll(deckSpots(center, town.characters.length), DECK_HEIGHT, FACE);
     Object.assign(view, DECK_VIEW, { yaw: FACE + Math.PI });

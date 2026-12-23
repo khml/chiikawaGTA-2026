@@ -59,6 +59,15 @@ function pushOutOfBox(p: Point, box: Box, radius: number): Point {
   return { x, z };
 }
 
+/** 触れていないと、数の比べ方だけで分かるか。町じゅうの物を毎回調べるので、ほとんどをここで外す。 */
+function apart(p: Point, o: Obstacle, radius: number) {
+  if ("r" in o) {
+    const reach = radius + o.r;
+    return p.x - o.x >= reach || o.x - p.x >= reach || p.z - o.z >= reach || o.z - p.z >= reach;
+  }
+  return o.minX - p.x >= radius || p.x - o.maxX >= radius || o.minZ - p.z >= radius || p.z - o.maxZ >= radius;
+}
+
 /** 半径を持つ物を、歩ける四角のどれかに収める。 */
 function keepInside(p: Point, bounds: Rect[], radius: number): Point {
   const inside = bounds.map(({ minX, maxX, minZ, maxZ }) => ({
@@ -80,9 +89,11 @@ export function resolvePosition(position: Point, obstacles: Obstacle[], bounds: 
   let p: Point = { x: position.x, z: position.z };
   // 1つから押し出した先が別の障害物の中になることがあるので、繰り返す
   for (let i = 0; i < 3; i++) {
+    const before = p;
     for (const o of obstacles) {
-      p = "r" in o ? pushOutOfCircle(p, o, radius) : pushOutOfBox(p, o, radius);
+      if (!apart(p, o, radius)) p = "r" in o ? pushOutOfCircle(p, o, radius) : pushOutOfBox(p, o, radius);
     }
+    if (p === before) break;
   }
   return keepInside(p, typeof bounds === "number" ? [square(bounds)] : bounds, radius);
 }

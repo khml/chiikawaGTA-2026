@@ -2,14 +2,17 @@
 
 export function create(town) {
   const view = town.views.find(({ area }) => area.id === "village");
+  let dress = null;
   let dressed;
+  // 里の見た目は、町が動き出したあとで作られる
+  view?.whenBuilt(() => (dress = view.detail.userData.season));
   return {
     id: "village",
     step() {
-      const season = view && town.features.get("weather")?.season;
-      if (!season || season === dressed) return;
+      const season = town.features.get("weather")?.season;
+      if (!dress || !season || season === dressed) return;
       dressed = season;
-      view.detail.userData.season?.(season);
+      dress(season);
     },
   };
 }

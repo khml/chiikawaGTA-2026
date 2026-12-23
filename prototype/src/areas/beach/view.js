@@ -1,5 +1,6 @@
 // 海辺の見た目。
 import * as THREE from "three";
+import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
@@ -374,28 +375,34 @@ function moonPath(scene) {
   };
 }
 
-export function build(area, scene) {
+export const build = inSteps(function* (area, scene) {
   layGround(area, scene);
+  yield;
   // 砂浜には草むらの色を敷かない
   const meadow = new THREE.Group();
   patches(["#bfd894", "#d8e8b4"], meadow);
   scene.add(.../** @type {THREE.Mesh[]} */ (meadow.children).filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
+  yield;
   growGrass(area, scene, ({ z }) => z < -2);
+  yield;
   const waves = surf(scene);
   const shine = glimmer(scene);
   const moonlight = moonPath(scene);
   forest(area, scene, ({ z }) => z < 2);
+  yield;
 
   const { pier, bridge } = area;
   place(pierGeometry(pier), scene, { x: pier.x });
   place(ropeGeometry(), scene).castShadow = false;
   place(bridgeGeometry(bridge), scene, { x: bridge.x, z: bridge.z, ink: "#a9805a" });
   place(island(), scene, { x: -24, z: 78, ink: "#4d7a6a" }).castShadow = false;
+  yield;
 
   const builders = { seahouse, boat, castle, parasol, campfire, house };
   const fire = flames();
-  const placed = area.landmarks.map((mark) => {
+  const placed = [];
+  for (const mark of area.landmarks) {
     const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
     if (mark.kind === "house") mesh.add(houseLights());
     if (mark.kind === "seahouse") mesh.add(seahouseLights());
@@ -408,8 +415,9 @@ export function build(area, scene) {
       lights.push(glow);
     }
     if (mark.kind === "campfire") mesh.add(fire);
-    return breakable(scene, mark.id, mesh, { lights });
-  });
+    placed.push(breakable(scene, mark.id, mesh, { lights }));
+    yield;
+  }
 
   let night = 0;
   scene.userData.night = (amount) => (night = amount);
@@ -430,4 +438,4 @@ export function build(area, scene) {
     }),
     ...placed,
   ];
-}
+});

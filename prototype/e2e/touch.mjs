@@ -212,7 +212,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   );
   await shot("3shop");
   {
-    const [x, y] = await middleOf("#shop-items button", 1);
+    const [x, y] = await middleOf('#shop-items button[aria-label^="赤いリボン"]');
     await press(x, y);
     await wait(300);
   }

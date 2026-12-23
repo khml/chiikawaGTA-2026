@@ -25,6 +25,8 @@ export class Surroundings {
     this.board = boards[0];
     this.near = views;
     this.crowd = null;
+    /** 操作中のキャラの、最後に visit で受け取った場所。 */
+    this.position = { x: 0, z: 0 };
   }
 
   get area() {
@@ -34,6 +36,7 @@ export class Surroundings {
   /** 操作中のキャラの近くだけを動かし、依頼と案内を今いるエリアのものにする。 */
   visit(position) {
     const { world, views } = this;
+    this.position = position;
     this.near = views.filter(({ area }) => world.near(position).includes(area));
     views.forEach((view) => (view.awake = this.near.includes(view)));
     this.characters.forEach((c) => (c.object.visible = this.near.some(({ area }) => world.near(c.position).includes(area))));
@@ -44,6 +47,23 @@ export class Surroundings {
     }
     // 受けた依頼は、よそのエリアへ行っても続ける
     if (!this.board.active) this.board = this.boards[this.here];
+  }
+
+  /** まだ無い景色を、近い所から少しずつ作る。 @returns {import("../piecemeal.ts").Steps} */
+  *buildRest() {
+    const left = new Set(this.views);
+    while (left.size) {
+      const { position } = this;
+      const gap = ({ area: { center, half } }) => Math.max(Math.abs(center.x - position.x), Math.abs(center.z - position.z)) - half;
+      const [next] = [...left].sort((a, b) => gap(a) - gap(b));
+      if (!next.advance()) left.delete(next);
+      yield;
+    }
+  }
+
+  /** 高い所から遠くまで見渡す前に呼ぶ。景色の欠けた町を見せない。 */
+  showAll() {
+    for (const view of this.views) view.finish();
   }
 
   /** 動かない物。壊れて無くなった物は除く。 */

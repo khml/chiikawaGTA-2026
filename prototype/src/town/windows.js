@@ -65,9 +65,9 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
  */
 export function openGame({ crew, around, screens, clock, frames, parts }) {
   const { indoors, notice, meal, concert } = screens;
-  const { drawn, rendererName, advance } = frames;
+  const { drawn, rendererName, advance, prepareAll } = frames;
   const extras = {
-    clock, notice, meal, concert, drawn, advance,
+    clock, notice, meal, concert, drawn, advance, prepareAll,
     renderer: rendererName,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },

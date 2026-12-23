@@ -1,5 +1,6 @@
 // 山の見た目。scene の原点はエリアの中心。高さは area-view.js がまとめて持ち上げるので、ここでは平らに置く。
 import * as THREE from "three";
+import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -176,13 +177,16 @@ function sign(mesh) {
   }
 }
 
-export function build(area, scene) {
+export const build = inSteps(function* (area, scene) {
   flat(puddle({ x: 0, z: 31, rx: 13, rz: 8 }, 0.08), "#dbe6ab", 0.003, scene);
   flat(puddle({ ...flowerField, rx: flowerField.r + 0.6, rz: flowerField.r + 0.6 }, 0.08, 2), "#c5dc8c", 0.006, scene);
   paths(area, { trail: "#e2e6b8", parking: "#e4d0a6", edge: "#c9a679", road: "#efdcb8" }, scene);
+  yield;
   growGrass(area, scene, () => true, { reach: 42, tufts: 500, daisies: 120 });
+  yield;
   // 南の外に森を置くと、頂上から町が隠れる
   forest(area, scene, ({ z }) => z < 10);
+  yield;
 
   const builders = { cairn, bell, guidepost, scope };
   const marks = area.landmarks.filter(({ kind }) => kind !== "lantern").map((mark) => {
@@ -199,6 +203,8 @@ export function build(area, scene) {
     return mesh;
   });
 
+  yield;
+
   const decor = SEASONS.flatMap((season) => {
     const s = new Sculpture();
     DECOR[season](s);
@@ -207,6 +213,7 @@ export function build(area, scene) {
   });
   const bloom = flowers(scene);
   hedgerow(area.plants.filter(({ fence }) => fence), scene);
+  yield;
   scene.userData.season = (season) => {
     for (const mesh of decor) mesh.visible = mesh.userData.season === season;
     bloom.visible = Boolean(BLOOMS[season]);
@@ -217,7 +224,7 @@ export function build(area, scene) {
     ...plantAll(area.plants.filter(({ fence }) => !fence), scene, { pine: { shapes: [pine(0), pine(1)], leaf: LEAF, burst: LEAF } }),
     ...marks, ...lanterns(area, scene), ...placeThings(area, scene),
   ];
-}
+});
 
 const RING = "#ff5c8a";
 

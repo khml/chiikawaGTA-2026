@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inputDirection } from "../src/movement.ts";
-import { LEVELS, Quality } from "../src/quality.ts";
+import { LevelMemory, LEVELS, Quality } from "../src/quality.ts";
 import { drivingInput, stickVector } from "../src/touch.js";
 import { driveCar } from "../src/vehicle.ts";
 
@@ -109,4 +109,34 @@ test("画質を固定すると、描画が遅くても下がらない", () => {
   quality.pin(1);
   for (let i = 0; i < 200; i++) quality.frame(0.1);
   assert.deepEqual(applied, [LEVELS[0], LEVELS[1]]);
+});
+
+/** 前に遊んだときの画質を覚えておく所と、その日付。 */
+function kept(record) {
+  const saved = { record, day: 0 };
+  const memory = new LevelMemory({ read: () => saved.record, write: (value) => (saved.record = value) }, () => saved.day * 24 * 60 * 60 * 1000);
+  return { saved, memory };
+}
+
+test("前に下がった画質から始めるが、3日たつと忘れて、いちばん良い画質から始める", () => {
+  const { saved, memory } = kept(null);
+  const quality = new Quality(() => {}, memory.read(), (level) => memory.write(level));
+  for (let i = 0; i < 100; i++) quality.frame(1 / 20);
+  assert.equal(quality.level, 2);
+  const applied = [];
+  saved.day = 2;
+  new Quality((level) => applied.push(level), memory.read());
+  assert.deepEqual(applied, [LEVELS[2]]);
+  saved.day = 3;
+  assert.equal(memory.read(), 0);
+});
+
+test("画質の記録が無い、壊れている、先の日付のときは、いちばん良い画質から始める", () => {
+  for (const record of [null, {}, { level: 9, at: 0 }, { level: "2" }, { level: 2, at: 1e15 }]) assert.equal(kept(record).memory.read(), 0);
+});
+
+test("確かめるために固定した画質は、次に始めるときに残らない", () => {
+  const { saved, memory } = kept(null);
+  new Quality(() => {}, 0, (level) => memory.write(level)).pin(3);
+  assert.equal(saved.record, null);
 });

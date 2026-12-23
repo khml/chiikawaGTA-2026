@@ -1,6 +1,7 @@
 // 高さのあるエリアの見た目。平らに作った町の物を、地面の高さに乗せる。
 // エリアの view.js が高さを気にせず書けるように、ここでまとめて持ち上げる。
 import * as THREE from "three";
+import { inSteps } from "../piecemeal.ts";
 import { slopeGround, snowLead } from "../snowy-ground.js";
 
 // 面を区切る幅。物理の面（physics.ts）と同じ細かさにして、足が浮いたり埋まったりしないようにする
@@ -26,7 +27,7 @@ const SLOPE_GRASS = new THREE.Color("#a9c983");
  * @param {{ half: number, heightAt: (x: number, z: number) => number }} area
  * @param {{ cell?: number, chunk?: number }} [options] cell は面を区切る幅、chunk は1つの形にまとめる幅
  */
-export function terrainSurface({ half, heightAt }, { cell = CELL, chunk = CHUNK } = {}) {
+export const terrainSurface = inSteps(function* ({ half, heightAt }, { cell = CELL, chunk = CHUNK } = {}) {
   const cells = Math.ceil((half * 2) / cell);
   const step = (half * 2) / cells;
   const per = Math.min(cells, Math.round(chunk / step));
@@ -69,10 +70,11 @@ export function terrainSurface({ half, heightAt }, { cell = CELL, chunk = CHUNK 
       const mesh = new THREE.Mesh(geometry, material);
       mesh.receiveShadow = true;
       surface.add(mesh);
+      yield;
     }
   }
   return surface;
-}
+});
 
 /**
  * 道や色むらの形を細かく割って、坂に沿わせる。geometry は、索引のない形をエリアの座標で渡す。
