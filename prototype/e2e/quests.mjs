@@ -5,6 +5,8 @@ import { createPilot } from "./pilot.mjs";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // これより遠い場所へは、歩かずに車で向かう
 const WALK_LIMIT = 25;
+// 朝の始まり。住人が持ち場にいる時間を、長く取れる
+const MORNING = 430;
 
 export default async function (tools) {
   const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
@@ -84,6 +86,14 @@ export default async function (tools) {
     if (play) continue;
     const voice = RESIDENT_VOICES[from];
     if (await driving()) await getOut();
+    // 続けて行ううちに昼や夜になると、住人は持ち場を離れる
+    await ev(`game.clock.set(${MORNING})`);
+    for (let i = 0; i < 30; i++) {
+      const now = await ev(`game.features.get('routine').stateOf(${JSON.stringify(from)})`);
+      // 山の住人は予定を持たず、いつも持ち場にいる
+      if (!now || (!now.walking && !now.asleep && gap(now, start) < 4)) break;
+      await adv(2);
+    }
     // 2つの依頼を順に渡す住人がいるので、2つ目は1つ目を終えた状態にして始める
     const nth = quests.slice(0, n).filter((q) => q.from === from).length;
     await ev(`(()=>{const c=game.characters[game.active];c.position.set(${start.x},0,${start.z + 4})})()`);

@@ -1,21 +1,19 @@
 // 居場所のある4人の住人。話しかけるたびの吹き出しと、頭や屋根に隠れないかを画面写真で確かめる。
+import { NIGHT_TIME } from "../src/daytime.ts";
 import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 
 export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const posts = await ev("game.views.flatMap((v,a)=>v.people.map((p,k)=>({a,k,...p.state})).filter(p=>p.post&&!['innkeeper','bellkeeper'].includes(p.who)))");
   check("居場所のある住人が4人いる", posts.length === 4, posts.map((p) => p.who).join());
-  for (const [time, clock] of [["昼", 0], ["夜", 300]]) {
-    await ev(`game.clock.set(${clock})`);
-    await adv(20);
-    const strayed = await ev(`${JSON.stringify(posts.map(({ a, k, who, x, z }) => ({ a, k, who, x, z })))}
-      .filter(({a,k,x,z})=>{const s=game.views[a].people[k].state;return Math.hypot(s.x-x,s.z-z)>0.01}).map(p=>p.who)`);
-    check(`${time}も、4人が居場所にいる`, strayed.length === 0, strayed.join());
-  }
-  await ev("game.clock.set(0)");
+  const strayed = await ev(`${JSON.stringify(posts.map(({ a, k, who, x, z }) => ({ a, k, who, x, z })))}
+    .filter(({a,k,x,z})=>{const s=game.views[a].people[k].state;return Math.hypot(s.x-x,s.z-z)>0.01}).map(p=>p.who)`);
+  check("朝は、4人が持ち場にいる", strayed.length === 0, strayed.join());
 
   for (const { a, k, who, x, z, reach, post: { face } } of posts) {
     const voice = RESIDENT_VOICES[who];
+    // 昼になると持ち場を離れるので、1人ごとに朝へ戻す
+    await ev("game.clock.set(0)");
     const at = (distance) => ({ x: x + Math.sin(face) * distance, z: z + Math.cos(face) * distance });
     const stand = async (distance) => {
       const p = at(distance);
@@ -57,4 +55,15 @@ export default async function ({ adv, check, ev, go, shot }) {
     check(`${who}は、話しかけるたびに専用のせりふを順に話す`,
       first >= 0 && own.length >= said.length - 1 && said.every((line) => own.includes(line) || remarks.includes(line)), said.join(" / "));
   }
+
+  // 夜から朝へ戻すと、持ち場へ歩いて帰る途中になるので、話しかける確認のあとに置く
+  await ev(`game.clock.set(${NIGHT_TIME})`);
+  // 帰り道の上に立つと、住人が立ち止まって話すので、離れて待つ
+  await go(18, 14);
+  let night = [];
+  for (let i = 0; i < 20 && !(night.length && night.every((p) => p.asleep)); i++) {
+    await adv(5);
+    night = await ev(`${JSON.stringify(posts.map((p) => p.who))}.map(who=>({who,...game.features.get('routine').stateOf(who)}))`);
+  }
+  check("夜は、4人が家で眠る", night.every((p) => p.asleep), JSON.stringify(night.map(({ who, asleep, doing }) => ({ who, asleep, doing }))));
 }
