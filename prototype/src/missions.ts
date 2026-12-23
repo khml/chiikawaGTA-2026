@@ -39,6 +39,8 @@ export interface Mission {
   title: string; start: MissionPoint; reward: number; stages: MissionStage[];
   seconds?: number; from?: string; ask?: string; thanks?: string;
   exam?: boolean; night?: boolean; offshore?: boolean; spot?: boolean; cycled?: boolean;
+  /** 遊びの画面から受ける依頼。順番にも住人にも入れず、開始の光もない。 */
+  own?: boolean;
   unlock?: { title: string; times: number };
   gift?: string; clears?: string[];
   /** 所要時間の目安（秒）。道のりから作った依頼が、economy.ts の表より正確な値を持つ。 */
@@ -101,6 +103,8 @@ export class MissionBoard {
   missions: Mission[];
   /** 場所で受ける依頼。 */
   spot: Mission | undefined;
+  /** 遊びの画面から受ける依頼。 */
+  own: Mission[];
   /** 住人ごとの依頼と、いま渡す番。 */
   offers = new Map<string, { list: Mission[]; turn: number }>();
   /** 1周の依頼の数。 */
@@ -132,13 +136,14 @@ export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
   constructor(missions: Mission[], wallet: Wallet = { money: 0 }) {
     this.wallet = wallet;
-    this.missions = missions.filter(({ night, from, spot }) => !night && !from && !spot);
+    this.missions = missions.filter(({ night, from, spot, own }) => !night && !from && !spot && !own);
+    this.own = missions.filter(({ own }) => own);
     this.spot = missions.find(({ spot }) => spot);
     for (const mission of missions.filter(({ from }) => from)) {
       if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], turn: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
-    this.cycle = missions.filter(({ night, from, cycled, spot }) => !night && !spot && (!from || cycled)).length;
+    this.cycle = missions.filter(({ night, from, cycled, spot, own }) => !night && !spot && !own && (!from || cycled)).length;
     this.nightMission = missions.find(({ night }) => night);
     this.wait();
   }
@@ -190,7 +195,7 @@ export class MissionBoard {
 
   /** 掲示板で選んだ依頼を、順番を飛ばして次に始められるようにする。始めるのは、いつもの光や会話。 */
   choose(mission: Mission) {
-    if (this.active || mission.spot) return;
+    if (this.active || mission.spot || mission.own) return;
     const next = this.mission;
     if (mission.from) {
       const offer = this.offers.get(mission.from);
@@ -344,7 +349,7 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled, thanks, gift, spot, flat } = this.mission;
+    const { title, reward, from, cycled, thanks, gift, spot, own, flat } = this.mission;
     const spare = !flat && Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const base = reward + spare * SECONDS_BONUS + bonus;
     const tip = from ? tipOf(this.talent, base) : 0;
@@ -355,8 +360,8 @@ export class MissionBoard {
     const offer = this.offers.get(from);
     if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
     else if (this.special === this.mission) this.nightDone = true;
-    else if (!spot) this.index = (this.index + 1) % this.missions.length;
-    if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
+    else if (!spot && !own) this.index = (this.index + 1) % this.missions.length;
+    if (cycled || (!from && !spot && !own && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
     return { type: "completed", title, earned, from, words: thanks, gift, note: tip ? `${note ?? ""}（話し上手で${tip}円増し）` : note };
   }
