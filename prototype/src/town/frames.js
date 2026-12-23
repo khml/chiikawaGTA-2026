@@ -3,8 +3,8 @@ import { createMeter } from "../meter.js";
 import { Between, Ticker, TICK_SECONDS } from "../ticks.ts";
 
 const CAMERA_CLEARANCE = 2.6;
-// 起動した直後は、支度の残りで遅い。画質は一度下げると戻さないので、落ち着くまで測らない
-const SETTLE_SECONDS = 4;
+// 起動した直後は、どの物も初めて描くので遅い。画質は一度下げると戻さないので、落ち着くまで測らない
+const SETTLE_SECONDS = 2;
 // 始めは、どの処理も初めて通るので遅い。遅れた分をまとめて計算すると、次のコマがさらに遅れて止まって見える
 const START_SECONDS = 1;
 const START_TICKS = 2;
@@ -57,12 +57,15 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
 
   let opened;
   let previous;
+  /** 前のコマで、後回しにした支度に使った秒数。 */
+  let extra = 0;
   /** 次の1コマを描き終えるのを待っている人への知らせ。 */
   let waiting = [];
   renderer.setAnimationLoop((now) => {
     opened ??= now;
     const elapsed = (now - (previous ?? now)) / 1000;
-    if (now - opened > SETTLE_SECONDS * 1000) quality.frame(elapsed);
+    // 支度が終われば速くなるので、その分は描画の遅さに数えない
+    if (now - opened > SETTLE_SECONDS * 1000) quality.frame(elapsed - extra);
     previous = now;
     const starting = now - opened < START_SECONDS * 1000;
     takeTicks(elapsed, starting ? START_TICKS : undefined);
@@ -71,9 +74,11 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
+    const began = performance.now();
     // 最初の1コマは、ロード画面が消えるのを待たせない。顔の絵は画面に描くので、町を描く前に行う
     if (previous !== opened) later.run(LATER_MILLISECONDS);
     if (!starting) for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
+    extra = (performance.now() - began) / 1000;
     makeRoom();
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     between.restore();

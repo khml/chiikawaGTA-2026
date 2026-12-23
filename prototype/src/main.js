@@ -9,6 +9,7 @@ import { ConcertView } from "./concert-view.js";
 import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
 import { Destruction } from "./destruction.ts";
+import { openDrawer } from "./drawer.ts";
 import { createDrawing } from "./drawing.js";
 import { copyLooks, drawFaces } from "./faces.js";
 import { Features } from "./features.ts";
@@ -29,7 +30,7 @@ import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
 import { PropBreak } from "./props/prop-break.js";
 import { WaterMarks } from "./props/water.js";
-import { LEVELS, Quality } from "./quality.ts";
+import { LevelMemory, LEVELS, Quality } from "./quality.ts";
 import { createRepair } from "./repair.js";
 import { ScareView } from "./scare-view.js";
 import { Shake } from "./shake.ts";
@@ -170,11 +171,12 @@ async function start() {
 
   await reach(0.85, "明かりをつけています…");
   const drawing = createDrawing(renderer, scene, camera, sun);
+  const levels = new LevelMemory(openDrawer(openStorage(), "quality"));
   const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     drawing.shadows = shadows;
     drawing.glow = glow;
-  });
+  }, levels.read(), (level) => levels.write(level));
   for (const view of views) view.whenBuilt(({ detail, far, ground }) => [detail, far, ground].forEach((o) => drawing.join(o)));
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
