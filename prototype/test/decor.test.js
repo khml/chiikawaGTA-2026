@@ -24,15 +24,6 @@ const FIXED = [
 ];
 const width = (spot) => (spot.fits === "floor" ? half(FLOOR_RADIUS * 2, gap(spot, { x: 0, z: 0 })) : half(PAINTING_WIDTH, ROOM.radius));
 
-/** 床の家具の置き方すべて。空けておく場所も含む。 */
-function* floorLayouts(room = plainRoom(), [spot, ...rest] = FLOORS) {
-  if (!spot) return void (yield room);
-  yield* floorLayouts(room, rest);
-  for (const { id } of choicesFor(spot.id, ALL)) {
-    if (!Object.values(room.spots).includes(id)) yield* floorLayouts(arrange(room, spot.id, id), rest);
-  }
-}
-
 test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わせて8か所", () => {
   assert.equal(SPOTS.length, 8);
   assert.equal(new Set(SPOTS.map(({ id }) => id)).size, 8);
@@ -40,10 +31,10 @@ test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わ�
   for (const { id } of SPOTS) assert.ok(choicesFor(id, ALL).length > 0, id);
 });
 
-test("お店で買える家具は8点で、値段は100円から1500円。ほかに、お礼でもらう物が4点ある", () => {
+test("お店で買える家具は8点で、値段は100円から1500円。ほかに、お礼でもらう物が9点ある", () => {
   const prices = FURNITURE.filter(({ price }) => price).map(({ price }) => price);
   assert.deepEqual([prices.length, Math.min(...prices), Math.max(...prices)], [8, 100, 1500]);
-  assert.equal(FURNITURE.length, 12);
+  assert.equal(FURNITURE.length, 17);
 });
 
 test("どの組み合わせで床に置いても、部屋の歩ける所のどこからでも扉に着ける", () => {
@@ -57,16 +48,14 @@ test("どの組み合わせで床に置いても、部屋の歩ける所のど�
   }
   const near = cells.map((a) => cells.flatMap((b, i) => (a !== b && gap(a, b) < STEP * 1.1 ? [i] : [])));
   const start = cells.reduce((best, c, i) => (gap(c, ROOM_DOOR) < gap(cells[best], ROOM_DOOR) ? i : best), 0);
-  let layouts = 0;
-  for (const room of floorLayouts()) {
-    layouts++;
-    const placed = SPOTS.filter(({ id, fits }) => fits === "floor" && room.spots[id]);
+  // 床の物はどれも同じ大きさを占めるので、どの場所が埋まるかの組み合わせを調べれば足りる
+  for (let used = 0; used < 2 ** FLOORS.length; used++) {
+    const placed = FLOORS.filter((_, i) => used & (1 << i));
     const free = cells.map((c) => placed.every((spot) => gap(spot, c) >= FLOOR_RADIUS + BODY_RADIUS));
     const seen = new Set([start]);
     for (const i of seen) for (const j of near[i]) if (free[j]) seen.add(j);
-    assert.equal(seen.size, cells.length, JSON.stringify(room.spots));
+    assert.equal(seen.size, cells.length, placed.map(({ id }) => id).join());
   }
-  assert.equal(layouts, 19081);
 });
 
 test("床の家具は、歩く人の体が届かない所で、壁の内側に収まる", () => {

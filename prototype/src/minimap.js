@@ -19,6 +19,8 @@ export class Minimap {
     this.context = canvas.getContext("2d");
     this.world = world;
     this.wide = false;
+    /** 遊びが足す印 [{ x, z, color, size }]。 */
+    this.pins = [];
     canvas.addEventListener("click", () => (this.wide = !this.wide));
 
     const reach = Math.max(...world.bounds.flatMap((b) => [-b.minX, b.maxX, -b.minZ, b.maxZ]));
@@ -103,6 +105,7 @@ export class Minimap {
     };
     board.targets.filter((t) => !t.hidden).forEach((t) => (t.kind === "picked" ? this.dot(edge(t), 12 * small, PICK_COLOR)
       : this.dot(edge(t), (t.kind ?? board.stage?.kind ? 5 : 11) * small, board.active ? TARGET_COLOR : START_COLOR)));
+    this.pins.forEach((pin) => this.dot(edge(pin), pin.size * small, pin.color));
 
     c.save();
     c.translate((player.x - this.left) * this.scale, (player.z - this.top) * this.scale);

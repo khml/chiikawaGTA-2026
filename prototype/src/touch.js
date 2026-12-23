@@ -73,6 +73,8 @@ export function createTouchControls(held, onJump) {
   const zone = byId("stick-zone");
   const base = byId("stick");
   const knob = byId("knob");
+  // 任せておくと、指を離した直後の0.3秒ほど、ブラウザが次のタップをスクロールを止める操作とみなして捨てる
+  zone.addEventListener("touchstart", (event) => event.cancelable && event.preventDefault(), { passive: false });
   let origin;
   const move = ({ clientX, clientY }) => {
     held.stick = stickVector(clientX - origin.x, clientY - origin.y);
