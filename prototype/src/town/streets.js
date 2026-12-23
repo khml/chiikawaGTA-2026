@@ -27,7 +27,7 @@ export function createStreets({ crew, around, spare, lending, borrowView, destru
   function stepTraffic(dt) {
     const { board } = around;
     // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
-    const people = [...crew.walkers, ...lending.circles];
+    const people = [...crew.walkers, ...lending.circles, ...around.features.vehicles];
     const { position } = crew.leader;
     const town = { walls: around.obstacles(), bounds, debris, seen: sightOf(camera), scary: board.play?.foes ?? [], quiet: board.active ? board.mission.clears : undefined };
     for (const view of around.near) view.update(dt, people, cars, position, crew.driving ? null : position, town);

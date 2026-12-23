@@ -26,9 +26,9 @@ if [ "$mode" != dry-run ] && [ -n "$(git status --porcelain -- . ../assets)" ]; 
 fi
 npm run -s build
 
-# 前の版のファイルが混ざらないよう、毎回あたらしいフォルダーに集める
+# 前の版のファイルが混ざらないよう、毎回あたらしいフォルダーに集める。
+# フォルダーごと消すコマンドは設定で禁止しているので、使い終わっても消さず、一時フォルダーの掃除に任せる
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 cp deploy/Dockerfile deploy/nginx.conf "$work/"
 cp -r dist/site "$work/site"
 

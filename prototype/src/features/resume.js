@@ -36,9 +36,12 @@ export function create(town) {
     return mission ? { board, mission } : null;
   }
 
-  /** 部屋、空、舞台の上は開き直した町で立てないので、その間は直前の場所を残す。 */
+  /** 部屋、空、舞台、バスの上は開き直した町で立てないので、その間は直前の場所を残す。 */
   function place() {
-    if (!spot || !(town.indoors.active || town.flight.flyer || town.concert)) {
+    // 展望台の上は、開き直すと立てないので、扉の前を残す
+    const below = town.features.get("tower")?.ground;
+    if (below) spot = { x: below.x, z: below.z, car: null };
+    else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || town.features.get("bus")?.riding)) {
       const { driving } = town;
       const { x, z } = driving ? driving.state : town.leader.position;
       spot = { x, z, car: driving ? { index: town.cars.indexOf(driving), x, z, heading: driving.state.heading } : null };
