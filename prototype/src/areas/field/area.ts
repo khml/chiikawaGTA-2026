@@ -1,11 +1,12 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
+import type { Mission } from "../../missions.ts";
 import { caveSolids } from "../../homes.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { RANKS } from "../../notice-board.ts";
 import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
-import { bossMission } from "./boss.js";
-import { hunting } from "./hunting.js";
-import { weeding } from "./weeding.js";
+import { bossMission } from "./boss.ts";
+import { hunting } from "./hunting.ts";
+import { weeding } from "./weeding.ts";
 
 const side = "north";
 const entry = outward(side, -21);
@@ -60,8 +61,7 @@ const hay = [
   roadside("west", "northwest", 0.5, 0.8), roadside("northeast", "east", 0.45, 0.8), roadside("east", "entry", 0.45, 0.8),
 ];
 
-/** @type {import("../../missions.ts").Mission[]} */
-const missions = [
+const missions: Mission[] = [
   {
     title: "草むしり検定", exam: true, start: { x: 0, z: 12 }, seconds: RANKS[0].seconds, reward: 100,
     stages: [{ text: "草をたくさんぬこう", short: "草をぬく", onFoot: true, targets: spots, play: weeding }],
@@ -137,7 +137,7 @@ export const fieldArea = {
     "風が気持ちいいね", "この根っこ、しぶとい…！", "終わったら、おにぎり食べよ",
   ],
   mapColor: "#cfdd8c",
-  paintMap(c) {
+  paintMap(c: CanvasRenderingContext2D) {
     c.fillStyle = "#e3dc9a";
     c.fillRect(-field.halfX, -field.halfZ, field.halfX * 2, field.halfZ * 2);
   },

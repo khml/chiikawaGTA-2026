@@ -9,7 +9,7 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { petal, plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture } from "../../style.js";
-import { undergrowth } from "./area.js";
+import { undergrowth } from "./area.ts";
 
 const MOSS = "#94bd5e";
 const STEM = "#fff1d6";
@@ -309,7 +309,7 @@ function outerTrunks(area, scene) {
 
 /**
  * 森の奥の像。丸くて眠そうな、この町だけのスフィンクス。正面は+Z。
- * 体の外形は area.js の四角の当たり判定に収める。
+ * 体の外形は area.ts の四角の当たり判定に収める。
  */
 function sphinxStatue() {
   const s = new Sculpture();

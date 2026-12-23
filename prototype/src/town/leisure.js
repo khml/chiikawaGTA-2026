@@ -7,7 +7,7 @@ import { createPhotoMode } from "../photo-mode.js";
  *   town: Pick<import("./build.js").BuiltTown, "renderer" | "scene">, drawing: ReturnType<typeof import("../drawing.js").createDrawing>,
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
  *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, view: import("./build.js").View,
- *   album: import("../photos.js").Album, shop: import("../shop.js").Shop, menuOpen: () => boolean, redecorate: () => void, say: (text: string) => void,
+ *   album: import("../photos.ts").Album, shop: import("../shop.ts").Shop, menuOpen: () => boolean, redecorate: () => void, say: (text: string) => void,
  * }} parts
  */
 export function createLeisure({ town, drawing, crew, around, screens, features, flight, view, album, shop, menuOpen, redecorate, say }) {

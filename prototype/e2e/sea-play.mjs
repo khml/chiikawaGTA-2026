@@ -1,5 +1,5 @@
 // 貝もぐりと小島の宝さがしを、キー（PC）かタッチ（スマートフォン）の操作だけで、開始の光から報酬まで遊び切る。
-import { islet } from "../src/areas/beach/area.js";
+import { islet } from "../src/areas/beach/area.ts";
 import { LEVELS } from "../src/quality.ts";
 import { BASELINE, GROWTH } from "./budget.mjs";
 import { createPilot } from "./pilot.mjs";

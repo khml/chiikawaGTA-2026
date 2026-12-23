@@ -1,7 +1,7 @@
 // 演奏会の画面。舞台の4体、楽器、客席の住人、曲、流れる印を、依頼の間と直後だけ動かす。
-// 決まりは areas/festival/concert.js が決める。
+// 決まりは areas/festival/concert.ts が決める。
 import * as THREE from "three";
-import { FRONT, gradeOf, LEAD, PLACES, SEATS, songClock } from "./areas/festival/concert.js";
+import { FRONT, gradeOf, LEAD, PLACES, SEATS, songClock } from "./areas/festival/concert.ts";
 import { createMusic } from "./music.ts";
 import { ball, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { markOf, missionsOf, restorable, RunLog, takeUp, Tracker } from "../src/resume.ts";
-import { openSave, packSave, readRecords } from "../src/save-file.js";
+import { openSave, packSave, readRecords } from "../src/save-file.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

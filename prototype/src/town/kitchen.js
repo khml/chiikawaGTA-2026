@@ -14,7 +14,7 @@ export function findKitchen(areas) {
 /**
  * @param {{
  *   screens: import("./screens.js").Screens, scene: THREE.Scene, looks: any[], guestSpot: { x: number, z: number } | undefined, wallet: any,
- *   shop: import("../shop.js").Shop, view: import("./build.js").View, clock: import("../daytime.ts").DayClock,
+ *   shop: import("../shop.ts").Shop, view: import("./build.js").View, clock: import("../daytime.ts").DayClock,
  *   characters: import("../character.js").Character[], say: (text: string) => void,
  * }} parts
  */

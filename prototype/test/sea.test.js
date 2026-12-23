@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { beach, LADDER_HALF, rope } from "../src/areas/beach/area.js";
+import { beach, LADDER_HALF, rope } from "../src/areas/beach/area.ts";
 import { meadow } from "../src/areas/meadow/area.js";
 import { slide } from "../src/shove.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";

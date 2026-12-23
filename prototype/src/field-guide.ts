@@ -16,7 +16,7 @@ export class FieldGuide {
   /** 種類ごとの、見つけた数。 */
   counts: Map<string, number>;
 
-  /** drawer は drawer.js の openDrawer。 */
+  /** drawer は drawer.ts の openDrawer。 */
   constructor(drawer: Drawer) {
     this.drawer = drawer;
     const saved = drawer.read()?.found;

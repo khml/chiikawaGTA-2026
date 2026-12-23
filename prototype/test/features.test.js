@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import { Features } from "../src/features.ts";
 
 const memory = () => {

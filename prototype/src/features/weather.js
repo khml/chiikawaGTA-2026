@@ -1,6 +1,6 @@
 // 天気と季節。決まりは weather.js、形は props/weather.js。昼夜の色の上に天気の色を重ねる。
 import * as THREE from "three";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { createBurial, createFalling, createFootprints, createPainter, createPuddles, createScatter, createTracks, createUmbrella, hangLights } from "../props/weather.js";
 import { createSheet, element } from "../sheet.js";
 import { RoofMap, setSnowCover } from "../snowy-ground.js";

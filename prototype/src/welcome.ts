@@ -1,5 +1,5 @@
 // 始めの案内と、遊びの場所の一言の紹介の決まり。いつ何を出すかだけを決め、言葉と見た目は features/welcome.js。
-import { isSaveKey } from "./save-file.js";
+import { isSaveKey } from "./save-file.ts";
 
 interface Drawer { read(): any; write(record: unknown): unknown }
 interface Keys { length: number; key(i: number): string | null }

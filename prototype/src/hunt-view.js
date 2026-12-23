@@ -1,8 +1,8 @@
-// 討伐の見た目。相手と、4体が持つさすまたを、依頼の間だけ出す。動きは areas/field/hunting.js が決める。
+// 討伐の見た目。相手と、4体が持つさすまたを、依頼の間だけ出す。動きは areas/field/hunting.ts が決める。
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
-import { FLEE_SECONDS, POKE_SECONDS } from "./areas/field/hunting.js";
+import { FLEE_SECONDS, POKE_SECONDS } from "./areas/field/hunting.ts";
 import { buildPiece } from "./props/furniture.js";
 import { toon } from "./style.js";
 import { createBubble } from "./villager-view.js";

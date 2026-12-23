@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { openDrawer } from "../src/drawer.js";
+import { openDrawer } from "../src/drawer.ts";
 import {
   hasRecords, PLACE_GAP_SECONDS, PLACE_SECONDS, REST_SECONDS, SHOW_SECONDS, STEPS, Welcome, WALK_METERS,
 } from "../src/welcome.ts";

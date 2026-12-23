@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { hideAndSeek } from "../src/areas/forest/area.js";
-import { flagRace } from "../src/areas/festival/area.js";
-import { weeding } from "../src/areas/field/weeding.js";
-import { treasureHunt } from "../src/areas/beach/treasure.js";
+import { hideAndSeek } from "../src/areas/forest/area.ts";
+import { flagRace } from "../src/areas/festival/area.ts";
+import { weeding } from "../src/areas/field/weeding.ts";
+import { treasureHunt } from "../src/areas/beach/treasure.ts";
 import { createWorld } from "../src/world.js";
 
 /** 幅320pxの画面の1行に、距離と残り時間を添えて略さずに出せる長さ。 */

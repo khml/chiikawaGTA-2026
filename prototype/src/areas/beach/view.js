@@ -11,7 +11,7 @@ import { across } from "../../scenery.js";
 import { place, Sculpture } from "../../style.js";
 import { water } from "../../water-surface.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { islet, LADDER_HALF, rope, shoreAt } from "./area.js";
+import { islet, LADDER_HALF, rope, shoreAt } from "./area.ts";
 
 const WIDE = 150;
 

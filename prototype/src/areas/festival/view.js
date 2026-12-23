@@ -9,8 +9,8 @@ import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props
 import { ROAD_WIDTH } from "../../layout.js";
 import { arch, starGeometry } from "../../props/things.js";
 import { place, Sculpture, signTexture } from "../../style.js";
-import { ferris, gate, plaza, poles, stage } from "./area.js";
-import { FRONT } from "./concert.js";
+import { ferris, gate, plaza, poles, stage } from "./area.ts";
+import { FRONT } from "./concert.ts";
 
 const RED = "#ef6a5b";
 const PINK = "#f48fb1";
@@ -359,7 +359,7 @@ export function balloonMarker() {
   return group;
 }
 
-/** 演奏会の舞台。床の上の高さは area.js の stage.deck と合わせる。 */
+/** 演奏会の舞台。床の上の高さは area.ts の stage.deck と合わせる。 */
 function concertStage(mark, scene) {
   const s = new Sculpture();
   const { r, deck } = stage;

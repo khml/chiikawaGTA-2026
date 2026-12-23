@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Album, PHOTO_KEY, PHOTO_MAX, RESERVE, WALL_SPOTS } from "../src/photos.js";
-import { Shop } from "../src/shop.js";
+import { Album, PHOTO_KEY, PHOTO_MAX, RESERVE, WALL_SPOTS } from "../src/photos.ts";
+import { Shop } from "../src/shop.ts";
 
 const [LEFT, RIGHT] = WALL_SPOTS;
 const picture = (name, size = 20_000) => `data:image/jpeg;base64,${name}${"A".repeat(size)}`;

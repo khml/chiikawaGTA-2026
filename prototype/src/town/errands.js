@@ -35,7 +35,7 @@ export function createQuitting({ around, notice, hud, addItem }) {
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   scene: import("three").Scene, camera: any, clock: import("../daytime.ts").DayClock, shop: import("../shop.js").Shop,
+ *   scene: import("three").Scene, camera: any, clock: import("../daytime.ts").DayClock, shop: import("../shop.ts").Shop,
  *   hud: import("../hud.js").MissionHud, markers: import("../markers.js").Markers, minimap: import("../minimap.js").Minimap,
  *   guide: ReturnType<typeof import("../guide.js").createGuide>, held: any,
  *   huntView: import("../hunt-view.js").HuntView, scareView: import("../scare-view.js").ScareView,

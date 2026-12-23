@@ -1,5 +1,5 @@
-// 町の曲。どの曲を流すかは town-choice.js、鳴らし方は loop-music.js が決める。
-import { openDrawer } from "../drawer.js";
+// 町の曲。どの曲を流すかは town-choice.ts、鳴らし方は loop-music.ts が決める。
+import { openDrawer } from "../drawer.ts";
 import { createLoopPlayer, playNote } from "../loop-music.ts";
 import { createChooser } from "../town-choice.ts";
 import { TUNES } from "../town-tunes.ts";

@@ -1,6 +1,13 @@
 // 描画に依存しない、合図と返し方の決まり。同時に同じ動きを始めないことを、ここで保証する。
 
-export const GESTURES = [
+export type GestureId = "wave" | "cheer" | "sit" | "dance";
+interface Reply { pose: string; word: string; seconds?: number; hop?: boolean; spin?: boolean }
+/** 始まる時刻の決まった返し。 */
+export interface PlannedReply<Who = unknown> extends Reply { who: Who; at: number }
+/** 始まりを待っている、または始まった返し。 */
+interface Act { at: number; until?: number; due?: number; waited?: number; begun?: boolean }
+
+export const GESTURES: { id: GestureId; label: string; pose: string; seconds: number }[] = [
   { id: "wave", label: "手をふる", pose: "wave", seconds: 2.5 },
   { id: "cheer", label: "よろこぶ", pose: "cheer", seconds: 2.5 },
   { id: "sit", label: "すわる", pose: "sit", seconds: 4.5 },
@@ -8,7 +15,7 @@ export const GESTURES = [
 ];
 
 /** 仲間の性格ごとの返し。delay は始めるまでの秒、spin は回りながらする。 */
-export const FRIEND_REPLIES = {
+export const FRIEND_REPLIES: Record<string, Record<GestureId, Reply> & { delay: number }> = {
   "ちいかわ": {
     delay: 1.4,
     wave: { pose: "wave", seconds: 2, word: "えへへ" },
@@ -39,7 +46,7 @@ export const FRIEND_REPLIES = {
   },
 };
 
-const RESIDENT_REPLIES = {
+const RESIDENT_REPLIES: Record<GestureId, Reply[]> = {
   wave: [{ pose: "wave", word: "こんにちは〜" }, { pose: "cheer", word: "あら、どうも！" }, { pose: "wave", word: "元気だね" }],
   cheer: [{ pose: "cheer", word: "よかったね！" }, { pose: "wave", word: "いいことあった？" }, { pose: "cheer", word: "ばんざーい" }],
   sit: [{ pose: "sit", word: "よいしょ" }, { pose: "sit", word: "のんびりだね" }, { pose: "wave", word: "ごゆっくり" }],
@@ -54,7 +61,7 @@ const ROAD_PATIENCE = 3;
 export const REPLY_PATIENCE = 4;
 
 /** 早い順に並べ、前の人と MIN_GAP より近いものを後ろへずらす。 */
-function spread(plans) {
+function spread<P extends { at: number }>(plans: P[]) {
   let last = -Infinity;
   return [...plans].sort((a, b) => a.at - b.at).map((plan) => {
     last = Math.max(plan.at, last + MIN_GAP);
@@ -66,7 +73,7 @@ function spread(plans) {
  * 合図への返しの予定。friends は仲間の名前、residents は住人を見分ける値（呼ぶ側が使う）。
  * 返りは { who, pose, word, at, seconds, hop, spin } の、始まる順の並び。
  */
-export function planReplies(gesture, friends, residents = [], random = Math.random) {
+export function planReplies(gesture: GestureId, friends: string[], residents: any[] = [], random = Math.random): PlannedReply<any>[] {
   const fromFriends = friends.map((name) => {
     const { delay, [gesture]: reply } = FRIEND_REPLIES[name];
     return { who: name, ...reply, at: delay + random() * 0.25 };
@@ -84,7 +91,7 @@ export function planReplies(gesture, friends, residents = [], random = Math.rand
  * others はほかの返し。着いた仲間どうしや住人と、同時に始まらないようにする。
  * まだ歩いている仲間は、いつ始めるか決まっていないので、重なりに数えない。
  */
-export function postponeReply(act, { time, dt, moving, others }) {
+export function postponeReply(act: Act, { time, dt, moving, others }: { time: number; dt: number; moving: boolean; others: Act[] }) {
   if (act.begun) return false;
   const waited = act.waited ?? 0;
   const crowded = others.some((o) => (o.begun || !o.waited) && Math.abs(o.at - time) < MIN_GAP);
@@ -99,5 +106,5 @@ export function postponeReply(act, { time, dt, moving, others }) {
 }
 
 /** 返す仲間が、いま立ち止まるか。clear は、いる所が道や印や扉の前でないこと。 */
-export const stopsToReply = (act, time, clear) =>
+export const stopsToReply = (act: Act, time: number, clear: boolean) =>
   time >= (act.due ?? act.at) && (clear || Boolean(act.begun) || (act.waited ?? 0) >= ROAD_PATIENCE);

@@ -1,7 +1,9 @@
 // 大きなキメラを車で追いかけるボス戦の進み方。描画に依存しない。
+import type { Mission, MissionEvent, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
 import { headingOn, pointOn, polyline } from "../../layout.js";
 import { turnToward } from "../../movement.ts";
-import { FLEE_SECONDS, POKE_SECONDS } from "./hunting.js";
+import { FLEE_SECONDS, POKE_SECONDS } from "./hunting.ts";
 
 /** 体の幅の半分。道の幅の半分（2.5m）より細くないと、真ん中を走っても道ばたの物に当たる。 */
 export const BOSS_BODY = 1.2;
@@ -28,18 +30,21 @@ const TURN_BACK_SECONDS = 3;
 const HOP_REACH = 3.4;
 const HOP_HEIGHT = 1.8;
 
+/** seen は、その場所が画面に映っているか。 */
+type Driver = Player & { friends?: Point[]; others?: Point[]; seen?(spot: Point): boolean };
+
 const FOREST = ["middle", "west", "southwest", "south", "entry"];
 const MEADOW = ["D", "A", "B", "C", "F", "I", "H", "G", "D"];
 
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const facing = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+const facing = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z);
 
 /**
  * キメラが逃げる道。森の広場から草原を回って戻る、ひと続きの輪。
  * 左右の車線の真ん中ではなく道の真ん中を通す。体が車の2倍あり、車線の上では道ばたにはみ出すため。
  */
-export function bossRoute(forest, meadow) {
-  const along = (area, stops) => stops.slice(1).flatMap((to, i) => area.roadBetween(stops[i], to));
+export function bossRoute(forest: any, meadow: any) {
+  const along = (area: any, stops: string[]) => stops.slice(1).flatMap((to, i) => area.roadBetween(stops[i], to));
   const passage = [...forest.passages[0]];
   if (gap(passage[0], forest.nodes.entry) > gap(passage.at(-1), forest.nodes.entry)) passage.reverse();
   const points = [
@@ -49,16 +54,16 @@ export function bossRoute(forest, meadow) {
 }
 
 /**
- * 返す物の約束は missions.js の MissionBoard と hunting.js を参照。
+ * 返す物の約束は missions.ts の MissionBoard と hunting.ts を参照。
  * nut は置いていった木の実の場所。まだなら null。
  */
-export const chase = (route) => () => {
+export const chase = (route: ReturnType<typeof polyline>) => () => {
   let along = 0;
   let way = 1;
   let turned = 0;
   let lost = 0;
   let tiredness = 0;
-  let player = null;
+  let player: Driver | null = null;
   let news = "大きなキメラが出た！ 車で追いかけよう";
 
   const foe = { look: "chimera", ...pointOn(route, along), heading: headingOn(route, along), hp: HITS, state: "appear", age: 0, height: 0 };
@@ -95,9 +100,9 @@ export const chase = (route) => () => {
     update,
   };
 
-  const change = (state) => Object.assign(foe, { state, age: 0 });
-  const say = (name, { x, z }) => play.heard.push({ name, at: { x, z } });
-  const wrap = (distance) => ((distance % route.length) + route.length) % route.length;
+  const change = (state: string) => Object.assign(foe, { state, age: 0 });
+  const say = (name: string, { x, z }: Point) => play.heard.push({ name, at: { x, z } });
+  const wrap = (distance: number) => ((distance % route.length) + route.length) % route.length;
   const spots = Array.from({ length: Math.floor(route.length) }, (_, at) => ({ at, ...pointOn(route, at) }));
   const place = () => Object.assign(foe, pointOn(route, along));
   const courseOf = () => headingOn(route, along) + (way < 0 ? Math.PI : 0);
@@ -118,7 +123,7 @@ export const chase = (route) => () => {
   }
 
   /** 道の上の at に立ち、プレイヤーから離れる向きを向く。 */
-  function startFrom(at) {
+  function startFrom(at: number) {
     along = at;
     place();
     way = 1;
@@ -135,7 +140,7 @@ export const chase = (route) => () => {
     news = "キメラが近くに戻ってきた！";
   }
 
-  function run(dt) {
+  function run(dt: number) {
     const away = gap(foe, player);
     const near = player.driving && away < CHASE_REACH;
     tiredness = Math.max(0, Math.min(1, tiredness + (near ? dt / CHASE_SECONDS : -dt / REST_SECONDS)));
@@ -158,7 +163,7 @@ export const chase = (route) => () => {
     foe.heading = turnToward(foe.heading, courseOf(), dt * 6);
   }
 
-  function update(dt, now) {
+  function update(dt: number, now: Driver): MissionEvent | null {
     const arrived = !player;
     player = now;
     if (arrived) startFrom(spots.find((spot) => gap(spot, player) >= APPEAR_DISTANCE).at);
@@ -194,7 +199,7 @@ export const chase = (route) => () => {
 };
 
 /** 討伐を続けて終えると、探検家から受けられる。森や草原の無い世界では出さない。 */
-export function bossMission(places, start) {
+export function bossMission(places: any[], start: Point): Mission[] {
   const [forest, meadow] = ["forest", "meadow"].map((id) => places.find((place) => place.id === id));
   if (!forest || !meadow) return [];
   // 飾る部屋が無ければ、置物は渡さない

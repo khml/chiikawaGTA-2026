@@ -8,8 +8,8 @@ import { carCircles } from "../../vehicle.ts";
 import { VILLAGER_RADIUS } from "../../villagers.ts";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
-import { flagRace, LAPS, poles, stage } from "./area.js";
-import { PLACES, SEATS } from "./concert.js";
+import { flagRace, LAPS, poles, stage } from "./area.ts";
+import { PLACES, SEATS } from "./concert.ts";
 import { festival } from "./index.js";
 import { ferrisWheel } from "./view.js";
 

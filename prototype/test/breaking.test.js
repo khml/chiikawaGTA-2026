@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { beach } from "../src/areas/beach/area.js";
-import { forest } from "../src/areas/forest/area.js";
+import { beach } from "../src/areas/beach/area.ts";
+import { forest } from "../src/areas/forest/area.ts";
 import { meadow } from "../src/areas/meadow/area.js";
 import { fadeOccluders } from "../src/camera.js";
 import { DebrisPool } from "../src/debris.ts";

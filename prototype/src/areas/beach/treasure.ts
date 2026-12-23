@@ -1,4 +1,6 @@
 // 夜の宝探しの進み方。描画に依存しない。
+import type { MissionEvent, MissionPoint, Player } from "../../missions.ts";
+import type { Point } from "../../movement.ts";
 
 /** 宝をこの距離より近くで立ち止まると、掘り出せる。 */
 export const DIG_RADIUS = 1.4;
@@ -10,21 +12,21 @@ const ADMIRE_SECONDS = 1.5;
 /** しんごうの丸が1つ増える距離。遠いほうから並べる。 */
 const SIGNAL_RANGES = [16, 11, 7, 4, DIG_RADIUS];
 
-export const signalAt = (distance) => SIGNAL_RANGES.filter((range) => distance < range).length;
-const meter = (level) => "●".repeat(level) + "○".repeat(SIGNAL_RANGES.length - level);
+export const signalAt = (distance: number) => SIGNAL_RANGES.filter((range) => distance < range).length;
+const meter = (level: number) => "●".repeat(level) + "○".repeat(SIGNAL_RANGES.length - level);
 
 /**
  * spots は埋まっている候補を、浜の西、中央、東の順に同じ数ずつ並べたもの。
  * 区画ごとに1つ選ぶので、宝が1か所に固まらない。random は試験で同じ場所を選び直すためにある。
- * 返す物の約束は missions.js の MissionBoard を参照。
+ * 返す物の約束は missions.ts の MissionBoard を参照。
  */
-export function treasureHunt(spots, random = Math.random) {
+export function treasureHunt(spots: Point[], random = Math.random) {
   const size = spots.length / 3;
   const buried = [0, 1, 2].map((zone) => spots[zone * size + Math.floor(random() * size)]);
-  const found = [];
+  const found: MissionPoint[] = [];
   let hint = "宝箱を3こ、歩いてさがそう";
   let brief = "宝箱を3こ探す";
-  let last = null;
+  let last: Point | null = null;
   let still = 0;
   let admired = 0;
 
@@ -42,7 +44,7 @@ export function treasureHunt(spots, random = Math.random) {
     },
     /** まだ埋まっている場所。画面には出さない。 */
     buried,
-    update(dt, player) {
+    update(dt: number, player: Player): MissionEvent | null {
       // 買い物中は時間が止まる
       if (!dt) return null;
       const speed = last ? Math.hypot(player.x - last.x, player.z - last.z) / dt : Infinity;

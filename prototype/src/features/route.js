@@ -1,6 +1,6 @@
 // 大きな地図で行き先を選び、足元の矢印と地図の線で道案内する。
 import * as THREE from "three";
-import { openDrawer } from "../drawer.js";
+import { openDrawer } from "../drawer.ts";
 import { drawRoute, LAND, ROUTE_COLOR } from "../minimap.js";
 import { createRouter } from "../route.js";
 import { Guidance, placesIn } from "../route-guide.js";
