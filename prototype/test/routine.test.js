@@ -3,7 +3,9 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS, NIGHT_TIME } from "../src/daytime.ts";
 import { MissionBoard } from "../src/missions.ts";
-import { PLAN, Routine, SLOTS, slotSeconds, Stroll, WALK_SPEED, walkVia } from "../src/routine.ts";
+import { KEEPING, PLAN, READING, Routine, settle, SLOTS, slotSeconds, SNACKS, Stroll, TOUR, WALK_SPEED, WATERSIDE, walkVia } from "../src/routine.ts";
+import { districtOf } from "../src/areas/meadow/outskirts.js";
+import { COUNTER_SPOT, FLAG_SPOT, KEYS, SHOP_SPOT, STEPS } from "../src/stories.ts";
 import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
 import { createWalkGrid } from "../src/walk-path.ts";
 import { createWorld } from "../src/world.js";
@@ -187,4 +189,71 @@ test("出かけた先では、していることの一言を最初に話す", ()
   const villager = { talking: true, talks: 1, greeting: 0, post: { face: 0 }, doingLine: "読書中です" };
   assert.equal(speechOf(villager, 0, ["こんにちは"]), "読書中です");
   assert.equal(speechOf({ ...villager, talks: 2 }, 0, ["こんにちは"]), "こんにちは");
+});
+
+const meadow = world.areas.find(({ id }) => id === "meadow");
+const later = (day = 0, keeper = null) => {
+  const plan = new Routine(world.areas.flatMap((area) => (area.local.residents ?? []).map((post) => ({ ...post, area: area.id }))));
+  settle(plan, { told: () => true, keeper: () => keeper }, () => day);
+  return plan;
+};
+const at = (plan, who, slot) => plan.stopsOf(who).find((stop) => stop.slot === slot);
+
+test("その後の話を聞くと、4人の過ごし方が変わり、ほかの時間はそのまま", () => {
+  const plan = later();
+  assert.deepEqual([at(plan, "cook", "morning").area, at(plan, "cook", "morning").doing], ["meadow", WATERSIDE.doing]);
+  assert.equal(at(plan, "cook", "day").area, "forest");
+  assert.equal(at(plan, "gourmet", "evening").doing, SNACKS.doing);
+  assert.equal(at(plan, "bookseller", "night").doing, READING.doing);
+  assert.ok(!at(plan, "bookseller", "night").sleep);
+  assert.equal(at(plan, "explorer", "morning").area, "field");
+});
+
+test("探検家は昼に草原へ来て、1日に1地区ずつ順に回る", () => {
+  const visited = [0, 1, 2, 3, 4].map((day) => districtOf(at(later(day), "explorer", "day")));
+  assert.deepEqual(visited, ["houses", "park", "water", "farm", "houses"]);
+});
+
+test("店番の人は、夕方と夜にまるた屋へ来る", () => {
+  const plan = later(0, "explorer");
+  for (const slot of ["evening", "night"]) assert.equal(at(plan, "explorer", slot).doing, KEEPING.doing);
+  assert.equal(at(plan, "cook", "evening").area, "forest");
+});
+
+test("別のエリアへは、移る様子が映る間は移らず、映らなくなると移る", () => {
+  const plan = later();
+  const s = new Stroll(plan, "cook", walkVia(() => null));
+  let shown = true;
+  s.mayMove = () => !shown;
+  const morning = SLOTS[0].start;
+  const night = SLOTS[3].start + 1;
+  s.place(night);
+  for (const seen of [true, false]) {
+    s.update(1, morning + 30, { seen });
+    assert.equal(s.stop.area, "forest");
+  }
+  shown = false;
+  s.update(1, morning + 30, { seen: false });
+  assert.equal(s.stop.area, "meadow");
+});
+
+test("呼び戻す先は、朝の予定が差し替わっていても持ち場", () => {
+  const home = later().homeStop("cook");
+  assert.deepEqual([home.area, home.post], ["forest", true]);
+});
+
+test("出かけ先もお店も旗も、道や物に重ならず、歩いて立てる", () => {
+  const grid = grids.get(meadow);
+  const spots = [WATERSIDE, SNACKS, READING, KEEPING, ...TOUR, SHOP_SPOT, COUNTER_SPOT, FLAG_SPOT,
+    ...KEYS.flatMap((who) => STEPS[who].flat().flatMap((step) => step.spots ?? [])).filter(({ area, key }) => area === "meadow" && !STEPS.picnic[0][0].spots.some((spot) => spot.key === key))];
+  for (const spot of spots) assert.ok(grid.free(spot), `${spot.key ?? spot.doing} (${spot.x}, ${spot.z})`);
+  for (const spot of [SHOP_SPOT, FLAG_SPOT]) {
+    const world = { x: spot.x + meadow.center.x, z: spot.z + meadow.center.z };
+    assert.ok(meadow.distanceToRoad(world) > 3, `${spot.key}が車道に近い`);
+  }
+  const shop = [SHOP_SPOT, COUNTER_SPOT, FLAG_SPOT, ...STEPS.maruta[0][4].spots];
+  for (const spot of shop) {
+    for (const car of meadow.local.parking) assert.ok(gap(spot, car) > 3, `${spot.key}が停めた車に近い`);
+    for (const { start } of meadow.local.missions) assert.ok(gap(spot, start) > 2, `${spot.key}が依頼の光に近い`);
+  }
 });

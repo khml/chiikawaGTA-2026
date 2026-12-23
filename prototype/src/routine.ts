@@ -34,6 +34,10 @@ export interface Spot extends Point {
   lift?: number; reach?: number; hop?: number;
   /** 物に囲まれた場所へ出入りするときに通る点。ここからは、ひとまたぎする。 */
   via?: Point;
+  /** 持ち場と違うエリアへ出かける先。省くと持ち場のエリア。 */
+  area?: string;
+  /** お店を開けに来る所。利用者に見えていても現れてよい。 */
+  opens?: boolean;
 }
 /** "post" は area.js の residents に書いた持ち場。配列は、その時間帯を等分して順に回る。 */
 export type Entry = "post" | Spot;
@@ -67,7 +71,7 @@ export const PLAN: Plan = {
 };
 
 /** 持ち場の見回りに使う、area.js の居場所。 */
-export interface Post extends Point { who: string; face: number; lift?: number; reach?: number; hop?: number }
+export interface Post extends Point { who: string; face: number; area?: string; lift?: number; reach?: number; hop?: number }
 const POST_DOING: Record<string, { doing: string; via?: Point }> = {
   cook: { doing: "ラーメン屋でお店番", via: { x: 9.6, z: -3.4 } },
   gourmet: { doing: "食卓でごはん" },
@@ -75,6 +79,10 @@ const POST_DOING: Record<string, { doing: string; via?: Point }> = {
   explorer: { doing: "受付で地図を広げている" },
 };
 const REACH = 1.7;
+export const slotAt = (time: number): Slot => {
+  const t = wrap(time);
+  return SLOTS.find(({ slot, start }) => wrap(t - start) < slotSeconds(slot)).slot;
+};
 
 /** 時間帯を割った予定の1こま。key は、行き先が変わったかを見分ける値。 */
 export interface Stop extends Spot { key: string; post: boolean; slot: Slot; start: number; seconds: number }
@@ -109,21 +117,26 @@ export class Routine {
     return [changed?.entry ?? this.plan[who][slot]].flat();
   }
 
+  /** 持ち場のこま。slot の予定が差し替わっていても、呼び戻すときはここへ立たせる。 */
+  homeStop(who: string): Stop {
+    return this.stopAt(who, "post", { slot: "morning", start: 0, seconds: slotSeconds("morning") });
+  }
+
+  stopAt(who: string, entry: Entry, when: { slot: Slot; start: number; seconds: number }): Stop {
+    const post = this.posts.get(who);
+    const spot: Spot = entry === "post"
+      ? { x: post.x, z: post.z, face: post.face, lift: post.lift, reach: post.reach, hop: post.hop, ...POST_DOING[who] }
+      : entry;
+    const area = spot.area ?? post.area;
+    return { reach: REACH, ...spot, area, post: entry === "post", ...when, key: `${area},${spot.x},${spot.z},${spot.doing}` };
+  }
+
   /** 1日分のこま。朝から順。 */
   stopsOf(who: string): Stop[] {
-    const post = this.posts.get(who);
     return SLOTS.flatMap(({ slot, start }) => {
       const entries = this.entriesOf(who, slot);
       const seconds = slotSeconds(slot) / entries.length;
-      return entries.map((entry, i) => {
-        const spot: Spot = entry === "post"
-          ? { x: post.x, z: post.z, face: post.face, lift: post.lift, reach: post.reach, hop: post.hop, ...POST_DOING[who] }
-          : entry;
-        return {
-          reach: REACH, ...spot, post: entry === "post", slot, seconds, start: wrap(start + seconds * i),
-          key: `${spot.x},${spot.z},${spot.doing}`,
-        };
-      });
+      return entries.map((entry, i) => this.stopAt(who, entry, { slot, seconds, start: wrap(start + seconds * i) }));
     });
   }
 
@@ -141,10 +154,10 @@ type Line = ReturnType<typeof polyline>;
 export type Finder = (from: Point & { via?: Point }, to: Stop) => Point[];
 
 /** finder に渡す道すじに、出入り口のひとまたぎを足す。 */
-export function walkVia(find: (from: Point, to: Point) => Point[] | null): Finder {
+export function walkVia(find: (from: Point, to: Point, area?: string) => Point[] | null): Finder {
   return (from, to) => {
     const [out, back] = [from.via ?? from, to.via ?? to];
-    const points = find(out, back) ?? [out, back];
+    const points = find(out, back, to.area) ?? [out, back];
     return [...(from.via ? [from] : []), ...points, ...(to.via ? [to] : [])].map(({ x, z }) => ({ x, z }));
   };
 }
@@ -164,6 +177,8 @@ export class Stroll {
   /** 予定の道すじを歩いている間は true。途中から求め直したら false。 */
   onPlan = false;
   lines = new Map<string, Line>();
+  /** 別のエリアへ移ってよいか。歩いてつながらないので、移る様子が映る間は止める。 */
+  mayMove: (from: Stop, to: Stop) => boolean = () => true;
 
   constructor(routine: Routine, who: string, finder: Finder) {
     this.routine = routine;
@@ -174,7 +189,7 @@ export class Stroll {
   lineOf(from: Stop, to: Stop) {
     const key = `${from.key}>${to.key}`;
     if (!this.lines.has(key)) {
-      const points = from.key === to.key ? [to] : this.finder(from, to);
+      const points = from.key === to.key || from.area !== to.area ? [to] : this.finder(from, to);
       this.lines.set(key, polyline(points.length > 1 ? points : [points[0], points[0]]));
     }
     return this.lines.get(key);
@@ -183,6 +198,10 @@ export class Stroll {
   /** 時計どおりの場所へ置く。 */
   place(time: number) {
     const { stop, from, elapsed } = this.routine.due(this.who, time);
+    if (this.stays(stop)) {
+      this.walked = this.path.length;
+      return;
+    }
     if (!this.onPlan || this.stop.key !== stop.key || this.from.key !== from.key) {
       this.stop = stop;
       this.from = from;
@@ -205,7 +224,9 @@ export class Stroll {
     }
     if (!seen) return this.place(time);
     const { stop } = this.routine.due(this.who, time);
-    if (stop.key !== this.stop.key) {
+    if (stop.key !== this.stop.key && stop.area !== this.stop.area) {
+      if (!this.stays(stop)) this.stay(stop);
+    } else if (stop.key !== this.stop.key) {
       const points = this.finder({ ...this.point, via: this.arrived ? this.stop.via : undefined }, stop);
       this.from = this.stop;
       this.stop = stop;
@@ -214,6 +235,10 @@ export class Stroll {
       this.onPlan = false;
     }
     if (!waiting) this.walked = Math.min(this.path.length, this.walked + dt * WALK_SPEED);
+  }
+
+  stays(next: Stop) {
+    return Boolean(this.stop) && next.area !== this.stop.area && !this.mayMove(this.stop, next);
   }
 
   /** 予定に関わらず、いますぐ stop に立たせる。 */
@@ -249,5 +274,29 @@ export class Stroll {
       if (along < span) return spot.lift * (1 - along / span) + Math.sin((Math.PI * along) / span) * HOP_HEIGHT;
     }
     return 0;
+  }
+}
+
+/** 2話まで聞き終えた探検家が、昼に1日1地区ずつ回る所。草原の地区の順。 */
+export const TOUR: Spot[] = [
+  { area: "meadow", x: 17.6, z: -30.4, face: 0, doing: "住宅地を見回っている", line: "きょうは住宅地を探検だ" },
+  { area: "meadow", x: -30, z: -12, face: 1.6, doing: "公園を見回っている", line: "きょうは公園を探検だ" },
+  { area: "meadow", x: -26, z: 24, face: 3.1, doing: "水辺を見回っている", line: "きょうは水辺を探検だ" },
+  { area: "meadow", x: 24, z: 24, face: -1.6, doing: "畑を見回っている", line: "きょうは畑を探検だ" },
+];
+export const WATERSIDE: Spot = { area: "meadow", x: -18, z: 30.4, face: 0, doing: "水辺でスープの鍋を見ている", line: "湯気を見ていると、落ちつくね" };
+export const SNACKS: Spot = { area: "meadow", x: 29, z: 19.5, face: -1.6, doing: "畑のそばでおやつを配っている", line: "はい、ひとつどうぞ", pose: "wave" };
+export const READING: Spot = { area: "meadow", x: -36, z: -19, face: 1.6, doing: "あずまやで本を読んでいる", line: "むかし、むかし…", pose: "sit" };
+/** 丸太のそばの「まるた屋」の店番が立つ所。 */
+export const KEEPING: Spot = { area: "meadow", x: -5.7, z: 5.35, face: 1.6, doing: "まるた屋で店番をしている", line: "まるた屋へようこそ", opens: true };
+
+/** 話の進み具合で、住人の予定を差し替える。told は「その後の話」を聞き終えたか。 */
+export function settle(routine: Routine, { told, keeper }: { told: (who: string) => boolean; keeper: () => string | null }, day: () => number) {
+  routine.change("cook", "morning", WATERSIDE, () => told("cook"));
+  routine.change("gourmet", "evening", SNACKS, () => told("gourmet"));
+  routine.change("bookseller", "night", READING, () => told("bookseller"));
+  TOUR.forEach((spot, i) => routine.change("explorer", "day", spot, () => told("explorer") && day() % TOUR.length === i));
+  for (const who of routine.residents) {
+    for (const slot of ["evening", "night"] as Slot[]) routine.change(who, slot, KEEPING, () => keeper() === who);
   }
 }
