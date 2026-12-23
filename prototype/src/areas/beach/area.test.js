@@ -25,7 +25,7 @@ function walk(from, to, radius) {
   return { x: p.x - area.center.x, z: p.z - area.center.z };
 }
 
-test("海には入れず、波打ち際で止まる", () => {
+test("泳げない車や住人は、波打ち際で止まる", () => {
   for (let x = -24; x <= 24; x += 0.5) {
     if (Math.abs(x - beach.pier.x) < 3) continue;
     const { z } = walk([x, 12], [x, 28]);
@@ -33,7 +33,7 @@ test("海には入れず、波打ち際で止まる", () => {
   }
 });
 
-test("桟橋は先端まで歩けて、海へは落ちない", () => {
+test("桟橋は先端まで行けて、泳げない車や住人は海へ落ちない", () => {
   const { x, to, half } = beach.pier;
   assert.ok(walk([x, 13], [x, to - 1]).z > to - 1.2);
   assert.ok(walk([x, to - 1.2], [x, to + 6]).z < to);

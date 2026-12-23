@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createHat } from "./hats.js";
 import { addInk, toon } from "./style.js";
 import { resolvePosition, turnToward } from "./movement.js";
+import { SWIM_FROM } from "./sea.js";
 
 const GRAVITY = 9;
 const JUMP_SPEED = 3.2;
@@ -17,6 +18,18 @@ const TUMBLE_SPEED = 2.6;
 
 // 等倍再生で足が滑らない速さ。実際の速さとの比で再生速度を決める。
 const NATURAL_SPEED = { Walk: 0.35, Run: 0.8 };
+// 水の中の速さ。浅い所は歩く速さに掛け、泳ぎと浮き輪は上限にする
+const WADE_PACE = 0.65;
+const SWIM_SPEED = WALK_SPEED * 1.1;
+const FLOAT_SPEED = 0.55;
+// 手を離しても、しばらく漂う
+const DRIFT = 0.7;
+const FLOAT_SINK = 0.3;
+// これより倒すと、顔が水に沈む
+const SWIM_TILT = 0.68;
+const CLIMB_SPEED = 1.6;
+const SPLASH_SPEED = 2.2;
+
 // 比のとおりに回すと足が見えないほど速くなるので、多少の滑りを許して抑える
 const MAX_PLAYBACK = 2.2;
 
@@ -25,6 +38,12 @@ export class Character {
     this.name = name;
     this.object = gltf.scene;
     this.object.position.set(x, 0, z);
+    // 泳ぐときの前への傾きを、向きを変えたあとに掛ける
+    this.object.rotation.order = "YXZ";
+    /** 海（sea.js の createSea）。入れておくと、水に沈む。 */
+    this.sea = null;
+    this.floating = false;
+    this.swum = 0;
     const meshes = [];
     this.skins = [];
     this.object.traverse((o) => {
@@ -69,12 +88,28 @@ export class Character {
     return this.object.position;
   }
 
+  get depth() {
+    return this.sea?.depthAt(this.position) ?? 0;
+  }
+
+  get swimming() {
+    return this.depth > SWIM_FROM;
+  }
+
+  /** 足を置く高さ。泳ぐときは、体の真ん中が水面に来るように、傾きに合わせて沈める。 */
+  get floor() {
+    if (!this.swimming) return -this.depth;
+    const bob = 0.03 * Math.sin(this.swum * 2.1);
+    if (this.floating) return bob - FLOAT_SINK;
+    return bob - 0.08 - 0.42 * Math.cos(this.object.rotation.x);
+  }
+
   get grounded() {
-    return this.position.y === 0;
+    return this.position.y === 0 || this.position.y <= this.floor;
   }
 
   jump(speed = JUMP_SPEED) {
-    if (this.grounded) this.verticalSpeed = speed;
+    if (this.grounded && !this.swimming) this.verticalSpeed = speed;
   }
 
   /** heading の向きへ飛ばされて、しりもちをつく。立ち上がるまでは動かせない。 */
@@ -88,23 +123,36 @@ export class Character {
   update(dt, direction, maxSpeed, obstacles, bounds) {
     if (this.tumbling > 0) return this.stepTumble(dt, obstacles, bounds);
     const moving = Math.hypot(direction.x, direction.z) > 0;
-    this.speed = THREE.MathUtils.damp(this.speed, moving ? maxSpeed : 0, 12, dt);
+    const { depth, swimming } = this;
+    const drifting = swimming && this.floating;
+    const pace = drifting ? Math.min(maxSpeed, FLOAT_SPEED) : swimming ? Math.min(maxSpeed, SWIM_SPEED) : maxSpeed * (depth > 0 ? WADE_PACE : 1);
+    this.speed = THREE.MathUtils.damp(this.speed, moving ? pace : 0, drifting ? DRIFT : 12, dt);
 
     if (moving) {
       this.object.rotation.y = turnToward(
-        this.object.rotation.y, Math.atan2(direction.x, direction.z), dt * 12);
+        this.object.rotation.y, Math.atan2(direction.x, direction.z), dt * (drifting ? 3 : 12));
     }
+    this.swum = swimming ? this.swum + dt : 0;
+    const lean = swimming && moving && !drifting ? SWIM_TILT : 0;
+    this.object.rotation.x = THREE.MathUtils.damp(this.object.rotation.x, lean, 6, dt);
+    const { y: facing } = this.object.rotation;
+    const way = drifting ? { x: Math.sin(facing), z: Math.cos(facing) } : direction;
     // 立ち止まっていても、近づいてきた相手に場所を空けるために毎回判定する
     const next = resolvePosition({
-      x: this.position.x + direction.x * this.speed * dt,
-      z: this.position.z + direction.z * this.speed * dt,
+      x: this.position.x + way.x * this.speed * dt,
+      z: this.position.z + way.z * this.speed * dt,
     }, obstacles, bounds);
     this.position.x = next.x;
     this.position.z = next.z;
 
     this.verticalSpeed -= GRAVITY * dt;
-    this.position.y = Math.max(0, this.position.y + this.verticalSpeed * dt);
-    if (this.grounded) this.verticalSpeed = 0;
+    const { floor } = this;
+    const { y } = this.position;
+    const fallen = y + this.verticalSpeed * dt;
+    // 浜や桟橋へ上がるときは、一足で跳び上がらずに登る
+    this.position.y = fallen > floor ? fallen : y < floor ? Math.min(floor, y + CLIMB_SPEED * dt) : floor;
+    this.splash = fallen <= floor && this.swimming && this.verticalSpeed < -SPLASH_SPEED;
+    if (fallen <= floor) this.verticalSpeed = 0;
 
     this.animate(dt, moving);
   }
@@ -131,6 +179,7 @@ export class Character {
     this.boarding = { progress: 0, from: this.position.clone() };
     this.speed = 0;
     this.verticalSpeed = 0;
+    this.object.rotation.x = 0;
   }
 
   /** 座席へ跳び乗り、そのあとは車と一緒に動く。 */
@@ -151,7 +200,9 @@ export class Character {
 
   animate(dt, moving) {
     const middle = (WALK_SPEED + RUN_SPEED) / 2;
-    const next = !moving ? "Idle" : this.speed > middle ? "Run" : "Walk";
+    const { swimming } = this;
+    // 泳ぐ動きはモデルにないので、手足は歩く動きでかく
+    const next = swimming ? (this.floating ? "Idle" : "Walk") : !moving ? "Idle" : this.speed > middle ? "Run" : "Walk";
     if (next !== this.clip) {
       this.actions[this.clip].fadeOut(FADE_SECONDS);
       this.actions[next].reset().fadeIn(FADE_SECONDS).play();
@@ -159,7 +210,7 @@ export class Character {
     }
     const natural = NATURAL_SPEED[this.clip];
     this.actions[this.clip].timeScale =
-      natural ? Math.min(MAX_PLAYBACK, this.speed / natural) : 1;
+      swimming ? (moving ? 1.8 : 0.8) : natural ? Math.min(MAX_PLAYBACK, this.speed / natural) : 1;
     this.mixer.update(dt);
     // 大きなしっぽが後ろの席に刺さるので、車内では小さくする
     this.tail.scale.setScalar(this.riding ? 0.4 : 1);
