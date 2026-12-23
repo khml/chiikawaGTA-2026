@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { ROAD_WIDTH } from "../layout.js";
 import { Sculpture, toon } from "../style.js";
+import { water } from "../water-surface.js";
 import { bead } from "./shapes.js";
 
 export function flat(geometry, color, y, scene) {
@@ -72,7 +73,7 @@ export function paths(area, colors, scene) {
 
 export function pondWater(pond, scene) {
   flat(puddle({ ...pond, rx: pond.rx + 0.3, rz: pond.rz + 0.3 }), "#7fa6a0", 0.012, scene);
-  flat(puddle(pond), "#9fd8e6", 0.018, scene);
+  water(puddle(pond), "#9fd8e6", 0.018, scene);
   flat(puddle({ x: pond.x - 0.6, z: pond.z - 0.4, rx: 2.2, rz: 1.2 }, 0.1, 2), "#c2ebf1", 0.022, scene);
   const lily = new THREE.CircleGeometry(0.34, 20, 0.3, Math.PI * 2 - 0.6).rotateX(-Math.PI / 2);
   [[-1.9, 1.1], [1.6, -1.2], [2.3, 0.7], [-0.4, 1.6]].forEach(([x, z]) =>

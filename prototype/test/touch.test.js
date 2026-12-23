@@ -102,3 +102,11 @@ test("十分に速いときや、画面を離れて戻ったときは、画質�
   for (let i = 0; i < 2000; i++) quality.frame(i % 50 ? 1 / 60 : 5);
   assert.equal(applied.length, 1);
 });
+
+test("画質を固定すると、描画が遅くても下がらない", () => {
+  const applied = [];
+  const quality = new Quality((level) => applied.push(level));
+  quality.pin(1);
+  for (let i = 0; i < 200; i++) quality.frame(0.1);
+  assert.deepEqual(applied, [LEVELS[0], LEVELS[1]]);
+});

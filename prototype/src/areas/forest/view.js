@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { glints } from "../../materials.js";
 import { forest as farWoods } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -189,16 +190,12 @@ function fireflies(spots) {
   const map = new THREE.DataTexture(pixels, size, size);
   map.magFilter = THREE.LinearFilter;
   map.needsUpdate = true;
-  const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(spots.length * 3), 3));
-  const material = new THREE.PointsMaterial({
-    color: "#e4ff8a", map, size: 0.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  const { sprite: points, attribute: position } = glints(new Float32Array(spots.length * 3), {
+    color: "#e4ff8a", map, size: 0.3, transparent: true,
   });
-  const points = new THREE.Points(geometry, material);
+  const { material } = points;
   points.visible = false;
-  // 点が動くので、最初の外接球で描くかどうかを決めさせない
-  points.frustumCulled = false;
   const drift = (time) => {
-    const { position } = geometry.attributes;
     spots.forEach(([x, y, z], i) => position.setXYZ(i,
       x + Math.sin(time * 0.5 + i * 1.7) * 0.7, y + Math.sin(time * 0.9 + i * 2.9) * 0.3, z + Math.cos(time * 0.4 + i * 2.3) * 0.7));
     position.needsUpdate = true;

@@ -1,5 +1,7 @@
 // 草むしりの野原の見た目。
 import * as THREE from "three";
+import { uniform } from "three/tsl";
+import { glints, swayingMaterial } from "../../materials.js";
 import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
@@ -64,20 +66,9 @@ function clumpGeometry() {
   return geometry;
 }
 
-/** 風にゆれる背の高い草むら。数が多いので、揺れは形を動かさずに描画の側で付ける。 */
+/** 風にゆれる背の高い草むら。 */
 function meadowGrass(area, scene) {
-  const wind = { value: 0 };
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  material.onBeforeCompile = function (shader) {
-    // onBeforeCompile を差し替えると、style.js が素材全体に効かせる夜の暗さが外れる
-    THREE.MeshBasicMaterial.prototype.onBeforeCompile.call(this, shader);
-    shader.uniforms.wind = wind;
-    shader.vertexShader = `uniform float wind;\n${shader.vertexShader}`.replace("#include <begin_vertex>", `
-      #include <begin_vertex>
-      float gust = sin(wind * 1.8 + instanceMatrix[3].x * 0.33 + instanceMatrix[3].z * 0.21);
-      transformed.x += (gust * 0.22 + 0.06) * position.y * position.y * 1.6;`);
-  };
-
+  const wind = uniform(0);
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
     ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])
@@ -102,7 +93,8 @@ function meadowGrass(area, scene) {
     pose.updateMatrix();
     poses.push(pose.matrix.clone());
   }
-  const grass = new THREE.InstancedMesh(clumpGeometry(), material, poses.length);
+  const places = new Float32Array(poses.flatMap(({ elements }) => [elements[12], elements[14]]));
+  const grass = new THREE.InstancedMesh(clumpGeometry(), swayingMaterial(places, wind), poses.length);
   poses.forEach((matrix, i) => grass.setMatrixAt(i, matrix));
   scene.add(grass);
   return wind;
@@ -228,16 +220,12 @@ function fireflies(spots) {
   const map = new THREE.DataTexture(pixels, size, size);
   map.magFilter = THREE.LinearFilter;
   map.needsUpdate = true;
-  const geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(spots.length * 3), 3));
-  const material = new THREE.PointsMaterial({
-    color: "#e4ff8a", map, size: 0.3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  const { sprite: points, attribute: position } = glints(new Float32Array(spots.length * 3), {
+    color: "#e4ff8a", map, size: 0.3, transparent: true,
   });
-  const points = new THREE.Points(geometry, material);
+  const { material } = points;
   points.visible = false;
-  // 点が動くので、最初の外接球で描くかどうかを決めさせない
-  points.frustumCulled = false;
   const drift = (time) => {
-    const { position } = geometry.attributes;
     spots.forEach(([x, y, z], i) => position.setXYZ(i,
       x + Math.sin(time * 0.5 + i * 1.7) * 0.7, y + Math.sin(time * 0.9 + i * 2.9) * 0.3, z + Math.cos(time * 0.4 + i * 2.3) * 0.7));
     position.needsUpdate = true;

@@ -9,7 +9,8 @@ const SIZE = 96;
  */
 export function drawFaces(renderer, characters) {
   const faces = characters.map(() => null);
-  let target;
+  const size = renderer.getSize(new THREE.Vector2());
+  const ratio = renderer.getPixelRatio();
   // 飾りの絵のために、ゲームが起動しなくなるのは避ける
   try {
     const stage = new THREE.Scene();
@@ -17,15 +18,13 @@ export function drawFaces(renderer, characters) {
     const sun = new THREE.DirectionalLight("#fff6e6", 1);
     sun.position.set(2, 4, 4);
     stage.add(new THREE.HemisphereLight("#ffffff", "#fbf6ea", 2.35), sun);
-    target = new THREE.WebGLRenderTarget(SIZE, SIZE, { samples: 4 });
-    target.texture.colorSpace = THREE.SRGBColorSpace;
+    // 画素の読み出しは、WebGPUでは待ちが入り、並びも機器で変わる。描いた直後の画面を写せば、どちらでも同じになる
+    renderer.setPixelRatio(1);
+    renderer.setSize(SIZE, SIZE, false);
     const camera = new THREE.OrthographicCamera();
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = SIZE;
-    const context = canvas.getContext("2d");
-    const image = context.createImageData(SIZE, SIZE);
-    const row = SIZE * 4;
-    const pixels = new Uint8Array(row * SIZE);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
 
     characters.forEach(({ object }, i) => {
       const home = object.parent;
@@ -39,15 +38,11 @@ export function drawFaces(renderer, characters) {
         Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 0.1, far: 20 });
         camera.position.set(x, box.max.y - half, box.max.z + 3);
         camera.updateProjectionMatrix();
-        renderer.setRenderTarget(target);
         renderer.render(stage, camera);
-        pixels.fill(0);
-        renderer.readRenderTargetPixels(target, 0, 0, SIZE, SIZE, pixels);
-        // 読み出しは、失敗しても例外にならず、透明のまま返ることがある
-        if (!pixels.some((value, at) => at % 4 === 3 && value)) return;
-        // 読み出した画素は下の行から並んでいる
-        for (let y = 0; y < SIZE; y++) image.data.set(pixels.subarray(y * row, (y + 1) * row), (SIZE - 1 - y) * row);
-        context.putImageData(image, 0, 0);
+        context.clearRect(0, 0, SIZE, SIZE);
+        context.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
+        // 写せなくても、例外にならず、透明のまま返ることがある
+        if (!context.getImageData(0, 0, SIZE, SIZE).data.some((value, at) => at % 4 === 3 && value)) return;
         faces[i] = canvas.toDataURL();
       } finally {
         home.add(object);
@@ -56,8 +51,8 @@ export function drawFaces(renderer, characters) {
   } catch (error) {
     console.info("顔の絵を描けないので、名前を出します", error);
   } finally {
-    renderer.setRenderTarget(null);
-    target?.dispose();
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(size.x, size.y, false);
   }
   return faces;
 }
