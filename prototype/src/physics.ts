@@ -42,7 +42,7 @@ const STUCK_PACE = 0.35;
 // 1刻みにこれより動かない人は、立っているとみなす
 const STANDING_METERS = 1e-4;
 
-// 押す側どうし、押す側と壁は、町の当たり判定（movement.js と vehicle.js）が受け持つので、ここでは当てない
+// 押す側どうし、押す側と壁は、町の当たり判定（movement.ts と vehicle.ts）が受け持つので、ここでは当てない
 const groups = (member: number, filter: number) => (member << 16) | filter;
 const TOWN = 1;
 const LOOSE = 2;

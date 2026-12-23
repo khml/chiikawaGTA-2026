@@ -1,12 +1,12 @@
 // うきわと、水に入ったときの波紋やしぶき。
 import { createSwimRing } from "../props/water.js";
-import { SwimRing } from "../sea.js";
+import { SwimRing } from "../sea.ts";
 import { flowWater } from "../water-surface.js";
 
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, sea: import("./build.js").BuiltTown["sea"], marks: import("../props/water.js").WaterMarks,
- *   clock: import("../daytime.js").DayClock, listener: import("../sounds.js").Listener, say: (text: string) => void,
+ *   clock: import("../daytime.ts").DayClock, listener: import("../sounds.ts").Listener, say: (text: string) => void,
  * }} parts
  */
 export function createWaterside({ crew, sea, marks, clock, listener, say }) {

@@ -1,7 +1,7 @@
 // 画面の用意と、キャラクターを追うカメラ。
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";
-import { mixAt } from "./daytime.js";
+import { mixAt } from "./daytime.ts";
 import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
 import { SKY } from "./style.js";
 

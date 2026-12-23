@@ -1,4 +1,4 @@
-// 描画に依存しない、仲間との遊びの決まり。遊び場は clearing.js が探し、ここはその中の動きと勝ち負けを決める。
+// 描画に依存しない、仲間との遊びの決まり。遊び場は clearing.ts が探し、ここはその中の動きと勝ち負けを決める。
 import type { Field, FieldShape } from "./clearing.ts";
 import { localIn, pointIn } from "./clearing.ts";
 import type { Point } from "./movement.ts";

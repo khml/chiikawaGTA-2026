@@ -1,4 +1,4 @@
-// 部屋に作り付けの家具と、奥の棚の小物。独自の意匠。当たり判定は rooms.js の円が持つので、その中に収める。
+// 部屋に作り付けの家具と、奥の棚の小物。独自の意匠。当たり判定は rooms.ts の円が持つので、その中に収める。
 import * as THREE from "three";
 import { ball, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 
@@ -209,7 +209,7 @@ function bookWall(s, z) {
   s.add(box(BOOKS_WIDTH + 0.1, 0.08, 0.36), WOOD, [0, 1.58, z]);
 }
 
-/** 奥の壁の棚。z は壁ぎわの位置。kind は rooms.js の trinkets。 */
+/** 奥の壁の棚。z は壁ぎわの位置。kind は rooms.ts の trinkets。 */
 export function addShelfThings(s, kind, { z, width }) {
   if (kind === "books") return bookWall(s, z + 0.1);
   s.add(box(width, 0.1, 0.34), WOOD, [0, 1.25, z]);

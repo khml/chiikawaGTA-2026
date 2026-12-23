@@ -15,7 +15,7 @@ import villagerHorn from "../../assets/models/villager_horn.glb";
 import villagerPajama from "../../assets/models/villager_pajama.glb";
 import villagerPlain from "../../assets/models/villager_plain.glb";
 
-// top は頭の上に荷物を載せる高さ、mood は自由行動の性格（party.js の Stroll を参照）
+// top は頭の上に荷物を載せる高さ、mood は自由行動の性格（party.ts の Stroll を参照）
 export const CAST = [
   { name: "ちいかわ", data: chiikawa, x: 0, z: 0, top: 1.25, mood: { rest: 5, run: 0.1, hop: 0.05 } },
   { name: "ハチワレ", data: hachiware, x: -1.1, z: -0.3, top: 1.25, mood: { rest: 3.5, run: 0.3, hop: 0.12 } },

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { CYCLE_SECONDS } from "../src/daytime.js";
+import { CYCLE_SECONDS } from "../src/daytime.ts";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";

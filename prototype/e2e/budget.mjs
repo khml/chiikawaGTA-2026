@@ -1,5 +1,5 @@
 // 描く量の上限。測るエリアは #to= で受け取る。いちばん重い、4体が着ぐるみで集まった姿で測る。
-import { LEVELS } from "../src/quality.js";
+import { LEVELS } from "../src/quality.ts";
 
 // エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
 export const BASELINE = 745_774;

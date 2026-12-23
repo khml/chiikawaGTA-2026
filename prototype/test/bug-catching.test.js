@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { BUG_LIMIT, Bugs, bugSpots, FLEE_SECONDS, NET_REACH, SCARE_DISTANCE } from "../src/bug-catching.js";
+import { BUG_LIMIT, Bugs, bugSpots, FLEE_SECONDS, NET_REACH, SCARE_DISTANCE } from "../src/bug-catching.ts";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
 import { BODY_RADIUS } from "../src/movement.ts";
 import { createWorld } from "../src/world.js";

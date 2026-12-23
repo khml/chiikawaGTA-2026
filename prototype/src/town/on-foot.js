@@ -5,7 +5,7 @@ import { followDirection, followSlots } from "../follow.js";
 import { inputDirection } from "../movement.ts";
 import { chooseOrder } from "../party.ts";
 import { createPropeller } from "../props/propeller.js";
-import { openWater } from "../sea.js";
+import { openWater } from "../sea.ts";
 import { runSpeedFor, talentOf } from "../talents.ts";
 import { RUN_TILT } from "../touch.js";
 import { passable, threatsTo } from "../villagers.ts";

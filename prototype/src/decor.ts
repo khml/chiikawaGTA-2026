@@ -1,7 +1,17 @@
 // 部屋の飾り方の決まり。どこに何を置けるかと、記録の読み直しだけを扱い、形は props/furniture.js が持つ。
 
+type Fits = "floor" | "wall" | "rug";
 /** fits は置ける場所の種類。height は、カメラの前をふさぐかを決めるための高さ。 */
-export const FURNITURE = [
+export interface Furniture {
+  id: string; kind: "furniture" | "theme"; name: string; note: string;
+  fits?: Fits; height?: number; price?: number;
+}
+export interface DecorSpot { id: string; fits: Fits; name: string; angle: number; x: number; z: number }
+/** 部屋の飾り。spots は、場所の id ごとの家具の id。 */
+export interface RoomLook { spots: Record<string, string>; theme: string | null }
+interface Point3 { x: number; y: number; z: number }
+
+export const FURNITURE: Furniture[] = [
   { id: "vase", kind: "furniture", fits: "floor", height: 1, name: "花びん", price: 100, note: "おうちの床に飾れる" },
   { id: "rug", kind: "furniture", fits: "rug", height: 0, name: "丸い敷物", price: 200, note: "おうちの真ん中に敷ける" },
   { id: "painting", kind: "furniture", fits: "wall", height: 0, name: "かべの絵", price: 250, note: "おうちの壁に飾れる" },
@@ -23,7 +33,7 @@ export const FURNITURE = [
 ];
 
 const DEGREE = Math.PI / 180;
-const at = (angle, radius) => ({ angle: angle * DEGREE, x: Math.sin(angle * DEGREE) * radius, z: Math.cos(angle * DEGREE) * radius });
+const at = (angle: number, radius: number) => ({ angle: angle * DEGREE, x: Math.sin(angle * DEGREE) * radius, z: Math.cos(angle * DEGREE) * radius });
 
 export const PAINTING_WIDTH = 0.9;
 export const FLOOR_RADIUS = 0.55;
@@ -31,7 +41,7 @@ export const FLOOR_RADIUS = 0.55;
  * 飾る場所。floorAt と wallAt は、床の物と壁の物を置く、部屋の中心からの距離。
  * angle は部屋の中心から見た向きで、扉のある +Z が 0。name は、入ったとき（奥を向く）の見え方で付ける。
  */
-export const spotsFor = ({ floorAt, wallAt }) => [
+export const spotsFor = ({ floorAt, wallAt }: { floorAt: number; wallAt: number }): DecorSpot[] => [
   { id: "center", fits: "rug", name: "真ん中", angle: Math.PI, x: 0, z: 0.2 },
   { id: "back-left", fits: "floor", name: "左の奥", ...at(-140, floorAt) },
   { id: "back-right", fits: "floor", name: "右の奥", ...at(140, floorAt) },
@@ -47,7 +57,7 @@ export const spotsFor = ({ floorAt, wallAt }) => [
 export const SPOTS = spotsFor({ floorAt: 3.95, wallAt: 4.54 });
 
 /** 広げたおうちの飾る場所。前からある id は変えず、後ろに足すので、置いた家具はそのまま残る。 */
-export const WIDE_SPOTS = [
+export const WIDE_SPOTS: DecorSpot[] = [
   ...spotsFor({ floorAt: 5.15, wallAt: 5.74 }),
   { id: "wide-front-left", fits: "floor", name: "扉の左", ...at(-32, 5.15) },
   { id: "wide-front-right", fits: "floor", name: "右の手前", ...at(64, 5.15) },
@@ -58,26 +68,26 @@ export const WIDE_SPOTS = [
 /** 広げる前後のどちらかにある場所すべて。記録を読むときは、広げたかを知らなくても残せるよう、こちらを見る。 */
 export const ALL_SPOTS = [...SPOTS, ...WIDE_SPOTS.slice(SPOTS.length)];
 
-const itemOf = (id) => FURNITURE.find((item) => item.id === id);
-const spotOf = (id) => ALL_SPOTS.find((spot) => spot.id === id);
+const itemOf = (id: string) => FURNITURE.find((item) => item.id === id);
+const spotOf = (id: string) => ALL_SPOTS.find((spot) => spot.id === id);
 
-export const plainRoom = () => ({ spots: {}, theme: null });
+export const plainRoom = (): RoomLook => ({ spots: {}, theme: null });
 
 /** その場所に置ける持ち物。 */
-export const choicesFor = (spotId, owned) =>
+export const choicesFor = (spotId: string, owned: Set<string>) =>
   FURNITURE.filter(({ id, fits }) => fits === spotOf(spotId).fits && owned.has(id));
 
-export const themesIn = (owned) => FURNITURE.filter(({ id, kind }) => kind === "theme" && owned.has(id));
+export const themesIn = (owned: Set<string>) => FURNITURE.filter(({ id, kind }) => kind === "theme" && owned.has(id));
 
 /** 家具は1つずつしかないので、ほかの場所にあれば、そこからは外れる。itemId が null なら外す。 */
-export function arrange(room, spotId, itemId) {
+export function arrange(room: RoomLook, spotId: string, itemId: string | null): RoomLook {
   const spots = Object.fromEntries(Object.entries(room.spots).filter(([spot, item]) => spot !== spotId && item !== itemId));
   if (itemId) spots[spotId] = itemId;
   return { ...room, spots };
 }
 
 /** 記録から戻す。壊れた記録や、品ぞろえを変える前の記録でも、置ける物だけを残す。 */
-export function restoreRoom(saved, owned) {
+export function restoreRoom(saved: any, owned: Set<string>) {
   let room = plainRoom();
   for (const { id } of ALL_SPOTS) {
     const item = saved?.spots?.[id];
@@ -92,7 +102,7 @@ export function restoreRoom(saved, owned) {
 const CLEARANCE = 0.25;
 
 /** 床の家具が、カメラを包むか、カメラと focus の間をふさぐか。 */
-export function blocksView(spot, itemId, camera, focus) {
+export function blocksView(spot: Pick<DecorSpot, "fits" | "x" | "z">, itemId: string, camera: Point3, focus: Point3) {
   if (spot.fits !== "floor") return false;
   const [dx, dz] = [focus.x - camera.x, focus.z - camera.z];
   const along = ((spot.x - camera.x) * dx + (spot.z - camera.z) * dz) / (dx * dx + dz * dz || 1);

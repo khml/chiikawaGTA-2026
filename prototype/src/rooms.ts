@@ -1,7 +1,29 @@
 // 入れる部屋の一覧。寸法、家具、立つ場所、色、飾れるかを部屋ごとに持ち、判定と見た目はここを読む。描画には依存しない。
 // 座標は部屋の中心が原点で、扉は +Z の側。町のどこに扉があるかは、エリアの landmarks の room に部屋の id を書く。
-import { SPOTS, WIDE_SPOTS } from "./decor.js";
+import type { DecorSpot } from "./decor.ts";
+import { SPOTS, WIDE_SPOTS } from "./decor.ts";
+import type { Bounds, Obstacle, Point } from "./movement.ts";
 import { resolvePosition } from "./movement.ts";
+
+interface RoomSize { radius: number; walkRadius: number; wallHeight: number; height: number }
+interface RoomFurniture extends Point { kind: string; r: number }
+export interface Room {
+  id: string; name: string; enterLabel: string;
+  size: RoomSize; furniture: RoomFurniture[]; standing: Point[]; decorSpots: DecorSpot[];
+  decorable: boolean;
+  /** 持ち主の、cast.js の CAST の番号。だれの部屋でもなければ null。 */
+  owner: number | null;
+  /** 持ち主が座ってくつろぐ場所。 */
+  rest?: Point;
+  /** 本を読める場所。 */
+  shelf?: Point & { reach: number };
+  colors: string[]; rings: string[]; doorColor: string; trinkets: string;
+}
+type RoomDefaults = "size" | "standing" | "decorSpots" | "decorable" | "owner" | "enterLabel";
+type Look = Pick<Room, "furniture" | "colors" | "rings" | "doorColor" | "trinkets">;
+interface Landmark extends Point { room?: string; r: number; face?: number }
+/** 町にある扉の前。 */
+export interface Door extends Point { room: Room; face: number }
 
 // 歩ける丸を壁よりかなり内側にするのは、壁ぎわでもカメラがキャラの後ろに回れるようにするため
 export const ROUND_SIZE = { radius: 4.6, walkRadius: 3, wallHeight: 3, height: 5 };
@@ -10,7 +32,7 @@ export const ROUND_SIZE = { radius: 4.6, walkRadius: 3, wallHeight: 3, height: 5
 const STANDING = [{ x: 0, z: 2.3 }, { x: -0.85, z: 1.8 }, { x: 0.85, z: 1.8 }, { x: 0, z: 1.25 }];
 
 // 家具の当たり判定の場所は部屋どうしでそろえ、形だけを変える。通り道を部屋ごとに作り直さずに済む
-const furnished = (table, bed, shelf) => [
+const furnished = (table: string, bed: string, shelf: string): RoomFurniture[] => [
   { kind: table, x: 0, z: -0.5, r: 0.6 },
   { kind: bed, x: -2.4, z: -1.1, r: 0.75 },
   { kind: shelf, x: 2.45, z: -1.15, r: 0.65 },
@@ -19,13 +41,13 @@ const furnished = (table, bed, shelf) => [
 /** 持ち主が座ってくつろぐ場所。扉から奥へ歩く筋と、入ったときの立ち位置を避ける。 */
 const REST = { x: 1.45, z: 0.35 };
 
-const round = (room) => ({
+const round = (room: Omit<Room, RoomDefaults> & Partial<Room>): Room => ({
   size: ROUND_SIZE, standing: STANDING, decorSpots: SPOTS,
   decorable: true, owner: null, enterLabel: "部屋に入る", ...room,
 });
 
 /** 持ち主のいる部屋。owner は cast.js の CAST の番号。 */
-const friend = (id, owner, name, look) => round({
+const friend = (id: string, owner: number, name: string, look: Look) => round({
   id, owner, name, rest: REST, enterLabel: `${name}の部屋に入る`, ...look,
 });
 
@@ -39,7 +61,7 @@ export const HOME = round({
 });
 
 /** 町づくりで広げたあとの丸いおうち。扉と家具と色は同じで、壁が遠くなる。 */
-export const WIDE_HOME = { ...HOME, size: { radius: 5.8, walkRadius: 4.2, wallHeight: 3, height: 5.6 }, decorSpots: WIDE_SPOTS };
+export const WIDE_HOME: Room = { ...HOME, size: { radius: 5.8, walkRadius: 4.2, wallHeight: 3, height: 5.6 }, decorSpots: WIDE_SPOTS };
 
 const BOOKSHOP = round({
   id: "bookshop", name: "本屋", enterLabel: "本屋に入る", decorable: false,
@@ -80,13 +102,13 @@ export const ROOMS = [
   BOOKSHOP,
 ];
 
-export const roomOf = (id) => ROOMS.find((room) => room.id === id);
+export const roomOf = (id: string) => ROOMS.find((room) => room.id === id);
 
 /** 部屋の中の扉の前。 */
-export const exitOf = ({ size }) => ({ x: 0, z: size.walkRadius });
+export const exitOf = ({ size }: Pick<Room, "size">): Point => ({ x: 0, z: size.walkRadius });
 
 /** 町にある扉の前。向きは建物の正面で、位置はエリアの情報から読み、決め打ちしない。 */
-export function doorsOf(areas) {
+export function doorsOf(areas: { center: Point; local: { landmarks: Landmark[] } }[]): Door[] {
   return areas.flatMap(({ center, local }) => local.landmarks.filter(({ room }) => room).map(({ room, x, z, r, face = 0 }) => ({
     room: roomOf(room),
     x: center.x + x + Math.sin(face) * (r + 0.6),
@@ -96,7 +118,7 @@ export function doorsOf(areas) {
 }
 
 /** 部屋を出た人が立つ場所。扉の前に横並びにし、家や植物にめり込む所は押し戻す。 */
-export const outsideSpot = (door, index, obstacles, bounds) => {
+export const outsideSpot = (door: Pick<Door, "x" | "z" | "face">, index: number, obstacles: Obstacle[], bounds: Bounds) => {
   const side = index ? (index % 2 ? -1 : 1) * Math.ceil(index / 2) * 0.8 : 0;
   return resolvePosition({ x: door.x + Math.cos(door.face) * side, z: door.z - Math.sin(door.face) * side }, obstacles, bounds);
 };
@@ -109,7 +131,7 @@ const NAP_CYCLE = 14;
  * 自分の部屋にいる持ち主の過ごし方。null、"sit"（座る）、"doze"（うとうと）。
  * still は立ち止まっている秒数。host は、呼ばれずに部屋で待っている持ち主。
  */
-export function restingPose(still, host) {
+export function restingPose(still: number, host: boolean) {
   // 待っている持ち主は、入った人が来る前からくつろいでいる
   if (!host && still < SIT_AFTER) return null;
   return still % NAP_CYCLE >= DOZE_AFTER ? "doze" : "sit";

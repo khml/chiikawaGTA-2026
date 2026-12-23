@@ -1,9 +1,16 @@
 // 図鑑に残る生き物の一覧と、いま出会えるものの決まり。描画は扱わない。
 // 天気や季節の条件を足すときは、種類に欄を足して availableAt で調べる。欄の無い種類は、いつでも出会える。
 
-export const KINDS = { fish: "さかな", bug: "むし", shell: "かい" };
+type Kind = "fish" | "bug" | "shell";
+type Time = "day" | "night" | "any";
+/** 図鑑の絵と町の形で共通の、形の名前と2色。 */
+export interface Look { shape: string; main: string; sub: string }
+export interface Creature { id: string; kind: Kind; name: string; place: string; time: Time; hint: string; look: Look }
+type Entry = [name: string, place: string, time: Time, hint: string, shape: string, main: string, sub: string];
 
-export const PLACES = {
+export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい" };
+
+export const PLACES: Record<string, string> = {
   pond: "草原の池",
   sea: "海辺の岸",
   pier: "海辺の桟橋",
@@ -14,14 +21,13 @@ export const PLACES = {
   dive: "貝もぐり",
 };
 
-export const TIMES = { day: "ひる", night: "よる", any: "いつでも" };
+export const TIMES: Record<Time, string> = { day: "ひる", night: "よる", any: "いつでも" };
 
-/** look は、図鑑の絵と町の形で共通の、形の名前と2色。 */
-const creature = (id, kind, name, place, time, hint, shape, main, sub) =>
+const creature = (id: string, kind: Kind, ...[name, place, time, hint, shape, main, sub]: Entry): Creature =>
   ({ id, kind, name, place, time, hint, look: { shape, main, sub } });
-const fish = (id, ...rest) => creature(id, "fish", ...rest);
-const bug = (id, ...rest) => creature(id, "bug", ...rest);
-const shell = (id, ...rest) => creature(id, "shell", ...rest);
+const fish = (id: string, ...rest: Entry) => creature(id, "fish", ...rest);
+const bug = (id: string, ...rest: Entry) => creature(id, "bug", ...rest);
+const shell = (id: string, ...rest: Entry) => creature(id, "shell", ...rest);
 
 export const CREATURES = [
   fish("funa", "ころころブナ", "pond", "any", "まるいおなかで、のんびり泳ぐ", "round", "#c9a25e", "#f2dca0"),
@@ -58,19 +64,19 @@ export const CREATURES = [
   shell("uzumaki", "うずしおがい", "dive", "any", "耳に当てると波の音", "spiral", "#6fc6b8", "#fff4d6"),
 ];
 
-export const creatureOf = (id) => CREATURES.find((c) => c.id === id);
+export const creatureOf = (id: string) => CREATURES.find((c) => c.id === id);
 
 /** night は夜の深さ（0〜1）。 */
-export const timeOf = (night) => (night < 0.5 ? "day" : "night");
+export const timeOf = (night: number) => (night < 0.5 ? "day" : "night");
 
-export const availableAt = (place, night) =>
+export const availableAt = (place: string, night: number) =>
   CREATURES.filter((c) => c.place === place && (c.time === "any" || c.time === timeOf(night)));
 
 // まだ見つけていない物が出やすいほど、同じ物ばかりで待たされずに図鑑がうまる
 const NEW_WEIGHT = 3;
 
 /** その場所と時間の1つを選ぶ。found は見つけた id の集まり。何もいなければ null。 */
-export function pickCreature(place, night, found, random = Math.random) {
+export function pickCreature(place: string, night: number, found: Set<string>, random = Math.random): Creature | null {
   const list = availableAt(place, night);
   const weights = list.map(({ id }) => (found.has(id) ? 1 : NEW_WEIGHT));
   let roll = random() * weights.reduce((sum, w) => sum + w, 0);

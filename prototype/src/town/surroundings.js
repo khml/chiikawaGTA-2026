@@ -1,5 +1,5 @@
 // 今いるエリアと、その近くにある物。何が道をふさぐかは、ここに聞く。
-import { openWater } from "../sea.js";
+import { openWater } from "../sea.ts";
 
 export class Surroundings {
   /**
@@ -61,7 +61,11 @@ export class Surroundings {
     this.crowd = null;
   }
 
-  /** そのキャラから見た町の物。荷物を運ぶ間は、海の浅い所までにする。 */
+  /**
+   * そのキャラから見た町の物。荷物を運ぶ間は、海の浅い所までにする。
+   * @param {any} character
+   * @param {import("../sea.ts").Reach} [wants]
+   */
   wallsFor(character, wants = this.board.active && this.board.stage?.carry ? "wade" : "swim") {
     return openWater(this.obstacles(), this.sea.reachOf(character.position, wants));
   }

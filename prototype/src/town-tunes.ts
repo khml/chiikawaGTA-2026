@@ -1,7 +1,20 @@
 // 町を歩くときの曲の譜面。エリアごとに、昼の曲と、それをゆっくり静かに編曲した夜の曲がある。
 // すべてこのゲームのために書いた曲。描画と音の再生に依存しない。
 
-export const SCALES = {
+type Part = "melody" | "bass" | "chord" | "beat";
+interface Voice { wave: OscillatorType; volume: number; attack: number; sustain: number; release: number; glide?: number }
+/** 伴奏の音1つ。根から何段上かを、up に持つ。 */
+type Accompaniment = [slot: number, length: number, up: number];
+interface Song {
+  mode: string; tonic: number; bpm: number; slots: number; swing: number; low: { bass: number; chord: number };
+  chords: string; bars: string[]; bass: Accompaniment[]; chord: Accompaniment[]; beat: string;
+  voices: { melody: string; bass: string; chord: string };
+}
+/** 鳴らす音1つ。at は1周の始めからの秒数、hertz は高さ。 */
+export interface TuneNote extends Voice { part: Part; at: number; seconds: number; hertz: number }
+export interface Tune { song: string; notes: TuneNote[]; seconds: number; bar: number }
+
+export const SCALES: Record<string, number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
   mixolydian: [0, 2, 4, 5, 7, 9, 10],
   dorian: [0, 2, 3, 5, 7, 9, 10],
@@ -12,7 +25,7 @@ export const SCALES = {
  * chords は小節ごとの和音の根の段。bass と chord は [始まりの段, 長さ, 根から何段上か]、beat は x が太鼓、o が小さな拍。
  * swing は裏拍を遅らせる割合、low は伴奏を旋律より何段下げるか。
  */
-export const SONGS = {
+export const SONGS: Record<string, Song> = {
   meadow: {
     mode: "major", tonic: 60, bpm: 96, slots: 8, swing: 0, low: { bass: -14, chord: -7 },
     chords: "0304531403045340",
@@ -78,8 +91,8 @@ export const SONGS = {
   },
 };
 
-// 効果音（sounds.js）が埋もれないよう、どの音も効果音より小さくする
-const VOICES = {
+// 効果音（sounds.ts）が埋もれないよう、どの音も効果音より小さくする
+const VOICES: Record<string, Voice> = {
   flute: { wave: "triangle", volume: 0.058, attack: 0.02, sustain: 0.55, release: 0.06 },
   wave: { wave: "sine", volume: 0.055, attack: 0.07, sustain: 0.7, release: 0.12 },
   reed: { wave: "square", volume: 0.024, attack: 0.01, sustain: 0.5, release: 0.04 },
@@ -100,7 +113,7 @@ const VOICES = {
 const NIGHT_SPEED = 0.72;
 
 /** 昼の曲から、ゆっくり静かな夜の編曲を作る。旋律と和音の進みは昼と同じ。 */
-const atNight = (song) => ({
+const atNight = (song: Song): Song => ({
   ...song,
   bpm: Math.round(song.bpm * NIGHT_SPEED),
   swing: 0,
@@ -111,13 +124,13 @@ const atNight = (song) => ({
 });
 
 /** 曲を、鳴らす音の並び（時刻は1周の始めからの秒）と、1周と1小節の秒数に直す。 */
-export function compile({ mode, tonic, bpm, slots, swing, low, chords, bars, bass, chord, beat, voices }) {
+export function compile({ mode, tonic, bpm, slots, swing, low, chords, bars, bass, chord, beat, voices }: Song) {
   const step = 30 / bpm;
   const scale = SCALES[mode];
-  const hertz = (degree) => 440 * 2 ** ((tonic + 12 * Math.floor(degree / 7) + scale[((degree % 7) + 7) % 7] - 69) / 12);
-  const timeOf = (slot) => (slot + (Math.floor(slot) % 2 ? swing : 0)) * step;
-  const notes = [];
-  const add = (part, voice, slot, length, degree) => {
+  const hertz = (degree: number) => 440 * 2 ** ((tonic + 12 * Math.floor(degree / 7) + scale[((degree % 7) + 7) % 7] - 69) / 12);
+  const timeOf = (slot: number) => (slot + (Math.floor(slot) % 2 ? swing : 0)) * step;
+  const notes: TuneNote[] = [];
+  const add = (part: Part, voice: string, slot: number, length: number, degree: number) => {
     const at = timeOf(slot);
     notes.push({ part, at, seconds: timeOf(slot + length) - at, hertz: hertz(degree), ...VOICES[voice] });
   };
@@ -139,6 +152,6 @@ export function compile({ mode, tonic, bpm, slots, swing, low, chords, bars, bas
 }
 
 /** 曲の名前は「エリア-day」か「エリア-night」。 */
-export const TUNES = Object.fromEntries(Object.entries(SONGS).flatMap(([area, song]) =>
-  [["day", song], ["night", atNight(song)]].map(([time, arranged]) =>
+export const TUNES: Record<string, Tune> = Object.fromEntries(Object.entries(SONGS).flatMap(([area, song]) =>
+  ([["day", song], ["night", atNight(song)]] as [string, Song][]).map(([time, arranged]) =>
     [`${area}-${time}`, { song: area, ...compile(arranged) }])));

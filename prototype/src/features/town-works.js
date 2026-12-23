@@ -3,9 +3,9 @@ import { WHEEL_SPEED } from "../areas/festival/view.js";
 import { ferris } from "../areas/festival/area.js";
 import { openDrawer } from "../drawer.js";
 import { createBox, SHAPES } from "../props/town-works.js";
-import { HOME, WIDE_HOME } from "../rooms.js";
+import { HOME, WIDE_HOME } from "../rooms.ts";
 import { createSheet, element } from "../sheet.js";
-import { BOX, give, isBuilt, leftOf, paidOf, restoreWorks, STEP_YEN, WORKS, workOf, worksSolids } from "../town-works.js";
+import { BOX, give, isBuilt, leftOf, paidOf, restoreWorks, STEP_YEN, WORKS, workOf, worksSolids } from "../town-works.ts";
 import { settleCar } from "../vehicle.ts";
 
 const BOX_REACH = 0.9;

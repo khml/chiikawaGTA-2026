@@ -49,7 +49,7 @@ export const NEEDS: Record<"talk" | "reachUp" | "float", Need> = {
 
 /**
  * 印を1つずつ回る遊び。need(player) の秒数だけそばにいると、その印が済む。
- * 得意な子でなくても、待てば必ず終えられる。返す物の約束は missions.js の MissionBoard を参照。
+ * 得意な子でなくても、待てば必ず終えられる。返す物の約束は missions.ts の MissionBoard を参照。
  */
 export const lingering = ({ need, text, short, done }: { need: Need; text: string; short: string; done: string }) =>
   (targets: Point[]): Play => {

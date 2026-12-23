@@ -1,8 +1,8 @@
 // 部屋の形。独自の意匠。外側は描かないので、壁と天井は内側の面だけを持つ。
 import * as THREE from "three";
-import { ceilingAt, DOOR_WIDTH, SHELF_WIDTH, WINDOW_ANGLES, WINDOW_WIDTH } from "../room.js";
-import { exitOf, HOME } from "../rooms.js";
-import { mixAt } from "../daytime.js";
+import { ceilingAt, DOOR_WIDTH, SHELF_WIDTH, WINDOW_ANGLES, WINDOW_WIDTH } from "../room.ts";
+import { exitOf, HOME } from "../rooms.ts";
+import { mixAt } from "../daytime.ts";
 import { place, Sculpture } from "../style.js";
 import { addFurniture, addShelfThings } from "./room-things.js";
 import { ball, box, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";

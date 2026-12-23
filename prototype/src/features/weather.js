@@ -6,7 +6,7 @@ import { createSheet, element } from "../sheet.js";
 import { remarksFor } from "../voices.ts";
 import {
   dropCount, gripOf, SEASON_NAMES, seasonOfDate, SEASONS, skyLook, WEATHER_NAMES, WeatherCycle,
-} from "../weather.js";
+} from "../weather.ts";
 
 const MOST_DROPS = dropCount(0, 1);
 const RAIN = { width: 0.02, height: 0.42, color: "#7f9fc6", opacity: 0.65, fall: { width: 18, height: 9, speed: 11, sway: 0 } };

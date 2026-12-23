@@ -45,7 +45,7 @@ export function createBubble() {
   };
 }
 
-/** 町の住人の見た目。動きは villagers.js が決める。 */
+/** 町の住人の見た目。動きは villagers.ts が決める。 */
 export class VillagerView {
   constructor(state, { gltf, bubbleHeight = 1.42, voice }, index, lines) {
     this.lines = lines;

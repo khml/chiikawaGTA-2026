@@ -2,7 +2,7 @@
 import { CAST } from "../cast.js";
 import { createParcel } from "../markers.js";
 import { sightOf } from "../sight.js";
-import { watchPicks } from "../sounds.js";
+import { watchPicks } from "../sounds.ts";
 import { talentOf } from "../talents.ts";
 import { onPress } from "../touch.js";
 
@@ -35,7 +35,7 @@ export function createQuitting({ around, notice, hud, addItem }) {
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   scene: import("three").Scene, camera: any, clock: import("../daytime.js").DayClock, shop: import("../shop.js").Shop,
+ *   scene: import("three").Scene, camera: any, clock: import("../daytime.ts").DayClock, shop: import("../shop.js").Shop,
  *   hud: import("../hud.js").MissionHud, markers: import("../markers.js").Markers, minimap: import("../minimap.js").Minimap,
  *   guide: ReturnType<typeof import("../guide.js").createGuide>, held: any,
  *   huntView: import("../hunt-view.js").HuntView, scareView: import("../scare-view.js").ScareView,

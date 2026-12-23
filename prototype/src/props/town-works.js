@@ -1,6 +1,6 @@
 // 町づくりで建つ物の形。どれも独自の意匠。遠くでは丸ごと隠すので、物ごとに1つの group を返す。
 import * as THREE from "three";
-import { PATH } from "../town-works.js";
+import { PATH } from "../town-works.ts";
 import { place, Sculpture, signTexture, toon } from "../style.js";
 import { glowDisc, litPane } from "./night.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";

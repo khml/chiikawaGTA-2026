@@ -4,7 +4,7 @@ import { DecorPanel } from "../decor-panel.js";
 import { openDrawer } from "../drawer.js";
 import { createIndoors } from "../indoors.js";
 import { turnToward } from "../movement.ts";
-import { RoomDecor } from "../room-decor.js";
+import { RoomDecor } from "../room-decor.ts";
 import { openStorage } from "../shop.js";
 import { onPress } from "../touch.js";
 

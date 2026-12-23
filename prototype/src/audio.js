@@ -1,5 +1,5 @@
 // 音をその場で作って鳴らす。録音した音のファイルは、共有用のファイルが大きくなるので使わない。
-import { SOUNDS } from "./sounds.js";
+import { SOUNDS } from "./sounds.ts";
 
 const SAVE_KEY = "chiikawa-town-sound";
 const LOG_LIMIT = 300;

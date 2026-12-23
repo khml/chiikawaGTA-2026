@@ -1,4 +1,4 @@
-// 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.js が動かす。
+// 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.ts が動かす。
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { Object3D } from "three";
 import type { Point } from "./movement.ts";

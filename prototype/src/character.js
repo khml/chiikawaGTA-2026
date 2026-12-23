@@ -3,7 +3,7 @@ import { coversHead, Wardrobe } from "./clothes.js";
 import { createHat } from "./hats.js";
 import { addInk, toon } from "./style.js";
 import { resolvePosition, turnToward } from "./movement.ts";
-import { SWIM_FROM } from "./sea.js";
+import { SWIM_FROM } from "./sea.ts";
 
 const GRAVITY = 9;
 export const JUMP_SPEED = 3.2;
@@ -49,7 +49,7 @@ export class Character {
     this.object.position.set(x, 0, z);
     // 泳ぐときの前への傾きを、向きを変えたあとに掛ける
     this.object.rotation.order = "YXZ";
-    /** 海（sea.js の createSea）。入れておくと、水に沈む。 */
+    /** 海（sea.ts の createSea）。入れておくと、水に沈む。 */
     this.sea = null;
     this.floating = false;
     /** 坂などの上に立つときの、地面の高さ。 */
@@ -77,7 +77,7 @@ export class Character {
     this.riding = false;
     /** 仲間として追いかけている最中か。follow.js が決める。 */
     this.following = false;
-    /** プロペラで飛んでいる間は真。高さは flying.js が決める。 */
+    /** プロペラで飛んでいる間は真。高さは flying.ts が決める。 */
     this.flying = false;
     /** もぐって浮かび上がるまでの進み（0〜1）。もぐっていなければ0。 */
     this.dive = 0;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createMusic } from "../src/music.js";
+import { createMusic } from "../src/music.ts";
 
 /** 鳴らし始める時刻を覚える、音の機能の身代わり。 */
 function fakeAudio({ latency = 0 } = {}) {

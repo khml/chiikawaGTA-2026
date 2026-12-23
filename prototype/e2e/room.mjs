@@ -1,6 +1,6 @@
 // 丸いおうちへの出入りと、部屋の中の操作。画面写真は部屋の見え方を確かめるもので、キャラは写さない。
 import { meadow } from "../src/areas/meadow/area.js";
-import { ceilingAt, ROOM, ROOM_FURNITURE, WALK_RADIUS } from "../src/room.js";
+import { ceilingAt, ROOM, ROOM_FURNITURE, WALK_RADIUS } from "../src/room.ts";
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };

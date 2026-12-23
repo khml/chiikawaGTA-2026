@@ -1,6 +1,6 @@
 // 続きのある話のせりふと案内。町の4人の話はオリジナル。
 // せりふの頭の「gourmet:」などは話す人。省くと話の持ち主、me は操作中の子、note は地の文。
-// steps は stories.js の STEPS と同じ並び。
+// steps は stories.ts の STEPS と同じ並び。
 
 interface StepText { goal: string; got?: string; lines?: string[]; label?: string; need?: string; notes?: Record<string, string> }
 interface Chapter { title: string; intro: string[]; steps: StepText[] }

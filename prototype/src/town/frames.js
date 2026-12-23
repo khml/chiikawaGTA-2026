@@ -8,7 +8,7 @@ const CAMERA_CLEARANCE = 2.6;
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "renderer" | "scene" | "camera" | "sun" | "sky" | "characters" | "cars">,
  *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
- *   parcel: import("three").Object3D, step: (dt: number) => void, quality: import("../quality.js").Quality,
+ *   parcel: import("three").Object3D, step: (dt: number) => void, quality: import("../quality.ts").Quality,
  *   drawing: ReturnType<typeof import("../drawing.js").createDrawing>, measuring: boolean,
  * }} parts
  */

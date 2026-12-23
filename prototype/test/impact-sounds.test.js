@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDamageSounds, damageSounds, hitSounds } from "../src/impact-sounds.ts";
-import { Listener, SOUNDS } from "../src/sounds.js";
+import { Listener, SOUNDS } from "../src/sounds.ts";
 import { collideCar } from "../src/vehicle.ts";
 
 const hit = (kind, impact, broke = false) => ({ target: { kind }, impact, broke, point: { x: 1, z: 2 } });

@@ -6,7 +6,7 @@ import { onKey } from "./keys.js";
  * 足した遊びに渡す、町の窓口。parts の物は、そのまま見せる。
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   features: import("../features.ts").Features, clock: import("../daytime.js").DayClock, flight: import("../flying.ts").Flight,
+ *   features: import("../features.ts").Features, clock: import("../daytime.ts").DayClock, flight: import("../flying.ts").Flight,
  *   hud: import("../hud.js").MissionHud, shop: import("../shop.js").Shop,
  *   touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, parts: Record<string, any>,
  * }} options
@@ -57,7 +57,7 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
  * 開発者ツールと自動テストから状態を確かめるための窓口。
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
- *   clock: import("../daytime.js").DayClock, frames: ReturnType<typeof import("./frames.js").startFrames>, parts: Record<string, any>,
+ *   clock: import("../daytime.ts").DayClock, frames: ReturnType<typeof import("./frames.js").startFrames>, parts: Record<string, any>,
  * }} options
  */
 export function openGame({ crew, around, screens, clock, frames, parts }) {

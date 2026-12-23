@@ -10,7 +10,7 @@ import { poseOf, slide } from "../shove.ts";
  *   destruction: import("../destruction.ts").Destruction, debris: import("../props/debris.js").Debris,
  *   plantBreak: import("../props/plant-break.js").PlantBreak, propBreak: import("../props/prop-break.js").PropBreak,
  *   damageLooks: import("../props/car-damage.js").DamageLook[], shop: import("../shop.js").Shop,
- *   clock: import("../daytime.js").DayClock, camera: any, listener: import("../sounds.js").Listener,
+ *   clock: import("../daytime.ts").DayClock, camera: any, listener: import("../sounds.ts").Listener,
  * }} parts damageLooks は cars と同じ順で、最後が spare の分
  */
 export function createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }) {

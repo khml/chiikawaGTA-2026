@@ -1,4 +1,4 @@
-// 町の住人の、続きのある話の進み方。描画と画面に依存しない。せりふは story-text.js。
+// 町の住人の、続きのある話の進み方。描画と画面に依存しない。せりふは story-text.ts。
 import { createFriendship } from "./friendship.ts";
 import type { Point } from "./movement.ts";
 
@@ -23,7 +23,7 @@ export const FINALE = "picnic";
 /** 1話、2話、3話を聞ける仲良し度。1話は出会ってすぐ聞けるので、続きがあることが分かる。 */
 export const UNLOCK = [0, 8, 16];
 export const SOUP_SECONDS = 180;
-/** 話を最後まで聞くと手紙と一緒にもらう、お礼の家具（decor.js の id）。 */
+/** 話を最後まで聞くと手紙と一緒にもらう、お礼の家具（decor.ts の id）。 */
 export const REWARDS: Record<string, string> = { cook: "soupPot", gourmet: "foodMap", bookseller: "nameBook", explorer: "oldCompass", picnic: "picnicRug" };
 
 /** 場所の座標は、そのエリアの中心が原点。 */

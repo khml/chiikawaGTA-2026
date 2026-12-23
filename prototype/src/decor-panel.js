@@ -1,5 +1,5 @@
 // 部屋の「もようがえ」の画面。場所を選ぶと、そこに置ける持ち物が並ぶ。
-import { ALL_SPOTS, choicesFor, themesIn } from "./decor.js";
+import { ALL_SPOTS, choicesFor, themesIn } from "./decor.ts";
 
 const byId = (id) => document.getElementById(id);
 const THEME = { id: "theme", name: "壁と床の色" };

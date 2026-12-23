@@ -109,7 +109,7 @@ function turnWheels({ wheels, radius }, speed, steer, dt) {
   }
 }
 
-/** 町を走る車の見た目。動きは traffic.js が決める。 */
+/** 町を走る車の見た目。動きは traffic.ts が決める。 */
 export class TrafficView {
   constructor(state, color) {
     this.state = state;
@@ -159,7 +159,7 @@ export class Car {
     this.place();
   }
 
-  /** ガレージで選んだ姿と性能にする。style は car-types.js の Garage.styleOf が返す物。 */
+  /** ガレージで選んだ姿と性能にする。style は car-types.ts の Garage.styleOf が返す物。 */
   setStyle(style) {
     const key = JSON.stringify(style);
     // 買い物のたびに呼ばれるので、姿が同じなら組み直さない

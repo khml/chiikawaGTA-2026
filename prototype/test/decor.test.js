@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   arrange, blocksView, choicesFor, FLOOR_RADIUS, FURNITURE, PAINTING_WIDTH, plainRoom, restoreRoom, SPOTS, WIDE_SPOTS,
-} from "../src/decor.js";
+} from "../src/decor.ts";
 import { BODY_RADIUS } from "../src/movement.ts";
 import {
   DOOR_WIDTH, ROOM, ROOM_DOOR, ROOM_FURNITURE, SHELF_WIDTH, WALK_RADIUS, WINDOW_ANGLES, WINDOW_WIDTH, ceilingAt, fitCamera,
-} from "../src/room.js";
-import { WIDE_HOME } from "../src/rooms.js";
+} from "../src/room.ts";
+import { WIDE_HOME } from "../src/rooms.ts";
 
 const ALL = new Set(FURNITURE.map(({ id }) => id));
 const FLOORS = SPOTS.filter(({ fits }) => fits === "floor");

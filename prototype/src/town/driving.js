@@ -11,7 +11,7 @@ const CAMERA_REST_SECONDS = 1.5;
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, spare: import("../car.js").Car,
- *   destruction: import("../destruction.ts").Destruction, shake: import("../shake.ts").Shake, listener: import("../sounds.js").Listener,
+ *   destruction: import("../destruction.ts").Destruction, shake: import("../shake.ts").Shake, listener: import("../sounds.ts").Listener,
  *   hud: import("../hud.js").MissionHud, view: import("./build.js").View, held: any,
  * }} parts
  */

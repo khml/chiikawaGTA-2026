@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inputDirection } from "../src/movement.ts";
-import { LEVELS, Quality } from "../src/quality.js";
+import { LEVELS, Quality } from "../src/quality.ts";
 import { drivingInput, stickVector } from "../src/touch.js";
 import { driveCar } from "../src/vehicle.ts";
 

@@ -1,5 +1,14 @@
 // 町づくりの決まり。何がいくらで、どこに建ち、どこが通れなくなるか。描画に依存しない。
 
+import type { Circle, Point } from "./movement.ts";
+
+interface Work {
+  id: string; area: string; name: string; place: string; cost: number;
+  at?: Point; solids?(at: Point): Circle[]; use?: string;
+}
+/** 建てる物ごとの、入れた額。 */
+export interface WorksState { paid: Record<string, number> }
+
 /** 1回ずつ入れる額。 */
 export const STEP_YEN = 100;
 
@@ -10,17 +19,17 @@ export const BOX = { area: "meadow", x: -2.2, z: 1.9, r: 0.35 };
 export const PATH = { half: 2.5, width: 0.8 };
 
 // 両わきの手すりは、柱の円を体が抜けられない間隔で並べる
-const rails = ({ x, z }) => [-1, 1].flatMap((side) => Array.from({ length: PATH.half * 2 + 1 }, (_, i) => ({
+const rails = ({ x, z }: Point): Circle[] => [-1, 1].flatMap((side) => Array.from({ length: PATH.half * 2 + 1 }, (_, i) => ({
   x: x - PATH.half + i, z: z + side * PATH.width, r: 0.18,
 })));
-const circle = (r) => ({ x, z }) => [{ x, z, r }];
+const circle = (r: number) => ({ x, z }: Point): Circle[] => [{ x, z, r }];
 
 /**
  * 建てる物。at はエリアの中心からの位置で、建つ前から空けてある。solids は建ったあと通れない所。
  * at の無い物は、町ではなく部屋が変わる。use は、建った物のそばで押すボタンの言葉。
  * cost は、1分に250円ほど稼ぐとして、全部で1時間弱になるようにした。
  */
-export const WORKS = [
+export const WORKS: Work[] = [
   { id: "pinwheels", area: "field", name: "かざぐるまの丘", place: "草むしりの野原の北", cost: 1500,
     at: { x: 7.25, z: -22 }, solids: circle(1.8), use: "ふうっと吹く" },
   { id: "path", area: "forest", name: "つり橋の飾り道", place: "大きな森の南", cost: 1800,
@@ -34,13 +43,13 @@ export const WORKS = [
     at: { x: 21.5, z: 4.9 }, solids: circle(0.75), use: "観覧車に乗る" },
 ];
 
-export const workOf = (id) => WORKS.find((work) => work.id === id);
+export const workOf = (id: string) => WORKS.find((work) => work.id === id);
 
-export const emptyWorks = () => ({ paid: {} });
+export const emptyWorks = (): WorksState => ({ paid: {} });
 
 /** 記録から戻す。壊れた記録は、読める額だけを残す。 */
-export function restoreWorks(saved) {
-  const paid = {};
+export function restoreWorks(saved: any): WorksState {
+  const paid: Record<string, number> = {};
   for (const { id, cost } of WORKS) {
     const yen = saved?.paid?.[id];
     if (Number.isSafeInteger(yen) && yen > 0) paid[id] = Math.min(yen, cost);
@@ -48,20 +57,20 @@ export function restoreWorks(saved) {
   return { paid };
 }
 
-export const paidOf = (state, id) => state.paid[id] ?? 0;
-export const leftOf = (state, id) => workOf(id).cost - paidOf(state, id);
-export const isBuilt = (state, id) => leftOf(state, id) === 0;
+export const paidOf = (state: WorksState, id: string) => state.paid[id] ?? 0;
+export const leftOf = (state: WorksState, id: string) => workOf(id).cost - paidOf(state, id);
+export const isBuilt = (state: WorksState, id: string) => leftOf(state, id) === 0;
 
 /** 持っているお金と、足りない分を超えない額を入れる。pay は実際に払う額。 */
-export function give(state, money, id, yen) {
+export function give(state: WorksState, money: number, id: string, yen: number) {
   const pay = Math.max(0, Math.min(yen, money, leftOf(state, id)));
   return { pay, state: { paid: { ...state.paid, [id]: paidOf(state, id) + pay } } };
 }
 
 /** 通れない所を、世界の座標で返す。箱はいつもある。区別できるよう id を付ける。 */
-export function worksSolids(areas, state) {
-  const centerOf = (id) => areas.find((area) => area.id === id)?.center;
-  const shifted = (id, list, name) => {
+export function worksSolids(areas: { id: string; center: Point }[], state: WorksState): Circle[] {
+  const centerOf = (id: string) => areas.find((area) => area.id === id)?.center;
+  const shifted = (id: string, list: Circle[], name: string) => {
     const center = centerOf(id);
     return center ? list.map((o, i) => ({ x: o.x + center.x, z: o.z + center.z, r: o.r, id: `works:${name}:${i}` })) : [];
   };

@@ -11,7 +11,7 @@ import { CAST, VILLAGERS } from "../cast.js";
 import { Character } from "../character.js";
 import { createHills, createSky } from "../props/backdrop.js";
 import { createHeadlights } from "../props/night.js";
-import { createSea } from "../sea.js";
+import { createSea } from "../sea.ts";
 import { toon } from "../style.js";
 import { villagerLooks } from "../villagers.ts";
 import { createWorld } from "../world.js";

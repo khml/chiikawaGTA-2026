@@ -1,6 +1,6 @@
 // 部屋に飾る家具の形。独自の意匠。床の物は FLOOR_RADIUS に収め、正面を -Z へ向けて作る。
 import * as THREE from "three";
-import { FURNITURE, PAINTING_WIDTH } from "../decor.js";
+import { FURNITURE, PAINTING_WIDTH } from "../decor.ts";
 import { place, Sculpture } from "../style.js";
 import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 

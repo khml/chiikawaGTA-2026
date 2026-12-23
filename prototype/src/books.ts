@@ -1,5 +1,7 @@
 // 本屋の棚の本。町の昔話と、遊び方の豆知識。中身はこのゲームのためのオリジナル。
-export const BOOKS = [
+export interface Book { id: string; title: string; color: string; text: string }
+
+export const BOOKS: Book[] = [
   {
     id: "pudding", title: "大きなプリンの話", color: "#e8a24a",
     text: "草原の大きなプリンは、むかし雨上がりの朝に、ぽこんと現れたといわれています。町のみんなはびっくりしたあと、まわりに道を作りました。今でも道に迷ったら、まずプリンを探すのが町の合言葉です。",

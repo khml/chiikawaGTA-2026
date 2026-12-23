@@ -1,12 +1,14 @@
 // 図鑑に出す、種類ごとの小さな絵（SVGの文字列）。独自の意匠で、目と丸い形でそろえ、本物らしくしない。
 
+import type { Look } from "./creatures.ts";
+
 const INK = "#5b4636";
 const line = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
-const oval = (cx, cy, rx, ry, fill, extra = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${line} ${extra}/>`;
-const path = (d, fill = "none") => `<path d="${d}" fill="${fill}" ${line}/>`;
-const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${INK}"/>`;
+const oval = (cx: number, cy: number, rx: number, ry: number, fill: string, extra = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" ${line} ${extra}/>`;
+const path = (d: string, fill = "none") => `<path d="${d}" fill="${fill}" ${line}/>`;
+const eye = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${INK}"/>`;
 
-const SHAPES = {
+const SHAPES: Record<string, (main: string, sub: string) => string> = {
   round: (m, s) => path("M44 24L58 12V36Z", m) + oval(28, 24, 20, 15, m) + oval(26, 30, 11, 6, s) + eye(17, 20),
   slim: (m, s) => path("M46 24L58 15V33Z", s) + oval(27, 24, 23, 9, m) + path("M14 24H42") + eye(12, 21),
   whisker: (m, s) => path("M44 24L58 14V34Z", m) + oval(28, 25, 21, 13, m) + oval(26, 31, 13, 5, s) + path("M10 27Q2 28 3 36M13 30Q10 38 15 40") + eye(16, 21),
@@ -28,7 +30,7 @@ const SHAPES = {
 };
 
 /** 読み上げには名前の文字を使うので、絵は飾りにする。 */
-export function creatureSvg({ look: { shape, main, sub } }) {
+export function creatureSvg({ look: { shape, main, sub } }: { look: Look }) {
   return `<svg viewBox="0 0 60 50" aria-hidden="true">${SHAPES[shape](main, sub)}</svg>`;
 }
 

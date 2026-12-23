@@ -70,7 +70,7 @@ function nextSpeed(speed: number, { forward, back, brake }: DriveInput, dt: numb
 }
 
 /**
- * traits は車の種類の倍率（car-types.js）。省くと、いつもの車の動き。
+ * traits は車の種類の倍率（car-types.ts）。省くと、いつもの車の動き。
  * road は路面での減速の効き。1より小さいと、雨や雪の日のように止まりにくくなる。
  */
 export function driveCar<T extends CarState>(car: T, input: DriveInput, dt: number, topSpeed = MAX_SPEED, traits: Traits = {}, road = 1): T {
@@ -178,7 +178,7 @@ export function settleCar(pose: Pose, obstacles: Obstacle[], bounds: Bounds, onP
 
 /**
  * 障害物から押し戻す。斜めに当たったら壁に沿って滑り、正面なら止まる。
- * yields(contact, car) は、押せる相手なら { impact, circles, keep } を返す（shove.js）。circles がなければ相手は動かない。
+ * yields(contact, car) は、押せる相手なら { impact, circles, keep } を返す（shove.ts）。circles がなければ相手は動かない。
  * fragilityOf(obstacle) が {speed, drag} を返す相手は、その速さ以上で向かうと押し戻さずに壊し、速さを drag の割合だけ失う。
  *
  * 返す車の状態には、次の2つが付く。相手へ向かう向きの速さが speed、相手も動くときの相対の速さが impact

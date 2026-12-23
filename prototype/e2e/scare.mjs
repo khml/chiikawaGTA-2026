@@ -1,5 +1,5 @@
 // 夜の森の肝だめしを、キー（PC）かタッチ（スマートフォン）の操作だけで、始めからお宝を持ち帰るまで行う。
-import { LEVELS } from "../src/quality.js";
+import { LEVELS } from "../src/quality.ts";
 import { createPilot } from "./pilot.mjs";
 
 const TITLE = "夜の森の肝だめし";

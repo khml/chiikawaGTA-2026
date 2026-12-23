@@ -1,7 +1,10 @@
 // 図鑑の記録と、お礼と、貝を拾ったことの見つけ方。描画は扱わない。
-import { creatureOf } from "./creatures.js";
+import { creatureOf } from "./creatures.ts";
+import type { MissionBoard } from "./missions.ts";
 
-/** 図鑑がこの数になるたびに渡す家具（decor.js の id）。 */
+interface Drawer { read(): any; write(record: unknown): unknown }
+
+/** 図鑑がこの数になるたびに渡す家具（decor.ts の id）。 */
 export const REWARDS = [
   { count: 10, gift: "fishtank" },
   { count: 20, gift: "bugcage" },
@@ -9,12 +12,16 @@ export const REWARDS = [
 ];
 
 export class FieldGuide {
+  drawer: Drawer;
+  /** 種類ごとの、見つけた数。 */
+  counts: Map<string, number>;
+
   /** drawer は drawer.js の openDrawer。 */
-  constructor(drawer) {
+  constructor(drawer: Drawer) {
     this.drawer = drawer;
     const saved = drawer.read()?.found;
     // 壊れた記録や、なくした種類が混じっていても起動できるよう、今ある種類の正しい数だけを戻す
-    this.counts = new Map(Object.entries(saved && typeof saved === "object" ? saved : {})
+    this.counts = new Map(Object.entries<any>(saved && typeof saved === "object" ? saved : {})
       .filter(([id, n]) => creatureOf(id) && Number.isSafeInteger(n) && n > 0));
   }
 
@@ -26,12 +33,12 @@ export class FieldGuide {
     return this.counts.size;
   }
 
-  countOf(id) {
+  countOf(id: string) {
     return this.counts.get(id) ?? 0;
   }
 
   /** 見つけた物を残し、初めてなら true。 */
-  add(id) {
+  add(id: string) {
     const count = this.countOf(id);
     this.counts.set(id, count + 1);
     this.drawer.write({ found: Object.fromEntries(this.counts) });
@@ -39,7 +46,7 @@ export class FieldGuide {
   }
 
   /** 届いているのに、まだ持っていないお礼。持ち物から数え直すので、受け取りの記録は持たない。 */
-  dueRewards(owned) {
+  dueRewards(owned: Set<string>) {
     return REWARDS.filter(({ count, gift }) => this.size >= count && !owned.has(gift));
   }
 
@@ -49,16 +56,16 @@ export class FieldGuide {
   }
 }
 
-/** 貝が手に入る依頼と、そこで出会う場所（creatures.js の PLACES）。 */
-export const SHELL_MISSIONS = { "貝ひろい": "sand", "貝もぐり": "dive" };
+/** 貝が手に入る依頼と、そこで出会う場所（creatures.ts の PLACES）。 */
+export const SHELL_MISSIONS: Record<string, string> = { "貝ひろい": "sand", "貝もぐり": "dive" };
 
 /**
  * 依頼の動きを変えずに、貝を拾ったことを知るため、毎コマ残りの数を見比べる。
  * 返す関数は、前に呼んでから拾った分 { place, count, finished } を返す。なければ null。
  */
 export function createShellWatch() {
-  let last = null;
-  return (board) => {
+  let last: { board: MissionBoard; title: string; left: number; times: number } | null = null;
+  return (board: MissionBoard) => {
     const title = board.active ? board.mission.title : null;
     const now = SHELL_MISSIONS[title] ? { board, title, left: board.targets.length, times: board.timesOf(title) } : null;
     const before = last;

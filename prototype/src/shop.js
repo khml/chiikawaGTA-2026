@@ -1,6 +1,6 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
-import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.js";
+import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.ts";
 import { DISHES, Effect, MEAL_SECONDS } from "./meal.ts";
 import { restoreRecord } from "./notice-board.ts";
 

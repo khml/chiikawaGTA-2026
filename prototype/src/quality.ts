@@ -4,7 +4,9 @@ const SAMPLE_SECONDS = 2;
 // タブの切り替えなどで空いた時間は、描画の遅さではない
 const PAUSE_SECONDS = 0.25;
 
-export const LEVELS = [
+export interface Level { pixelRatio: number; shadows: boolean; glow: boolean }
+
+export const LEVELS: Level[] = [
   { pixelRatio: 2, shadows: true, glow: true },
   { pixelRatio: 1.5, shadows: true, glow: false },
   { pixelRatio: 1.25, shadows: false, glow: false },
@@ -12,15 +14,21 @@ export const LEVELS = [
 ];
 
 export class Quality {
-  constructor(apply) {
+  apply: (level: Level) => void;
+  level = 0;
+  /** 段階を固定した。 */
+  pinned: boolean | undefined;
+  seconds: number;
+  frames: number;
+
+  constructor(apply: (level: Level) => void) {
     this.apply = apply;
-    this.level = 0;
     this.reset();
     apply(LEVELS[0]);
   }
 
   /** 効果ごとの重さを実機で比べられるよう、段階を固定する。 */
-  pin(level) {
+  pin(level: number) {
     this.level = level;
     this.pinned = true;
     this.apply(LEVELS[level]);
@@ -32,7 +40,7 @@ export class Quality {
   }
 
   /** 1コマにかかった秒数を受け取る。 */
-  frame(seconds) {
+  frame(seconds: number) {
     if (this.pinned || seconds <= 0 || seconds > PAUSE_SECONDS) return;
     this.seconds += seconds;
     this.frames++;

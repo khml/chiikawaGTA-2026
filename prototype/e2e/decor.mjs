@@ -1,6 +1,6 @@
 // 家具をお店で買い、おうちの部屋に飾る。買う所から、実際のキーと指で行う。
 import { meadow } from "../src/areas/meadow/area.js";
-import { FURNITURE as ALL } from "../src/decor.js";
+import { FURNITURE as ALL } from "../src/decor.ts";
 
 const { shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");

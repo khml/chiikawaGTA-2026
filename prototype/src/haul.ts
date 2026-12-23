@@ -4,7 +4,7 @@ import type { Point } from "./movement.ts";
 
 const REACH = 1.8;
 
-/** targets は受け取る所と、届け先2つ。返す物の約束は missions.js の MissionBoard を参照。 */
+/** targets は受け取る所と、届け先2つ。返す物の約束は missions.ts の MissionBoard を参照。 */
 export function haul([depot, ...homes]: Point[]): Play {
   let waiting = homes.length;
   let carrying = 0;

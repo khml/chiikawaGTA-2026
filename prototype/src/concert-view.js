@@ -2,7 +2,7 @@
 // 決まりは areas/festival/concert.js が決める。
 import * as THREE from "three";
 import { FRONT, gradeOf, LEAD, PLACES, SEATS, songClock } from "./areas/festival/concert.js";
-import { createMusic } from "./music.js";
+import { createMusic } from "./music.ts";
 import { ball, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
 

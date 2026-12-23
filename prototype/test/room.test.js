@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { BODY_RADIUS } from "../src/movement.ts";
 import {
   blockedReason, ceilingAt, fitCamera, resolveInRoom, ROOM, ROOM_DOOR, ROOM_FURNITURE, ROOM_SPOTS, WALK_RADIUS,
-} from "../src/room.js";
+} from "../src/room.ts";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const DEGREES = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12);

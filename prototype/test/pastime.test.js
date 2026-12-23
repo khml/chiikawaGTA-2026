@@ -4,7 +4,7 @@ import { keepOutOf, makeClear } from "../src/clearing.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { resolvePosition } from "../src/movement.ts";
 import { Pastime, Stroll } from "../src/party.ts";
-import { doorsOf } from "../src/rooms.js";
+import { doorsOf } from "../src/rooms.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld([area]);

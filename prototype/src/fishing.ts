@@ -1,5 +1,13 @@
 // 釣りの場所と、浮きが沈んでから引くまでの決まり。描画は扱わない。
 
+import type { Point } from "./movement.ts";
+
+interface Pond extends Point { rx: number; rz: number }
+interface Coast { center: Point; sea: { shoreAt(x: number): number; pier: { x: number; half: number; to: number } } }
+interface FishingArea extends Partial<Coast> { center: Point; ponds?: Pond[] }
+/** 釣れる場所。float は、浮きを浮かべる所。 */
+export interface FishingSpot { place: "pond" | "sea" | "pier"; gap: number; float: Point }
+
 // 岸からこの距離までなら、竿を出せる
 const REACH = 1.4;
 // 当たり判定の円のすき間では水ぎわより内側に立てるので、少しまでは岸とみなす
@@ -7,7 +15,7 @@ const OVERLAP = 0.5;
 const WET = 0.25;
 
 /** 楕円の池の縁までの距離（内側は負）と、縁より内側の浮きの位置。 */
-function pondSpot({ x, z }, pond) {
+function pondSpot({ x, z }: Point, pond: Pond): FishingSpot | null {
   const [dx, dz] = [x - pond.x, z - pond.z];
   const scale = Math.hypot(dx / pond.rx, dz / pond.rz);
   if (!scale) return null;
@@ -16,11 +24,11 @@ function pondSpot({ x, z }, pond) {
   return { place: "pond", gap: Math.max(0, gap), float: { x: pond.x + (dx * 0.62) / scale, z: pond.z + (dz * 0.62) / scale } };
 }
 
-function seaSpot(position, { center, sea: { shoreAt, pier }, rope }) {
+function seaSpot(position: Point, { center, sea: { shoreAt, pier } }: Coast): FishingSpot | null {
   const x = position.x - center.x;
   const z = position.z - center.z;
   if (Math.abs(x) > 25) return null;
-  const world = (fx, fz) => ({ x: fx + center.x, z: fz + center.z });
+  const world = (fx: number, fz: number) => ({ x: fx + center.x, z: fz + center.z });
   if (Math.abs(x - pier.x) <= pier.half + 0.2 && z > shoreAt(x) && z <= pier.to + 0.3) {
     const side = x < pier.x ? -1 : 1;
     const float = z > pier.to - 1.5 ? world(x, pier.to + 1.5) : world(pier.x + side * (pier.half + 1.4), z);
@@ -32,14 +40,14 @@ function seaSpot(position, { center, sea: { shoreAt, pier }, rope }) {
 }
 
 /** そこから釣れる場所 { place, gap, float }。なければ null。areas は world.js のエリア。 */
-export function fishingSpot(position, areas) {
+export function fishingSpot(position: Point, areas: FishingArea[]) {
   for (const area of areas) {
     for (const pond of area.ponds ?? []) {
       const spot = pondSpot(position, pond);
       if (spot) return spot;
     }
     if (area.sea && Math.abs(position.x - area.center.x) <= 30 && Math.abs(position.z - area.center.z) <= 30) {
-      return seaSpot(position, area);
+      return seaSpot(position, area as Coast);
     }
   }
   return null;
@@ -52,6 +60,11 @@ export const PULL_SECONDS = 0.6;
 
 /** 竿を出している間の進み方。phase は "waiting"、"bite"、"pulling"。 */
 export class Angling {
+  random: () => number;
+  phase: "waiting" | "bite" | "pulling";
+  /** 次に変わるまでの秒数。 */
+  left: number;
+
   constructor(random = Math.random) {
     this.random = random;
     this.cast();
@@ -76,7 +89,7 @@ export class Angling {
   }
 
   /** "bite"、"escaped"（浮きは投げ直す）、"caught"、null のどれかを返す。 */
-  update(dt) {
+  update(dt: number) {
     this.left -= dt;
     if (this.left > 0) return null;
     if (this.phase === "waiting") {

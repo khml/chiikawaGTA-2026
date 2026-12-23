@@ -6,7 +6,7 @@ import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
 import {
   dropAt, dropCount, FADE_SECONDS, FIRST_SPELL, gripOf, nextWeather, seasonOfDate, SEASONS, skyLook, SPELLS,
   WeatherCycle, WEATHERS,
-} from "../src/weather.js";
+} from "../src/weather.ts";
 
 const run = (cycle, seconds, season = "summer") => {
   for (let t = 0; t < seconds; t++) cycle.update(1, season);

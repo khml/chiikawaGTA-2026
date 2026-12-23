@@ -1,4 +1,4 @@
-// 車の高さ、傾き、横転。ふだんの進み方は vehicle.js が決め、ここは車体の重さと足まわりだけを受け持つ。
+// 車の高さ、傾き、横転。ふだんの進み方は vehicle.ts が決め、ここは車体の重さと足まわりだけを受け持つ。
 // 進み方まで物理に任せないのは、依頼の時間や車の種類の性能が、今の走り方に合わせて決めてあるため。
 import type { Collider, DynamicRayCastVehicleController, Quaternion, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -83,7 +83,7 @@ export class CarBody {
     return Math.hypot(v.x, v.y, v.z) < AT_REST && Math.hypot(w.x, w.y, w.z) < AT_REST;
   }
 
-  /** 計算を進める前に呼ぶ。pose は vehicle.js が決めた、このコマの行き先。 */
+  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、このコマの行き先。 */
   follow({ x, z, heading }: Pose) {
     if (this.tumbling) return;
     const from = this.body.translation();
@@ -109,7 +109,7 @@ export class CarBody {
 
   setTumbling(tumbling: boolean) {
     this.tumbling = tumbling;
-    // ふだんの壁は vehicle.js が受け持つ。転がる間は任せられないので、壁にも当てる
+    // ふだんの壁は vehicle.ts が受け持つ。転がる間は任せられないので、壁にも当てる
     this.collider.setCollisionGroups(tumbling ? TUMBLING_GROUPS : CAR_GROUPS);
   }
 
