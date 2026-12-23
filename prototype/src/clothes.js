@@ -8,6 +8,8 @@ const HEAD = { y: 0.675, x: 0.418, z: 0.37, h: 0.325 };
 /** 着ぐるみから顔を出す穴。眉、頬、口が入る大きさ。 */
 const FACE = { y: 0.61, x: 0.335, h: 0.2 };
 const PUFF = 0.014;
+/** 眠り帽の、長さと周りの分け方。 */
+const CAP = { along: 12, around: 11 };
 
 const inFace = (x, y, z) => z > 0 && (x / FACE.x) ** 2 + ((y - FACE.y) / FACE.h) ** 2 < 1;
 
@@ -58,7 +60,7 @@ function faceRim(thickness = 0.032) {
     const y = FACE.y + Math.sin(angle) * FACE.h;
     return new THREE.Vector3(x, y, HEAD.z * Math.sqrt(Math.max(0, 1 - (x / HEAD.x) ** 2 - ((y - HEAD.y) / HEAD.h) ** 2)) + 0.01);
   });
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 36, thickness, 5, true);
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 30, thickness, 4, true);
 }
 
 function starShape(radius, depth) {
@@ -72,7 +74,7 @@ function starShape(radius, depth) {
 
 const ball = (radius) => new THREE.SphereGeometry(radius, 16, 12);
 /** 着ぐるみの小さな飾り。4体が集まると描く量の上限に届くので、粗くする。 */
-const bead = (radius) => new THREE.SphereGeometry(radius, 10, 7);
+const bead = (radius) => new THREE.SphereGeometry(radius, 8, 6);
 const BACK = Math.PI;
 
 /** 腕の付け根から先へ向けた袖。side は左が1。 */
@@ -149,17 +151,17 @@ const DESIGNS = {
     fabric: "#a9d8e8",
     sew({ Body, Head }) {
       Head.add(faceRim(), "#ffffff");
-      for (const y of [0.17, 0.26, 0.35, 0.43]) Body.add(band(TRUNK, y, 0.026, PUFF + 0.006, 28, 1), "#ffffff");
+      for (const y of [0.17, 0.26, 0.35, 0.43]) Body.add(band(TRUNK, y, 0.026, PUFF + 0.006, 24, 1), "#ffffff");
       for (const y of [0.215, 0.305, 0.39]) Body.add(bead(0.017), "#f3a6b8", [0, y, onto(TRUNK, 0, y, PUFF + 0.012)[2]]);
       // 眠り帽。先は横へ垂らす
-      Head.add(band(HEAD, 0.905, 0.05, 0.042, 32, 2), "#ffffff");
+      Head.add(band(HEAD, 0.905, 0.05, 0.042, 32, 1), "#ffffff");
       const hang = new THREE.CatmullRomCurve3([[0, 0.93, -0.02], [0.03, 1.08, -0.04], [0.2, 1.17, -0.06], [0.37, 1.06, -0.06]].map((p) => new THREE.Vector3(...p)));
-      const cap = new THREE.TubeGeometry(hang, 16, 1, 14);
+      const cap = new THREE.TubeGeometry(hang, CAP.along, 1, CAP.around);
       const { position } = cap.attributes;
       const at = new THREE.Vector3();
       const middle = new THREE.Vector3();
       for (let i = 0; i < position.count; i++) {
-        const t = Math.floor(i / 15) / 16;
+        const t = Math.floor(i / (CAP.around + 1)) / CAP.along;
         hang.getPointAt(t, middle);
         at.fromBufferAttribute(position, i).sub(middle).multiplyScalar(mix(0.27, 0.035, t ** 0.7)).add(middle);
         position.setXYZ(i, at.x, at.y, at.z);
@@ -222,7 +224,10 @@ export class Wardrobe {
       const sculpture = parts[bone.name];
       if (!sculpture?.parts.length) continue;
       const group = new THREE.Group();
-      place(sculpture.geometry(), group).material.side = THREE.DoubleSide;
+      const mesh = place(sculpture.geometry(), group);
+      mesh.material.side = THREE.DoubleSide;
+      // 生地に貼り付いた飾りは、影の形を変えない
+      if (fabric && bone.name === "Body") mesh.castShadow = false;
       group.matrixAutoUpdate = false;
       group.matrix.copy(this.fromModel.get(bone.name));
       bone.add(group);
