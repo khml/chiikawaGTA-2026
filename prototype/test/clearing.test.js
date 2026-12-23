@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { findField, keepOutOf, localIn, makeClear, pointIn } from "../src/clearing.ts";
-import { ROAD_WIDTH } from "../src/layout.js";
+import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { doorsOf } from "../src/rooms.ts";
 import { createWorld } from "../src/world.js";
 
@@ -53,4 +53,23 @@ test("遊び場の中の位置は、奥行きと横に読み替えて戻せる",
   const field = { x: 3, z: -2, dir: { x: 0.6, z: 0.8 } };
   const { along, across } = localIn(field, pointIn(field, 2, -1));
   assert.ok(Math.abs(along - 2) < 1e-9 && Math.abs(across + 1) < 1e-9);
+});
+
+test("どの地点でも、エリアの端、道、邪魔な物からの距離を直接測ったときと同じ答えになる", () => {
+  const keepOut = keepOutOf({ areas, doors, cars: [] });
+  const asked = makeClear({ world, obstacles, keepOut });
+  const gap = (o, p) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r
+    : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
+  const measured = (p) => {
+    const area = world.areaAt(p);
+    return Boolean(area) && Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) <= HALF_SIZE - 1
+      && area.distanceToRoad(p) >= ROAD_WIDTH / 2 + 0.3
+      && keepOut.every((o) => gap(o, p) >= 0) && obstacles.every((o) => gap(o, p) >= 0.36);
+  };
+  for (const { center } of world.areas) {
+    for (let i = 0; i < 3000; i++) {
+      const p = { x: center.x + Math.sin(i * 12.9) * 34, z: center.z + Math.sin(i * 78.2) * 34 };
+      assert.equal(asked(p), measured(p), `${p.x},${p.z}`);
+    }
+  }
 });

@@ -16,7 +16,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   const { renderer, scene, camera, sun, sky, characters, cars } = town;
   const rendererName = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend ? "webgpu" : "webgl";
   const drawn = { get calls() { return renderer.info.render.drawCalls; }, get triangles() { return renderer.info.render.triangles; } };
-  const meter = measuring ? createMeter(rendererName, drawn) : () => {};
+  const meter = measuring ? createMeter(rendererName, drawn, quality) : () => {};
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
@@ -57,6 +57,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
+    for (const view of around.near) view.nearby.look(camera.position);
     makeRoom();
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     between.restore();
