@@ -40,6 +40,8 @@ export interface Mission {
   seconds?: number; from?: string; ask?: string; thanks?: string;
   exam?: boolean; night?: boolean; offshore?: boolean; spot?: boolean; cycled?: boolean;
   unlock?: { title: string; times: number };
+  /** true は住人の依頼のうち、暗い間だけ渡す物。 */
+  nightOnly?: boolean;
   gift?: string; clears?: string[];
   /** 所要時間の目安（秒）。道のりから作った依頼が、economy.ts の表より正確な値を持つ。 */
   estimate?: number;
@@ -162,9 +164,11 @@ export class MissionBoard {
 
   /** 住人がいま渡せる依頼。 */
   get quests() {
-    return [...this.offers.values()].map(({ list, turn }) => {
-      const { unlock } = list[turn];
-      return unlock && this.timesOf(unlock.title) < unlock.times ? list.find(({ title }) => title === unlock.title) : list[turn];
+    return [...this.offers.values()].flatMap(({ list, turn }) => {
+      const next = list[turn].nightOnly && !this.dark ? list.find(({ nightOnly }) => !nightOnly) : list[turn];
+      if (!next) return [];
+      const { unlock } = next;
+      return unlock && this.timesOf(unlock.title) < unlock.times ? list.find(({ title }) => title === unlock.title) : next;
     });
   }
 
@@ -244,6 +248,11 @@ export class MissionBoard {
     if (dark === this.dark) return;
     this.dark = dark;
     if (!dark) this.nightDone = false;
+    // 暗くなったら、順番を待たずに夜だけの依頼を渡す
+    else for (const offer of this.offers.values()) {
+      const nightly = offer.list.findIndex(({ nightOnly }) => nightOnly);
+      if (nightly >= 0) offer.turn = nightly;
+    }
     if (!this.active) this.wait();
   }
 

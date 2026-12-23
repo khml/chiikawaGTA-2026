@@ -56,7 +56,7 @@ export function restoreRecord(saved: any): { done: Record<string, number>; rank:
 /** いま受けられない理由。受けられるなら null。順番待ちは、掲示板で選べば飛ばせるので理由にしない。 */
 export function reasonOf(board: MissionBoard, mission: Mission) {
   if (board.active && board.mission === mission) return "いま受けている";
-  if (mission.night && !board.dark) return "夜だけの依頼。暗くなると受けられる";
+  if ((mission.night || mission.nightOnly) && !board.dark) return "夜だけの依頼。暗くなると受けられる";
   if (mission.night && board.nightDone) return "今夜はもう終えた。次の夜に受けられる";
   const { unlock } = mission;
   const times = unlock && board.timesOf(unlock.title);
