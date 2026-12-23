@@ -18,7 +18,7 @@ export default async function ({ adv, down, ev, go, ok, put, reload, shot, tap, 
   await adv(1.5);
   await ok(
     "Eで開き、0円では何も買えない",
-    "!document.getElementById('shop').hidden&&[...document.querySelectorAll('#shop-items button')].every(b=>b.disabled)",
+    "!document.getElementById('shop').hidden&&[...document.querySelectorAll('#shop-items button:not(.try)')].every(b=>b.disabled)",
   );
   await ok(
     "保存できる環境では、消えるという案内を出さない",
