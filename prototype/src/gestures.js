@@ -48,8 +48,10 @@ const RESIDENT_REPLIES = {
 
 export const MIN_GAP = 0.3;
 const RESIDENT_DELAY = 1.1;
-/** 歩いている仲間が、着いてから返すのを待つ長さ。これより長く待つと、何への返しか分からなくなる。 */
-export const REPLY_PATIENCE = 6;
+/** 道の上の仲間が、空いた所へ出るのを待つ長さ。道に沿って歩き続けると出られないので、過ぎたらその場で返す。 */
+const ROAD_PATIENCE = 3;
+/** 歩いている仲間が、立ち止まってから返すのを待つ長さ。これより長く待つと、何への返しか分からなくなる。 */
+export const REPLY_PATIENCE = 4;
 
 /** 早い順に並べ、前の人と MIN_GAP より近いものを後ろへずらす。 */
 function spread(plans) {
@@ -95,3 +97,7 @@ export function postponeReply(act, { time, dt, moving, others }) {
   act.at = time;
   return false;
 }
+
+/** 返す仲間が、いま立ち止まるか。clear は、いる所が道や印や扉の前でないこと。 */
+export const stopsToReply = (act, time, clear) =>
+  time >= (act.due ?? act.at) && (clear || Boolean(act.begun) || (act.waited ?? 0) >= ROAD_PATIENCE);

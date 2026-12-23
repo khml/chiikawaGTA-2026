@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FRIEND_REPLIES, GESTURES, MIN_GAP, planReplies, postponeReply, REPLY_PATIENCE } from "../src/gestures.js";
+import { FRIEND_REPLIES, GESTURES, MIN_GAP, planReplies, postponeReply, REPLY_PATIENCE, stopsToReply } from "../src/gestures.js";
 
 const names = Object.keys(FRIEND_REPLIES);
 // 乱数が偏っても、そろわないことを見る
@@ -49,8 +49,8 @@ function replyTimes(stops) {
 }
 
 test("歩いて戻る途中の仲間も、着いてから同じ長さだけ返す", () => {
-  const { started, acts } = replyTimes([0, 4, 5]);
-  assert.ok(started[1] >= 4 && started[1] < 4.5 && started[2] >= 5 && started[2] < 5.5, `${started}`);
+  const { started, acts } = replyTimes([0, 2.5, 3.5]);
+  assert.ok(started[1] >= 2.5 && started[1] < 3 && started[2] >= 3.5 && started[2] < 4, `${started}`);
   acts.forEach((act, i) => assert.ok(act.until - started[i] > 1.9, `${i}`));
 });
 
@@ -65,4 +65,21 @@ test("歩き続ける仲間を、いつまでも待たない", () => {
   const { started, acts } = replyTimes([0, 99, 0]);
   assert.equal(started[1], undefined);
   assert.ok(acts[1].until < REPLY_PATIENCE + 4);
+});
+
+test("道の上を歩き続ける仲間も、返すのをあきらめる前に、立ち止まって返す", () => {
+  const act = { at: 1, until: 3 };
+  const dt = 1 / 60;
+  let started;
+  for (let time = 0; time < 12 && started === undefined; time += dt) {
+    const moving = !stopsToReply(act, time, false);
+    if (time >= act.at && !postponeReply(act, { time, dt, moving, others: [] }) && !moving) started = time;
+  }
+  assert.ok(started > 1 && started < 1 + REPLY_PATIENCE, `${started}`);
+  assert.ok(stopsToReply(act, started + 1, false), "返している間に歩き出さない");
+});
+
+test("空いた所にいる仲間は、返す時刻になると、すぐ立ち止まる", () => {
+  assert.equal(stopsToReply({ at: 1, until: 3 }, 0.9, true), false);
+  assert.equal(stopsToReply({ at: 1, until: 3 }, 1, true), true);
 });
