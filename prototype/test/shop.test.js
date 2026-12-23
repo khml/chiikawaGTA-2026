@@ -236,3 +236,14 @@ test("帽子の欄に家具がある壊れた記録では、何もかぶらな�
   const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 0, owned: ["vase"], enabled: [], hats: ["vase", null, null] }) });
   assert.deepEqual(new Shop({ money: 0 }, 3, storage).hats, [null, null, null]);
 });
+
+test("プロペラは400円で1度だけ買え、開き直しても持っていて、払い直さない", () => {
+  const storage = new Map();
+  const store = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) };
+  const wallet = { money: 1000 };
+  const shop = new Shop(wallet, 4, store);
+  assert.equal(shop.choose("propeller", 0), "bought");
+  assert.equal(shop.choose("propeller", 1), null);
+  assert.equal(wallet.money, 600);
+  assert.ok(new Shop({ money: 0 }, 4, store).owned.has("propeller"));
+});

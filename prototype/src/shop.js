@@ -14,6 +14,7 @@ export const ITEMS = [
   { id: "turbo", kind: "car", name: "ターボエンジン", price: 500, note: "車の最高速度が上がる" },
   { id: "gold", kind: "car", name: "金色の塗装", price: 800, note: "乗れる車3台が金色になる" },
   { id: "kit", kind: "kit", name: "修理キット", price: 80, note: "傷んだ車を直す。3つまで" },
+  { id: "propeller", kind: "tool", name: "プロペラ", price: 400, note: "跳んで押し直すと、空を飛ぶ" },
   ...FURNITURE,
 ];
 
@@ -22,6 +23,9 @@ export const GOODS = ITEMS.filter(({ price }) => price);
 
 /** 部屋に飾る物。お店では買うだけで、使い方は部屋で選ぶ。 */
 export const isDecor = ({ kind }) => kind === "furniture" || kind === "theme";
+
+/** 買うだけで、お店で使う・外すを選ばない物。 */
+export const isBuyOnce = (item) => item.kind === "tool" || isDecor(item);
 
 const itemOf = (id) => ITEMS.find((item) => item.id === id);
 const SAVE_KEY = "chiikawa-town";
@@ -49,7 +53,7 @@ export class Shop {
     const item = itemOf(id);
     if (!item.price) return null;
     if (item.kind === "kit" && this.kits >= KIT_MAX) return null;
-    if (isDecor(item) && this.owned.has(id)) return null;
+    if (isBuyOnce(item) && this.owned.has(id)) return null;
     const buying = item.kind === "snack" || !this.owned.has(id);
     if (buying) {
       if (this.wallet.money < item.price) return null;
@@ -57,7 +61,7 @@ export class Shop {
     }
     if (item.kind === "snack") this.snackLeft = SNACK_SECONDS;
     else if (item.kind === "kit") this.kits++;
-    else if (isDecor(item)) this.owned.add(id);
+    else if (isBuyOnce(item)) this.owned.add(id);
     else {
       this.owned.add(id);
       const on = !this.isOn(id, character);

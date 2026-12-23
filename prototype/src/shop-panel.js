@@ -1,4 +1,4 @@
-import { isDecor, GOODS, KIT_MAX } from "./shop.js";
+import { isBuyOnce, GOODS, KIT_MAX } from "./shop.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -58,7 +58,7 @@ export class ShopPanel {
       const on = owned && shop.isOn(item.id, character);
       const full = item.kind === "kit" && shop.kits >= KIT_MAX;
       if (item.kind === "kit") this.kitNote.textContent = `${item.note}（持っている数 ${shop.kits}）`;
-      const bought = owned && isDecor(item);
+      const bought = owned && isBuyOnce(item);
       const action = full ? "いっぱい" : bought ? "購入ずみ" : !owned ? `${item.price}円で買う`
         : item.kind === "hat" ? (on ? "はずす" : "かぶる") : (on ? "元に戻す" : "使う");
       button.textContent = action;
