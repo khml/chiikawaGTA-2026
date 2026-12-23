@@ -141,7 +141,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | `dist/site/` | 配る版。プログラムとモデルを分ける。名前に中身の印が付くので、変わらないファイルは2回目から読み込まない |
 | `dist/index.html` | 手元で開いて確かめる版。すべてを埋め込み、サーバーなしで開ける |
 
-デプロイするときは、`deploy/` の2ファイルと `dist/site/`（`site` という名前で）を1つのフォルダーに置き、`apcli deploy up <名前> --dir <フォルダー> --port 80 --project etc` で渡す。
+デプロイは `deploy/deploy.sh` で、決まった名前 `chiikawa-town` のアプリを差し替えて出す。名前を保つと、遊ぶ人の進み具合が残る。手順は [deploy/README.md](deploy/README.md)。
 ビルドすると、圧縮して届く大きさと、何がどれだけ占めるかを表示する。上限は決めていない（1.2までは、1ファイル850KiB以下だった）。WASMも使ってよい。
 
 ### WebGPUで開く
