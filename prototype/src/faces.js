@@ -54,8 +54,13 @@ export function drawFaces(renderer, characters) {
   return faces;
 }
 
-/** 写しを、画像のURLにする。写せなくても例外にならず、透明のまま残ることがあるので、そのときは null を返す。 */
+/** 写しを、画像のURLにする。読み出せない端末では、例外になることも、透明のまま返ることもあるので、どちらも null にする。 */
 export function readFace(canvas) {
-  const { data } = canvas.getContext("2d").getImageData(0, 0, SIZE, SIZE);
-  return data.some((value, at) => at % 4 === 3 && value) ? canvas.toDataURL() : null;
+  try {
+    const { data } = canvas.getContext("2d").getImageData(0, 0, SIZE, SIZE);
+    return data.some((value, at) => at % 4 === 3 && value) ? canvas.toDataURL() : null;
+  } catch (error) {
+    console.info("顔の絵を読み出せないので、名前を出します", error);
+    return null;
+  }
 }
