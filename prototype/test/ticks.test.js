@@ -19,6 +19,12 @@ test("タブを離れて戻ると、空いた時間は捨てて1刻みだけ進�
   assert.equal(ticker.progress, 0);
 });
 
+test("進める刻みに上限を付けると、遅れた分を次へ持ち越さない", () => {
+  const ticker = new Ticker();
+  assert.equal(ticker.take(0.2, 2), 2);
+  assert.equal(ticker.take(TICK_SECONDS), 1);
+});
+
 test("刻みの間では、前と今の間の姿を描き、描いた後は今の姿に戻る", () => {
   const [object, between] = [new Object3D(), new Between()];
   between.remember([object]);

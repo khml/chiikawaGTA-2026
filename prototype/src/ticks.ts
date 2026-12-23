@@ -7,11 +7,11 @@ const AWAY_SECONDS = 0.25;
 // 1刻みでこれより動いたら、歩いたのではなく別の場所へ移したとみなす。間を補うと、町を横切って見える
 const JUMP_METERS = 3;
 
-/** 描くたびにかかった秒数を受け取り、進める刻みの数を返す。余りは次へ持ち越す。 */
+/** 描くたびにかかった秒数を受け取り、進める刻みの数を返す。余りは次へ持ち越す。most を超えた分は、追いつかずに捨てる。 */
 export class Ticker {
   rest = 0;
 
-  take(seconds: number) {
+  take(seconds: number, most = Infinity) {
     if (seconds > AWAY_SECONDS) {
       this.rest = 0;
       return 1;
@@ -20,7 +20,7 @@ export class Ticker {
     // 誤差で、1刻み分がたまったのに進まないのを防ぐ
     const count = Math.floor(this.rest / TICK_SECONDS + 1e-6);
     this.rest = Math.max(0, this.rest - count * TICK_SECONDS);
-    return count;
+    return Math.min(count, most);
   }
 
   /** 次の刻みまで、どこまで来たか（0〜1）。 */

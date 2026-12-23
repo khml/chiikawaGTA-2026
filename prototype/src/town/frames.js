@@ -5,6 +5,9 @@ import { Between, Ticker, TICK_SECONDS } from "../ticks.ts";
 const CAMERA_CLEARANCE = 2.6;
 // 起動した直後は、支度の残りで遅い。画質は一度下げると戻さないので、落ち着くまで測らない
 const SETTLE_SECONDS = 4;
+// 始めは、どの処理も初めて通るので遅い。遅れた分をまとめて計算すると、次のコマがさらに遅れて止まって見える
+const START_SECONDS = 1;
+const START_TICKS = 2;
 // 1コマのうち、遠く用の粗い形を作るのに使ってよい時間
 const COARSE_MILLISECONDS = 4;
 
@@ -26,9 +29,9 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
     ...around.near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object)), ...features.moving];
 
-  function takeTicks(elapsed) {
+  function takeTicks(elapsed, most) {
     if (elapsed > 0) {
-      for (let ticks = ticker.take(elapsed); ticks > 0; ticks--) {
+      for (let ticks = ticker.take(elapsed, most); ticks > 0; ticks--) {
         between.remember(movingObjects());
         step(TICK_SECONDS);
       }
@@ -59,13 +62,14 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     const elapsed = (now - (previous ?? now)) / 1000;
     if (now - opened > SETTLE_SECONDS * 1000) quality.frame(elapsed);
     previous = now;
-    takeTicks(elapsed);
+    const starting = now - opened < START_SECONDS * 1000;
+    takeTicks(elapsed, starting ? START_TICKS : undefined);
     between.show(ticker.progress);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
-    for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
+    if (!starting) for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
     makeRoom();
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     between.restore();
