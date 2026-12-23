@@ -162,13 +162,14 @@ function transitions() {
 function greenery(network, circuits, half, solids, keepOut) {
   const passages = Object.keys(SIDES).map((side) => [outward(side, KEPT), outward(side, half)]);
   const taken = [...solids];
+  // 道までの距離は調べる線が多く、起動が延びるので、ほかの条件で外れない点だけに使う
   const fits = (p, r, gap) => Math.max(Math.abs(p.x), Math.abs(p.z)) > KEPT + r + 1.5
     && (p.x ** 4 + p.z ** 4) ** 0.25 < half - 5.2 - r
-    && network.distanceToRoad(p) > ROAD_WIDTH / 2 + r + 0.7
-    && circuits.every(({ points }) => distanceToLine(p, points) > r + 0.75)
-    && passages.every((line) => distanceToLine(p, line) > 8 + r)
+    && taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + r + gap)
     && !keepOut(p, r)
-    && taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + r + gap);
+    && passages.every((line) => distanceToLine(p, line) > 8 + r)
+    && network.distanceToRoad(p) > ROAD_WIDTH / 2 + r + 0.7
+    && circuits.every(({ points }) => distanceToLine(p, points) > r + 0.75);
   /** 黄金角で散らすので、毎回同じ景色になる。 */
   const scatter = (count, r, gap, offset) => {
     const found = [];

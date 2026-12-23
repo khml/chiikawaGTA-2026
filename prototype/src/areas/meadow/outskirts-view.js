@@ -128,11 +128,20 @@ function joined(items) {
 }
 
 /**
+ * 地区ごとに分ける。古い端末に無いので、Object.groupBy は使わない。
  * @template {{ x: number, z: number }} T
  * @param {T[]} spots
- * @returns {[string, T[]][]}
  */
-const byDistrict = (spots) => /** @type {any} */ (Object.entries(Object.groupBy(spots, districtOf)));
+function byDistrict(spots) {
+  /** @type {Map<string, T[]>} */
+  const groups = new Map();
+  for (const spot of spots) {
+    const id = districtOf(spot);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(spot);
+  }
+  return groups;
+}
 
 /** 粗い形への差し替えと半透明化が効くよう、近い家だけを1つの組にする。 */
 function neighbours(houses) {
