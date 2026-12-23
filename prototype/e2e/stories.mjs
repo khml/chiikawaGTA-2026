@@ -25,13 +25,6 @@ export default async function (tools) {
     await wait(80);
     await adv(0.1);
   };
-  // 画面なしのChromeでは、スティックで歩いた直後のタップが touchend まで届いても click にならないことがあった。指を1本取り消して整える
-  const settle = async () => {
-    if (!phone) return;
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x: 2, y: 2 }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
-    await wait(80);
-  };
   const useAction = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -89,7 +82,6 @@ export default async function (tools) {
     await ev(`${me}.position.set(${to.x + from[0]},0,${to.z + from[1]});game.view.target=null`);
     await adv(0.6);
     await pilot.go(to, { until, swim, seconds: 30, reach: 0.4 });
-    await settle();
     await adv(0.2);
   };
   const talkAt = async (name, label, scene) => {
@@ -105,7 +97,6 @@ export default async function (tools) {
     await adv(0.6);
     if (scene) await shot(scene);
     await pilot.go(to, { until: got, seconds: 30 });
-    await settle();
     await adv(0.3);
     await ok(`歩いて近づくと、${spot.key}が手に入る`, got);
   };

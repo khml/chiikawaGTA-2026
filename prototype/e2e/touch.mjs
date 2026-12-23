@@ -67,6 +67,16 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await T("touchEnd", []);
   await adv(0.6);
   await ok("指を離すと止まる", "game.held.stick===null&&game.characters[0].clip==='Idle'");
+  // 地図を広げずに、click が届いたことだけを数える
+  await ev("window.taps=0;document.getElementById('map').addEventListener('click',(e)=>{e.stopImmediatePropagation();taps++},{capture:true,once:true})");
+  const [mx, my] = await mid("map");
+  await T("touchStart", [[1, sx, sy]]);
+  for (const dy of [15, 30, 45, 60]) await T("touchMove", [[1, sx, sy - dy]]);
+  await T("touchEnd", []);
+  await T("touchStart", [[1, mx, my]]);
+  await T("touchEnd", []);
+  await wait(300);
+  await ok("スティックを離した直後のタップも届く", "taps===1");
   await ev("window.d0=game.view.distance;window.y0=game.view.yaw");
   const cy = H * 0.5;
   await T("touchStart", [
