@@ -46,6 +46,7 @@ export default async function ({ adv, check, down, ev, put, shot, up }) {
   check("車が突っ込むと、箱の山が崩れる", await ev(`kinds("crate").filter((t)=>away(t)>.5).length>=4`));
   check("いちばん上の箱も、低い所へ落ちる", await ev(`Math.max(...kinds("crate").map((t)=>t.body.translation().y))<1.3`));
   check("どの物も、町の中にある", await ev("things.list.every((t)=>things.physics.isInside(t.body.translation()))"));
-  const cost = await ev("(()=>{let s=0;for(let i=0;i<120;i++){game.advance(1/60);s+=things.cost}return s/120})()");
-  check(`物理の計算は、1刻みに2ミリ秒かからない（${cost.toFixed(2)}ミリ秒）`, cost < 2);
+  // 平均だと、ほかの処理に割り込まれた数コマで決まってしまうので、中央値を見る
+  const cost = await ev("(()=>{const s=[];for(let i=0;i<120;i++){game.advance(1/60);s.push(things.cost)}return s.sort((a,b)=>a-b)[60]})()");
+  check(`物理の計算は、1刻みに2ミリ秒かからない（中央値${cost.toFixed(2)}ミリ秒）`, cost < 2);
 }

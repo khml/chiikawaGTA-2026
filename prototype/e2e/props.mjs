@@ -1,4 +1,5 @@
 // 町の小物が、車でぶつかると壊れ、時間がたつと元に戻る。測るエリアは #to= で受け取る。
+import { WRECKS } from "../src/wreckage.js";
 import { approach } from "./break.mjs";
 
 const EXPECTED = {
@@ -7,6 +8,8 @@ const EXPECTED = {
   festival: ["balloons", "cart", "tub"],
   field: ["cart", "desk", "flag", "pile", "signboard"],
 };
+// 物理で倒れて、戻るまでその場に残る小物。ほかは消える
+const STAYS = Object.keys(WRECKS);
 // 壊れている間に消す、形とは別の明かりを持つ小物
 const LIT = ["campfire", "desk"];
 
@@ -29,11 +32,18 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
   await enter();
   await ev("document.head.insertAdjacentHTML('beforeend','<style>body>:not(canvas){visibility:hidden}</style>')");
 
+  // 壊れた物は、そばに人がいる間は戻らない。気ままに歩く仲間が、たまたま居合わせることがある
+  const friendsAway = () => ev("game.characters.slice(1).forEach((c,i)=>c.position.set(game.cars[0].state.x+2+i,0,game.cars[0].state.z+2))");
+
   const name = await ev("area.name");
   await ev(`window.targets=area.obstacles.filter(o=>o.fragility||o.kind==='tub'||o.kind==='balloons');
     window.lookOf=id=>{const {mesh,lights=[]}=thingOf(id);
       return JSON.stringify([mesh.visible,mesh.position.toArray(),mesh.quaternion.toArray(),mesh.scale.toArray(),lights.map(l=>l.visible)])};
-    window.gone=id=>{const {mesh,lights=[]}=thingOf(id);return !mesh.visible&&lights.every(l=>!l.visible)}`);
+    window.gone=id=>{const {mesh,lights=[]}=thingOf(id);return !mesh.visible&&lights.every(l=>!l.visible)};
+    window.stays=${JSON.stringify(STAYS)};
+    // 立っていた所から動いて、地面の上に残っている
+    window.wrecked=id=>{const {mesh,home,lights=[]}=thingOf(id);
+      return mesh.visible&&mesh.position.distanceTo(home.position)>.3&&Math.abs(mesh.position.y)<2.5&&lights.every(l=>!l.visible)}`);
   // 同じ種類は1つを車で確かめ、残りは昼の回のあとにまとめて壊す
   const area = await ev("area.id");
   const kinds = await ev("[...new Set(targets.map(o=>o.kind))].sort()");
@@ -50,7 +60,8 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
     await ev(`window.before=targets.map(o=>lookOf(o.id));
       game.destruction.apply(targets.map(target=>({target,speed:8,direction:{x:1,z:0},point:{x:target.x,z:target.z},broke:true})),area.obstacles)`);
     await adv(3);
-    await ok("残りをまとめて壊すと、すべて消える", "targets.every(o=>game.destruction.isBroken(o.id)&&gone(o.id))");
+    await ok("残りをまとめて壊すと、すべて倒れるか消える", "targets.every(o=>game.destruction.isBroken(o.id)&&(stays.includes(o.kind)?wrecked:gone)(o.id))");
+    await friendsAway();
     await adv(63);
     await ok("まとめて壊した小物は、すべて元に戻る",
       "targets.every((o,i)=>!game.destruction.isBroken(o.id)&&lookOf(o.id)===before[i])");
@@ -77,10 +88,12 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
       await adv(0.3);
       await shot(`${kind}-${file}-2during`);
       await adv(3);
-      await ok(`${time}の${kind}は、姿と灯りが消える`, `gone('${id}')`);
+      if (STAYS.includes(kind)) await ok(`${time}の${kind}は、倒れて残り、灯りが消える`, `wrecked('${id}')`);
+      else await ok(`${time}の${kind}は、姿と灯りが消える`, `gone('${id}')`);
       await ev(`(()=>{const far=p=>Math.hypot(p.x-(${at.x}),p.z-(${at.z}));
         const [p]=area.roads.flatMap(r=>r.points).sort((a,b)=>far(b)-far(a));
         Object.assign(game.cars[0].state,{x:p.x,z:p.z,speed:0})})()`);
+      await friendsAway();
       await adv(61);
       await park();
       await adv(2);

@@ -20,9 +20,12 @@ const LOOSE = 2;
 const PUSHER = 4;
 const CAR = 8;
 const FLOOR = 16;
-const FLOOR_GROUPS = groups(FLOOR, LOOSE | CAR);
-const TOWN_GROUPS = groups(TOWN, LOOSE | CAR);
+const CHIP = 32;
+const FLOOR_GROUPS = groups(FLOOR, LOOSE | CAR | CHIP);
+const TOWN_GROUPS = groups(TOWN, LOOSE | CAR | CHIP);
 const LOOSE_GROUPS = groups(LOOSE, FLOOR | TOWN | LOOSE | PUSHER | CAR);
+// かけらは飾りなので、車や物の動きを変えない
+const CHIP_GROUPS = groups(CHIP, FLOOR | TOWN);
 const PUSHER_GROUPS = groups(PUSHER, LOOSE);
 export const CAR_GROUPS = groups(CAR, FLOOR | LOOSE);
 export const TUMBLING_GROUPS = groups(CAR, FLOOR | TOWN | LOOSE | CAR);
@@ -85,6 +88,25 @@ export class Physics {
     this.world.createCollider(SHAPES[shape](size).setMass(mass).setFriction(friction).setRestitution(bounce)
       .setCollisionGroups(LOOSE_GROUPS), body);
     return body;
+  }
+
+  /** body に、重さのない箱を足す。offset は body の中心からの位置。 */
+  addPart(body, half, { x, y, z }) {
+    this.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(x, y, z).setMass(0)
+      .setCollisionGroups(LOOSE_GROUPS), body);
+  }
+
+  /** 飛び散ったかけら。half は箱の半分の大きさ、velocity は出るときの速さ。 */
+  addChip(half, { x, y, z }, velocity, spin) {
+    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z)
+      .setLinvel(velocity.x, velocity.y, velocity.z).setAngvel(spin).setAngularDamping(0.6));
+    this.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setFriction(0.7).setRestitution(0.35)
+      .setCollisionGroups(CHIP_GROUPS), body);
+    return body;
+  }
+
+  remove(body) {
+    this.world.removeRigidBody(body);
   }
 
   /** 押し返されずに物をどかす、車と住人。並びが変わっても、離れた所へ移した扱いになる。 */

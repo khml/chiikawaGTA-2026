@@ -1,6 +1,8 @@
 // 物理エンジンで動く物と、車の傾きと横転。置き場所と重さは loose.js、動きは physics.js と car-body.js、形は props/loose.js。
 import { CarBody } from "../car-body.js";
 import { LooseThings, looseIn, rampHeight, rampsIn } from "../loose.js";
+import { DEBRIS_LIMITS } from "../props/debris.js";
+import { ChipPool, createWreckage } from "../wreckage.js";
 import { BODY_RADIUS } from "../movement.js";
 import { loadPhysics, Physics } from "../physics.js";
 import { createLooseLooks, placeRamp } from "../props/loose.js";
@@ -22,6 +24,8 @@ export async function create(town) {
   const things = new LooseThings(physics, town.areas.flatMap(looseIn));
   const look = createLooseLooks(town.scene);
   for (const thing of things.list) thing.object = look(thing.kind);
+  town.propBreak.toss = createWreckage(physics);
+  town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
   const ramps = town.areas.flatMap(rampsIn);
   for (const ramp of ramps) {
     physics.addRamp(ramp);
