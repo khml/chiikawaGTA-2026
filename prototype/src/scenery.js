@@ -3,8 +3,8 @@ import { distanceToLine, HALF_SIZE, halfOf, outward, ROAD_WIDTH } from "./layout
 import { resolvePosition, square } from "./movement.ts";
 import { VILLAGER_RADIUS } from "./villagers.ts";
 
-/** 通路の中心から、両側の茂みまで。 */
-export const PASSAGE_HALF = 5.2;
+/** 通路の中心から、両側の茂みまで。幅を広げた通路の道（layout.js の PASSAGE_ROAD_HALF）の外に歩く所を残す。 */
+export const PASSAGE_HALF = 7;
 
 const golden = (i) => i * 2.39996;
 const roadGap = (area, p) => area.distanceToRoad(p) - ROAD_WIDTH / 2;

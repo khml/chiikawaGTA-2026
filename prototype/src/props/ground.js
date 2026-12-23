@@ -1,6 +1,6 @@
 // 地面に敷く物と、草花。
 import * as THREE from "three";
-import { ROAD_WIDTH } from "../layout.js";
+import { halfOf, PASSAGE_ROAD_HALF, ROAD_WIDTH } from "../layout.js";
 import { Sculpture, toon } from "../style.js";
 import { water } from "../water-surface.js";
 import { bead } from "./shapes.js";
@@ -18,7 +18,7 @@ export function flat(geometry, color, y, scene, snow = 1) {
   scene.add(mesh);
 }
 
-/** 点の列に沿った帯。手で描いたように見せるため、幅をわずかに揺らす。 */
+/** 点の列に沿った帯。手で描いたように見せるため、幅をわずかに揺らす。half は点ごとに変えられる。 */
 export function ribbon(points, half, wobble) {
   const positions = [];
   const indices = [];
@@ -28,7 +28,7 @@ export function ribbon(points, half, wobble) {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const left = { x: (b.z - a.z) / length, z: -(b.x - a.x) / length };
     for (const side of [1, -1]) {
-      const w = half + wobble * (Math.sin(i * 0.9 + side) + Math.sin(i * 0.37 * side + p.x)) * 0.5;
+      const w = (typeof half === "function" ? half(p) : half) + wobble * (Math.sin(i * 0.9 + side) + Math.sin(i * 0.37 * side + p.x)) * 0.5;
       positions.push(p.x + left.x * w * side, 0, p.z + left.z * w * side);
     }
     if (i) indices.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
@@ -69,8 +69,12 @@ export function paths(area, colors, scene) {
   // 雪が積もっても道と草地を見分けられるよう、縁の線を残す
   for (const [extra, color, y, snow] of [[0.17, colors.edge, 0.014, 0.25], [0, colors.road, 0.02, SNOW_ON_ROAD]]) {
     const half = ROAD_WIDTH / 2 + extra;
-    // 通路は、草原ではない側のエリアが敷く
-    for (const points of [...area.roads.map((r) => r.points), ...(area.side ? area.passages : [])]) flat(ribbon(points, half, 0.12), color, y, scene, snow);
+    for (const { points } of area.roads) flat(ribbon(points, half, 0.12), color, y, scene, snow);
+    // 通路は、草原ではない側のエリアが敷く。広い道は、このエリアの端で町の道の幅に戻し、中の置物にかからないようにする
+    const widening = (p) => Math.max(0, Math.min(1, (Math.max(Math.abs(p.x), Math.abs(p.z)) - halfOf(area)) / 6));
+    for (const points of area.side ? area.passages : []) {
+      flat(ribbon(points, (p) => half + (PASSAGE_ROAD_HALF - ROAD_WIDTH / 2) * widening(p), 0.12), color, y, scene, snow);
+    }
     for (const { x, z } of Object.values(area.nodes)) {
       flat(new THREE.CircleGeometry(half + 0.25, 32).rotateX(-Math.PI / 2).translate(x, 0, z), color, y, scene, snow);
     }

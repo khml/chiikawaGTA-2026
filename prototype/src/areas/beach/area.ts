@@ -40,7 +40,7 @@ export const digSpots = [
 ];
 
 /** 通路の途中の小川と、そこに渡した橋。 */
-const bridge = { x: entry.x, z: -40, half: 3.1, length: 9 };
+const bridge = { x: entry.x, z: -40, half: 4.8, length: 9 };
 
 const circuits = createCircuits([
   { x: 9.6, z: -7.4, rx: 4.4, rz: 3.6 }, { x: -11, z: -7.2, rx: 4.4, rz: 3.6 }, { x: -11.5, z: 10.6, rx: 5, rz: 1.8 },

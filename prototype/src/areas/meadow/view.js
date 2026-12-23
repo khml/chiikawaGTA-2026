@@ -1,6 +1,7 @@
 // 草原の見た目。
 import * as THREE from "three";
 import { forest } from "../../props/backdrop.js";
+import { distanceToLine } from "../../layout.js";
 import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
 import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -91,7 +92,8 @@ export function build(meadow, scene) {
   paths(meadow, { trail: "#e2e6b8", parking: "#e4d0a6", edge: "#c9a679", road: "#efdcb8" }, scene);
   meadow.ponds.forEach((pond) => pondWater(pond, scene));
   growGrass(meadow, scene);
-  forest(meadow, scene);
+  // 広げた草原では、通路の両脇の景色（outskirts-view.js）が森に埋もれないよう、森を道から離す
+  forest(meadow, scene, (p) => !meadow.outskirts || meadow.passages.every((line) => distanceToLine(p, line) > 14));
   place(log(meadow.log), scene, { x: meadow.log.x, z: meadow.log.z, turn: meadow.log.heading });
 
   const builders = { pudding, house, hut, stall, table, taiyaki, bookshop };
