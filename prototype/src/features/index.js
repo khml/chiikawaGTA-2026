@@ -2,6 +2,7 @@
 import { create as bgm } from "./bgm.js";
 import { create as bookshop } from "./bookshop.js";
 import { create as bugs } from "./bugs.js";
+import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
 import { create as friends } from "./friends.js";
@@ -19,6 +20,8 @@ import { create as works } from "./town-works.js";
 export const FEATURES = [
   // ほかの遊びが作るときに記録を書く前に、初めて開いた人かを調べる
   welcome,
+  // 途中の依頼を探すときに、日替わりの依頼も見つかるようにする
+  daily,
   // 起動直後の画面なので、あとの遊びが開いているかを見られるように先に作る
   resume,
   bgm,

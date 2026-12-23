@@ -1,8 +1,9 @@
 // 画面に映っているかの判定。町の車を、見えている所で消したり出したりしないために使う。
 import * as THREE from "three";
+import { TOWN_HALF, viewStretch } from "./layout.js";
 
 // これより遠い車は、霞んで小さいので、映っていても出し入れに気づかれない
-const FAR_ENOUGH = 30;
+const FAR_ENOUGH = 30 * viewStretch(TOWN_HALF);
 // 車の全体と影が収まる大きさ
 const CAR_REACH = 2;
 

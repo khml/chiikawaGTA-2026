@@ -1,6 +1,6 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
-import { distanceToLine } from "../layout.js";
+import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.js";
 import { glints } from "../materials.js";
 import { place, Sculpture } from "../style.js";
 import { ball, DARK_WOOD, rod } from "./shapes.js";
@@ -16,9 +16,13 @@ const CLEARING = 9.5;
  */
 export function forest(area, scene, grows = () => true) {
   const woods = new Sculpture();
-  for (let i = 0; i < 90; i++) {
-    const a = (i / 90) * Math.PI * 2;
-    const r = 37 + ((i * 17) % 11);
+  const half = halfOf(area);
+  // 広いエリアでは、囲いの角にかからない所まで輪を広げ、木の間が空かないよう本数も増やす
+  const grow = (half - HALF_SIZE) * 1.2;
+  const count = Math.round((90 * half) / HALF_SIZE);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const r = 37 + grow + ((i * 17) % 11);
     const h = 3.6 + ((i * 7) % 5) * 0.6;
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
     if (!grows({ x, z }) || area.passages.some((line) => distanceToLine({ x, z }, line) < CLEARING)) continue;
@@ -40,8 +44,10 @@ export function createHills(scene) {
     [100, -70], [-100, -70], [70, -112], [-70, -112], [0, -134], [30, -138], [-32, -136],
     [136, -20], [138, 16], [-136, -20], [-138, 16],
   ];
+  // 草原を広げると隣のエリアが外へずれるので、丘も同じだけ外へ出す
+  const shift = (v) => v + Math.sign(v) * (TOWN_HALF - HALF_SIZE);
   spots.forEach(([x, z], i) => hills.add(new THREE.SphereGeometry(1, 20, 10), i % 2 ? "#c3dba0" : "#b6d29a",
-    [x, -2, z], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] }));
+    [shift(x), -2, shift(z)], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] }));
   place(hills.geometry(), scene, { ink: "#94b27c" }).castShadow = false;
 }
 

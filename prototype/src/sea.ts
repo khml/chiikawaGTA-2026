@@ -1,4 +1,5 @@
 // 描画に依存しない、海の決まり。どこまで入れるか、どれだけ沈むか、浮き輪をだれが着けているか。
+import { halfOf } from "./layout.js";
 
 import type { Obstacle, Point } from "./movement.ts";
 
@@ -10,7 +11,7 @@ interface SeaShape {
   rental: Point;
   islet?: Point & { rx: number; rz: number };
 }
-interface Coast { center: Point; sea?: SeaShape }
+interface Coast { center: Point; half?: number; sea?: SeaShape }
 export type Sea = ReturnType<typeof createSea>;
 
 /** 波打ち際から、歩いて入れる所まで。 */
@@ -38,7 +39,7 @@ export function createSea(areas: Coast[]) {
   const area = areas.find(({ sea }) => sea);
   const { shoreAt, pier, rental, islet } = area?.sea ?? ({} as SeaShape);
   const local = ({ x, z }: Point) => ({ x: x - area.center.x, z: z - area.center.z });
-  const contains = (p: Point) => Boolean(area) && Math.abs(p.x - area.center.x) <= 30 && Math.abs(p.z - area.center.z) <= 30;
+  const contains = (p: Point) => Boolean(area) && Math.abs(p.x - area.center.x) <= halfOf(area) && Math.abs(p.z - area.center.z) <= halfOf(area);
 
   /** 小島の波打ち際からの距離。島の上は負。 */
   function offIslet({ x, z }: Point) {

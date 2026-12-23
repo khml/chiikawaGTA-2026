@@ -7,7 +7,7 @@ import { resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 
 const { areas: [meadow] } = createWorld([area]);
-const { circuits: CIRCUITS, distanceToRoad, landmarks: LANDMARKS, obstacles: OBSTACLES, parking: PARKING, plants: PLANTS, roads: ROADS } = meadow;
+const { circuits: CIRCUITS, distanceToRoad, landmarks: LANDMARKS, half: HALF, obstacles: OBSTACLES, parking: PARKING, plants: PLANTS, roads: ROADS } = meadow;
 
 const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
   Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
@@ -50,10 +50,10 @@ test("木や茂みが、草原に十分に生えている", () => {
 test("町を囲む茂みに、外へ抜けられるすき間がない", () => {
   for (let i = 0; i < 720; i++) {
     const a = (i / 720) * Math.PI * 2;
-    let p = { x: Math.cos(a) * 24, z: Math.sin(a) * 24 };
+    let p = { x: Math.cos(a) * (HALF - 6), z: Math.sin(a) * (HALF - 6) };
     for (let k = 0; k < 300; k++) {
-      p = resolvePosition({ x: p.x + Math.cos(a) * 0.05, z: p.z + Math.sin(a) * 0.05 }, OBSTACLES, HALF_SIZE);
+      p = resolvePosition({ x: p.x + Math.cos(a) * 0.05, z: p.z + Math.sin(a) * 0.05 }, OBSTACLES, HALF);
     }
-    assert.ok(Math.max(Math.abs(p.x), Math.abs(p.z)) < HALF_SIZE - 1.5, `角度${i / 2}`);
+    assert.ok(Math.max(Math.abs(p.x), Math.abs(p.z)) < HALF - 1.5, `角度${i / 2}`);
   }
 });

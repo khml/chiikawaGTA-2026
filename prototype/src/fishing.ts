@@ -1,10 +1,11 @@
 // 釣りの場所と、浮きが沈んでから引くまでの決まり。描画は扱わない。
 
+import { halfOf } from "./layout.js";
 import type { Point } from "./movement.ts";
 
 interface Pond extends Point { rx: number; rz: number }
 interface Coast { center: Point; sea: { shoreAt(x: number): number; pier: { x: number; half: number; to: number } } }
-interface FishingArea extends Partial<Coast> { center: Point; ponds?: Pond[] }
+interface FishingArea extends Partial<Coast> { center: Point; half?: number; ponds?: Pond[] }
 /** 釣れる場所。float は、浮きを浮かべる所。 */
 export interface FishingSpot { place: "pond" | "sea" | "pier"; gap: number; float: Point }
 
@@ -46,7 +47,7 @@ export function fishingSpot(position: Point, areas: FishingArea[]) {
       const spot = pondSpot(position, pond);
       if (spot) return spot;
     }
-    if (area.sea && Math.abs(position.x - area.center.x) <= 30 && Math.abs(position.z - area.center.z) <= 30) {
+    if (area.sea && Math.abs(position.x - area.center.x) <= halfOf(area) && Math.abs(position.z - area.center.z) <= halfOf(area)) {
       return seaSpot(position, area as Coast);
     }
   }

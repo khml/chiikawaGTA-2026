@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { HALF_SIZE, PITCH, SIDES } from "../src/layout.js";
-import { windowCenter } from "../src/minimap.js";
+import { PASSAGE_LENGTH, pitchBetween, SIDES } from "../src/layout.js";
+import { mapWindow } from "../src/minimap.js";
 import { resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
@@ -49,9 +49,9 @@ for (const [name, areas] of Object.entries(worlds)) {
     }
     for (const [x, z] of spots) {
       // 囲いの外は四角のかどと、縁の細いすき間
-      const outside = world.areas.every(({ center, passages }) => {
+      const outside = world.areas.every(({ center, half, passages }) => {
         const [dx, dz] = [Math.abs(x - center.x), Math.abs(z - center.z)];
-        const beyond = (dx ** 4 + dz ** 4) ** 0.25 > HALF_SIZE - 1.5;
+        const beyond = (dx ** 4 + dz ** 4) ** 0.25 > half - 1.5;
         return beyond && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
       });
       assert.ok(!outside, `(${x}, ${z})`);
@@ -79,14 +79,24 @@ test("通路に入ると両端のエリアが動き、奥にいる間は片方�
   const { x, z } = SIDES[template.side];
   const near = (along) => world.near({ x: x * along, z: z * along }).map(({ id }) => id);
   assert.deepEqual(near(0), ["meadow"]);
-  assert.deepEqual(near(PITCH / 2), ["meadow", template.id]);
-  assert.deepEqual(near(PITCH), [template.id]);
+  const pitch = pitchBetween(hub, template);
+  assert.deepEqual(near(hub.half + PASSAGE_LENGTH / 2), ["meadow", template.id]);
+  assert.deepEqual(near(pitch), [template.id]);
 });
 
 test("地図は、エリアの中では動かず、通路でなめらかに次のエリアへ移る", () => {
-  assert.equal(windowCenter(29), 0);
-  assert.equal(windowCenter(-PITCH + 29), -PITCH);
-  assert.equal(windowCenter(PITCH / 2), PITCH / 2);
+  const { areas } = createWorld([hub, template]);
+  const { x, z } = SIDES[template.side];
+  const pitch = pitchBetween(hub, template);
+  const at = (along) => mapWindow({ x: x * along, z: z * along }, areas);
+  const centered = (along, half) => ({ x: x * along + 0, z: z * along + 0, half });
+  const [near, far] = areas.map(({ half }) => half);
+  const same = (actual, expected) => {
+    for (const key of ["x", "z", "half"]) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-9, `${key} ${actual[key]}`);
+  };
+  same(at(near - 1), centered(0, near));
+  same(at(pitch - far + 1), centered(pitch, far));
+  same(at(near + PASSAGE_LENGTH / 2), centered(pitch / 2, (near + far) / 2));
 });
 
 const errands = (areas) => createWorld(areas).areas.filter(({ errand }) => errand)

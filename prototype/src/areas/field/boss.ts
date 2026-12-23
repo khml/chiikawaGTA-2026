@@ -44,11 +44,12 @@ const facing = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from
  * 左右の車線の真ん中ではなく道の真ん中を通す。体が車の2倍あり、車線の上では道ばたにはみ出すため。
  */
 export function bossRoute(forest: any, meadow: any) {
-  const along = (area: any, stops: string[]) => stops.slice(1).flatMap((to, i) => area.roadBetween(stops[i], to));
+  const along = (area: any, stops: string[]) => stops.slice(1).flatMap((to, i) => (to === stops[i] ? [] : area.roadBetween(stops[i], to)));
   const passage = [...forest.passages[0]];
   if (gap(passage[0], forest.nodes.entry) > gap(passage.at(-1), forest.nodes.entry)) passage.reverse();
+  const exit = meadow.exits?.west ?? MEADOW[0];
   const points = [
-    ...along(forest, FOREST), ...passage, ...along(meadow, MEADOW), ...[...passage].reverse(), ...along(forest, ["entry", "middle"]),
+    ...along(forest, FOREST), ...passage, ...along(meadow, [exit, ...MEADOW, exit]), ...[...passage].reverse(), ...along(forest, ["entry", "middle"]),
   ];
   return polyline(points.filter((p, i) => !i || gap(p, points[i - 1]) > 0.01));
 }

@@ -16,7 +16,7 @@ const ANNOUNCEMENTS = {
   free: () => "自由行動！ みんな好きに歩くよ",
   cancelled: (e) => `「${e.title}」をやめたよ`,
   wrecked: () => "車がこわれた！",
-  failed: (e) => `${e.text ?? "時間切れ…"} ${retryHint(e.from)}`,
+  failed: (e) => `${e.text ?? "時間切れ…"} ${e.retry ?? retryHint(e.from)}`,
 };
 
 /** 住人の依頼では、始めと終わりの知らせに、その住人の一言を添える。 */

@@ -187,10 +187,10 @@ test("実際の町のどこまで飛んでも、エリアの外、海の上、�
     assert.ok(cells.some((p) => Math.hypot(p.x - area.center.x, p.z - area.center.z) < 20), `${area.name}へ飛んで行ける`);
   }
   const passages = bounds.slice(areas.length);
-  const insideHedge = (p) => areas.some(({ center }) => ((p.x - center.x) / 28.2) ** 4 + ((p.z - center.z) / 28.2) ** 4 < 1)
+  const insideHedge = (p) => areas.some(({ center, half }) => ((p.x - center.x) / (half - 1.8)) ** 4 + ((p.z - center.z) / (half - 1.8)) ** 4 < 1)
     || passages.some((b) => p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
-  assert.deepEqual(cells.filter((p) => !insideHedge(p)), [], "囲いの外へは出ない");
-  assert.deepEqual(cells.filter((p) => sea.depthAt(p) > 0), [], "海の上へは出ない");
+  assert.equal(cells.find((p) => !insideHedge(p)), undefined, "囲いの外へは出ない");
+  assert.equal(cells.find((p) => sea.depthAt(p) > 0), undefined, "海の上へは出ない");
 
   const walkable = new Set(reachable(meadow.roads[0].points[0], obstacles, bounds).map((p) => `${p.x},${p.z}`));
   const onFoot = (p) => [-2, -1, 0, 1, 2].some((i) => [-2, -1, 0, 1, 2].some((k) =>

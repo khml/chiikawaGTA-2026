@@ -1,4 +1,5 @@
 // 天気の移り変わりと季節の決まり。画面なしで確かめられるよう、描画を扱わない。
+import { TOWN_HALF, viewStretch } from "./layout.js";
 
 export type Weather = "sunny" | "cloudy" | "rain" | "snow";
 export type Season = "spring" | "summer" | "autumn" | "winter";
@@ -103,8 +104,8 @@ export function skyLook({ cloud, rain, snow }: Pick<WeatherCycle, "cloud" | "rai
     grey: 0.75 * cloud,
     light: 1 - (0.1 * cloud + 0.06 * falling) * dim,
     sun: 1 - 0.55 * cloud * dim,
-    near: 34 - 4 * cloud - 8 * falling,
-    far: 120 - 10 * cloud - 25 * falling,
+    near: (34 - 4 * cloud - 8 * falling) * viewStretch(TOWN_HALF),
+    far: (120 - 10 * cloud - 25 * falling) * viewStretch(TOWN_HALF),
   };
 }
 

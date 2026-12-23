@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Character, DODGE_JUMP } from "../src/character.js";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
+import { baseMeadow } from "../src/areas/meadow/area.js";
 import { resolvePosition } from "../src/movement.ts";
 import { shove, slide } from "../src/shove.ts";
 import { Traffic } from "../src/traffic.ts";
@@ -399,7 +400,8 @@ test("よける仲間は実際に跳び、滑ってくる車にも、止まっ�
 });
 
 test("戻れない車と後ろの車がプレイヤーのそばで向き合っても、後ろの車が場所を空けて、どちらも走り出す", () => {
-  const meadow = world.areas.find((area) => area.id === "meadow");
+  // 道を番号で選ぶので、草原に道を足しても同じ例になるよう、真ん中の道だけで試す
+  const [meadow] = createWorld([baseMeadow]).areas;
   // 行き先が後ろの車に重なる例と、行き先への通り道を後ろの車がふさぐ例
   for (const [index, turn] of [[12, 1], [2, 4], [5, 4]]) {
     const traffic = new Traffic(meadow, 2);

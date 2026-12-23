@@ -1,8 +1,9 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
-import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork, TOWN_HALF } from "../../layout.js";
 import { haul } from "../../haul.ts";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
 import { lingering, NEEDS } from "../../talents.ts";
+import { widen } from "./outskirts.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -109,7 +110,7 @@ missions.push({
 });
 /** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
 const quests = [{
-  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 220, reward: 360,
+  title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 300, reward: 480,
   visit: ["beach", "festival"], text: "{places}で食べ物を受け取ろう", short: "食べ物をもらう",
   finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];
@@ -164,7 +165,8 @@ const solids = [
   })),
 ];
 
-export const meadow = {
+/** 草原の真ん中の60m四方。広げた草原でも、この中身はそのまま残る。 */
+export const baseMeadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
@@ -175,3 +177,5 @@ export const meadow = {
   ],
   mapColor: "#c4dd9b",
 };
+
+export const meadow = widen(baseMeadow, TOWN_HALF);

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as AREAS from "../src/areas/index.js";
 import { template } from "../src/areas/_template/index.js";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH, SIDES } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, outward, pitchBetween, ROAD_WIDTH, SIDES } from "../src/layout.js";
 import { BODY_RADIUS } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
@@ -22,7 +22,7 @@ const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Mat
   Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
 
 for (const area of cases) {
-  const { name, center, circuits, distanceToRoad, landmarks, missions, obstacles, parking, passages, roads } = area;
+  const { name, center, circuits, distanceToRoad, half, landmarks, missions, obstacles, parking, passages, roads } = area;
 
   test(`${name}：道と通路の上に、何も置かれていない`, () => {
     for (const points of [...roads.map((r) => r.points), ...passages]) {
@@ -34,7 +34,7 @@ for (const area of cases) {
 
   test(`${name}：道は囲いの内側にあり、どの分かれ目も2本以上の道につながる`, () => {
     for (const { points } of roads) {
-      for (const p of points) assert.ok(Math.max(Math.abs(p.x - center.x), Math.abs(p.z - center.z)) < HALF_SIZE - 5, JSON.stringify(p));
+      for (const p of points) assert.ok(Math.max(Math.abs(p.x - center.x), Math.abs(p.z - center.z)) < half - 5, JSON.stringify(p));
     }
     for (const id of Object.keys(area.nodes)) {
       assert.ok(roads.filter(({ from, to }) => from === id || to === id).length >= 2, id);
@@ -150,9 +150,9 @@ test("どのエリアを外しても、残りで世界を作れる", () => {
     const { areas, areaAt } = createWorld(registered.filter((other) => other !== area));
     assert.equal(areas.length, registered.length - 1);
     const { x, z } = SIDES[area.side];
-    assert.equal(areaAt({ x: x * 80, z: z * 80 }), undefined);
+    assert.equal(areaAt({ x: x * pitchBetween(hub, area), z: z * pitchBetween(hub, area) }), undefined);
     // 出口の茂みが元に戻り、通路の入口をふさぐ
-    const { gate } = SIDES[area.side];
-    assert.ok(areas[0].plants.some((p) => Math.hypot(p.x - areas[0].nodes[gate].x - x * 6.6, p.z - areas[0].nodes[gate].z - z * 6.6) < 2.6));
+    const mouth = outward(area.side, hub.half - 2.4);
+    assert.ok(areas[0].plants.some((p) => Math.hypot(p.x - mouth.x, p.z - mouth.z) < 2.6));
   }
 });

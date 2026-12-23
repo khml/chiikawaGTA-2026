@@ -11,6 +11,7 @@ import { placeThings } from "../../props/residents.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
 import { arch, house, houseLights, log, stall, starGeometry, table } from "../../props/things.js";
 import { place, Sculpture } from "../../style.js";
+import { buildOutskirts } from "./outskirts-view.js";
 
 function pudding() {
   const s = new Sculpture();
@@ -104,5 +105,6 @@ export function build(meadow, scene) {
     }),
     arch(meadow.arch, "ちいかわタウン", scene),
     ...placeThings(meadow, scene),
+    ...(meadow.outskirts ? buildOutskirts(meadow, scene) : []),
   ];
 }
