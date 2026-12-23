@@ -69,6 +69,7 @@ const RULES = [
   [/^prototype\/src\/(terrain\.ts|props\/terrain\.js|areas\/_slope\/.*)$/, ["slope", "car", "mission"]],
   [/^prototype\/src\/features\/mountain\.js$/, ["area", "weather"]],
   [/^prototype\/src\/(features\/mountain-life|areas\/mountain\/life(-view)?)\.js$/, ["mountain-life"]],
+  [/^prototype\/src\/(features\/sled|areas\/mountain\/sled(-view)?)\.[jt]s$/, ["sled", "area"]],
   [/^prototype\/src\/action\.[jt]s$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],
   [/^prototype\/src\/meal(-view)?\.[jt]s$/, ["meal", "shop", "mission", "ramen"]],

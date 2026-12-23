@@ -108,8 +108,11 @@ export class Physics {
   addRamp({ x, z, heading, width, length, height }: Ramp) {
     const [w, sin, cos] = [width / 2, Math.sin(heading), Math.cos(heading)];
     const corners = [[-w, 0, 0], [w, 0, 0], [-w, 0, length], [w, 0, length], [-w, height, length], [w, height, length]];
-    const base = groundAt(x, z);
-    const points = corners.flatMap(([side, y, along]) => [x + side * cos + along * sin, base + y, z - side * sin + along * cos]);
+    // 角ごとに地面の高さに乗せる。上り口の高さでそろえると、下り坂では先端が高い壁になる
+    const points = corners.flatMap(([side, y, along]) => {
+      const [px, pz] = [x + side * cos + along * sin, z - side * sin + along * cos];
+      return [px, groundAt(px, pz) + y, pz];
+    });
     this.world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(points)).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
   }
 

@@ -90,6 +90,7 @@ export function noticeList(areas: NoticeArea[], boards: MissionBoard[]): Notice[
 export function leadOf({ board, mission, title, start, kitchen }: Pick<Notice, "board" | "mission" | "title" | "start" | "kitchen">) {
   const reason = mission && reasonOf(board, mission);
   const [hint, brief] = reason ? [reason, "今は受けられない"]
+    : mission?.own ? ["そり小屋で受けられるよ", "そり小屋へ"]
     : kitchen || mission.from ? ["料理番や依頼主に話しかけると受けられるよ", "話しかける"]
       : mission.spot ? ["「演奏する」で始まるよ", "演奏する"] : ["紫の光に入ると始まるよ", "紫の光へ"];
   return { title, start, lead: "掲示板の依頼", hint, brief };
