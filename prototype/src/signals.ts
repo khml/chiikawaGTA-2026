@@ -20,3 +20,10 @@ export function lightsAt(time: number): Lights {
   let left = time % CYCLE_SECONDS;
   return PHASES.find(({ seconds }) => (left -= seconds) < 0) ?? PHASES.at(-1);
 }
+
+/** その向きの青が、あと何秒続くか。青でなければ0。渡りきれるかを決めるのに使う。 */
+export function greenLeft(time: number, approach: Approach): number {
+  let left = time % CYCLE_SECONDS;
+  const phase = PHASES.find(({ seconds }) => (left -= seconds) < 0) ?? PHASES.at(-1);
+  return phase[approach] === "green" ? -left : 0;
+}

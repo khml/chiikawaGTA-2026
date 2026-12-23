@@ -12,6 +12,7 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, toon } from "../../style.js";
+import { boulevardGround } from "./boulevard-view.js";
 import { buildNooks } from "./nooks-view.js";
 import { busStopSigns } from "./bus-view.js";
 import { districtOf } from "./outskirts.js";
@@ -425,7 +426,7 @@ function openSpaces(outskirts, scene) {
       flat(slab({ minX: x, maxX: x + 0.14, minZ: lot.minZ + 0.5, maxZ: lot.minZ + 3.8 }), WHITE, 0.0135, scene, 0.5);
     }
   }
-  const { shopping, tower, busStops, boulevard, alleys } = reserved;
+  const { shopping, tower, busStops, alleys } = reserved;
   flat(slab(shopping), "#ead9ae", 0.0115, scene, 0.5);
   for (const { x, z, r } of flowerbeds) flat(puddle({ x, z, rx: r, rz: r }, 0.05), "#cfae86", 0.0118, scene);
   flat(puddle({ ...tower, rx: tower.r, rz: tower.r }, 0.03), "#ead9ae", 0.0118, scene);
@@ -439,12 +440,6 @@ function openSpaces(outskirts, scene) {
       flat(puddle({ ...at, rx: 0.45, rz: 0.45 }, 0.1, i), STONE, 0.0122, scene, 0.6);
     }
   }
-  // 大通りになる直線の、中央の点線
-  for (let x = boulevard.from.x + 2; x < boulevard.to.x; x += 3.4) {
-    if (Math.abs(x - boulevard.junction.x) < 4) continue;
-    flat(slab({ minX: x, maxX: x + 1.6, minZ: boulevard.from.z - 0.08, maxZ: boulevard.from.z + 0.08 }), WHITE, 0.021, scene, 0.5);
-  }
-
   const ring = (center, r, count) => Array.from({ length: count }, (_, i) => {
     const a = (i / count) * Math.PI * 2;
     return { x: center.x + Math.cos(a) * r, z: center.z + Math.sin(a) * r, turn: i };
@@ -486,6 +481,7 @@ export function buildOutskirts(area, scene) {
   flat(ribbon(outskirts.creek, 0.95, 0.2), "#7fa6a0", 0.0112, scene, 0);
   flat(ribbon(outskirts.creek, 0.7, 0.15), "#9fd8e6", 0.0116, scene, 0);
   openSpaces(outskirts, scene);
+  boulevardGround(area, scene);
   fields(outskirts.fields, scene);
   reeds(outskirts.ponds, scene);
   for (const [district, group] of byDistrict(outskirts.trees)) {

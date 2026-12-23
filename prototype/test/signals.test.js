@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { meadow } from "../src/areas/meadow/area.js";
 import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.js";
 import { Bus, loopLine, stopLines } from "../src/bus.ts";
-import { CYCLE_SECONDS, lightsAt } from "../src/signals.ts";
+import { createWalkers, stepWalkers, walkerCircles } from "../src/crossing.ts";
+import { CYCLE_SECONDS, greenLeft, lightsAt } from "../src/signals.ts";
 import { Traffic } from "../src/traffic.ts";
 
 const DT = 1 / 60;
@@ -32,6 +33,17 @@ test("片方が赤になってから、もう片方が青になるまで、両�
   });
 });
 
+test("青の残りの秒数は、青の間だけ減っていき、0になると青が終わる", () => {
+  for (const time of times) {
+    for (const a of APPROACHES) {
+      const left = greenLeft(time, a);
+      assert.equal(left > 0, lightsAt(time)[a] === "green", `${time}`);
+      if (left > DT) assert.ok(Math.abs(greenLeft(time + DT, a) - (left - DT)) < 1e-6, `${time}`);
+      if (left > 0) assert.notEqual(lightsAt(time + left + 1e-6)[a], "green", `${time}`);
+    }
+  }
+});
+
 // 30分の組は全部で数十秒かかるので、ふだんは短い組だけにする。LONG=1 で全部を流す
 const LONG = !!process.env.LONG;
 const minutes = LONG ? 30 : 10;
@@ -43,14 +55,18 @@ const stops = meadow.outskirts.reserved.busStops;
 const walls = [...meadow.solids, ...stopSolids(stops)];
 const inJunction = (p) => meadow.signals.some((id) => Math.hypot(p.x - meadow.nodes[id].x, p.z - meadow.nodes[id].z) < 5);
 
-for (const { cars, seed, withBus } of cases) {
-  test(`${minutes}分走っても、${cars}台${withBus ? "とバス" : ""}は信号を守り、どの向きへも流れ続ける（種${seed}）`, (t) => {
+for (const { cars, seed, withBus, withWalkers } of cases.flatMap((c) => [false, true].map((withWalkers) => ({ ...c, withWalkers })))) {
+  test(`${minutes}分走っても、${cars}台${withBus ? "とバス" : ""}は信号${withWalkers ? "と渡る住人" : ""}を守り、どの向きへも流れ続ける（種${seed}）`, (t) => {
     const traffic = new Traffic(meadow, cars, seed);
     const line = loopLine(traffic.lanes, traffic.paths, BUS_ROUTE);
     const lines = stopLines(line, traffic.lanes, BUS_ROUTE);
     const bus = withBus && new Bus(line, stops);
     const road = () => ({ cars: traffic.circles, things: [], walls, signals: lines.map(({ at, lane }) => ({ at, light: traffic.lightFor(lane) })) });
     if (bus) bus.warp(0, road());
+    const walkers = withWalkers ? createWalkers(meadow.nodes.north) : [];
+    // 曲がる車が渡る住人を待つと、交差点の中で短く止まる
+    const blocking = traffic.cars.map(() => 0);
+    const crossed = walkers.map(() => 0);
     const halted = traffic.cars.map(() => 0);
     const travelled = traffic.cars.map(() => 0);
     const passed = new Set();
@@ -59,7 +75,11 @@ for (const { cars, seed, withBus } of cases) {
     let [arrived, since, slowest] = [0, 0, 0];
     for (let k = 1; k <= (minutes * 60) / DT; k++) {
       // 車も見えていることにして、作り直しや先送りに頼れない条件にする
-      traffic.update(DT, bus ? bus.circles() : [], { x: 0, z: 0 }, walls, meadow.half * 2, () => true);
+      const crossing = walkerCircles(walkers);
+      traffic.update(DT, [...(bus ? bus.circles() : []), ...crossing], { x: 0, z: 0 }, walls, meadow.half * 2, () => true);
+      const was = walkers.map(({ moving }) => moving);
+      stepWalkers(walkers, DT, traffic.time, () => [...traffic.circles, ...(bus ? bus.circles() : [])]);
+      walkers.forEach(({ moving }, i) => was[i] && !moving && crossed[i]++);
       since += DT;
       if (bus && bus.update(DT, road(), () => true) === "arrived") {
         arrived++;
@@ -72,7 +92,9 @@ for (const { cars, seed, withBus } of cases) {
         travelled[i] += Math.hypot(car.x - was.x, car.z - was.z);
         halted[i] = car.speed < 0.05 ? halted[i] + DT : 0;
         longest = Math.max(longest, halted[i]);
-        if (inJunction(car)) assert.ok(car.speed >= 0.05, `交差点の中で止まった ${car.x},${car.z}`);
+        blocking[i] = inJunction(car) && car.speed < 0.05 ? blocking[i] + DT : 0;
+        if (withWalkers) assert.ok(blocking[i] < 3, `交差点の中で止まり続けた ${car.x},${car.z}`);
+        else assert.equal(blocking[i], 0, `交差点の中で止まった ${car.x},${car.z}`);
         const beyond = segment.approach ? car.travelled - (segment.length - segment.stop) : -1;
         if (segment === was.lane && was.beyond <= 0.02 && beyond > 0.02) assert.notEqual(traffic.lightFor(segment), "red");
         const from = segment.approach ? segment : was.from;
@@ -89,6 +111,7 @@ for (const { cars, seed, withBus } of cases) {
     t.diagnostic(`最長の停止 ${longest.toFixed(1)}秒${bus ? `、到着${arrived}回、最長${slowest.toFixed(1)}秒` : ""}`);
     assert.ok(longest < 30, `${longest}秒止まった`);
     assert.equal(passed.size, 12, `${[...passed]}`);
+    for (const count of crossed) assert.ok(count > minutes * 2, `渡った回数 ${crossed}`);
     if (bus) assert.ok(arrived > minutes * 2 && slowest < 60 && since < 60, `到着${arrived} 最長${slowest}`);
   });
 }

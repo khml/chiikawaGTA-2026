@@ -88,6 +88,18 @@ function outerRoads(area, half) {
   return createNetwork(junctions, links);
 }
 
+// 信号の柱。分かれ目ごとに南西と北東の角に立て、交差点の中心と横断歩道をよける。
+// lane-north の北西は木が、南東は斜めの脇道が近いので、ほかの角には立てられない。
+// heads は灯りの箱。face は灯りを見せる向き、arm は柱から道の上へ腕を伸ばす向き
+const signalPost = (x, z, ...heads) => ({ x, z, r: 0.2, heads });
+const signalHead = (approach, face, arm) => ({ approach, face, arm });
+const SIGNAL_POSTS = [
+  signalPost(-3.6, -39.1, signalHead("main", Math.PI / 2, [0, -1]), signalHead("side", 0, [1, 0])),
+  signalPost(5.6, -52.9, signalHead("main", -Math.PI / 2, [0, 1])),
+  signalPost(17.7, -39.1, signalHead("main", Math.PI / 2, [0, -1]), signalHead("side", 0.28, [1, 0])),
+  signalPost(22.5, -52.9, signalHead("main", -Math.PI / 2, [0, 1])),
+];
+
 const house = (x, z, face, color) => ({ x, z, face, color, r: 1.75 });
 const [PINK, BLUE, YELLOW, GREEN, PURPLE] = ["#f3a6b4", "#8fc3e6", "#f5cd6b", "#a9c98b", "#c3aee6"];
 const NORTH = Math.PI;
@@ -226,8 +238,9 @@ function town(network, circuits, half) {
   return {
     houses: HOUSES, props: PROPS, lamps, lanterns: LANTERNS, ponds: PONDS, creek: CREEK,
     fields: FIELDS, lots: LOTS, flowerbeds: FLOWERBEDS, trees, flowers,
-    transitions: transitions(), reserved: RESERVED, districts: DISTRICTS,
-    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS],
+    transitions: transitions(), reserved: RESERVED, districts: DISTRICTS, signalPosts: SIGNAL_POSTS,
+    // 柱を木や花より先に数えると、町じゅうの木の並びが変わるので、ここで足す
+    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS, ...SIGNAL_POSTS.map(({ x, z, r }) => ({ x, z, r }))],
   };
 }
 
