@@ -15,6 +15,7 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
   const panel = byId("notice");
   let picked = null;
   let current = null;
+  const extras = [];
 
   const open = () => !panel.hidden;
   function hide() {
@@ -80,6 +81,7 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
       if (entry.area !== area) element("li", (area = entry.area), list, { className: "area" });
       row(entry, list);
     }
+    for (const extra of extras) extra(list);
     byId("notice-note").textContent = current?.active ? "依頼の途中。終えると、選んだ依頼へ案内するよ" : "選ぶと、地図と案内が始まる場所を示すよ";
   }
 
@@ -88,6 +90,8 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
   return {
     hide,
     cancel,
+    /** 依頼の後ろに並べる行を足す遊びは、一覧を受け取る関数を渡す。 */
+    addRows: (fill) => extras.push(fill),
     get open() {
       return open();
     },

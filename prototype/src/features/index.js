@@ -6,6 +6,7 @@ import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
 import { create as friends } from "./friends.js";
 import { create as garage } from "./garage.js";
+import { create as stories } from "./stories.js";
 import { create as weather } from "./weather.js";
 import { create as works } from "./town-works.js";
 
@@ -14,6 +15,7 @@ export const FEATURES = [
   bgm,
   bookshop,
   friends,
+  stories,
   works,
   garage,
   weather,
