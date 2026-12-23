@@ -60,8 +60,12 @@ export async function create(town) {
     if (!driving) return;
     for (const { target, impact, direction, broke } of driving.state.hits ?? []) {
       if (broke || impact < JOLT_FROM) continue;
-      bodies.get(driving).jolt(direction, impact);
-      bodies.get(target.owner)?.jolt({ x: -direction.x, z: -direction.z }, impact);
+      // 大通りの速さのまま反動にすると、柱に当たるたびに横転して、転がる車体が柱にめり込む
+      const speed = impact / driving.overspeed;
+      // 町の車は種類を持たないので、いつもの車の重さにする。壁に当たった反動も、同じ式で自分の重さだけが効く
+      const ratio = driving.traits.weight / (target.owner?.traits?.weight ?? 1);
+      bodies.get(driving).jolt(direction, speed / ratio);
+      bodies.get(target.owner)?.jolt({ x: -direction.x, z: -direction.z }, speed * ratio);
     }
   }
 

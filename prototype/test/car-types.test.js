@@ -50,6 +50,20 @@ test("荷物を2つ積めるのは、にもつ車だけ", () => {
   assert.deepEqual(kinds.filter(([, type]) => type.cargo === 2).map(([id]) => id), ["nimotsu"]);
 });
 
+test("重さは、まめ車、はやて車、いつもの車、のはら車、にもつ車の順に重くなる", () => {
+  assert.deepEqual([...kinds].sort(([, a], [, b]) => a.weight - b.weight).map(([id]) => id),
+    ["mame", "hayate", "standard", "nohara", "nimotsu"]);
+  assert.equal(CAR_TYPES.standard.weight, 1);
+});
+
+test("重さは、走り方（加速、曲がり、止まり方、最高速）を変えない", () => {
+  for (const [, type] of kinds) {
+    for (const input of [{ forward: true }, { forward: true, left: true }, { brake: true }]) {
+      assert.deepEqual(run(type, input, 1.5), run({ ...type, weight: type.weight * 2 }, input, 1.5));
+    }
+  }
+});
+
 const plain = { color: null, flag: null, rack: null, sticker: null, light: null };
 const bounds = [{ minX: -500, maxX: 500, minZ: -500, maxZ: 500 }];
 const makeCar = (type, extras = {}) => {
