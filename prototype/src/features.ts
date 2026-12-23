@@ -20,6 +20,8 @@ export interface Feature {
   target?(at: any): (ButtonRole & { gap: number }) | null | undefined;
   /** 通れない物。 */
   solids?: Circle[];
+  /** 走る乗り物。町の車と住人がよける。solids にも入れること。 */
+  vehicles?: Circle[];
   /** 毎刻み動く見た目。描く速さが刻みと違っても、なめらかに見せる。 */
   moving?: any[];
   /** カメラの映す所。ふだんは null。 */
@@ -70,6 +72,10 @@ export class Features {
 
   get solids(): Circle[] {
     return this.list.flatMap(({ solids = [] }) => solids);
+  }
+
+  get vehicles(): Circle[] {
+    return this.list.flatMap(({ vehicles = [] }) => vehicles);
   }
 
   get moving(): any[] {
