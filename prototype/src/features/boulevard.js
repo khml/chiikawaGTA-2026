@@ -10,7 +10,8 @@ import { VILLAGER_LOOKS } from "../villagers.ts";
 
 // 住人は骨で動く形なので、遠くでは描かない。柱と灯りも同じ距離にする
 const SEEN_METERS = 45;
-const LOOKS = ["plain", "ears"];
+// plain、ears、horn はモデルが灰色一色で、路面の上では昼でも影に見えるので使わない
+const LOOKS = ["pajama", "armor"];
 
 export function create(town) {
   const area = town.areas[0];
