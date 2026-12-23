@@ -141,7 +141,7 @@ export class Car {
     // 押されて滑っていた車に乗ったら、運転する側の動きに切り替える
     delete this.state.push;
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor);
+      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor, this.grip);
     this.state = collideCar(driven, obstacles, bounds, fragilityOf, yields);
     this.damage.apply(this.state.hits, this.topSpeed ?? MAX_SPEED);
     const { speed, steer } = this.state;

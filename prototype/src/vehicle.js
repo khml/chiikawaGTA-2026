@@ -33,16 +33,17 @@ export function carCircles({ x, z, heading }) {
   }));
 }
 
-function nextSpeed(speed, { forward, back, brake }, dt, topSpeed) {
-  if (brake) return approach(speed, 0, HANDBRAKE * dt);
+function nextSpeed(speed, { forward, back, brake }, dt, topSpeed, grip) {
+  if (brake) return approach(speed, 0, HANDBRAKE * grip * dt);
   const throttle = (forward ? 1 : 0) - (back ? 1 : 0);
-  if (!throttle) return approach(speed, 0, DRAG * dt);
-  if (speed * throttle < 0) return approach(speed, 0, BRAKE * dt);
+  if (!throttle) return approach(speed, 0, DRAG * grip * dt);
+  if (speed * throttle < 0) return approach(speed, 0, BRAKE * grip * dt);
   return approach(speed, throttle > 0 ? topSpeed : -MAX_REVERSE, ACCELERATION * dt);
 }
 
-export function driveCar(car, input, dt, topSpeed = MAX_SPEED) {
-  const speed = nextSpeed(car.speed, input, dt, topSpeed);
+/** grip は減速の効き。1より小さいと、雨や雪の日のように止まりにくくなる。 */
+export function driveCar(car, input, dt, topSpeed = MAX_SPEED, grip = 1) {
+  const speed = nextSpeed(car.speed, input, dt, topSpeed, grip);
   const turn = input.steer ?? (input.left ? 1 : 0) - (input.right ? 1 : 0);
   // 速いほど切れ角を抑えないと、最高速で曲がったときにその場で回ってしまう
   const limit = MAX_STEER / (1 + Math.abs(speed) * 0.16);
