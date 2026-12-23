@@ -39,11 +39,14 @@ export class Stroll {
     this.rest = this.mood.rest * (0.4 + this.random() * 1.2);
   }
 
-  /** canWalk(from, to) は、まっすぐ歩いて行けて、休んでも邪魔にならない場所かを答える。 */
-  update(dt, position, canWalk) {
+  /**
+   * canWalk(from, to) は、まっすぐ歩いて行けて、休んでも邪魔にならない場所かを答える。
+   * mayRest が false の所では休まない。呼ばれていた所や、遊び終えた所が、扉の前のこともある。
+   */
+  update(dt, position, canWalk, mayRest = () => true) {
     const still = { direction: { x: 0, z: 0 }, run: false, hop: false };
     if (!this.goal) {
-      this.rest -= dt;
+      this.rest = mayRest(position) ? this.rest - dt : 0;
       if (this.rest > 0) return { ...still, hop: this.random() < this.mood.hop * dt };
       this.choose(position, canWalk);
       return still;
@@ -70,5 +73,124 @@ export class Stroll {
     }
     // 歩いている途中なら、道の真ん中で休まないよう、次のコマでまた探す
     if (!this.goal) this.stop();
+  }
+}
+
+const PASTIME_REST = [8, 20];
+const PASTIME_NEAR = 7;
+// 2人目が遅れて始める秒数。並んで同時に座ると、そろいすぎて見える
+const SECOND_LAG = 1.4;
+const WALK_LIMIT = 10;
+const CHASE_SECONDS = 7;
+const SIT_SECONDS = [7, 9.5];
+
+/** center の近くで、ok な点を探す。無ければ null。 */
+function spotNear(center, ok) {
+  for (const reach of [0, 1, 2, 3, 4.5]) {
+    for (let k = 0; k < (reach ? 12 : 1); k++) {
+      const angle = (k / 12) * Math.PI * 2;
+      const spot = { x: center.x + Math.sin(angle) * reach, z: center.z + Math.cos(angle) * reach };
+      if (ok(spot)) return spot;
+    }
+  }
+  return null;
+}
+
+/**
+ * 解散した仲間のうち近くの2人が、ときどき並んで座るか、追いかけっこをする。
+ * 立ち止まるのは、isClear が邪魔にならないと答える所だけ。
+ */
+export class Pastime {
+  constructor(random = Math.random) {
+    this.random = random;
+    this.stop();
+  }
+
+  stop() {
+    this.now = null;
+    this.wait = PASTIME_REST[0] + this.random() * (PASTIME_REST[1] - PASTIME_REST[0]);
+  }
+
+  /**
+   * friends は呼ばれていない仲間の { id, x, z }。返りは、いま過ごしている仲間の id ごとの { direction, run, pose }。
+   * 含まれない仲間は、ふだんの歩き回りのままにする。
+   */
+  update(dt, friends, { isClear, canWalk }) {
+    if (!this.now) {
+      this.wait -= dt;
+      if (this.wait <= 0) this.start(friends, isClear, canWalk);
+      if (!this.now) return new Map();
+    }
+    const found = this.now.members.map((m) => friends.find((f) => f.id === m.id));
+    if (found.some((f) => !f)) {
+      this.stop();
+      return new Map();
+    }
+    this.now.time += dt;
+    const moves = new Map();
+    this.now.members.forEach((m, i) => {
+      if (m.done) return;
+      const move = this[this.now.kind](dt, m, i, found, isClear);
+      if (move) moves.set(m.id, move);
+    });
+    if (this.now.members.every((m) => m.done)) this.stop();
+    return moves;
+  }
+
+  start(friends, isClear, canWalk) {
+    const pairs = friends.flatMap((a, i) => friends.slice(i + 1).map((b) => [a, b]))
+      .filter(([a, b]) => Math.hypot(a.x - b.x, a.z - b.z) < PASTIME_NEAR);
+    const pair = pairs[Math.floor(this.random() * pairs.length)];
+    // 相手が見つからない間は、毎コマ探さない
+    this.wait = 3;
+    if (!pair) return;
+    const [a, b] = this.random() < 0.5 ? pair : [pair[1], pair[0]];
+    const reachable = (from, to) => isClear(to) && canWalk(from, to);
+    const first = spotNear({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, (p) => reachable(a, p));
+    const second = first && spotNear({ x: first.x + 0.9, z: first.z }, (p) => Math.hypot(p.x - first.x, p.z - first.z) > 0.8 && reachable(b, p));
+    if (!second) return;
+    const kind = this.random() < 0.5 ? "sit" : "chase";
+    const members = [first, second].map((goal, i) => ({ id: [a, b][i].id, goal, sat: 0, phase: "go", done: false }));
+    this.now = { kind, members, time: 0 };
+  }
+
+  /** 着いたら座り、それぞれの長さで立って、歩き回りに戻る。歩いて着けなければやめる。 */
+  sit(dt, member, i, found, isClear) {
+    const p = found[i];
+    const distance = Math.hypot(member.goal.x - p.x, member.goal.z - p.z);
+    const still = { direction: { x: 0, z: 0 }, run: false };
+    if (member.phase === "go") {
+      // 始める番を待つ間は歩き回ったままにする。止めると、道の上で待つことになる
+      if (this.now.time < i * SECOND_LAG) return null;
+      if (distance > 0.25 || !isClear(p)) {
+        if (this.now.time > WALK_LIMIT) member.done = true;
+        return { direction: { x: (member.goal.x - p.x) / distance, z: (member.goal.z - p.z) / distance }, run: false };
+      }
+      member.phase = "sit";
+    }
+    member.sat += dt;
+    if (member.sat > SIT_SECONDS[i]) member.done = true;
+    return { ...still, pose: member.sat > i * 0.6 ? "sit" : null };
+  }
+
+  /** 1人目が走り出し、2人目が後を追う。終わりは、それぞれ空いた所まで歩いて離れる。 */
+  chase(dt, member, i, found, isClear) {
+    const p = found[i];
+    const still = { direction: { x: 0, z: 0 }, run: false };
+    if (this.now.time < i * SECOND_LAG) return null;
+    const over = this.now.time > CHASE_SECONDS + i * SECOND_LAG;
+    const target = over || i === 0 ? member.goal : found[0];
+    const distance = Math.hypot(target.x - p.x, target.z - p.z);
+    if (over && ((distance < 0.25 && isClear(p)) || this.now.time > CHASE_SECONDS + WALK_LIMIT)) {
+      member.done = true;
+      return null;
+    }
+    // 追う側は、ぶつからない間を残す。逃げる側は、2つの所を行き来する
+    if (!over && i === 0 && distance < 0.4) {
+      const other = this.now.members[1].goal;
+      [member.goal, this.now.members[1].goal] = [other, member.goal];
+    }
+    if (!over && i === 1 && distance < 1 && isClear(p)) return still;
+    return { direction: { x: (target.x - p.x) / (distance || 1), z: (target.z - p.z) / (distance || 1) }, run: !over };
   }
 }
