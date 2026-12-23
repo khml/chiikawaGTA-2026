@@ -77,6 +77,7 @@ const RULES = [
   [/^prototype\/src\/areas\/field\/hunting\.[jt]s$/, ["hunt", "quests"]],
   [/^prototype\/src\/(concert-view|music)\.[jt]s$/, ["concert"]],
   [/^prototype\/src\/areas\/festival\/concert\.[jt]s$/, ["concert"]],
+  [/^prototype\/src\/(features\/season-festival|areas\/festival\/season(s|-view))\.[jt]s$/, ["season-festival"]],
   [/^prototype\/src\/notice-(board|panel)\.[jt]s$/, ["notice", "shop", "area", "menu"]],
   [/^prototype\/src\/guide\.[jt]s$/, ["mission", "guide"]],
   [/^prototype\/src\/(flying|props\/propeller)\.[jt]s$/, ["fly", "party", "car", "mission"]],

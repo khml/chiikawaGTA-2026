@@ -11,6 +11,7 @@ import { create as garage } from "./garage.js";
 import { create as resume } from "./resume.js";
 import { create as route } from "./route.js";
 import { create as save } from "./save.js";
+import { create as seasonFestival } from "./season-festival.js";
 import { create as loose } from "./loose.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
@@ -38,6 +39,8 @@ export const FEATURES = [
   garage,
   loose,
   weather,
+  // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
+  seasonFestival,
   fieldGuide,
   fishing,
   bugs,
