@@ -40,6 +40,8 @@ const RULES = [
   [/^prototype\/src\/(features\/(friends|match)|gestures|playtime|clearing|bonds|pose)\.js$/, ["friends"]],
   [/^prototype\/src\/(indoors|room|rooms|room-decor|decor-panel|props\/(room|furniture))\.js$/, ["room", "rooms", "decor"]],
   [/^prototype\/src\/(town-works|features\/town-works|props\/town-works)\.js$/, ["works"]],
+  [/^prototype\/src\/(features\/stories|stories|story-text|friendship|props\/story-things)\.js$/, ["stories"]],
+  [/^prototype\/src\/(decor|notice-panel|minimap|features\/bgm)\.js$/, ["stories"]],
   // ゲームには入らない、値段と報酬の目安
   [/^prototype\/src\/economy\.js$/, []],
   [/^prototype\/src\/(books|features\/bookshop|props\/(room-things|entrance))\.js$/, ["rooms"]],
