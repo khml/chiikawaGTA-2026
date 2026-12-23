@@ -27,6 +27,8 @@ import { MissionHud } from "./hud.js";
 import { HuntView } from "./hunt-view.js";
 import { DecorPanel } from "./decor-panel.js";
 import { createIndoors } from "./indoors.js";
+import { openDrawer } from "./drawer.js";
+import { RoomDecor } from "./room-decor.js";
 import { createNoticeBoard, createParcel, createShopfront, Markers } from "./markers.js";
 import { DISHES, mealSpotAt, mealSpotsIn } from "./meal.js";
 import { MealView } from "./meal-view.js";
@@ -204,7 +206,8 @@ async function start() {
   let decorPanel = null;
   let photo = null;
   const album = new Album(openStorage());
-  const redecorate = () => indoors.decorate(shop.room, album.onWalls());
+  const roomDecor = new RoomDecor(shop, openDrawer(openStorage(), "rooms"));
+  const redecorate = () => indoors.decorate();
   let ramen = null;
   // 読み込みの途中に押されたキーが、作る前の演奏会を読まないようにする
   let concert = null;
@@ -420,7 +423,7 @@ async function start() {
   function decorate() {
     if (photo.open || features.open) return;
     if (decorPanel.open) decorPanel.hide();
-    else if (indoors.active) decorPanel.show();
+    else if (indoors.decorable) decorPanel.show();
   }
   onPress(decorateButton, decorate);
 
@@ -469,13 +472,18 @@ async function start() {
       shop.save();
     },
   });
-  indoors = createIndoors({ areas, characters, camera, view, town: scene });
-  redecorate();
+  indoors = createIndoors({
+    areas, characters, camera, view, town: scene, obstacles, bounds,
+    decorOf: (id) => roomDecor.of(id), photos: () => album.onWalls(),
+  });
   let lookAt = null;
   const gaze = { x: 0, z: 0, share: 0 };
   decorPanel = new DecorPanel(shop, album, {
+    decor: roomDecor,
+    roomId: () => indoors.room.id,
     onChange: redecorate,
-    onLook(spot) {
+    onLook({ id }) {
+      const spot = indoors.spotAt(id);
       const { x, z } = characters[active].position;
       lookAt = spot.fits === "rug" ? { yaw: view.yaw, pitch: 0.7 } : { yaw: Math.atan2(x - spot.x, z - spot.z), pitch: 0.3 };
       Object.assign(gaze, { x: spot.x, z: spot.z });
@@ -616,7 +624,7 @@ async function start() {
   }
 
   function showStatus() {
-    decorateButton.hidden = !indoors.active || decorPanel.open;
+    decorateButton.hidden = !indoors.decorable || decorPanel.open;
     const does = jumpAction()?.label ?? (flight.flyer ? "上がる" : "ジャンプ");
     if (jumpButtons[0].textContent !== does) jumpButtons.forEach((o) => (o.textContent = does));
     decorateButton.firstElementChild.textContent = isTouchMode() ? "もようがえ" : "G：もようがえ";
@@ -637,7 +645,7 @@ async function start() {
     const atHome = !driving && indoors.nearDoor(characters[active].position);
     const target = !driving && footTarget();
     prompt.hidden = shopPanel.open || concert.active || Boolean(flight.flyer) || !(features.busy || meal.active || driving || atShop() || atNotice() || atHome || target);
-    const action = features.busy ? features.busy.label : meal.active ? "やめる" : driving ? "降りる" : atShop() ? "お店に入る" : atNotice() ? "掲示板を見る" : atHome ? "おうちに入る"
+    const action = features.busy ? features.busy.label : meal.active ? "やめる" : driving ? "降りる" : atShop() ? "お店に入る" : atNotice() ? "掲示板を見る" : atHome ? indoors.doorLabel(characters[active].position)
       : target?.meal ? `${DISHES[target.meal.dish].name}を食べる（${DISHES[target.meal.dish].price}円）`
       : target?.feature ? target.feature.label
       : target?.client ? "依頼をきく" : target?.stage ? "演奏する" : target?.ring ? (swimRing.wearer === null ? "うきわを借りる" : "うきわを返す")
@@ -860,6 +868,7 @@ async function start() {
     lookAtSpot(dt);
     indoors.step(dt, characters[active], together, decorPanel.open || photo.open || features.busy ? {} : held, gaze);
     photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
+    indoors.relax(dt, (c) => photo.open && (together || c === characters[active]));
     stepFlight(dt);
     const event = clock.update(dt);
     if (event) hud.notice(event);
@@ -993,6 +1002,7 @@ async function start() {
     drawn: renderer.info.render, notice, features,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },
+    get room() { return indoors.room?.id ?? null; },
     // 描画の速さに左右されずに検査できるよう、時間だけを進める
     advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); },
     get area() { return areas[here]; },

@@ -5,6 +5,7 @@ import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
 import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { breakable } from "../../props/breakable.js";
+import { bookshop, entrance, shopWindow } from "../../props/entrance.js";
 import { plantAll } from "../../props/plants.js";
 import { placeThings } from "../../props/residents.js";
 import { ball, box, DARK_WOOD, lathe, WOOD } from "../../props/shapes.js";
@@ -73,6 +74,7 @@ function taiyaki() {
 /** 家の窓と、お店の明かり。 */
 function lightUp(mark, mesh, scene) {
   if (mark.kind === "house") mesh.add(houseLights());
+  if (mark.room) mesh.add(...(mark.kind === "bookshop" ? [shopWindow()] : entrance(mark.room)));
   if (mark.kind !== "hut") return;
   const counter = litPane(new THREE.PlaneGeometry(1.75, 0.72).rotateY(Math.PI), "#ffcf70", "#8a6242");
   counter.position.set(-0.45, 1.25, -1.062);
@@ -91,7 +93,7 @@ export function build(meadow, scene) {
   forest(meadow, scene);
   place(log(meadow.log), scene, { x: meadow.log.x, z: meadow.log.z, turn: meadow.log.heading });
 
-  const builders = { pudding, house, hut, stall, table, taiyaki };
+  const builders = { pudding, house, hut, stall, table, taiyaki, bookshop };
   return [
     ...plantAll(meadow.plants, scene),
     ...meadow.landmarks.map((mark) => {

@@ -19,20 +19,24 @@ const at = (angle, radius) => ({ angle: angle * DEGREE, x: Math.sin(angle * DEGR
 
 export const PAINTING_WIDTH = 0.9;
 export const FLOOR_RADIUS = 0.55;
-// 床の場所は、歩く人の体が届く所より外に置く。通り道に置くと、組み合わせによっては扉まで行けなくなる
-const FLOOR_AT = 3.95;
-
-/** angle は部屋の中心から見た向きで、扉のある +Z が 0。name は、入ったとき（奥を向く）の見え方で付ける。 */
-export const SPOTS = [
+/**
+ * 飾る場所。floorAt と wallAt は、床の物と壁の物を置く、部屋の中心からの距離。
+ * angle は部屋の中心から見た向きで、扉のある +Z が 0。name は、入ったとき（奥を向く）の見え方で付ける。
+ */
+export const spotsFor = ({ floorAt, wallAt }) => [
   { id: "center", fits: "rug", name: "真ん中", angle: Math.PI, x: 0, z: 0.2 },
-  { id: "back-left", fits: "floor", name: "左の奥", ...at(-140, FLOOR_AT) },
-  { id: "back-right", fits: "floor", name: "右の奥", ...at(140, FLOOR_AT) },
-  { id: "left", fits: "floor", name: "左", ...at(-98, FLOOR_AT) },
-  { id: "right", fits: "floor", name: "右", ...at(98, FLOOR_AT) },
-  { id: "front", fits: "floor", name: "扉のそば", ...at(32, FLOOR_AT) },
-  { id: "wall-left", fits: "wall", name: "左の壁", ...at(-160, 4.54) },
-  { id: "wall-right", fits: "wall", name: "右の壁", ...at(160, 4.54) },
+  { id: "back-left", fits: "floor", name: "左の奥", ...at(-140, floorAt) },
+  { id: "back-right", fits: "floor", name: "右の奥", ...at(140, floorAt) },
+  { id: "left", fits: "floor", name: "左", ...at(-98, floorAt) },
+  { id: "right", fits: "floor", name: "右", ...at(98, floorAt) },
+  { id: "front", fits: "floor", name: "扉のそば", ...at(32, floorAt) },
+  { id: "wall-left", fits: "wall", name: "左の壁", ...at(-160, wallAt) },
+  { id: "wall-right", fits: "wall", name: "右の壁", ...at(160, wallAt) },
 ];
+
+// 床の場所は、歩く人の体が届く所より外に置く。通り道に置くと、組み合わせによっては扉まで行けなくなる
+/** 丸いおうちの飾る場所。id と名前は、どの部屋でも同じ。 */
+export const SPOTS = spotsFor({ floorAt: 3.95, wallAt: 4.54 });
 
 const itemOf = (id) => FURNITURE.find((item) => item.id === id);
 const spotOf = (id) => SPOTS.find((spot) => spot.id === id);
