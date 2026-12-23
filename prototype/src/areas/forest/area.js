@@ -110,17 +110,17 @@ const missions = [
     stages: [{ text: "かくれた5人を、歩いてさがそう", short: "5人をさがす", onFoot: true, targets: hiders, play: hideAndSeek }],
   },
   {
+    title: "森のラーメン出前", from: "cook", cycled: true, start: counter, seconds: 80, reward: 200,
+    stages: [
+      { text: "きのこの家3軒に届けよう", short: "3軒へ出前", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
+    ],
+  },
+  {
     title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
     stages: [{
       text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [treasureSpot],
       play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
     }],
-  },
-  {
-    title: "森のラーメン出前", from: "cook", cycled: true, start: counter, seconds: 80, reward: 200,
-    stages: [
-      { text: "きのこの家3軒に届けよう", short: "3軒へ出前", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
-    ],
   },
 ];
 
