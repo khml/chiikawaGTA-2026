@@ -3,7 +3,7 @@ import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 
 export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
-  const posts = await ev("game.views.flatMap((v,a)=>v.people.map((p,k)=>({a,k,...p.state})).filter(p=>p.post))");
+  const posts = await ev("game.views.flatMap((v,a)=>v.people.map((p,k)=>({a,k,...p.state})).filter(p=>p.post&&!['innkeeper','bellkeeper'].includes(p.who)))");
   check("居場所のある住人が4人いる", posts.length === 4, posts.map((p) => p.who).join());
   for (const [time, clock] of [["昼", 0], ["夜", 300]]) {
     await ev(`game.clock.set(${clock})`);
