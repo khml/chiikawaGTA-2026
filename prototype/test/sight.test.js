@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "node:test";
 import { placeCamera } from "../src/camera.js";
-import { sightOf } from "../src/sight.js";
+import { sightOf } from "../src/sight.ts";
 
 /** main.js と同じ置き方で、yaw の向きから原点を追うカメラ。 */
 function cameraBehind(aspect, distance, pitch) {

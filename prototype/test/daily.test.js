@@ -6,7 +6,7 @@ import { DailyLog, dailiesFor, dayKeyOf, PER_DAY } from "../src/daily.ts";
 import { BAND, earningOf } from "../src/economy.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { markOf, restorable, takeUp } from "../src/resume.ts";
-import { createRouter } from "../src/route.js";
+import { createRouter } from "../src/route.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));
