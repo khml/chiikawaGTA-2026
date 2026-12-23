@@ -1,7 +1,7 @@
 ---
 id: "0020"
 title: "さすまたで、怖いやつを追い払えるようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["subjugation"]
 depends_on: ["0011", "0015", "0017"]
@@ -49,13 +49,13 @@ blocks: ["0021", "0023"]
 
 ## 受け入れ基準
 
-- [ ] 討伐を受けてから報酬を受け取るまで、PCとスマートフォンの操作だけで終えられることを、ブラウザでの確認で示せる
-- [ ] 2種類の相手の動きの違いと合図が、画面写真で見分けられる
-- [ ] 3回当たると終わり、お金が減らず、すぐやり直せることを、テストで確認できる
-- [ ] 1人のときも、仲間を呼んだときも終えられる
-- [ ] 討伐をしていないとき、町に相手が出ないことを、計算のテストで確認できる
-- [ ] 血や傷の表現がない
-- [ ] スマートフォンの縦と横の画面で、つつくボタンがほかの部品と重ならない
+- [x] 討伐を受けてから報酬を受け取るまで、PCとスマートフォンの操作だけで終えられることを、ブラウザでの確認で示せる
+- [x] 2種類の相手の動きの違いと合図が、画面写真で見分けられる
+- [x] 3回当たると終わり、お金が減らず、すぐやり直せることを、テストで確認できる
+- [x] 1人のときも、仲間を呼んだときも終えられる
+- [x] 討伐をしていないとき、町に相手が出ないことを、計算のテストで確認できる
+- [x] 血や傷の表現がない
+- [x] スマートフォンの縦と横の画面で、つつくボタンがほかの部品と重ならない
 
 ## 優先度
 
@@ -73,4 +73,28 @@ blocks: ["0021", "0023"]
 
 ## チケットステータス
 
-未着手
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: fa6ce9f（`main`に取り込み済み）。行番号もこの版のもの
+- 検証: `npm test`（fa6ce9f、575件、不合格0、exit 0）。`node e2e/run.mjs hunt swim quests car --screen pc,390x844`（fa6ce9f、7本、135項目、不合格0、exit 0）。`node e2e/run.mjs --level all`（cd28271、2812項目、不合格0、exit 0）
+- cd28271からfa6ce9fまでの変更は、説明と写真を撮る距離、それに海で泳ぐ遊び（0028）の取り込み
+- 相手の見分けと、血や傷がないことは、cd28271の版の画面写真を見て確かめた
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 受けてから報酬まで、操作だけで終えられる | `prototype/src/areas/field/hunting.js:46` | `prototype/e2e/hunt.mjs:70` | `prototype/README.md:207` | cd28271 | pass |
+| 2 2種類の動きの違いと合図が見分けられる | `prototype/src/hunt-view.js:43` | `prototype/test/hunting.test.js:82` | `prototype/README.md:210` | cd28271 | pass |
+| 3 3回で終わり、お金が減らず、やり直せる | `prototype/src/areas/field/hunting.js:202` | `prototype/test/hunting.test.js:63` | `prototype/README.md:212` | cd28271 | pass |
+| 4 1人でも、仲間と一緒でも終えられる | `prototype/src/hunt-view.js:85` | `prototype/e2e/hunt.mjs:104` | `prototype/README.md:213` | cd28271 | pass |
+| 5 討伐をしていないとき、相手が出ない | `prototype/src/areas/field/hunting.js:49` | `prototype/test/hunting.test.js:149` | `prototype/README.md:209` | cd28271 | pass |
+| 6 血や傷の表現がない | `prototype/src/hunt-view.js:67` | `prototype/test/hunting.test.js:113` | `prototype/README.md:211` | cd28271 | pass |
+| 7 つつくボタンが、ほかの部品と重ならない | `prototype/src/action.js:14` | `prototype/e2e/hunt.mjs:63` | `prototype/README.md:216` | cd28271 | pass |
+
+- 海を取り込んだあと、スマートフォンの小さい縦（320x568）と横（568x320）の`hunt`は走らせていない。取り込む前の全件では合格している
+- 本物のスマートフォンでは確かめていない
+
+### 目標への貢献
+
+- `docs/product/product-1.1.md`の「さすまたで、怖いやつを追い払える」を実現した。1.1のほかの目標は残っている
