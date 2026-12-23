@@ -12,6 +12,10 @@ const JUMP_METERS = 1;
 // 速さによらず同じ力にすると、一度動いた物は、重くてもすぐ歩く速さまで上がる
 const PUSH_FORCE = 260;
 const PUSH_SPEED = 4.5;
+// 挟まって動かない物に、これだけ阻まれたら、またいで通す。依頼の場所や道が、倒れた物でふさがるのを防ぐ
+const STUCK_SECONDS = 0.7;
+// 進みたい速さの、この割合も進めないときを、阻まれているとみなす。重い物を押している間は、これより速い
+const STUCK_PACE = 0.35;
 
 // 押す側どうし、押す側と壁は、町の当たり判定（movement.js と vehicle.js）が受け持つので、ここでは当てない
 const groups = (member, filter) => (member << 16) | filter;
@@ -26,6 +30,7 @@ const TOWN_GROUPS = groups(TOWN, LOOSE | CAR | CHIP);
 const LOOSE_GROUPS = groups(LOOSE, FLOOR | TOWN | LOOSE | PUSHER | CAR);
 // かけらは飾りなので、車や物の動きを変えない
 const CHIP_GROUPS = groups(CHIP, FLOOR | TOWN);
+const STEPPING_GROUPS = groups(PUSHER, 0);
 const PUSHER_GROUPS = groups(PUSHER, LOOSE);
 export const CAR_GROUPS = groups(CAR, FLOOR | LOOSE);
 export const TUMBLING_GROUPS = groups(CAR, FLOOR | TOWN | LOOSE | CAR);
@@ -142,7 +147,7 @@ export class Physics {
           .lockRotations().setGravityScale(0).enabledTranslations(true, false, true).setCanSleep(false));
         const collider = this.world.createCollider(RAPIER.ColliderDesc.cylinder(0.5, r).setMass(mass).setFriction(0.1)
           .setCollisionGroups(PUSHER_GROUPS), body);
-        person = { body, collider, mass, x, z, vx: 0, vz: 0 };
+        person = { body, collider, mass, x, z, vx: 0, vz: 0, stuck: 0, stepping: false };
         this.people.set(key, person);
       }
       const [dx, dz] = [x - person.x, z - person.z];
@@ -160,6 +165,7 @@ export class Physics {
         person.vz += (wanted.z - person.vz) * share;
       }
       person.wanted = { x, z };
+      person.pace = Math.hypot(dx, dz);
       person.body.setTranslation({ x: person.x, y: y + 0.5, z: person.z }, true);
       person.body.setLinvel({ x: person.vx, y: 0, z: person.vz }, true);
     }
@@ -182,8 +188,30 @@ export class Physics {
     for (const person of this.people.values()) {
       const { x, z } = person.body.translation();
       const v = person.body.linvel();
+      this.noticeStuck(person, { x, z });
       Object.assign(person, { x, z, vx: v.x, vz: v.z });
     }
+  }
+
+  /** 阻まれ続けた人を、またぎ始めさせる。物から離れたら、また押せるようにする。 */
+  noticeStuck(person, { x, z }) {
+    const { wanted, pace, collider } = person;
+    if (person.stepping) {
+      const over = this.world.intersectionWithShape(collider.translation(), collider.rotation(), collider.shape,
+        undefined, PUSHER_GROUPS);
+      if (!over) this.setStepping(person, false);
+      return;
+    }
+    const [dx, dz] = [wanted.x - person.x, wanted.z - person.z];
+    const gained = pace ? ((x - person.x) * dx + (z - person.z) * dz) / pace : 0;
+    const blocked = pace > 1e-3 && gained < pace * STUCK_PACE;
+    person.stuck = Math.max(0, person.stuck + (blocked ? TICK_SECONDS : -TICK_SECONDS));
+    if (person.stuck > STUCK_SECONDS) this.setStepping(person, true);
+  }
+
+  setStepping(person, stepping) {
+    Object.assign(person, { stepping, stuck: 0 });
+    person.collider.setCollisionGroups(stepping ? STEPPING_GROUPS : PUSHER_GROUPS);
   }
 
   /** 物に押し返された人の、戻った先。歩いたとおりに進めたら null。 */

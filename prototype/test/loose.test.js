@@ -55,6 +55,23 @@ describe("人が押す物", () => {
     assert.ok(bale > 0.1, `${bale}`);
   });
 
+  it("壁に挟まって動かない物は、少し押し続けると、またいで通れる", () => {
+    const physics = new Physics(BOUNDS);
+    physics.setWalls([{ minX: -1, maxX: 1, minZ: 0.75, maxZ: 0.8 }]);
+    const barrel = put(physics, "barrel", 0, 0.3);
+    const me = { key: "a", x: 0, y: 0, z: -1.2, r: 0.36, mass: 32 };
+    const at = [];
+    run(physics, 3, () => {
+      if (at.length) Object.assign(me, physics.heldBack("a"));
+      me.z += 2.4 * TICK_SECONDS;
+      physics.movePeople([me]);
+      at.push(me.z);
+    });
+    assert.ok(at[60] < 0.2, `すぐには通れない ${at[60]}`);
+    assert.ok(me.z > 1.5, `${me.z}`);
+    assert.ok(Math.abs(barrel.translation().z - 0.3) < 0.4);
+  });
+
   it("重い物を押す間は、歩くのが遅くなる", () => {
     const [crate, bale] = ["crate", "bale"].map((kind) => pushed(kind).me.z);
     assert.ok(bale < crate - 0.5, `${[crate, bale]}`);
