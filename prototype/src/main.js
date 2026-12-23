@@ -198,9 +198,7 @@ async function start() {
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
     showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
-  // 描き始めてから区切ると、遊びがそろう前の重い1コマが、起動に余分に入る
   await reach(0.9, "遊びを用意しています…");
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
 
   const shared = { characters, cars, view, views, areas, bounds, flight, shop, album, destruction, debris, held, quality, camera, audio, listener, features };
   const { daylight, sky } = built;
@@ -214,6 +212,8 @@ async function start() {
   for (const create of FEATURES) features.add(await create(town));
 
   around.visit(crew.leader.position);
+  // 遊びがそろう前に描き始めると、ロード画面に隠れて見えない重いコマが、何度も起動に入る
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
   const shown = document.hidden ? undefined : frames.next();

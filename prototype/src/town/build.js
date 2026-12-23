@@ -1,7 +1,6 @@
 // 起動のときに町を作る。地面、空、キャラ、停めた車、住人までを置き、動かす物は持たない。
 import * as THREE from "three";
-// WASMを使わない版。共有先のCSPではWASMが禁止されていることがある
-import { MeshoptDecoder } from "../../node_modules/meshoptimizer/meshopt_decoder_reference.js";
+import { MeshoptDecoder } from "meshoptimizer/decoder";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { AreaView } from "../area-view.js";
 import { createScene } from "../camera.js";
@@ -36,7 +35,7 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   createHills(scene);
   const sky = createSky(scene);
 
-  const loader = new GLTFLoader().setMeshoptDecoder({ ...MeshoptDecoder, supported: true, ready: Promise.resolve() });
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (data) =>
     loader.parseAsync(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength), "");
   await reach(0.3, "みんなを呼んでいます…");
