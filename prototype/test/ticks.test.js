@@ -29,6 +29,17 @@ test("1秒に15回より少なくしか描けないとき、間隔がばらつ�
   for (const ticks of moved) assert.ok(Math.abs(ticks - 4) < 1e-9, `${moved}`);
 });
 
+test("1コマが0.05秒から0.4秒の間でばらついても、描かれる動きは止まらず、飛ばない", () => {
+  const ticker = new Ticker();
+  const lengths = [0.05, 0.4, 0.06, 0.07, 0.25, 0.05, 0.05, 0.3, 0.09, 0.051, 0.39, 0.066];
+  for (let i = 0; i < 600; i++) {
+    const before = ticker.progress;
+    const ticks = ticker.take(lengths[(i * 7) % lengths.length]) + ticker.progress - before;
+    // 0.05秒はちょうど3刻み。遅いコマも、その2倍までは進まない
+    assert.ok(ticks > 3 - 1e-6 && ticks < 5, `${i}コマ目 ${ticks}`);
+  }
+});
+
 test("進める刻みに上限を付けると、遅れた分を次へ持ち越さない", () => {
   const ticker = new Ticker();
   assert.equal(ticker.take(0.2, 2), 2);
