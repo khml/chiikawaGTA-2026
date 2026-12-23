@@ -4,7 +4,7 @@
 export const DIG_RADIUS = 1.4;
 export const DIG_SECONDS = 1;
 // 操作を離したあとの惰性や、住人に押される分は「立ち止まっている」に含める
-const STILL_SPEED = 0.5;
+export const STILL_SPEED = 0.5;
 // 最後の1こが見えないまま終わらないよう、成功の前に少し待つ
 const ADMIRE_SECONDS = 1.5;
 /** しんごうの丸が1つ増える距離。遠いほうから並べる。 */

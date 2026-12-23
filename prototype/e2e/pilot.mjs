@@ -199,8 +199,8 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     return up("Space", " ");
   }
 
-  const map = (moving) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
-    obstacles:[...game.areas.flatMap(a=>a.obstacles),
+  const map = (moving, swim) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
+    obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
       ...(${moving}?[...game.traffic.circles,...(walking?game.villagers.circles:[])]:[])],
     lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])}})()`);
@@ -209,15 +209,15 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
 
   /**
    * to へ向かい、until が真になったら止まる。until がなければ半径 reach で止まる。着けなければ false。
-   * lane を付けると、車は左の車線を走る。
+   * lane を付けると、車は左の車線を走る。swim を付けると、海も通る。
    */
-  async function go(to, { reach = 0.5, until, seconds = 120, lane = false } = {}) {
+  async function go(to, { reach = 0.5, until, seconds = 120, lane = false, swim = false } = {}) {
     const first = await state();
     const mode = first.driving ? "drive" : "walk";
     const plan = async (from, moving) => {
-      const world = await map(moving);
+      const world = await map(moving, swim);
       // 動く車や人がふさいで道がなければ、どくまで今の道を進む
-      const path = findPath(world, from, to, mode) ?? (moving && findPath(await map(false), from, to, mode));
+      const path = findPath(world, from, to, mode) ?? (moving && findPath(await map(false, swim), from, to, mode));
       return path && lane && mode === "drive" ? keepLeft(path, world) : path;
     };
     let path = await plan(first, false);
