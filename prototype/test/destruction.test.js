@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
+import { distanceToLine } from "../src/layout.js";
 import * as AREAS from "../src/areas/index.js";
 import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.ts";
 import { HALF_SIZE, outward } from "../src/layout.js";
@@ -366,7 +367,8 @@ test("壊せる物をいくら壊しても、ターボの車はエリアの外�
         const [dx, dz] = [Math.abs(car.x - center.x), Math.abs(car.z - center.z)];
         const inside = (dx ** 4 + dz ** 4) ** 0.25 < half - 1.5
           // 通路の先は隣のエリアで、そこも茂みに囲まれている
-          || passages.some((line) => line.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < 6))
+          // 両脇の茂みは、通路の中心から7m
+          || passages.some((line) => distanceToLine(car, line) < 6.5)
           || world.areas.some((a) => a.center !== center && world.areaAt(car) === a);
         assert.ok(inside, `${name} ${i} (${car.x}, ${car.z})`);
       }

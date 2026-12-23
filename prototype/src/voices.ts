@@ -41,6 +41,18 @@ export const RESIDENT_VOICES: Record<string, Voice> = {
     lines: ["地図のここが怪しい", "旗を立てたら一休み", "風車は道しるべだよ", "知らない丘があるはず", "靴ひもはしっかりね"],
     night: "星を見れば北がわかる",
   },
+  innkeeper: {
+    name: "宿の主人", ask: "干した物が、山の上まで飛んじゃった…", thanks: "今夜もぐっすり眠れるよ！",
+    greeting: "ようこそ、ふもとへ",
+    lines: ["まくらは日なたに干すの", "朝市のお弁当、おすすめだよ", "坂の前にひと休みどうぞ", "窓から頂上が見えるんだ"],
+    night: "灯りはつけておくね",
+  },
+  bellkeeper: {
+    name: "鐘守り", ask: "山の便りを、頼めるかな", thanks: "返事の鐘を鳴らしておくね！",
+    greeting: "てっぺんへようこそ",
+    lines: ["晴れた日は町まで見えるよ", "鐘は一日三回がちょうどいい", "風鈴の音で風向きがわかる", "望遠鏡は南向きだよ"],
+    night: "町の灯り、数えてみる？",
+  },
 };
 
 const WEATHER_REMARKS: Record<string, string> = {

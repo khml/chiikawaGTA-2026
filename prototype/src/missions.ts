@@ -3,6 +3,7 @@ import type { Point } from "./movement.ts";
 import type { Wallet } from "./notice-board.ts";
 import { countDone } from "./notice-board.ts";
 import type { Talent } from "./talents.ts";
+import { groundAt } from "./terrain.ts";
 import { tipOf } from "./talents.ts";
 
 export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean }
@@ -57,6 +58,8 @@ export interface Mission {
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
+// 目印とこれより高さが違う所からは取れない。崖の下から、上の光を取らせない
+const TARGET_RISE = 1.5;
 // 持ち場の住人に話しかけられる所なら、いつもの持ち場で受けたのと同じ
 const POST_REACH = 3;
 /** 持ち場へ向かう時間を見積もる速さ。歩いても間に合う遅さにする。 */
@@ -66,7 +69,8 @@ export const SECONDS_BONUS = 2;
 const TIGHTEN = 0.9;
 const MIN_TIME_SCALE = 0.7;
 
-const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
+const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.z - b.z) < radius
+  && Math.abs(groundAt(a.x, a.z) - groundAt(b.x, b.z)) < TARGET_RISE;
 
 /**
  * エリアごとの依頼。stage に play を書くと、集めて回る以外の遊びを、そのエリアの中だけで足せる。

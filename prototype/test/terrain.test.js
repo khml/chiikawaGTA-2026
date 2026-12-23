@@ -1,3 +1,4 @@
+import { MissionBoard } from "../src/missions.ts";
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
@@ -21,8 +22,8 @@ describe("地面の高さの窓口", () => {
     assert.equal(groundAt(92, -52), 0);
   });
 
-  it("いまの5つのエリアは、どこも平ら", () => {
-    const world = createWorld(Object.values(AREAS));
+  it("山より前からある5つのエリアは、どこも平ら", () => {
+    const world = createWorld(Object.values(AREAS).filter((area) => area.id !== "mountain"));
     assert.equal(world.heightAt, null);
     useGround(world.heightAt);
     assert.equal(isHilly(), false);
@@ -50,5 +51,32 @@ describe("歩いて上れる傾き", () => {
     slope(8);
     const to = { x: 4.98, z: 0 };
     assert.equal(climbStep({ x: 5, z: 0 }, to), to);
+  });
+});
+
+describe("坂の上の目印", () => {
+  const mission = {
+    title: "ためし", start: { x: 20, z: 0 }, reward: 10,
+    stages: [{ text: "光まで", short: "光まで", targets: [{ x: 0.5, z: 0 }] }],
+  };
+  const begin = () => {
+    const board = new MissionBoard([mission]);
+    // 開始の光は、外から入ったときに始まる
+    board.update(0.1, { x: 10, z: 0, driving: false });
+    board.update(0.1, { x: 20, z: 0, driving: false });
+    return board;
+  };
+
+  it("崖の下からは、上の光を取れない", () => {
+    useGround((x) => (x > 0 ? 3 : 0));
+    const board = begin();
+    board.update(0.1, { x: -0.5, z: 0, driving: false });
+    assert.ok(board.active);
+  });
+
+  it("同じ高さに来れば、取れる", () => {
+    useGround((x) => (x > 0 ? 3 : 0));
+    const board = begin();
+    assert.equal(board.update(0.1, { x: 1, z: 0, driving: false }).type, "completed");
   });
 });

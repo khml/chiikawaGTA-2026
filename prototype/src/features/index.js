@@ -14,6 +14,7 @@ import { create as routine } from "./routine.js";
 import { create as save } from "./save.js";
 import { create as seasonFestival } from "./season-festival.js";
 import { create as loose } from "./loose.js";
+import { create as mountain, createSettle as mountainSettle } from "./mountain.js";
 import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
@@ -35,6 +36,7 @@ export const FEATURES = [
   storefronts,
   // 上にいる間は、仲間の動きと行動ボタンを先に引き受ける
   tower,
+  mountain,
   friends,
   stories,
   works,
@@ -53,4 +55,5 @@ export const FEATURES = [
   route,
   save,
   towerSettle,
+  mountainSettle,
 ];

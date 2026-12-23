@@ -6,7 +6,7 @@ import { NearbyDetail } from "./coarse.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { drape, raise, terrainSurface } from "./props/terrain.js";
-import { mixedGround } from "./snowy-ground.js";
+import { mixedGround, slopeGround, snowLead } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
 import { VillagerView } from "./villager-view.js";
@@ -14,20 +14,23 @@ import { residentsIn, Villagers } from "./villagers.ts";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
+// 坂に沿わせた地面は三角形が多いので、遠くから見る分は粗く割る
+const FAR_DRAPE = { cell: 1.5, lift: 0.15 };
+
 /** 地面の色を1つの形にまとめる。どのエリアの地面も常に描くので、描く回数を減らす。 */
-function mergeGround(group, heightAt) {
-  const parts = group.children.filter((o) => o.userData.ground);
+function mergeGround(parts, heightAt, options) {
   if (!parts.length) return new THREE.Group();
   const geometries = parts.map((mesh) => {
-    group.remove(mesh);
     let geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
     geometry.deleteAttribute("uv");
     geometry.translate(0, mesh.position.y, 0);
-    if (heightAt) geometry = drape(geometry, heightAt);
+    if (heightAt) geometry = drape(geometry, heightAt, options);
     const snow = new Float32Array(geometry.attributes.position.count).fill(mesh.userData.snow);
     return geometry.setAttribute("color", evenColor(geometry.attributes.position.count, mesh.material.color)).setAttribute("snow", new THREE.BufferAttribute(snow, 1));
   });
-  const ground = new THREE.Mesh(mergeGeometries(geometries), mixedGround());
+  const merged = mergeGeometries(geometries);
+  if (heightAt) merged.setAttribute("lead", snowLead(merged.attributes.position));
+  const ground = new THREE.Mesh(merged, heightAt ? slopeGround() : mixedGround());
   ground.receiveShadow = true;
   return ground;
 }
@@ -74,12 +77,20 @@ export class AreaView {
     const { heightAt } = local;
     if (heightAt) raise(this.detail, heightAt);
     this.far = simplify(this.occluders);
-    const ground = mergeGround(this.detail, heightAt);
-    if (heightAt) {
+    const parts = /** @type {THREE.Mesh[]} */ (this.detail.children.filter((o) => o.userData.ground));
+    this.detail.remove(...parts);
+    // 平らなエリアの地面は常に描く。坂のあるエリアは、近くと遠くで地面も切り替える
+    /** @type {THREE.Object3D} */
+    let ground = new THREE.Group();
+    if (!heightAt) ground = mergeGround(parts);
+    else {
+      // mergeGround は渡した形を直接動かすので、先に作る遠景には写しを渡す
+      this.far.add(mergeGround(parts.map((mesh) => Object.assign(mesh.clone(), { geometry: mesh.geometry.clone() })), heightAt, FAR_DRAPE));
+      this.detail.add(mergeGround(parts, heightAt));
       // 遠くから見ても坂の形が分かるように、簡略な景色にも同じ面を置く
-      const surface = terrainSurface(local);
-      this.detail.add(surface);
-      this.far.add(surface.clone());
+      this.detail.add(terrainSurface(local));
+      // 遠くからは形が分かればよいので、粗い1つの面にする
+      this.far.add(terrainSurface(local, { cell: 3, chunk: Infinity }));
     }
     for (const group of [this.detail, this.far, ground]) {
       group.position.set(x, 0, z);

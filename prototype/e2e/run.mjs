@@ -55,7 +55,8 @@ export const SUITES = [
   ...Object.values(AREAS).flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({
     name: ["fly-sky", id, phone?.join("x")].filter(Boolean).join("-"), file: "fly", phone, hash: `#to=${id}`,
   }))),
-  ...[...Object.values(AREAS), ...extra].filter(({ side }) => side)
+  // 先につないだエリアは、草原からまっすぐは行けないので、エリアの確認（area-）で行き来を見る
+  ...[...Object.values(AREAS), ...extra].filter(({ side, beyond }) => side && !beyond)
     .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
   // 縦持ち、小さい縦持ち、いちばん小さい横持ち。部品の重なりは小さい画面で起きやすい
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),

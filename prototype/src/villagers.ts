@@ -58,7 +58,9 @@ const FALL_SPEED = 3;
 const HAIL_MARGIN = 1.5;
 
 /** 住人の姿の名前。番号はこの並び順。 */
-export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain"];
+export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain",
+  // 山の持ち場の住人。歩く住人の配り方を変えないよう、後ろに足す
+  "innkeeper", "bellkeeper"];
 
 /** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
 export function residentsIn({ residents = [], center = { x: 0, z: 0 } }: { residents?: Resident[]; center?: Point }): Resident[] {

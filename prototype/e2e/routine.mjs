@@ -53,7 +53,8 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
 
   if (phone) await ev("game.features.get('route').places()");
   await ok("地図の行き先に、4人が今の居場所で並ぶ",
-    "game.features.get('route').places().filter(p=>p.kind==='resident').every(p=>p.label.includes('（'))&&game.features.get('route').places().filter(p=>p.kind==='resident').length===4");
+    // 山の住人は持ち場を離れないので、居場所を添えずに並ぶ
+    "(()=>{const r=game.features.get('routine');const p=game.features.get('route').places().filter(p=>p.kind==='resident'&&r.stateOf(p.id.slice(9)));return p.length===4&&p.every(p=>p.label.includes('（'))})()");
 
   await ev(`game.clock.set(${NIGHT_TIME})`);
   await go(30, 30);
