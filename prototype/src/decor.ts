@@ -33,6 +33,10 @@ export const FURNITURE: Furniture[] = [
   { id: "nameBook", kind: "furniture", fits: "floor", height: 1.1, name: "名前入りの本", note: "本屋の話のお礼" },
   { id: "oldCompass", kind: "furniture", fits: "floor", height: 1, name: "古いコンパス", note: "探検家の話のお礼" },
   { id: "picnicRug", kind: "furniture", fits: "rug", height: 0, name: "ピクニックの敷物", note: "よるのピクニックのお礼" },
+  { id: "season-blossom", kind: "furniture", fits: "floor", height: 1.2, name: "花まつりの花かざり", note: "春のお祭りのお礼" },
+  { id: "season-chime", kind: "furniture", fits: "wall", height: 0, name: "水あそびの風鈴", note: "夏のお祭りのお礼" },
+  { id: "season-basket", kind: "furniture", fits: "floor", height: 0.9, name: "実りのかご", note: "秋のお祭りのお礼" },
+  { id: "season-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "冬の灯りのランタン", note: "冬のお祭りのお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
 ];
