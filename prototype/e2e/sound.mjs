@@ -131,7 +131,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await tap("KeyE", "e");
   await adv(0.5);
   await heard();
-  await click("#shop-items button:not(:disabled):not(.try)");
+  await click("#shop-items li:not([hidden]) button:not(:disabled):not(.try)");
   await adv(0.5);
   const bought = await heard();
   check("買い物では、ボタンとお金の音が1回ずつ鳴る", bought.join() === "tap,coin", bought.join());

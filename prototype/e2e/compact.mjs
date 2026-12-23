@@ -117,6 +117,9 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   await allMissions("歩き");
 
+  // 演奏会の依頼を出すと舞台へ移るので、車のそばへ戻す
+  await ev(`game.characters[game.active].position.set(${door.x},0,${door.z})`);
+  await adv(0.5);
   await press("#prompt");
   await adv(1);
   const road = meadow.roadside("E", "F", 0.12);
