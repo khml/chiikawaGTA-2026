@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# 決まった名前のアプリを差し替えて出し、アドレスと進み具合の記録を保つ。手順の説明は README.md。
+#   deploy.sh [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
+#   TTL=3d deploy.sh agent-a                        期限を指定する
+set -euo pipefail
+
+# 名前を変えるとアドレスが変わり、遊ぶ人の記録が引き継がれない
+APP=chiikawa-town
+PROJECT=etc
+
+mode=replace
+case "${1:-}" in
+  --first) mode=first; shift ;;
+  --dry-run) mode=dry-run; shift ;;
+esac
+profile="${1:-${APCLI_PROFILE:-}}"
+if [ "$mode" != dry-run ] && [ -z "$profile" ]; then
+  echo "profile名を、引数か APCLI_PROFILE で指定してください" >&2
+  exit 2
+fi
+
+cd "$(dirname "$0")/.."
+if [ "$mode" != dry-run ] && [ -n "$(git status --porcelain -- . ../assets)" ]; then
+  echo "未コミットの変更があるので、出しません" >&2
+  exit 1
+fi
+npm run -s build
+
+# 前の版のファイルが混ざらないよう、毎回あたらしいフォルダーに集める
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp deploy/Dockerfile deploy/nginx.conf "$work/"
+cp -r dist/site "$work/site"
+
+if [ "$mode" = dry-run ]; then
+  apcli deploy up --dir "$work" --dry-run
+  exit
+fi
+
+options=(--dir "$work" --port 80 --project "$PROJECT" --http-check / --wait)
+[ "$mode" = replace ] && options+=(--replace)
+[ -n "${TTL:-}" ] && options+=(--ttl "$TTL")
+echo "出す版: $(git rev-parse --short HEAD)"
+apcli --profile "$profile" --json deploy up "$APP" "${options[@]}"

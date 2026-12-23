@@ -1,6 +1,6 @@
 // おうちの壁に飾る写真の額。かべの絵と同じ場所、同じ大きさにする。
 import * as THREE from "three";
-import { PAINTING_WIDTH } from "../decor.js";
+import { PAINTING_WIDTH } from "../decor.ts";
 import { PAINTING_HEIGHT } from "./furniture.js";
 import { WOOD } from "./shapes.js";
 

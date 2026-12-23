@@ -1,12 +1,12 @@
-// 食事の間の進め方。仲間を集め、食べる姿と食べ物を見せ、店の人の言葉を出す。決まりは meal.js が持つ。
+// 食事の間の進め方。仲間を集め、食べる姿と食べ物を見せ、店の人の言葉を出す。決まりは meal.ts が持つ。
 import * as THREE from "three";
 import { WALK_SPEED } from "./character.js";
-import { DISHES, Eating, EFFECTS, MEAL_SEATS, mealRefusal } from "./meal.js";
-import { turnToward } from "./movement.js";
+import { DISHES, Eating, EFFECTS, MEAL_SEATS, mealRefusal } from "./meal.ts";
+import { turnToward } from "./movement.ts";
 import { applyPose, releasePose } from "./pose.js";
 import { ball, box, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
-import { RESIDENT_VOICES } from "./voices.js";
+import { RESIDENT_VOICES } from "./voices.ts";
 
 const SPEECH_SECONDS = 2.5;
 const ARRIVED = 0.12;
@@ -64,7 +64,15 @@ function createFood(dish) {
  */
 export class MealView {
   constructor({ shop, view, bounds, walls, resident, state, say }) {
-    Object.assign(this, { shop, view, bounds, walls, resident, state, say, eating: new Eating(), table: null });
+    this.shop = shop;
+    this.view = view;
+    this.bounds = bounds;
+    this.walls = walls;
+    this.resident = resident;
+    this.state = state;
+    this.say = say;
+    this.eating = new Eating();
+    this.table = null;
   }
 
   get active() {

@@ -5,9 +5,9 @@ import { TrafficView } from "./car.js";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { toon } from "./style.js";
-import { Traffic } from "./traffic.js";
+import { Traffic } from "./traffic.ts";
 import { VillagerView } from "./villager-view.js";
-import { residentsIn, Villagers } from "./villagers.js";
+import { residentsIn, Villagers } from "./villagers.ts";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 

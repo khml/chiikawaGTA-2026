@@ -1,8 +1,8 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
-import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.js";
-import { DISHES, Effect, MEAL_SECONDS } from "./meal.js";
-import { restoreRecord } from "./notice-board.js";
+import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.ts";
+import { DISHES, Effect, MEAL_SECONDS } from "./meal.ts";
+import { restoreRecord } from "./notice-board.ts";
 
 export const SNACK_SECONDS = 60;
 export const KIT_MAX = 3;

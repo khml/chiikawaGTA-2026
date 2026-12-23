@@ -1,5 +1,5 @@
 // 居場所のある4人の住人。話しかけるたびの吹き出しと、頭や屋根に隠れないかを画面写真で確かめる。
-import { remarksFor, RESIDENT_VOICES } from "../src/voices.js";
+import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 
 export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");

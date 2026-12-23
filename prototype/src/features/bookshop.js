@@ -1,6 +1,6 @@
 // 本屋の棚の本を読む遊び。本の一覧から選ぶと、中身が出る。町の時間は、画面を開いている間だけ止まる。
-import { BOOKS } from "../books.js";
-import { roomOf } from "../rooms.js";
+import { BOOKS } from "../books.ts";
+import { roomOf } from "../rooms.ts";
 import { createSheet, element } from "../sheet.js";
 
 export function create(town) {

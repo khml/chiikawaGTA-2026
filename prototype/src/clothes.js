@@ -183,7 +183,7 @@ export class Wardrobe {
     this.worn = [];
     this.meshes = [];
     object.traverse((o) => o.isSkinnedMesh && this.meshes.push(o));
-    [this.body] = this.meshes;
+    this.body = this.meshes[0];
     // 計算のテストは、面のない体で動きだけを確かめる
     if (!this.body) return;
     this.naked = this.body.geometry;

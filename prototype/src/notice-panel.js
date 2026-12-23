@@ -1,5 +1,5 @@
 // 依頼の掲示板の画面と、選んだ依頼の案内。
-import { gradeOf, leadOf, noticeList, RANKS, reasonOf } from "./notice-board.js";
+import { gradeOf, leadOf, noticeList, RANKS, reasonOf } from "./notice-board.ts";
 
 const byId = (id) => document.getElementById(id);
 
@@ -22,7 +22,7 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
     if (!open()) return;
     panel.hidden = true;
     document.body.classList.remove("reading");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
   }
 
   function cancel() {

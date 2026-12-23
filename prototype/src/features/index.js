@@ -1,4 +1,4 @@
-// 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は main.js の town を参照。
+// 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は town/windows.js の openTown を参照。
 import { create as bgm } from "./bgm.js";
 import { create as bookshop } from "./bookshop.js";
 import { create as bugs } from "./bugs.js";
@@ -6,6 +6,7 @@ import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
 import { create as friends } from "./friends.js";
 import { create as garage } from "./garage.js";
+import { create as save } from "./save.js";
 import { create as loose } from "./loose.js";
 import { create as stories } from "./stories.js";
 import { create as weather } from "./weather.js";
@@ -24,4 +25,5 @@ export const FEATURES = [
   fieldGuide,
   fishing,
   bugs,
+  save,
 ];

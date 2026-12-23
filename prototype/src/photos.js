@@ -1,5 +1,5 @@
 // アルバムと、壁に飾る写真の決まり。描画に依存しないので、容量切れなどを計算のテストで確かめられる。
-import { ALL_SPOTS } from "./decor.js";
+import { ALL_SPOTS } from "./decor.ts";
 
 export const PHOTO_MAX = 12;
 export const PHOTO_KEY = "chiikawa-town-photos";

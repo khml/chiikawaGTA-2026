@@ -298,7 +298,7 @@ export function ferrisWheel(scene) {
     });
   };
   turn(0);
-  return { meshes: [base, wheel, ...cabins], wheel, cabins, turn };
+  return { meshes: [base, wheel, ...cabins], wheel: /** @type {any} */ (wheel), cabins, turn };
 }
 
 function ringOnGround(color) {

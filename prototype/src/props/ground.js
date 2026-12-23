@@ -80,7 +80,12 @@ export function pondWater(pond, scene) {
     flat(lily.clone().translate(pond.x + x, 0, pond.z + z), "#8fbf7a", 0.03, scene));
 }
 
-/** 草と小さな花。数が多いので、まとめて1回で描く。grows は、そこに生えるか。 */
+/**
+ * 草と小さな花。数が多いので、まとめて1回で描く。grows は、そこに生えるか。
+ * @param {any} area
+ * @param {THREE.Object3D} scene
+ * @param {(p: { x: number, z: number }) => boolean} [grows]
+ */
 export function growGrass(area, scene, grows = () => true) {
   const blade = (x, lean) => [x - 0.018, 0, 0, x + 0.018, 0, 0, x + lean, 0.17, 0];
   const tuft = new THREE.BufferGeometry();

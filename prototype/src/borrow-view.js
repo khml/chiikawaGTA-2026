@@ -1,13 +1,19 @@
 // 代わってもらった車の見た目の入れ替えと、待つ住人の姿。
 import { VillagerView } from "./villager-view.js";
-import { CAR_TYPES, topSpeedOf } from "./car-types.js";
+import { CAR_TYPES, topSpeedOf } from "./car-types.ts";
 
 const VOICE = { greeting: "どうぞ〜", lines: ["ドライブ、いってらっしゃい", "ゆっくり使ってね"] };
 
 export class BorrowView {
   /** looks は町の住人の姿の並び。町の車の1台ごとに決まった姿を割り当てる。 */
   constructor(scene, views, spare, looks, shop) {
-    Object.assign(this, { scene, spare, looks, shop, residents: new Map(), parents: new Map(), shown: null });
+    this.scene = scene;
+    this.spare = spare;
+    this.looks = looks;
+    this.shop = shop;
+    this.residents = new Map();
+    this.parents = new Map();
+    this.shown = null;
     this.trafficViews = new Map(views.flatMap((view) => view.cars).map((view, i) => [view.state, { view, i }]));
   }
 

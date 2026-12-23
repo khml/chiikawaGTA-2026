@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { Car } from "../src/car.js";
-import { exitSpots } from "../src/exit.js";
-import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { carCircles, settleCar } from "../src/vehicle.js";
+import { exitSpots } from "../src/exit.ts";
+import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
+import { carCircles, settleCar } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

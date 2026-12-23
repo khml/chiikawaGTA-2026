@@ -1,7 +1,7 @@
 // ラーメン屋の画面。出前かお手伝いかを選び、お手伝いでは注文を見て作る。お客さんの姿も出す。
 import { BOIL_LIMIT, LIMIT, RamenShift, SOUPS, TOPPINGS } from "./areas/forest/ramen.js";
 import { VillagerView } from "./villager-view.js";
-import { VILLAGER_LOOKS } from "./villagers.js";
+import { VILLAGER_LOOKS } from "./villagers.ts";
 
 const byId = (id) => document.getElementById(id);
 const ENTER_SECONDS = 0.6;
@@ -41,7 +41,17 @@ export class RamenPanel {
    * onPay は1杯ごとの保存、onFinish は時間いっぱい手伝い終えたとき、say は閉じたあとの知らせ。
    */
   constructor({ scene, looks, spot, wallet, onPay, onFinish, onClose, say }) {
-    Object.assign(this, { scene, looks, spot, wallet, onPay, onFinish, say, views: new Map(), guest: null, shift: null, shown: "" });
+    this.scene = scene;
+    this.looks = looks;
+    this.spot = spot;
+    this.wallet = wallet;
+    this.onPay = onPay;
+    this.onFinish = onFinish;
+    this.say = say;
+    this.views = new Map();
+    this.guest = null;
+    this.shift = null;
+    this.shown = "";
     // 途中でやめたときも、作った杯数と稼ぎを見せてから閉じる
     byId("ramen-close").addEventListener("click", () => (this.playing ? this.quit() : onClose()));
   }
@@ -88,12 +98,12 @@ export class RamenPanel {
     this.stand(null);
     byId("ramen").hidden = true;
     document.body.classList.remove("cooking");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
   }
 
   /** 数字のキーで、並んでいる順に選ぶ。 */
   press(index) {
-    byId("ramen-items").children[index]?.click();
+    /** @type {HTMLElement} */ (byId("ramen-items").children[index])?.click();
   }
 
   act(change) {
@@ -180,7 +190,7 @@ export class RamenPanel {
 
   showBoil() {
     const { from, to } = this.shift.boilRange;
-    const [good, fill] = byId("ramen-boil").children;
+    const [good, fill] = /** @type {HTMLCollectionOf<HTMLElement>} */ (byId("ramen-boil").children);
     Object.assign(good.style, { left: `${(from / BOIL_LIMIT) * 100}%`, width: `${((to - from) / BOIL_LIMIT) * 100}%` });
     fill.style.width = `${((this.shift.boil ?? 0) / BOIL_LIMIT) * 100}%`;
   }
@@ -222,7 +232,7 @@ export class RamenPanel {
     }
     const toppings = TOPPINGS.map((name) => {
       const item = button(picture(name), () => this.act(() => shift.toggle(name)));
-      item.setAttribute("aria-pressed", shift.toppings.includes(name));
+      item.setAttribute("aria-pressed", String(shift.toppings.includes(name)));
       return item;
     });
     return [...toppings,

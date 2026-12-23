@@ -38,8 +38,8 @@ export function createRepair({ cars, shop, reach, say, now }) {
       const { driving } = now();
       if (driving) {
         const left = Math.round(100 - driving.damage.amount);
-        meter.firstElementChild.style.width = `${left}%`;
-        meter.setAttribute("aria-valuenow", left);
+        /** @type {HTMLElement} */ (meter.firstElementChild).style.width = `${left}%`;
+        meter.setAttribute("aria-valuenow", String(left));
       }
       button.hidden = !current();
       button.setAttribute("aria-label", `車を直す（キット残り${shop.kits}）`);

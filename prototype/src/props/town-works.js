@@ -1,6 +1,6 @@
 // 町づくりで建つ物の形。どれも独自の意匠。遠くでは丸ごと隠すので、物ごとに1つの group を返す。
 import * as THREE from "three";
-import { PATH } from "../town-works.js";
+import { PATH } from "../town-works.ts";
 import { place, Sculpture, signTexture, toon } from "../style.js";
 import { glowDisc, litPane } from "./night.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "./shapes.js";
@@ -147,7 +147,8 @@ function path() {
     }
   }
   const paper = new THREE.OctahedronGeometry(0.16);
-  const hung = Array.from({ length: PATH.half * 2 + 1 }, (_, i) => [i - PATH.half, 1.14, (i % 2 ? -1 : 1) * PATH.width]);
+  const hung = Array.from({ length: PATH.half * 2 + 1 }, (_, i) =>
+    /** @type {[number, number, number]} */ ([i - PATH.half, 1.14, (i % 2 ? -1 : 1) * PATH.width]));
   // 夜の灯りは昼には描かれないので、昼に見える形を内側に置く
   for (const at of hung) s.add(paper, "#f3e3c8", at, { scale: [0.94, 0.94, 0.94] });
   place(s.geometry(), group, { ink: null });

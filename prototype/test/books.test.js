@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BOOKS } from "../src/books.js";
+import { BOOKS } from "../src/books.ts";
 
 test("棚の本は8冊で、どれも80〜160文字の違う話", () => {
   assert.equal(BOOKS.length, 8);

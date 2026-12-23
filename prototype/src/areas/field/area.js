@@ -1,7 +1,7 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
-import { caveSolids } from "../../homes.js";
+import { caveSolids } from "../../homes.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { RANKS } from "../../notice-board.js";
+import { RANKS } from "../../notice-board.ts";
 import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 import { bossMission } from "./boss.js";
 import { hunting } from "./hunting.js";
@@ -60,6 +60,7 @@ const hay = [
   roadside("west", "northwest", 0.5, 0.8), roadside("northeast", "east", 0.45, 0.8), roadside("east", "entry", 0.45, 0.8),
 ];
 
+/** @type {import("../../missions.ts").Mission[]} */
 const missions = [
   {
     title: "草むしり検定", exam: true, start: { x: 0, z: 12 }, seconds: RANKS[0].seconds, reward: 100,

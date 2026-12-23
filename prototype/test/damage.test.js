@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "node:test";
 import { Car } from "../src/car.js";
-import { CarDamage } from "../src/damage.js";
+import { CarDamage } from "../src/damage.ts";
 import { DamageLook } from "../src/props/car-damage.js";
 import { createHeadlights } from "../src/props/night.js";
-import { MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
+import { MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
 
 const OPEN = 1000;
 const wall = { minX: -5, maxX: 5, minZ: 6, maxZ: 8 };

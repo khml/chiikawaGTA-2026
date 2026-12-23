@@ -3,10 +3,10 @@ import * as THREE from "three";
 import { openDrawer } from "../drawer.js";
 import { createFalling, createFootprints, createPainter, createPuddles, createScatter, createUmbrella, hangLights } from "../props/weather.js";
 import { createSheet, element } from "../sheet.js";
-import { remarksFor } from "../voices.js";
+import { remarksFor } from "../voices.ts";
 import {
   dropCount, gripOf, SEASON_NAMES, seasonOfDate, SEASONS, skyLook, WEATHER_NAMES, WeatherCycle,
-} from "../weather.js";
+} from "../weather.ts";
 
 const MOST_DROPS = dropCount(0, 1);
 const RAIN = { width: 0.02, height: 0.42, color: "#7f9fc6", opacity: 0.65, fall: { width: 18, height: 9, speed: 11, sway: 0 } };
@@ -85,7 +85,7 @@ export function create(town) {
     lights.forEach((mesh) => (mesh.visible = season() === "winter"));
   }
 
-  /** main.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
+  /** town/daylight.js が塗った昼夜の色に重ねる。塗り直してから重ねるので、何度呼んでも暗くなり続けない。 */
   function tint() {
     const night = town.night;
     town.daylight(night);
