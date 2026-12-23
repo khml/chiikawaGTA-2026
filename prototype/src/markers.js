@@ -97,7 +97,11 @@ export class Markers {
       this.shown.set(target, object);
     }
     const pulse = 1 + Math.sin(time * 4) * 0.06;
-    for (const object of this.shown.values()) object.scale.set(pulse, 1, pulse);
+    for (const [{ x, z }, object] of this.shown) {
+      // 目的地が動く遊びもある
+      object.position.set(x, 0, z);
+      object.scale.set(pulse, 1, pulse);
+    }
   }
 }
 

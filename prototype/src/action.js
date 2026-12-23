@@ -8,6 +8,12 @@ import { VILLAGER_RADIUS } from "./villagers.js";
 export const nearest = (...options) => options.filter(Boolean).sort((a, b) => a.gap - b.gap)[0];
 
 /**
+ * ジャンプのボタンの、いまの役目 { label, use() }。ふだんのジャンプのままなら null。
+ * 場面ごとにボタンを増やすと小さい画面に置けないので、遊びの側が action を持つ間だけ、同じボタンの役目を替える。
+ */
+export const jumpActionOf = ({ play }, { driving, indoors }) => (driving || indoors ? null : play?.action ?? null);
+
+/**
  * 歩いているときの相手。car は停めた車、client は依頼のある住人、offer は代わってもらえる町の車
  * （offer.gap は車の縁まで）。車と比べられるよう、住人も体の縁までの距離にする。
  */

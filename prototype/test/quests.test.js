@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { MissionBoard } from "../src/missions.js";
+import { fight } from "../e2e/hunter.mjs";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
 import { CAR_RADIUS } from "../src/vehicle.js";
 import { RESIDENT_VOICES, retryHint } from "../src/voices.js";
@@ -36,9 +37,14 @@ function play(area, mission, order = (list) => list) {
 
 function finish(board, mission, order) {
   assert.equal(accept(board, mission.from).title, mission.title);
+  return finishStages(board, mission, order);
+}
+
+function finishStages(board, mission, order = (list) => list) {
   let event;
   for (const stage of mission.stages) {
-    for (const target of order(stage.targets)) event = board.update(0.1, onFoot(target));
+    if (stage.play) event = fight(board, onFoot(mission.start)).event;
+    else for (const target of order(stage.targets)) event = board.update(0.1, onFoot(target));
   }
   assert.equal(event.type, "completed", mission.title);
   return { board, event };
@@ -47,11 +53,11 @@ function finish(board, mission, order) {
 const permutations = (list) => (list.length < 2 ? [list]
   : list.flatMap((head, i) => permutations(list.filter((_, k) => k !== i)).map((rest) => [head, ...rest])));
 
-test("4人それぞれに依頼があり、料理番は2つの出前を渡す", () => {
+test("4人それぞれに依頼があり、料理番と探検家は2つを渡す", () => {
   const given = questsOf(createWorld(registered)).map(({ mission }) => `${mission.from}:${mission.title}`);
   assert.deepEqual(given.sort(), [
     "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
-    "explorer:5つのエリアの旗めぐり", "gourmet:おいしい物の届け物",
+    "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐", "gourmet:おいしい物の届け物",
   ]);
 });
 
@@ -78,13 +84,13 @@ for (const [name, areas] of worlds) {
 }
 
 test("旗めぐりは、5つの旗をどの順に回っても終えられ、時間制限がない", () => {
-  const { area, mission } = questsOf(createWorld(registered)).find(({ mission: m }) => m.from === "explorer");
+  const { area, mission } = questsOf(createWorld(registered)).find(({ mission: m }) => m.title.includes("旗めぐり"));
   const [{ targets }] = mission.stages;
   assert.equal(targets.length, registered.length);
   const orders = permutations(targets);
   assert.equal(orders.length, 120);
   for (const order of orders) assert.equal(play(area, mission, () => order).event.earned, mission.reward);
-  const board = new MissionBoard(area.missions);
+  const board = new MissionBoard([area.missions[0], mission]);
   accept(board, mission.from);
   assert.equal(board.update(100000, nowhere), null);
   assert.ok(board.active);
@@ -106,8 +112,7 @@ test("始めと終わりの知らせに、依頼した住人が付く", () => {
   for (const { area, mission } of questsOf(createWorld(registered))) {
     const board = new MissionBoard(area.missions.filter((m) => !m.from || m.title === mission.title));
     assert.equal(accept(board, mission.from).from, mission.from);
-    let event;
-    for (const stage of mission.stages) for (const t of stage.targets) event = board.update(0.1, onFoot(t));
+    const { event } = finishStages(board, mission);
     assert.equal(event.from, mission.from);
     const { name, ask, thanks } = RESIDENT_VOICES[mission.from];
     assert.ok(name && ask && thanks && ask !== thanks);
@@ -236,7 +241,7 @@ test("回る先のエリアを外すと、依頼の文と名前も回る先に�
     .flatMap((area) => area.missions.filter((m) => m.from));
   const food = without("beach").find((m) => m.from === "gourmet").stages[0].text;
   assert.ok(!food.includes(AREAS.beach.name) && food.includes(AREAS.festival.name), food);
-  assert.ok(without("beach").find((m) => m.from === "explorer").title.startsWith("4つ"));
+  assert.ok(without("beach").find((m) => m.title.includes("旗めぐり")).title.startsWith("4つ"));
 });
 
 test("住人の依頼が時間切れになると、光でなく住人に話しかけるよう知らせる", () => {

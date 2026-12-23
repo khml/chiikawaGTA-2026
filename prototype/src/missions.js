@@ -16,12 +16,15 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  *   text               省くと stage.text
  *   short              1行の案内用の短い文。省くと stage.short
  *   update(dt, player) null か、{ type: "progress", text }、{ type: "done", bonus }
+ *                      { type: "failed", text } を返すと、時間が残っていても失敗になる（text は理由）
+ *   action             ジャンプのボタンの役目を替える { label, use() }。省くとジャンプのまま
  *   timeUp()           省くと失敗。{ bonus } を返すと、時間切れでも成功になる
  *
  * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
  * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、accept したときだけ始まる。
  * 開始の光は目印で、入っただけでは始めない（話すだけの人がうっかり始めないようにするため）。
- * 同じ住人の依頼は、書いた順に入れ替わる。seconds を省くと時間制限がない。
+ * 同じ住人の依頼は、書いた順に入れ替わる。ask と thanks を書くと、住人の一言をその依頼の言葉に替える。
+ * seconds を省くと時間制限がない。
  * cycled: true は前からエリアの依頼だったもので、制限時間を縮める周の数に入れる。
  */
 export class MissionBoard {
@@ -152,7 +155,7 @@ export class MissionBoard {
       this.active = true;
       this.timeLeft = this.seconds;
       this.enterStage(0);
-      return { type: "started", title: next.title, from: next.from };
+      return { type: "started", title: next.title, from: next.from, words: next.ask };
     }
 
     this.timeLeft -= dt;
@@ -168,7 +171,11 @@ export class MissionBoard {
     const { stage } = this;
     if (this.play) {
       const event = this.play.update(dt, player);
-      return event?.type === "done" ? this.finishStage(event.bonus) : event;
+      if (event?.type === "done") return this.finishStage(event.bonus);
+      if (event?.type !== "failed") return event;
+      const { title, from } = this.mission;
+      this.wait();
+      return { ...event, title, from };
     }
     if (stage.onFoot && player.driving) return null;
     const reached = this.remaining.find((t) => within(player, t, stage.radius ?? CAR_TARGET_RADIUS));
@@ -184,7 +191,7 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled } = this.mission;
+    const { title, reward, from, cycled, thanks } = this.mission;
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
@@ -193,6 +200,6 @@ export class MissionBoard {
     else this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
-    return { type: "completed", title, earned, from };
+    return { type: "completed", title, earned, from, words: thanks };
   }
 }

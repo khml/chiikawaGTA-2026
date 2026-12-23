@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "../node_modules/meshoptimizer/meshopt_decoder_reference.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as AREAS from "./areas/index.js";
-import { footTargetOf } from "./action.js";
+import { footTargetOf, jumpActionOf } from "./action.js";
 import { AreaView } from "./area-view.js";
 import { createAudio, listenButtons } from "./audio.js";
 import { Lending } from "./borrow.js";
@@ -20,6 +20,7 @@ import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, turnToward } from "./movement.js";
 import { MissionHud } from "./hud.js";
+import { HuntView } from "./hunt-view.js";
 import { DecorPanel } from "./decor-panel.js";
 import { createIndoors } from "./indoors.js";
 import { createParcel, createShopfront, Markers } from "./markers.js";
@@ -323,7 +324,9 @@ async function start() {
   }
   onPress(decorateButton, decorate);
 
-  const jump = () => driving || shopPanel.open || decorPanel.open || characters[active].jump();
+  const jumpAction = () => jumpActionOf(board, { driving, indoors: indoors.active });
+  const jump = () => driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))();
+  const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate);
   createTouchControls(held, jump);
   const guide = createGuide(renderer.domElement, touchMenu.addItem);
@@ -429,6 +432,8 @@ async function start() {
 
   function showStatus() {
     decorateButton.hidden = !indoors.active || decorPanel.open;
+    const does = jumpAction()?.label ?? "ジャンプ";
+    if (jumpButtons[0].textContent !== does) jumpButtons.forEach((o) => (o.textContent = does));
     decorateButton.firstElementChild.textContent = isTouchMode() ? "もようがえ" : "G：もようがえ";
     document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
     document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
@@ -456,7 +461,7 @@ async function start() {
     // 代わった車の住人は車道を歩くことがあるので、町の車に避けさせる
     const people = [...walkers(), ...lending.circles];
     const { position } = characters[active];
-    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera) };
+    const town = { walls: obstacles(), bounds, debris, seen: sightOf(camera), scary: board.play?.foes ?? [] };
     for (const view of near) view.update(dt, people, cars, position, driving ? null : position, town);
   }
 
@@ -500,11 +505,13 @@ async function start() {
     guide.update(dt, held, driving);
     const { position, object } = characters[active];
     const place = driving ? driving.state : position;
-    const player = { x: place.x, z: place.z, driving: Boolean(driving) };
+    const friends = together && !driving ? othersOf(characters[active]) : [];
+    const player = { x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position) };
     const pickedBy = watchPicks(board);
     const event = board.update(dt, player);
     happened = { event, picked: pickedBy(event) };
     if (event) hud.announce(event);
+    huntView.update(dt, board.play, characters[active], friends, clock.night);
     if (event?.type === "completed") shop.save();
     hud.update(dt, board, player, askingClient()?.who);
     quitButton.hidden = quitItem.hidden = !board.active;
@@ -576,6 +583,7 @@ async function start() {
     Context: window.AudioContext, storage: openStorage(), isHidden: () => document.hidden,
   });
   const listener = new Listener();
+  const huntView = await HuntView.load(load, scene, characters, listener);
   const talkers = views.flatMap(({ villagers }) => villagers.list);
   let happened = {};
   // 指を置いただけでは操作と認めないブラウザがある。認められる前に始めると警告が出るので、離したときにも試す

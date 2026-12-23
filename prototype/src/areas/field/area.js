@@ -2,6 +2,7 @@
 import { caveSolids } from "../../homes.js";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { hunting } from "./hunting.js";
 import { weeding } from "./weeding.js";
 
 const side = "north";
@@ -17,6 +18,9 @@ const { roadside } = network;
 
 /** 草むしり場。抜ける草が見分けられるよう、背の高い草を生やさない。 */
 export const field = { halfX: 11.6, halfZ: 9.1 };
+
+/** 森のある方。追い払われた相手は、こちらへ逃げていく。 */
+const toForest = { x: -1, z: 0.4 };
 
 const COLUMNS = 7;
 const ROWS = 6;
@@ -65,6 +69,12 @@ const missions = [
       { text: "道ばたの干し草を3たば集めよう", short: "干し草を3たば", kind: "hay", targets: hay },
       { text: "風車小屋へ届けよう", short: "風車小屋へ", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
     ],
+  },
+  {
+    // 失敗してもやり直しやすいよう、時間制限を置かない。広場は、物を置いていない草むしり場を使う
+    title: "怖いやつの討伐", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 300,
+    ask: "さすまたを貸すよ！", thanks: "これで安心だ！",
+    stages: [{ text: "怖いやつを、さすまたで追い払おう", short: "つつく", onFoot: true, targets: [{ x: 0, z: 0 }], play: hunting(field, toForest) }],
   },
 ];
 

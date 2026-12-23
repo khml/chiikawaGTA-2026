@@ -7,7 +7,7 @@ const BODY = { walk: 0.35, drive: 1.25 };
 const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
 // touch.js のスティックが最大まで倒れる距離
 const STICK = 52;
-const FINGER = { stick: 1, prompt: 2 };
+const FINGER = { stick: 1, prompt: 2, jump: 3 };
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** 物をよけて from から to へ行く道筋。車では、道の上を選んで通る。 */
@@ -189,6 +189,16 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     }
   }
 
+  /** ジャンプのボタンを押す。歩きながら押せるよう、ほかの指とキーはそのままにする。 */
+  async function tapJump() {
+    if (phone) {
+      await finger("jump", await middleOf("#jump"));
+      return finger("jump");
+    }
+    await down("Space", " ");
+    return up("Space", " ");
+  }
+
   const map = (moving) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
     obstacles:[...game.areas.flatMap(a=>a.obstacles),
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
@@ -274,5 +284,5 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     }
     await release();
   }
-  return { drive, go, release, state, stop, use };
+  return { drive, go, release, state, stop, tapJump, use, walk };
 }

@@ -93,7 +93,7 @@ export class AreaView {
   }
 
   /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */
-  update(dt, people, drivers, player, visitor, { walls, bounds, debris, seen }) {
+  update(dt, people, drivers, player, visitor, { walls, bounds, debris, seen, scary }) {
     this.time = (this.time ?? 0) + dt;
     // 波のように動く物があるエリアは、build で scene.userData.tick に動かし方を入れておく
     this.detail.userData.tick?.(this.time);
@@ -104,7 +104,7 @@ export class AreaView {
       delete car.jolted;
     }
     const pushed = this.traffic.cars.filter((car) => car.push);
-    this.villagers.update(dt, people, [...drivers.map((car) => car.state), ...pushed], visitor);
+    this.villagers.update(dt, people, [...drivers.map((car) => car.state), ...pushed], visitor, scary);
     for (const view of [...this.cars, ...this.people]) view.update(dt, this.night);
     if (debris) {
       this.cars.forEach((view, i) => {

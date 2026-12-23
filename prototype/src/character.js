@@ -12,6 +12,8 @@ export const WALK_SPEED = 0.9;
 export const RUN_SPEED = 2.4;
 // 車の屋根より高く跳べる速さ
 export const DODGE_JUMP = 5.4;
+const TUMBLE_SECONDS = 0.8;
+const TUMBLE_SPEED = 2.6;
 
 // 等倍再生で足が滑らない速さ。実際の速さとの比で再生速度を決める。
 const NATURAL_SPEED = { Walk: 0.35, Run: 0.8 };
@@ -42,6 +44,7 @@ export class Character {
     this.object.updateMatrixWorld(true);
     this.headFromModel = this.head.matrixWorld.clone().invert().multiply(this.object.matrixWorld);
     this.riding = false;
+    this.tumbling = 0;
     this.verticalSpeed = 0;
     this.speed = 0;
     this.mixer = new THREE.AnimationMixer(this.object);
@@ -74,8 +77,16 @@ export class Character {
     if (this.grounded) this.verticalSpeed = speed;
   }
 
+  /** heading の向きへ飛ばされて、しりもちをつく。立ち上がるまでは動かせない。 */
+  tumble(heading) {
+    this.tumbling = TUMBLE_SECONDS;
+    this.pushed = { x: Math.sin(heading), z: Math.cos(heading) };
+    this.object.rotation.y = heading + Math.PI;
+  }
+
   /** direction は長さ1以下の進行方向。 */
   update(dt, direction, maxSpeed, obstacles, bounds) {
+    if (this.tumbling > 0) return this.stepTumble(dt, obstacles, bounds);
     const moving = Math.hypot(direction.x, direction.z) > 0;
     this.speed = THREE.MathUtils.damp(this.speed, moving ? maxSpeed : 0, 12, dt);
 
@@ -98,7 +109,24 @@ export class Character {
     this.animate(dt, moving);
   }
 
+  stepTumble(dt, obstacles, bounds) {
+    this.tumbling = Math.max(0, this.tumbling - dt);
+    const left = this.tumbling / TUMBLE_SECONDS;
+    const speed = TUMBLE_SPEED * Math.max(0, left * 2 - 1);
+    const { x, z } = this.position;
+    const next = resolvePosition({ x: x + this.pushed.x * speed * dt, z: z + this.pushed.z * speed * dt }, obstacles, bounds);
+    this.position.set(next.x, 0, next.z);
+    // 先に向きを回してから傾けないと、向きによって横へ倒れる
+    this.object.rotation.order = "YXZ";
+    this.object.rotation.x = -0.75 * Math.min(1, left * 3, (1 - left) * 8);
+    this.speed = 0;
+    this.verticalSpeed = 0;
+    this.animate(dt, false);
+  }
+
   startRiding() {
+    this.tumbling = 0;
+    this.object.rotation.x = 0;
     this.riding = true;
     this.boarding = { progress: 0, from: this.position.clone() };
     this.speed = 0;

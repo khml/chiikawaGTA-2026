@@ -15,6 +15,8 @@ const DODGE_SECONDS = 0.35;
 const DODGE_HEIGHT = 1.45;
 const STARTLE_DISTANCE = 7;
 const STARTLE_SECONDS = 2.5;
+const SCARED_DISTANCE = 11;
+export const FLEE_SPEED = 1.8;
 const RISE_SPEED = 6;
 const FALL_SPEED = 3;
 // 居場所の住人が、話せる距離のどれだけ手前から声をかけるか
@@ -44,9 +46,10 @@ export function villagerLooks(areas) {
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
-export function speechOf({ dodging, startled, talking, talks, greeting }, index, areaLines, voice, night) {
+export function speechOf({ dodging, startled, scared, talking, talks, greeting }, index, areaLines, voice, night) {
   if (dodging) return "わっ！";
   if (startled > 0) return "びっくりした！";
+  if (scared) return "こわいよ〜！";
   const own = voice?.lines ?? areaLines;
   const lines = night && voice?.night ? [...own, voice.night] : own;
   if (talking) return lines[(index + talks) % lines.length];
@@ -115,9 +118,9 @@ export class Villagers {
 
   /**
    * people は人の円、cars はプレイヤーの車すべての状態。
-   * visitor は話しかけられる相手（車に乗っている間は null）。
+   * visitor は話しかけられる相手（車に乗っている間は null）。scary は、住人が離れたがる相手の場所。
    */
-  update(dt, people, cars, visitor) {
+  update(dt, people, cars, visitor, scary = []) {
     const obstacles = [...people, ...cars.flatMap(carCircles)];
     for (const v of this.list) {
       v.moving = false;
@@ -130,7 +133,10 @@ export class Villagers {
       const talking = Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
       if (talking && !v.talking) v.talks++;
       v.talking = talking;
+      // 持ち場の住人は、依頼を渡す相手なので残る
+      v.scared = !v.post && scary.some((foe) => between(v, foe) < SCARED_DISTANCE);
       if (v.post) this.tend(v, visitor, dt);
+      else if (v.scared) this.flee(v, scary, obstacles, dt);
       else if (talking) this.face(v, visitor, dt);
       else if (v.greeting > 0) {
         this.face(v, v.friend, dt);
@@ -153,6 +159,23 @@ export class Villagers {
   /** at の近くで大きな音がしたとき、そばの住人が驚く。 */
   startle(at) {
     for (const v of this.list) if (between(v, at) < STARTLE_DISTANCE) v.startled = STARTLE_SECONDS;
+  }
+
+  /** 散歩道の上を、怖い相手からいちばん離れられる方へ走る。道を外れると、道路や木へ入ってしまう。 */
+  flee(v, scary, obstacles, dt) {
+    Object.assign(v, { greeting: 0, waiting: 0 });
+    const room = (p) => Math.min(...scary.map((foe) => between(p, foe)));
+    const [way, best] = [1, -1].map((side) => [side, room(pointOn(v.circuit, v.distance + side * LOOK_AHEAD))])
+      .sort((a, b) => b[1] - a[1])[0];
+    const ahead = pointOn(v.circuit, v.distance + way * LOOK_AHEAD);
+    const others = this.circles.filter((_, i) => this.list[i] !== v);
+    const blocked = [...obstacles, ...others].some((o) => between(ahead, o) < o.r + VILLAGER_RADIUS && between(ahead, o) < between(v, o));
+    if (best <= room(v) || blocked) {
+      return this.face(v, scary.reduce((a, b) => (between(v, a) <= between(v, b) ? a : b)), dt);
+    }
+    Object.assign(v, { moving: true, way, distance: v.distance + way * FLEE_SPEED * dt });
+    Object.assign(v, pointOn(v.circuit, v.distance));
+    this.face(v, ahead, dt);
   }
 
   face(v, target, dt) {

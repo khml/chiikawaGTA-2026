@@ -344,6 +344,13 @@ function pickable(leaf, ring, extra) {
   return group;
 }
 
+/** 相手の足元の輪。体の色が草に近くても、どこにいるか分かるようにする。 */
+export function foeMarker() {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ff5c8a" }));
+  ring.position.y = 0.035;
+  return new THREE.Group().add(ring);
+}
+
 export const weedMarker = () => pickable("#2f9a52", "#ffffff");
 
 export const goldMarker = () => pickable("#ffc61a", "#ff9a1f", (s) => {

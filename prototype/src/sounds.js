@@ -31,6 +31,9 @@ export const SOUNDS = {
   bonk: { volume: 0.24, group: "crash", gap: 0.2, notes: [{ wave: "sine", from: 190, to: 110, seconds: 0.1 }] },
   bang: { volume: 0.26, group: "crash", gap: 0.2, notes: [{ wave: "sine", from: 120, to: 55, seconds: 0.18 }, { wave: "noise", from: 320, to: 120, seconds: 0.09 }] },
   parts: { volume: 0.18, notes: [880, 660, 990, 700].map((hertz, i) => ({ wave: "square", from: hertz, to: hertz * 0.9, at: i * 0.09, seconds: 0.05 })) },
+  poke: { volume: 0.18, notes: [{ wave: "noise", from: 900, to: 2600, seconds: 0.09 }] },
+  dizzy: { volume: 0.2, notes: [880, 740, 880, 620].map((hertz, i) => ({ wave: "sine", from: hertz, to: hertz * 0.85, at: i * 0.1, seconds: 0.1 })) },
+  ouch: { volume: 0.24, notes: [{ wave: "triangle", from: 420, to: 150, seconds: 0.16 }, { wave: "sine", from: 130, to: 70, at: 0.14, seconds: 0.12 }] },
   hiss: { volume: 0.16, notes: [{ wave: "noise", from: 4200, to: 2600, seconds: 0.7 }] },
   stall: { volume: 0.22, notes: [{ wave: "noise", from: 700, to: 200, seconds: 0.18 }, { wave: "sine", from: 140, to: 50, at: 0.2, seconds: 0.25 }] },
   repaired: { volume: 0.22, notes: [659, 988].map((hertz, i) => ({ wave: "triangle", from: hertz, to: hertz, at: i * 0.09, seconds: 0.18 })) },
@@ -67,7 +70,8 @@ export function watchPicks({ stage, play, targets }) {
   const kind = stage?.kind ?? targets[0]?.kind;
   return (event) => {
     const picked = event?.type === "completed" ? !play && stage.kind : ["progress", "stage"].includes(event?.type);
-    if (!picked) return null;
+    // 討伐は、当てた音や転んだ音を自分で鳴らす
+    if (!picked || kind === "foe") return null;
     return GRASS.includes(kind) ? "pluck" : "pick";
   };
 }

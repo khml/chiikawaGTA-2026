@@ -11,8 +11,8 @@ export default async function (tools) {
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
-    .map(({title,from,start,reward,seconds})=>({i,title,from,start,reward,seconds})))`);
-  check("住人の依頼が5つある", quests.length === 5, quests.map((q) => q.title).join());
+    .map(({title,from,start,reward,seconds,stages})=>({i,title,from,start,reward,seconds,play:stages.some(s=>s.play)})))`);
+  check("住人の依頼が6つある", quests.length === 6, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
@@ -70,10 +70,12 @@ export default async function (tools) {
     await pilot.release();
   }
 
-  for (const [n, { i, title, from, start, reward, seconds }] of quests.entries()) {
+  for (const [n, { i, title, from, start, reward, seconds, play }] of quests.entries()) {
+    // 討伐は、回って終える依頼ではないので hunt.mjs で確かめる
+    if (play) continue;
     const voice = RESIDENT_VOICES[from];
     if (await driving()) await getOut();
-    // 料理番は2つの依頼を順に渡すので、2つ目は1つ目を終えた状態にして始める
+    // 2つの依頼を順に渡す住人がいるので、2つ目は1つ目を終えた状態にして始める
     const nth = quests.slice(0, n).filter((q) => q.from === from).length;
     await ev(`(()=>{const c=game.characters[game.active];c.position.set(${start.x},0,${start.z + 4})})()`);
     await adv(0.2);
