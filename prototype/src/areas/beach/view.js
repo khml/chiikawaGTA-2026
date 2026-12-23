@@ -10,7 +10,7 @@ import { house, houseLights } from "../../props/things.js";
 import { across } from "../../scenery.js";
 import { place, Sculpture } from "../../style.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { shoreAt } from "./area.js";
+import { LADDER_HALF, rope, shoreAt } from "./area.js";
 
 const WIDE = 150;
 
@@ -169,7 +169,33 @@ function pierGeometry({ half, from, to }) {
     }
     s.add(rod(0.035, 0.035, length - 2.6, 6), "#f3e2c0", [edge * (half + 0.2), 0.68, (from + to) / 2 + 1.2], { rotate: [Math.PI / 2, 0, 0] });
   }
-  s.add(rod(0.035, 0.035, half * 2 + 0.4, 6), "#f3e2c0", [0, 0.68, to], { rotate: [0, 0, Math.PI / 2] });
+  // 先端は、はしごの所だけ手すりを開ける
+  const rail = half + 0.2 - LADDER_HALF;
+  for (const edge of [-1, 1]) {
+    s.add(rod(0.035, 0.035, rail, 6), "#f3e2c0", [edge * (LADDER_HALF + rail / 2), 0.68, to], { rotate: [0, 0, Math.PI / 2] });
+    s.add(rod(0.07, 0.07, 0.95, 8), DARK_WOOD, [edge * LADDER_HALF, 0.42, to]);
+    s.add(rod(0.045, 0.045, 1.35, 8), "#ffffff", [edge * 0.36, 0.1, to + 0.16]);
+  }
+  for (const y of [-0.3, -0.05, 0.2]) s.add(rod(0.035, 0.035, 0.72, 6), "#ffffff", [0, y, to + 0.16], { rotate: [0, 0, Math.PI / 2] });
+  return s.geometry();
+}
+
+/** 泳げる範囲を囲む、浮きの付いたロープ。 */
+function ropeGeometry() {
+  const s = new Sculpture();
+  const buoy = new THREE.SphereGeometry(1, 8, 6);
+  const line = (from, to) => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const middle = [(from[0] + to[0]) / 2, 0.06, (from[1] + to[1]) / 2];
+    s.add(rod(0.03, 0.03, length, 5), "#fff6e0", middle, { rotate: to[0] === from[0] ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2] });
+    const count = Math.round(length / 1.5);
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      s.add(buoy, i % 2 ? "#ffffff" : "#ff7f6e", [from[0] + (to[0] - from[0]) * t, 0.07, from[1] + (to[1] - from[1]) * t], { scale: [0.2, 0.17, 0.2] });
+    }
+  };
+  line([-rope.x, rope.z], [rope.x, rope.z]);
+  for (const edge of [-1, 1]) line([edge * rope.x, shoreAt(edge * rope.x) + 0.6], [edge * rope.x, rope.z - 1.5]);
   return s.geometry();
 }
 
@@ -297,6 +323,24 @@ function glimmer(scene) {
   };
 }
 
+/** 沖へ伸びる、月の光の帯。揺れる水面で切れ切れになった形にする。 */
+function moonPath(scene) {
+  const streaks = Array.from({ length: 44 }, (_, i) => {
+    const out = 0.8 + i * 0.75;
+    const spread = 0.5 + out * 0.06;
+    return new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(spread * (0.55 + ((i * 7) % 5) * 0.13), 1, 0.1 + out * 0.004)
+      .translate(-6 + Math.sin(i * 2.4) * spread * 0.8, 0, shoreAt(-6) + out);
+  });
+  const mesh = litPane(mergeGeometries(streaks), "#8f9a86", "#000000");
+  Object.assign(mesh.material, { transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
+  mesh.position.y = 0.032;
+  scene.add(mesh);
+  return (time) => {
+    mesh.position.x = 0.14 * Math.sin(time * 1.1);
+    mesh.material.opacity = 0.8 + 0.2 * Math.sin(time * 1.3 + 1);
+  };
+}
+
 export function build(area, scene) {
   layGround(area, scene);
   // 砂浜には草むらの色を敷かない
@@ -307,10 +351,12 @@ export function build(area, scene) {
   growGrass(area, scene, ({ z }) => z < -2);
   const waves = surf(scene);
   const shine = glimmer(scene);
+  const moonlight = moonPath(scene);
   forest(area, scene, ({ z }) => z < 2);
 
   const { pier, bridge } = area;
   place(pierGeometry(pier), scene, { x: pier.x });
+  place(ropeGeometry(), scene).castShadow = false;
   place(bridgeGeometry(bridge), scene, { x: bridge.x, z: bridge.z, ink: "#a9805a" });
   place(island(), scene, { x: -24, z: 78, ink: "#4d7a6a" }).castShadow = false;
 
@@ -337,6 +383,7 @@ export function build(area, scene) {
   scene.userData.tick = (time) => {
     waves(time);
     shine(time);
+    moonlight(time);
     // 炎は、夜が深まるにつれて立ち上がる
     const height = night * (1 + 0.13 * Math.sin(time * 9) + 0.08 * Math.sin(time * 14.3));
     fire.scale.set(night * (1 + 0.05 * Math.sin(time * 11)), height, night);
