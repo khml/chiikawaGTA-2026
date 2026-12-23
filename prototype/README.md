@@ -180,7 +180,7 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 
 ## 広げた草原を試す
 
-草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` にある。
+草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、あとで作る商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
 
 ## 主なファイル
 

@@ -1,9 +1,13 @@
-// 広い草原から、4つのエリアへ車で行って戻れることと、外側の景色を確かめる。
+// 広い草原から、4つのエリアへの広い通路を車で行って戻れることと、外側の街並みの昼と夜の景色を確かめる。
 import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.js";
 
 const HALF = 30;
-const RING = TOWN_HALF - 14;
-const VIEWS = [[1, -RING, Math.PI / 2, 0.28], [RING, 1, 0, 0.28], [-RING * 0.85, RING * 0.85, 0.8, 0.28], [RING * 0.85, -RING * 0.85, -2.4, 0.28]];
+// 地区ごとの眺め。[名前, 立つ場所, 見る先]
+const VIEWS = [
+  ["houses", [34, -21], [16, -31]], ["park", [-28, -13], [-37, -29]], ["water", [-24, 24], [-34, 35]], ["farm", [42, 28], [32, 12]],
+  ["boulevard", [-20, -44], [20, -46]], ["shopping", [8, 44], [22, 30]], ["windmill", [36, 40], [46, 46]],
+  ["to-field", [1, -48], [1, -80]], ["to-festival", [48, 1], [80, 1]], ["to-beach", [-1, 48], [-1, 80]], ["to-forest", [-48, 1], [-80, 1]],
+];
 
 export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   /** 前へ進むキーを押し続け、中心線の上を along まで走る。 */
@@ -49,9 +53,14 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   await up("Space", " ");
   await tap("KeyE", "e");
   await adv(0.5);
-  for (const [i, [px, pz, yaw, pitch]] of VIEWS.entries()) {
-    await ev(`game.characters.forEach((c,i)=>c.position.set(${px}+(i%2)*0.9,0,${pz}+(i>>1)*0.9));Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:8,target:null})`);
-    await adv(0.3);
-    await shot(`outer-${i}`);
+  // 景色を見る写真なので、画面の表示は隠す
+  await ev('document.head.insertAdjacentHTML("beforeend","<style>body *:not(canvas:first-of-type){visibility:hidden!important}</style>")');
+  for (const [time, clock] of [["day", 0], ["night", 300]]) {
+    for (const [name, [px, pz], [tx, tz]] of VIEWS) {
+      const yaw = Math.atan2(px - tx, pz - tz);
+      await ev(`game.clock.set(${clock});game.characters.forEach((c,i)=>c.position.set(${px}+(i%2)*0.9,0,${pz}+(i>>1)*0.9));Object.assign(game.view,{yaw:${yaw},pitch:0.42,distance:9,target:null})`);
+      await adv(0.3);
+      await shot(`${name}-${time}`);
+    }
   }
 }
