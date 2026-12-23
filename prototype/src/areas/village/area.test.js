@@ -48,8 +48,10 @@ test("水車の里は森の北にあり、中心は(-110,-80)、60m四方", () =
 
 test("入口から、道の分かれ目、停めた車、依頼の場所、水車小屋の戸へ歩いて行ける", () => {
   const door = doorsOf([area]).find(({ room }) => room.id === "mill");
+  // 川の依頼の行き先は、里の外にある
   const spots = [...Object.values(area.nodes), ...area.parking, door,
-    ...area.missions.flatMap(({ start, stages }) => [start, ...stages.flatMap(({ targets }) => targets)])];
+    ...area.missions.flatMap(({ start, stages }) => [start, ...stages.flatMap(({ targets }) => targets)])
+      .filter((p) => Math.abs(p.x - center.x) <= half && Math.abs(p.z - center.z) <= half)];
   for (const p of spots) assert.ok(near(p), JSON.stringify(p));
 });
 

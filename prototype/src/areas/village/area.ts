@@ -1,5 +1,6 @@
 // 水車の里。森の北の通路から入る。池の水が水路を東へ流れて水車を回し、東の端の道は川の船着き場へ続く。
 import type { Circle, Point } from "../../movement.ts";
+import { residents, riverMissions } from "./errands.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 
@@ -120,9 +121,9 @@ export const village = {
   openings: [{ x: pierGate.x, z: pierGate.z, r: 8 }],
   doorstep: roadside("southeast", "entry", 0.6, -0.8),
   circuits, parking, ponds: [], landmarks, plants: [...fences, ...greenery],
-  bugPlace: "riverside",
+  bugPlace: "riverside", adventures: riverMissions,
   solids: [...solidsOf(landmarks), ...water],
-  residents: [], missions, villagers: 5, traffic: 2,
+  residents, missions, villagers: 5, traffic: 2,
   lines: [
     "水車の音、ねむくなるね", "水が、きらきらしてる", "粉のいいにおい…",
     "舟でも来られるんだよ", "橋を渡るの、たのしいね", "お花が、流れに揺れてる",

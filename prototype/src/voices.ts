@@ -65,6 +65,18 @@ export const RESIDENT_VOICES: Record<string, Voice> = {
     lines: ["水やりは朝がすき", "つぼみに名前をつけてるの", "東の林は虫がにぎやか", "風で種が遠くへ行くんだ"],
     night: "星の下の花も、すてきだよ",
   },
+  miller: {
+    name: "粉ひき", ask: "粉の仕事を、手伝ってくれる？", thanks: "おかげで、いい粉になるよ！",
+    greeting: "ようこそ、水車へ",
+    lines: ["石うすは、ゆっくりがいい", "ひきたては香りがちがう", "水車は一日じゅう働くよ", "前かけが、まっ白でしょ"],
+    night: "水の音は、子守歌だね",
+  },
+  shipwright: {
+    name: "舟大工", ask: "川のことで、頼めるかな", thanks: "さすがだ、いい腕だね！",
+    greeting: "舟のことなら、まかせて",
+    lines: ["木の香りがすきなんだ", "板は、よく乾かすんだ", "流れを読むのがこつさ", "橋の下は、ゆっくりね"],
+    night: "灯りがあれば、安心だ",
+  },
 };
 
 const WEATHER_REMARKS: Record<string, string> = {
