@@ -84,6 +84,9 @@ const residents = [
   { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.4, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
 ];
 
+/** 切り株の食卓。食いしん坊と話す向きと重ならないよう、反対の側で食べる。 */
+const meals = [{ dish: "potluck", who: "gourmet", x: -3.95, z: -3.4, look: { x: -2.6, z: -3.4 } }];
+
 // 住人の前の、依頼を受けて物を返す場所
 const atTable = { x: 0.5, z: -3.2 };
 const atStall = { x: 0.3, z: -9.2 };
@@ -131,7 +134,7 @@ export const meadow = {
   id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
-  landmarks, plants, solids, residents, quests, missions, villagers: 8, traffic: 4,
+  landmarks, plants, solids, residents, meals, quests, missions, villagers: 8, traffic: 4,
   lines: [
     "こんにちは！", "おみせは水色のやねだよ", "王冠、かぶってみたいなあ",
     "車に気をつけてね", "おなかすいたね", "黄色い光に入ってみた？",

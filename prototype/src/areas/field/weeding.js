@@ -55,7 +55,7 @@ export function weeding(spots, wallet = {}) {
       sincePick += dt;
       driving = player.driving;
       if (driving) return null;
-      const at = weeds.findIndex((w) => Math.hypot(w.x - player.x, w.z - player.z) < PICK_RADIUS);
+      const at = weeds.findIndex((w) => Math.hypot(w.x - player.x, w.z - player.z) < PICK_RADIUS + (player.reach ?? 0));
       if (at < 0) return null;
 
       const gold = weeds[at].kind === "goldgrass";

@@ -119,7 +119,7 @@ export default async function (tools) {
 
   await ask();
   await ok("料理番に話しかけても、依頼はまだ始まらない", "!game.board.active");
-  check("出前とお手伝いを選べる", (await items()).map((label) => label.slice(0, 2)).join() === "出前,お手", await items());
+  check("出前、食べる、お手伝いを選べる", (await items()).map((label) => label.slice(0, 2)).join() === "出前,ラー,お手", await items());
   await layout("選ぶ");
   await shot("1choose");
 

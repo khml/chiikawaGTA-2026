@@ -32,6 +32,11 @@ const stalls = [
   { x: -2.2, z: 10, food: "crepe", name: "クレープ", color: "#6fc3df" },
 ].map((stall) => ({ kind: "booth", r: 1.3, face: facingPlaza(stall.x, stall.z), ...stall }));
 
+/** 屋台の売り場の前。品の名前は、屋台の food と同じ。 */
+const meals = stalls.map(({ x, z, face, food }) => ({
+  dish: food, x: x + Math.sin(face) * 1.8, z: z + Math.cos(face) * 1.8, look: { x, z },
+}));
+
 const tents = [
   [-8, -23.2, "#f48fb1"], [10.5, -22.6, "#8fd19e"], [-22.6, -12, "#ffd166"], [-7, 23.6, "#9fc5f8"],
   [11, 22.6, "#c3a6e8"], [-22.4, 13.5, "#f6a96b"], [8.4, 2.4, "#7fd0c8"], [6, -12, "#ffd166"], [7, 12.6, "#c3a6e8"],
@@ -114,7 +119,7 @@ const stageFront = { x: stage.x, z: stage.z + FRONT };
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
-    stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace }],
+    stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace, noFly: true }],
   },
   {
     title: "風船あつめ", start: { x: -7.2, z: 3.6 }, seconds: 130, reward: 180,
@@ -160,7 +165,7 @@ export const festival = {
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("northwest", "north", 0.5, 0.8),
   errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 110, reward: 320 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, villagers: 6, traffic: 2,
+  circuits, parking, ponds: [], landmarks, plants, solids, meals, missions, villagers: 6, traffic: 2,
   lines: [
     "お祭りだ〜！", "わたあめ、ふわふわだよ", "観覧車、まわってるね",
     "レース、がんばって！", "サーカス、はじまるかな", "風船、とんじゃった",

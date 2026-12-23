@@ -143,6 +143,8 @@ export class Villagers {
         continue;
       }
       v.scared = !v.post && scary.some((foe) => between(v, foe) < SCARED_DISTANCE);
+      // 客席の言葉は演奏会が消すので、持ち場の住人の一言だけ時間で消す
+      if (v.post && v.cheer && (v.cheer.left -= dt) <= 0) v.cheer = null;
       if (v.post) this.tend(v, visitor, dt);
       else if (v.scared) this.flee(v, scary, obstacles, dt);
       else if (talking) this.face(v, visitor, dt);

@@ -1,10 +1,10 @@
 // 描画に依存しない、お店の品ぞろえと買い物の決まり。
 
 import { arrange, FURNITURE, plainRoom, restoreRoom } from "./decor.js";
+import { DISHES, Effect, MEAL_SECONDS } from "./meal.js";
 import { restoreRecord } from "./notice-board.js";
 
 export const SNACK_SECONDS = 60;
-export const SNACK_SPEED = 1.5;
 export const KIT_MAX = 3;
 
 export const ITEMS = [
@@ -21,6 +21,7 @@ export const ITEMS = [
   { id: "turbo", kind: "car", name: "ターボエンジン", price: 500, note: "車の最高速度が上がる" },
   { id: "gold", kind: "car", name: "金色の塗装", price: 800, note: "乗れる車3台が金色になる" },
   { id: "kit", kind: "kit", name: "修理キット", price: 80, note: "傷んだ車を直す。3つまで" },
+  { id: "propeller", kind: "tool", name: "プロペラ", price: 400, note: "跳んで押し直すと、空を飛ぶ" },
   ...FURNITURE,
 ];
 
@@ -29,7 +30,7 @@ export const GOODS = ITEMS.filter(({ price }) => price);
 
 /** お店の棚。どの品も、ちょうど1つの棚に並ぶ。 */
 export const SHELVES = [
-  { name: "着る物", kinds: ["hat", "clothes"] },
+  { name: "着る物", kinds: ["hat", "clothes", "tool"] },
   { name: "食べ物", kinds: ["snack"] },
   { name: "車", kinds: ["car", "kit"] },
   { name: "家具", kinds: ["furniture", "theme"] },
@@ -41,6 +42,9 @@ export const isWorn = ({ kind }) => kind in SLOTS;
 
 /** 部屋に飾る物。お店では買うだけで、使い方は部屋で選ぶ。 */
 export const isDecor = ({ kind }) => kind === "furniture" || kind === "theme";
+
+/** 買うだけで、お店で使う・外すを選ばない物。 */
+export const isBuyOnce = (item) => item.kind === "tool" || isDecor(item);
 
 const itemOf = (id) => ITEMS.find((item) => item.id === id);
 const SAVE_KEY = "chiikawa-town";
@@ -54,7 +58,8 @@ export class Shop {
     this.enabled = new Set();
     this.hats = Array(castSize).fill(null);
     this.clothes = Array(castSize).fill(null);
-    this.snackLeft = 0;
+    /** 食べた物の効き目。プリンと食事で1つを分け合う。 */
+    this.effect = new Effect();
     this.kits = 0;
     this.room = plainRoom();
     this.load();
@@ -79,7 +84,7 @@ export class Shop {
     const item = itemOf(id);
     if (!item.price) return null;
     if (item.kind === "kit" && this.kits >= KIT_MAX) return null;
-    if (isDecor(item) && this.owned.has(id)) return null;
+    if (isBuyOnce(item) && this.owned.has(id)) return null;
     const buying = item.kind === "snack" || !this.owned.has(id);
     if (buying) {
       if (this.wallet.money < item.price) return null;
@@ -87,7 +92,7 @@ export class Shop {
     }
     if (item.kind === "snack") this.snackLeft = SNACK_SECONDS;
     else if (item.kind === "kit") this.kits++;
-    else if (isDecor(item)) this.owned.add(id);
+    else if (isBuyOnce(item)) this.owned.add(id);
     else {
       this.owned.add(id);
       const on = !this.isOn(id, character);
@@ -124,8 +129,27 @@ export class Shop {
     return true;
   }
 
+  /** 効き目の残り秒数。書き込むと、プリンと同じ足が速い効き目になる。 */
+  get snackLeft() {
+    return this.effect.left;
+  }
+
+  set snackLeft(seconds) {
+    this.effect.take("speed", seconds);
+  }
+
+  /** 食事の代金を払って効き目を得る。仲間がいても1人分。お金が足りなければ false。 */
+  dine(dish) {
+    const { price, effect } = DISHES[dish];
+    if (this.wallet.money < price) return false;
+    this.wallet.money -= price;
+    this.effect.take(effect, MEAL_SECONDS);
+    this.save();
+    return true;
+  }
+
   update(dt) {
-    this.snackLeft = Math.max(0, this.snackLeft - dt);
+    this.effect.update(dt);
   }
 
   save() {

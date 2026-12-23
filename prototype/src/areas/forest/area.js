@@ -110,17 +110,17 @@ const missions = [
     stages: [{ text: "かくれた5人を、歩いてさがそう", short: "5人をさがす", onFoot: true, targets: hiders, play: hideAndSeek }],
   },
   {
-    title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
-    stages: [{
-      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, targets: [treasureSpot],
-      play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
-    }],
-  },
-  {
     title: "森のラーメン出前", from: "cook", cycled: true, start: counter, seconds: 80, reward: 200,
     stages: [
       { text: "きのこの家3軒に届けよう", short: "3軒へ出前", carry: true, targets: [{ x: 9, z: 5.3 }, { x: -15.2, z: -15.9 }, { x: 3, z: -19 }] },
     ],
+  },
+  {
+    title: "夜の森の肝だめし", night: true, start: gate, reward: 350,
+    stages: [{
+      text: "明かりをよけて、森の奥のお宝を取りに行こう", short: "お宝を取りに", onFoot: true, noFly: true, targets: [treasureSpot],
+      play: ([spot]) => scareHunt(spot, gate, woods.filter(({ kind }) => kind === "bush")),
+    }],
   },
 ];
 
@@ -157,7 +157,7 @@ const residents = [{
 }];
 
 /** ラーメン屋のお手伝い。出前と同じ料理番に話しかけて選び、お客さんはカウンターの前に立つ。 */
-const kitchen = { who: "cook", guest: { x: ramen.x - 0.5, z: -3.3 } };
+const kitchen = { who: "cook", dish: "ramen", guest: { x: ramen.x - 0.5, z: -3.3 } };
 
 export const forest = {
   id: "forest", name: "大きな森", side, entry: "entry", ...network,
