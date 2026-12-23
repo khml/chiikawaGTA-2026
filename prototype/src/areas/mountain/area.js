@@ -3,6 +3,7 @@ import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../la
 import { hedge, missionSpots, passageHedge, residentSpots, scatter, solidsOf } from "../../scenery.js";
 import { heightAt, PEAK, PLAZA_RADIUS } from "./hills.ts";
 import { RESERVED } from "./reserved.js";
+import { SLED_MISSIONS } from "./sled.ts";
 
 const side = "north";
 const half = 45;
@@ -117,7 +118,7 @@ export const mountain = {
   id: "mountain", name: "ぽこぽこ山", side, beyond: "field", entry: "entry", ...network, half, heightAt,
   doorstep: roadside("west", "entry", 0.75, 0.8),
   errand: { to: "meadow", item: "山のわき水", title: "わき水のおすそわけ", start: roadside("entry", "east", 0.3, 0.8), seconds: 150, reward: 200 },
-  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 2,
+  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions: [...missions, ...SLED_MISSIONS], villagers: 6, traffic: 2,
   solids: solidsOf(landmarks),
   reserved: RESERVED,
   lines: [
