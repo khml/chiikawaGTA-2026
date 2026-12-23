@@ -54,6 +54,8 @@ const RULES = [
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "budget"]],
   [/^prototype\/src\/(minimap|markers)\.js$/, ["mission", "world", "car"]],
+  [/^prototype\/src\/props\/water\.js$/, ["budget", "area", "night"]],
+  [/^prototype\/src\/sea\.js$/, ["area", "party", "car"]],
   [/^prototype\/src\/quality\.js$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.js$/, ["world", "budget", "night"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "night", "budget", "share"]],
