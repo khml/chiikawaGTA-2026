@@ -74,20 +74,23 @@ export function terrainSurface({ half, heightAt }, { cell = CELL, chunk = CHUNK 
   return surface;
 }
 
-/** 道や色むらの形を細かく割って、坂に沿わせる。geometry は、索引のない形をエリアの座標で渡す。 */
-export function drape(geometry, heightAt) {
+/**
+ * 道や色むらの形を細かく割って、坂に沿わせる。geometry は、索引のない形をエリアの座標で渡す。
+ * @param {{ cell?: number, lift?: number }} [options] 粗く割る遠景は、坂の面に潜らないように lift を大きくする
+ */
+export function drape(geometry, heightAt, { cell = CELL, lift = LIFT } = {}) {
   const source = geometry.attributes.position;
   const positions = [];
   const lay = (p) => {
     const height = Math.max(0, heightAt(p.x, p.z));
-    positions.push(p.x, p.y + height + (height ? LIFT : 0), p.z);
+    positions.push(p.x, p.y + height + (height ? lift : 0), p.z);
   };
   const split = (a, b, c) => {
     const [ab, bc, ca] = [a.distanceToSquared(b), b.distanceToSquared(c), c.distanceToSquared(a)];
     const longest = Math.max(ab, bc, ca);
     // 平らな所は細かく割らない。割ると、村の広い地面だけで何万もの三角形になる
     const flat = longest <= FLAT * FLAT && [a, b, c, middleOf(a, b), middleOf(b, c), middleOf(c, a)].every((p) => heightAt(p.x, p.z) <= 0);
-    if (longest <= CELL * CELL || flat) {
+    if (longest <= cell * cell || flat) {
       lay(a);
       lay(b);
       lay(c);
