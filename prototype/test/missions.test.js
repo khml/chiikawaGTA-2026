@@ -168,3 +168,23 @@ test("受けている依頼は、途中で夜や朝になっても続く", () =>
   assert.ok(board.active);
   assert.equal(board.mission.title, "昼");
 });
+
+test("乗り物に乗せてもらっている間は、始まりの光を通っても依頼が始まらない", () => {
+  const board = new MissionBoard(MISSIONS);
+  board.update(0.1, away);
+  assert.equal(board.update(0.1, { ...at(board.mission.start), aboard: true }), null);
+  assert.ok(!board.active);
+});
+
+test("乗り物に乗せてもらっている間は、歩きの印も車の印も取れず、残り時間は減る", () => {
+  for (const [index, mission] of MISSIONS.entries()) {
+    const [stage] = mission.stages;
+    if (mission.from || mission.night || stage.play) continue;
+    const board = started(index);
+    const left = board.remaining.length;
+    for (const target of stage.targets) assert.equal(board.update(1, { ...at(target), aboard: true }), null, mission.title);
+    assert.equal(board.remaining.length, left, mission.title);
+    assert.ok(board.timeLeft < mission.seconds, mission.title);
+    assert.notEqual(board.update(1, at(stage.targets[0])), null, mission.title);
+  }
+});

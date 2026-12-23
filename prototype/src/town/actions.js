@@ -70,12 +70,13 @@ export function createActions({ crew, around, screens, features, flight, lending
     if (concert?.active) return;
     if (notice.open) return notice.hide();
     if (features.open) return features.close();
+    // 構えている間は、下の画面より写真の画面を先に閉じる
+    if (photo.open) return photo.cancel();
     if (features.busy) return features.busy.use();
     if (meal.active) return meal.cancel();
     if (shopPanel.open) return shopPanel.hide();
     if (ramen.open) return ramen.hide();
     if (decor.open) return decor.hide();
-    if (photo.open) return photo.cancel();
     // 乗り物や扉や住人には、下りてから
     if (flight.flyer) return;
     if (indoors.active) return useIndoors();

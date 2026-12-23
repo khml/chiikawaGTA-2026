@@ -13,6 +13,7 @@ import { create as route } from "./route.js";
 import { create as save } from "./save.js";
 import { create as seasonFestival } from "./season-festival.js";
 import { create as loose } from "./loose.js";
+import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
 import { create as tower, createSettle as towerSettle } from "./tower.js";
@@ -42,6 +43,7 @@ export const FEATURES = [
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,
   fieldGuide,
+  nooks,
   fishing,
   bugs,
   bus,
