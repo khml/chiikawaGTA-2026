@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { signTexture } from "./style.js";
+import { groundAt } from "./terrain.ts";
 
 const BEAM_HEIGHT = 7;
 
@@ -111,14 +112,14 @@ export class Markers {
       const object = shape?.(target) ?? beam(board.active ? TARGET_COLOR : START_COLOR);
       // 目的地の輪と光の柱は、夜も同じ明るさで見つけられるようにする
       object.traverse((o) => o.material?.isMeshBasicMaterial && (o.material.userData.glow = true));
-      object.position.set(target.x, 0, target.z);
+      object.position.set(target.x, groundAt(target.x, target.z), target.z);
       this.scene.add(object);
       this.shown.set(target, object);
     }
     const pulse = 1 + Math.sin(time * 4) * 0.06;
     for (const [{ x, z }, object] of this.shown) {
       // 目的地が動く遊びもある
-      object.position.set(x, 0, z);
+      object.position.set(x, groundAt(x, z), z);
       object.scale.set(pulse, 1, pulse);
     }
   }

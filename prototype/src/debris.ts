@@ -1,5 +1,7 @@
 // 飛び散る粒の動き。描画を扱わないので、数の上限と落ち方を描画なしで確かめられる。
 
+import { groundAt } from "./terrain.ts";
+
 // 毎回同じ散り方になるよう、乱数ではなく黄金角で向きと速さを散らす
 const golden = (i) => (i * 0.618034) % 1;
 const SPIN = 7;
@@ -46,7 +48,8 @@ export class DebrisPool {
       const vary = 0.6 + 0.4 * golden(n * 3);
       this.slots[this.next] = {
         x: at.x + Math.cos(angle) * radius * reach,
-        y: at.y + radius * (golden(n * 5) - 0.5),
+        // at.y は地面からの高さ
+        y: groundAt(at.x, at.z) + at.y + radius * (golden(n * 5) - 0.5),
         z: at.z + Math.sin(angle) * radius * reach,
         vx: Math.cos(angle) * speed * vary + push.x,
         vy: up * (0.5 + golden(n * 11)),
@@ -70,9 +73,10 @@ export class DebrisPool {
       p.y += p.vy * dt;
       p.z += p.vz * dt;
       p.angle += p.spin * dt;
-      if (p.y > 0.03) continue;
+      const floor = groundAt(p.x, p.z) + 0.03;
+      if (p.y > floor) continue;
       // 地面に落ちた粒は、滑ったり回ったりせず、消えるまでそこに残る
-      Object.assign(p, { y: 0.03, vx: 0, vy: 0, vz: 0, spin: 0 });
+      Object.assign(p, { y: floor, vx: 0, vy: 0, vz: 0, spin: 0 });
     }
   }
 

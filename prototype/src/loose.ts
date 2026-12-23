@@ -1,4 +1,5 @@
 // 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.ts が動かす。
+import { groundAt } from "./terrain.ts";
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { Object3D } from "three";
 import type { Point } from "./movement.ts";
@@ -79,7 +80,7 @@ export const SET_RADIUS = 1.5;
 /** エリアに置く物を、世界の座標で返す。 */
 export function looseIn({ id, center }: AreaSpot): Home[] {
   return (LOOSE_PLACES[id] ?? []).flatMap(({ set, x, z, turn = 0 }) => SETS[set].map((item) => ({
-    kind: item.kind, y: item.y, turn,
+    kind: item.kind, y: groundAt(center.x + x, center.z + z) + item.y, turn,
     x: center.x + x + item.x * Math.cos(turn) + item.z * Math.sin(turn),
     z: center.z + z - item.x * Math.sin(turn) + item.z * Math.cos(turn),
   })));

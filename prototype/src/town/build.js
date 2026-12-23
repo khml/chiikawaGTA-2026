@@ -12,6 +12,7 @@ import { Character } from "../character.js";
 import { createHills, createSky } from "../props/backdrop.js";
 import { createHeadlights } from "../props/night.js";
 import { createSea } from "../sea.ts";
+import { useGround } from "../terrain.ts";
 import { reach } from "../loading.js";
 import { plainGround } from "../snowy-ground.js";
 import { villagerLooks } from "../villagers.ts";
@@ -27,6 +28,8 @@ export async function buildTown({ forceWebGL, chosenAreas }) {
   const { renderer, scene, camera, sun, daylight } = await createScene({ forceWebGL });
   await reach(0.25, "空と海を用意しています…");
   const world = createWorld(chosenAreas);
+  // 町の物を作る前に決める。キャラと車は、作るときに高さを読む
+  useGround(world.heightAt);
   const { areas, bounds } = world;
   const sea = createSea(areas);
   scene.add(new THREE.Mesh(new THREE.CircleGeometry(GROUND_SIZE, 48).rotateX(-Math.PI / 2), plainGround("#cbe0a2")));
