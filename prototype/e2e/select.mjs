@@ -63,7 +63,7 @@ const RULES = [
   [/^prototype\/src\/(audio|sounds)\.[jt]s$/, ["sound", "site", "concert"]],
   [/^prototype\/src\/impact-sounds\.[jt]s$/, ["impact-sound"]],
   [/^prototype\/src\/(features\/bgm|loop-music|town-choice|town-tunes)\.[jt]s$/, ["bgm", "sound", "concert"]],
-  [/^prototype\/src\/(weather|features\/weather|props\/weather)\.[jt]s$/, ["weather", "car", "villagers", "budget"]],
+  [/^prototype\/src\/(weather|snowy-ground|features\/weather|props\/weather)\.[jt]s$/, ["weather", "car", "villagers", "budget"]],
   [/^prototype\/src\/(physics|car-body|wreckage|loose|features\/loose|props\/loose)\.[jt]s$/, ["loose", "tumble", "props", "car", "mission", "budget"]],
   [/^prototype\/src\/action\.[jt]s$/, ["hunt", "car", "quests", "borrow", "repair", "swim", "sea-play", "concert"]],
   [/^prototype\/src\/hunt-view\.[jt]s$/, ["hunt", "boss", "boss-again", "budget"]],

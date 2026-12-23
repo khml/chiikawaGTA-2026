@@ -1,8 +1,9 @@
 // 天気と季節。決まりは weather.js、形は props/weather.js。昼夜の色の上に天気の色を重ねる。
 import * as THREE from "three";
 import { openDrawer } from "../drawer.js";
-import { createFalling, createFootprints, createPainter, createPuddles, createScatter, createUmbrella, hangLights } from "../props/weather.js";
+import { createBurial, createFalling, createFootprints, createPainter, createPuddles, createScatter, createTracks, createUmbrella, hangLights } from "../props/weather.js";
 import { createSheet, element } from "../sheet.js";
+import { RoofMap, setSnowCover } from "../snowy-ground.js";
 import { remarksFor } from "../voices.ts";
 import {
   dropCount, gripOf, SEASON_NAMES, seasonOfDate, SEASONS, skyLook, WEATHER_NAMES, WeatherCycle,
@@ -18,6 +19,9 @@ const UNDECORATED = new Set(["forest"]);
 const COVER_STEPS = 4;
 const CHOICES = [...SEASONS.map((season) => [season, SEASON_NAMES[season]]), [null, "きょうの日付に合わせる"]];
 
+// これより雪が少ないと、地面が見えているので跡を残さない
+const PRINTS_FROM = 0.4;
+
 export function create(town) {
   const drawer = openDrawer(town.storage, "weather");
   const saved = drawer.read()?.season;
@@ -30,6 +34,9 @@ export function create(town) {
   const rain = createFalling(town.scene, RAIN, MOST_DROPS);
   const snow = createFalling(town.scene, SNOW, MOST_DROPS);
   const footprints = createFootprints(town.scene);
+  const tracks = createTracks(town.scene);
+  const roofMap = new RoofMap(town.views);
+  const bury = createBurial(town.views.map(({ detail }) => detail));
   const paint = createPainter(town.views.flatMap(({ detail, far }) => [detail, far]));
   const decorated = town.views.filter(({ area }) => !UNDECORATED.has(area.id));
   const puddles = decorated.map(({ area, detail }) => createPuddles(area.local, detail));
@@ -132,11 +139,19 @@ export function create(town) {
       rain.update(time, town.camera, dropCount(town.quality.level, cycle.rain));
       snow.update(time, town.camera, dropCount(town.quality.level, cycle.snow));
       puddles.forEach((puddle) => puddle(cycle.wet));
-      if (cycle.cover < 0.25) footprints.clear();
-      else {
+      setSnowCover(cycle.cover);
+      bury(cycle.cover);
+      if (cycle.cover > 0) roofMap.drawNext();
+      for (const { mesh } of [footprints, tracks]) mesh.material.opacity = Math.min(1, (cycle.cover - PRINTS_FROM) * 3);
+      if (cycle.cover < PRINTS_FROM) {
+        footprints.clear();
+        tracks.clear();
+      } else {
         town.characters.forEach((c, i) => {
           if (c.object.visible && !c.riding && !c.flying && !c.depth) footprints.walk(i, c.position);
         });
+        const driven = [...town.cars.map(({ object }) => object), ...town.near.flatMap(({ cars }) => cars.map(({ object }) => object))];
+        for (const object of driven) if (object.visible) tracks.roll(object, object.position);
       }
       const remarks = { weather: cycle.weather, season: season() };
       for (const { state, umbrella } of people) {
