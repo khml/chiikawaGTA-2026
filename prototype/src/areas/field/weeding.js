@@ -1,5 +1,5 @@
 // 草むしり検定の進み方。描画に依存しない。
-import { gradeOf, passExam } from "../../notice-board.js";
+import { gradeOf, passExam } from "../../notice-board.ts";
 
 export const WEED_COUNT = 12;
 export const PICK_RADIUS = 0.75;

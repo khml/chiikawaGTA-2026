@@ -1,9 +1,9 @@
 // 図鑑の画面とお礼。釣りと虫とりは record で残し、貝は依頼を見守って残す。
-import { creatureSvg } from "../creature-art.js";
-import { creatureOf, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../creatures.js";
-import { FURNITURE } from "../decor.js";
+import { creatureSvg } from "../creature-art.ts";
+import { creatureOf, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../creatures.ts";
+import { FURNITURE } from "../decor.ts";
 import { openDrawer } from "../drawer.js";
-import { createShellWatch, FieldGuide } from "../field-guide.js";
+import { createShellWatch, FieldGuide } from "../field-guide.ts";
 import { createSheet, element } from "../sheet.js";
 
 // 町の知らせが消えるまで

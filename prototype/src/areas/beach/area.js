@@ -1,11 +1,11 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
-import { WADE_WIDTH } from "../../sea.js";
+import { WADE_WIDTH } from "../../sea.ts";
 import { shellDiving } from "./diving.js";
 import { isletTreasure } from "./islet.js";
 import { treasureHunt } from "./treasure.js";
-import { lingering, NEEDS } from "../../talents.js";
+import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "south";
 const entry = outward(side, -21);
@@ -75,6 +75,7 @@ const bubbles = [
   [-17, 25], [-14.2, 23.2], [-11.4, 25.6], [-8.8, 23], [-6, 25.8], [-3.4, 23], [-0.6, 25.4], [2.2, 24.6],
 ].map(([x, z]) => ({ x, z }));
 
+/** @type {import("../../missions.ts").Mission[]} */
 const missions = [
   {
     title: "貝ひろい", start: { x: -2.6, z: 7.6 }, seconds: 80, reward: 200,
@@ -137,7 +138,7 @@ const plants = [
 const solids = [
   ...solidsOf(landmarks),
   // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.js）
-  ...[["shore", 0], ["deep", WADE_WIDTH]].flatMap(([water, out]) => across(61, 30)
+  .../** @type {const} */ ([["shore", 0], ["deep", WADE_WIDTH]]).flatMap(([water, out]) => across(61, 30)
     .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
   { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },
   ...[[-30, -rope.x], [rope.x, 30]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 30 })),

@@ -3,9 +3,9 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { GARAGE } from "../src/features/garage.js";
 import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
-import { BODY_RADIUS } from "../src/movement.js";
-import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
-import { residentsIn, VILLAGER_RADIUS } from "../src/villagers.js";
+import { BODY_RADIUS } from "../src/movement.ts";
+import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
+import { residentsIn, VILLAGER_RADIUS } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const meadow = createWorld(Object.values(AREAS)).areas.find((area) => area.id === "meadow");

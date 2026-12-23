@@ -3,9 +3,9 @@ import { test } from "node:test";
 import * as THREE from "three";
 import * as AREAS from "../src/areas/index.js";
 import { Character, GLIDE_SPEED, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from "../src/character.js";
-import { jumpSpeedFor, lingering, NEEDS, runSpeedFor, talentOf, tipOf } from "../src/talents.js";
-import { MissionBoard } from "../src/missions.js";
-import { RANKS } from "../src/notice-board.js";
+import { jumpSpeedFor, lingering, NEEDS, runSpeedFor, talentOf, tipOf } from "../src/talents.ts";
+import { MissionBoard } from "../src/missions.ts";
+import { RANKS } from "../src/notice-board.ts";
 import { createWorld } from "../src/world.js";
 
 const NAMES = ["ちいかわ", "ハチワレ", "うさぎ", "モモンガ"];

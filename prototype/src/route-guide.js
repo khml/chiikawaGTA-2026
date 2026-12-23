@@ -1,6 +1,6 @@
 // 道案内の進み方と、地図で選べる決まった場所。描画には依存しない。
 import { ROAD_WIDTH } from "./layout.js";
-import { doorsOf } from "./rooms.js";
+import { doorsOf } from "./rooms.ts";
 import { closestOn } from "./route.js";
 
 /** 着いたとみなす距離。車は扉や印のそばまで寄せられないので、道幅にする。 */

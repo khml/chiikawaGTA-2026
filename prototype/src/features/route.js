@@ -6,7 +6,7 @@ import { createRouter } from "../route.js";
 import { Guidance, placesIn } from "../route-guide.js";
 import { createSheet, element } from "../sheet.js";
 import { onPress } from "../touch.js";
-import { RESIDENT_VOICES } from "../voices.js";
+import { RESIDENT_VOICES } from "../voices.ts";
 
 const KINDS = {
   shop: { name: "店", glyph: "店", color: "#17707c" },

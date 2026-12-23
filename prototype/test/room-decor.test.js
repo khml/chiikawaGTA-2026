@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDrawer } from "../src/drawer.js";
-import { RoomDecor } from "../src/room-decor.js";
+import { RoomDecor } from "../src/room-decor.ts";
 import { Shop } from "../src/shop.js";
 
 function memory(entries = {}) {

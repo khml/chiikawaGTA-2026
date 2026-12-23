@@ -295,6 +295,7 @@ function blades() {
   const s = new Sculpture();
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2;
+    /** @type {(along: number, across: number) => [number, number, number]} */
     const at = (along, across) => [Math.cos(a) * along - Math.sin(a) * across, Math.sin(a) * along + Math.cos(a) * across, 0];
     const rotate = [0, 0, a];
     s.add(box(2.9, 0.12, 0.09, 0.02), WOOD, at(1.45, 0), { rotate });

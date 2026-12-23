@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CAR_RADIUS, MAX_REVERSE, MAX_SPEED, carCircles, collideCar, driveCar } from "../src/vehicle.js";
+import { CAR_RADIUS, MAX_REVERSE, MAX_SPEED, carCircles, collideCar, driveCar } from "../src/vehicle.ts";
 
 const parked = { x: 0, z: 0, heading: 0, speed: 0, steer: 0 };
 const DT = 1 / 60;

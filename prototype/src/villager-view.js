@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
-import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.js";
+import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
 
 const BUBBLE_HEIGHT = 0.34;
 
@@ -45,7 +45,7 @@ export function createBubble() {
   };
 }
 
-/** 町の住人の見た目。動きは villagers.js が決める。 */
+/** 町の住人の見た目。動きは villagers.ts が決める。 */
 export class VillagerView {
   constructor(state, { gltf, bubbleHeight = 1.42, voice }, index, lines) {
     this.lines = lines;

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { bugSpots, BUG_LIMIT } from "../src/bug-catching.js";
-import { ART_SHAPES, creatureSvg } from "../src/creature-art.js";
-import { availableAt, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../src/creatures.js";
-import { SHELL_MISSIONS } from "../src/field-guide.js";
-import { fishingSpot } from "../src/fishing.js";
+import { bugSpots, BUG_LIMIT } from "../src/bug-catching.ts";
+import { ART_SHAPES, creatureSvg } from "../src/creature-art.ts";
+import { availableAt, CREATURES, KINDS, pickCreature, PLACES, TIMES } from "../src/creatures.ts";
+import { SHELL_MISSIONS } from "../src/field-guide.ts";
+import { fishingSpot } from "../src/fishing.ts";
 import { createWorld } from "../src/world.js";
 
 const { areas } = createWorld(Object.values(AREAS));

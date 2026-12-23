@@ -1,6 +1,6 @@
 // 部屋に飾る家具の形。独自の意匠。床の物は FLOOR_RADIUS に収め、正面を -Z へ向けて作る。
 import * as THREE from "three";
-import { FURNITURE, PAINTING_WIDTH } from "../decor.js";
+import { FURNITURE, PAINTING_WIDTH } from "../decor.ts";
 import { place, Sculpture } from "../style.js";
 import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 
@@ -12,7 +12,7 @@ const SHAPES = {
     for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.29, 6), DARK_WOOD, [x, 0.145, z]);
     s.add(ball, "#7fb4cf", [0, 0.49, 0], { scale: [0.17, 0.17, 0.17] });
     s.add(rod(0.09, 0.08, 0.12, 12), "#7fb4cf", [0, 0.67, 0]);
-    for (const [x, y, z, color] of [[-0.14, 0.9, 0.02, "#f3a6b4"], [0.13, 0.95, 0, "#ffd86b"], [0, 0.84, -0.1, "#fffaf0"]]) {
+    for (const [x, y, z, color] of /** @type {const} */ ([[-0.14, 0.9, 0.02, "#f3a6b4"], [0.13, 0.95, 0, "#ffd86b"], [0, 0.84, -0.1, "#fffaf0"]])) {
       s.add(rod(0.012, 0.012, 0.28, 5), "#6f9b4c", [x / 2, 0.79, z / 2], { rotate: [0, 0, -x * 1.6] });
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
@@ -73,7 +73,7 @@ const SHAPES = {
     s.add(box(0.7, 0.44, 0.42, 0.04), "#a9e6e2", [0, 0.74, 0]);
     s.add(box(0.74, 0.05, 0.46, 0.01), WOOD, [0, 0.99, 0]);
     for (const [x, h] of [[-0.24, 0.26], [-0.17, 0.18], [0.25, 0.22]]) s.add(rod(0.012, 0.02, h, 5), "#5fae6c", [x, 0.54 + h / 2, -0.22]);
-    for (const [x, y, color] of [[-0.05, 0.8, "#f0903c"], [0.16, 0.66, "#f59fb4"]]) {
+    for (const [x, y, color] of /** @type {const} */ ([[-0.05, 0.8, "#f0903c"], [0.16, 0.66, "#f59fb4"]])) {
       s.add(ball, color, [x, y, -0.22], { scale: [0.08, 0.055, 0.03] });
       s.add(rod(0.001, 0.05, 0.08, 4), color, [x + 0.1, y, -0.22], { rotate: [0, 0, FLAT] });
       s.add(bead, "#4b3426", [x - 0.04, y + 0.01, -0.25], { scale: [0.014, 0.014, 0.01] });
@@ -138,7 +138,7 @@ const SHAPES = {
     s.add(box(PAINTING_WIDTH, 0.7, 0.05, 0.02), WOOD);
     s.add(box(PAINTING_WIDTH - 0.14, 0.56, 0.05, 0.01), "#cfe8f3", [0, 0, -0.012]);
     s.add(rod(0.08, 0.08, 0.02, 16), "#f2a65a", [0.2, 0.13, -0.04], { rotate: [FLAT, 0, 0] });
-    for (const [x, w, color] of [[-0.16, 0.42, "#8fbf66"], [0.17, 0.4, "#6f9b4c"]]) {
+    for (const [x, w, color] of /** @type {const} */ ([[-0.16, 0.42, "#8fbf66"], [0.17, 0.4, "#6f9b4c"]])) {
       s.add(box(w, 0.2, 0.02, 0.09), color, [x, -0.17, -0.036 - (x > 0 ? 0.004 : 0)]);
     }
   },

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { createLoopPlayer } from "../src/loop-music.js";
-import { SOUNDS } from "../src/sounds.js";
-import { createChooser, HOLD } from "../src/town-choice.js";
-import { SCALES, SONGS, TUNES } from "../src/town-tunes.js";
+import { createLoopPlayer } from "../src/loop-music.ts";
+import { SOUNDS } from "../src/sounds.ts";
+import { createChooser, HOLD } from "../src/town-choice.ts";
+import { SCALES, SONGS, TUNES } from "../src/town-tunes.ts";
 
 const midi = (hertz) => 69 + 12 * Math.log2(hertz / 440);
 const melodyOf = (tune) => tune.notes.filter(({ part }) => part === "melody");

@@ -1,5 +1,5 @@
 // カメラを構えている間の進め方。町の時間は止めず、操作中のキャラと仲間の向きと姿だけを引き受ける。
-import { turnToward } from "./movement.js";
+import { turnToward } from "./movement.ts";
 import { PhotoPanel } from "./photo-panel.js";
 import { applyPose, releasePose } from "./pose.js";
 

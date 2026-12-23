@@ -8,7 +8,12 @@ import { ball, DARK_WOOD, rod } from "./shapes.js";
 // 通路の両脇の茂みから、森までの間
 const CLEARING = 9.5;
 
-/** エリアのすぐ外を囲む森。通路のところは空ける。grows は、そこに木が生えるか（エリアの座標）。 */
+/**
+ * エリアのすぐ外を囲む森。通路のところは空ける。grows は、そこに木が生えるか（エリアの座標）。
+ * @param {any} area
+ * @param {THREE.Object3D} scene
+ * @param {(p: { x: number, z: number }) => boolean} [grows]
+ */
 export function forest(area, scene, grows = () => true) {
   const woods = new Sculpture();
   for (let i = 0; i < 90; i++) {
@@ -68,7 +73,7 @@ export function createSky(scene) {
     mesh.renderOrder = -1;
     sky.add(mesh);
   }
-  const distant = [...sky.children];
+  const distant = /** @type {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]} */ ([...sky.children]);
   const { stars, moon, update } = createNightSky();
   sky.add(stars, moon);
   sky.userData.night = (amount) => {

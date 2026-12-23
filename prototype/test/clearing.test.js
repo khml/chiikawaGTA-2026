@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { findField, keepOutOf, localIn, makeClear, pointIn } from "../src/clearing.js";
+import { findField, keepOutOf, localIn, makeClear, pointIn } from "../src/clearing.ts";
 import { ROAD_WIDTH } from "../src/layout.js";
-import { doorsOf } from "../src/rooms.js";
+import { doorsOf } from "../src/rooms.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

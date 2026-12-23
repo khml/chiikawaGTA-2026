@@ -1,7 +1,7 @@
 // 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
-import { PLANT_FRAGILITY } from "./destruction.js";
+import { PLANT_FRAGILITY } from "./destruction.ts";
 import { distanceToLine, HALF_SIZE, networkOf, outward, PITCH, SIDES } from "./layout.js";
-import { square } from "./movement.js";
+import { square } from "./movement.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
 // 通路に入ったときには、両端のエリアが動き始めている距離

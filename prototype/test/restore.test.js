@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { Destruction } from "../src/destruction.js";
-import { Villagers } from "../src/villagers.js";
+import { Destruction } from "../src/destruction.ts";
+import { Villagers } from "../src/villagers.ts";
 import { createWorld } from "../src/world.js";
 
 const FAR = { x: 500, z: 500 };

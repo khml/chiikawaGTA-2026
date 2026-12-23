@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY_RADIUS, inputDirection, resolvePosition, turnToward } from "../src/movement.js";
+import { BODY_RADIUS, inputDirection, resolvePosition, turnToward } from "../src/movement.ts";
 
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≒ ${expected}`);

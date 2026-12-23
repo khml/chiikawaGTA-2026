@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { ROAD_WIDTH } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
-import { dropAt } from "../weather.js";
+import { dropAt } from "../weather.ts";
 
 // 木と茂みと遠くの森の色（props/plants.js, area-view.js, props/backdrop.js）を、季節の色へ読み替える
 const FOLIAGE = {

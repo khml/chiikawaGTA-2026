@@ -1,5 +1,5 @@
 // 4人の住人の依頼を、キー（PC）かタッチ（スマートフォン）の操作で、住人から受けて報酬まで行う。
-import { RESIDENT_VOICES } from "../src/voices.js";
+import { RESIDENT_VOICES } from "../src/voices.ts";
 import { createPilot } from "./pilot.mjs";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

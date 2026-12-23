@@ -80,14 +80,14 @@ export class ShopPanel {
   hide() {
     byId("shop").hidden = true;
     document.body.classList.remove("shopping");
-    document.activeElement?.blur();
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
     if (this.trying) this.try(null);
   }
 
   render() {
     const { shop, character } = this;
     byId("shop-money").textContent = `${shop.wallet.money}円`;
-    this.tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", i === this.shelf));
+    this.tabs.forEach((tab, i) => tab.setAttribute("aria-pressed", String(i === this.shelf)));
     GOODS.forEach((item, i) => {
       this.rows[i].hidden = !SHELVES[this.shelf].kinds.includes(item.kind);
       const button = this.buttons[i];

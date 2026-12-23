@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findPath } from "../../../e2e/pilot.mjs";
-import { MissionBoard } from "../../missions.js";
-import { resolvePosition } from "../../movement.js";
-import { createSea, openWater } from "../../sea.js";
-import { CAR_RADIUS } from "../../vehicle.js";
+import { MissionBoard } from "../../missions.ts";
+import { resolvePosition } from "../../movement.ts";
+import { createSea, openWater } from "../../sea.ts";
+import { CAR_RADIUS } from "../../vehicle.ts";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/area.js";
 import { beach, digSpots, islet } from "./area.js";
