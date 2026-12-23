@@ -102,7 +102,7 @@ test("住人の依頼は、エリアの依頼の順番を進めず、いつで�
   const board = new MissionBoard(meadow.missions);
   const first = board.mission.title;
   assert.equal(board.targets[0], meadow.missions[0].start);
-  for (const mission of meadow.missions.filter((m) => m.from)) {
+  for (const mission of meadow.missions.filter((m) => m.from && !m.unlock)) {
     assert.ok(board.targets.includes(mission.start), mission.title);
     finish(board, mission, (list) => list);
     assert.equal(board.mission.title, first);

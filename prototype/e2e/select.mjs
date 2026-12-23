@@ -30,6 +30,8 @@ const RULES = [
   [/^prototype\/src\/areas\/index\.js$/, WIDE],
   [/^prototype\/src\/(features|drawer|sheet)\.js$|^prototype\/src\/features\/index\.js$/, WIDE],
   [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
+  [/^prototype\/src\/(car|vehicle|car-types|features\/garage|props\/car-parts|props\/night)\.js$/, ["garage", "budget"]],
+  [/^prototype\/src\/haul\.js$/, ["garage", "mission", "notice"]],
   [/^prototype\/src\/traffic\.js$/, ["car", "traffic", "villagers", "boss", "boss-again"]],
   [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area", "guide", "quests", "concert", "notice"]],
   [/^prototype\/src\/(shop|shop-panel|hats|clothes|decor)\.js$/, ["shop", "touch", "decor", "clothes"]],

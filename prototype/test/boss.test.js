@@ -105,7 +105,7 @@ test("走っている間はつつけず、3回つつくまでは終わらない"
 test("森や草原の無い世界では、キメラの依頼が出ない", () => {
   for (const out of ["forest", "meadow"].filter((id) => AREAS[id].side)) {
     const world = createWorld(Object.values(AREAS).filter(({ id }) => id !== out));
-    assert.ok(!world.areas.flatMap(({ missions }) => missions).some(({ unlock }) => unlock), out);
+    assert.ok(!world.areas.flatMap(({ missions }) => missions).some(({ title }) => title === boss.title), out);
   }
 });
 

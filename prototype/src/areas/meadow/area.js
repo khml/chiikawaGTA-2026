@@ -1,5 +1,6 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
+import { haul } from "../../haul.js";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
 
 const network = createNetwork({
@@ -41,6 +42,9 @@ const landmarks = [
     [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4],
   ].map(([x, z, color, face]) => ({ kind: "house", x, z, r: 1.6, color, face })),
 ];
+
+// まとめてお届けの受け取り場所と届け先。ほかの依頼の場所を使い、草木の並びを変えない
+const haulSpots = [roadside("E", "F", 0.48, 0.8), roadside("A", "B", 0.16, -0.8), roadside("B", "C", 0.8, -0.8)];
 
 const missions = [
   {
@@ -97,6 +101,12 @@ missions.push({
     { text: "草原に落ちた本を6冊、歩いてひろおう", short: "本を6冊ひろう", kind: "book", onFoot: true, radius: 0.9, targets: books },
     { text: "本屋さんへ返そう", short: "本屋へ返す", carry: true, onFoot: true, targets: [atStall] },
   ],
+});
+// 同じ住人の次の番。本を届けたあとに渡すので、unlock は掲示板で先に選べないようにするためだけのもの
+missions.push({
+  title: "おにぎりを2軒へ", from: "bookseller", start: atStall, seconds: 180, reward: 240,
+  unlock: { title: "迷子の本さがし", times: 1 },
+  stages: [{ text: "荷物を2つ、2軒に届けよう", short: "荷物を2軒へ", carry: true, targets: haulSpots, play: haul }],
 });
 /** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
 const quests = [{
