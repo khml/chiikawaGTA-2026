@@ -3,8 +3,8 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { fishingSpot } from "../src/fishing.ts";
 import { distanceToLine, networkOf } from "../src/layout.js";
-import { createRouter, NEAR } from "../src/route.js";
-import { ARRIVE, Guidance, placesIn, STRAY } from "../src/route-guide.js";
+import { createRouter, NEAR } from "../src/route.ts";
+import { ARRIVE, Guidance, placesIn, STRAY } from "../src/route-guide.ts";
 import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));

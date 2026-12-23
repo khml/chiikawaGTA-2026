@@ -1,6 +1,6 @@
 // 操作していない車と住人、車の貸し借りと傷み、壊れた物。買い物やお手伝いの間は、まとめて止まる。
 import { createDamageSounds } from "../impact-sounds.ts";
-import { sightOf } from "../sight.js";
+import { sightOf } from "../sight.ts";
 import { poseOf, slide } from "../shove.ts";
 
 /**
