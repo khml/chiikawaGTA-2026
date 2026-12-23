@@ -11,6 +11,7 @@ import { create as resume } from "./resume.js";
 import { create as route } from "./route.js";
 import { create as save } from "./save.js";
 import { create as loose } from "./loose.js";
+import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
 import { create as weather } from "./weather.js";
 import { create as welcome } from "./welcome.js";
@@ -33,6 +34,7 @@ export const FEATURES = [
   loose,
   weather,
   fieldGuide,
+  nooks,
   fishing,
   bugs,
   route,

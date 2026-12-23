@@ -95,6 +95,7 @@ const RULES = [
   [/^prototype\/src\/(daily|features\/daily)\.[jt]s$/, ["daily"]],
   [/^prototype\/src\/(missions|resume|features\/resume)\.[jt]s$/, ["resume"]],
   [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.js$/, ["wide"]],
+  [/^prototype\/src\/(nook-book\.ts|features\/nooks\.js|areas\/meadow\/nooks(-view)?\.[jt]s|follow\.js)$/, ["nooks", "wide"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 
