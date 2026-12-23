@@ -5,8 +5,8 @@ import { CAR, FOOT, START } from "./economy.ts";
 import { pointOn, polyline } from "./layout.js";
 import type { Mission, MissionPoint, MissionStage } from "./missions.ts";
 import type { Obstacle, Point, Rect } from "./movement.ts";
-import { createRouter } from "./route.js";
-import { placesIn } from "./route-guide.js";
+import { createRouter } from "./route.ts";
+import { placesIn } from "./route-guide.ts";
 import { TALK_SPOTS } from "./stories.ts";
 import { NAMES } from "./story-text.ts";
 
@@ -19,7 +19,7 @@ export const TITLES: Record<DailyType, string> = {
 };
 
 interface Area {
-  id: string; name: string; center: Point; roads: { points: Point[] }[]; obstacles: Obstacle[];
+  id: string; name: string; center: Point; roads: { points: Point[] }[]; passages: Point[][]; obstacles: Obstacle[];
   landmarks: (Point & { kind: string; r: number })[]; doorstep?: Point; notice?: Point;
   [extra: string]: any;
 }

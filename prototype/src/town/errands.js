@@ -1,7 +1,7 @@
 // 依頼を進め、案内、地図、荷物に写す。
 import { CAST } from "../cast.js";
 import { createParcel } from "../markers.js";
-import { sightOf } from "../sight.js";
+import { sightOf } from "../sight.ts";
 import { watchPicks } from "../sounds.ts";
 import { talentOf } from "../talents.ts";
 import { onPress } from "../touch.js";

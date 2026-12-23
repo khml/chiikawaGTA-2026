@@ -2,8 +2,8 @@
 import * as THREE from "three";
 import { openDrawer } from "../drawer.ts";
 import { drawRoute, LAND, ROUTE_COLOR } from "../minimap.js";
-import { createRouter } from "../route.js";
-import { Guidance, placesIn } from "../route-guide.js";
+import { createRouter } from "../route.ts";
+import { Guidance, placesIn } from "../route-guide.ts";
 import { createSheet, element } from "../sheet.js";
 import { onPress } from "../touch.js";
 import { RESIDENT_VOICES } from "../voices.ts";
