@@ -160,10 +160,10 @@ async function start() {
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
 
   await reach(0.85, "明かりをつけています…");
-  const drawing = createDrawing(renderer, scene, camera);
+  const drawing = createDrawing(renderer, scene, camera, sun);
   const quality = new Quality(({ pixelRatio, shadows, glow }) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
-    sun.castShadow = shadows;
+    drawing.shadows = shadows;
     drawing.glow = glow;
   });
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
