@@ -4,7 +4,7 @@ title: "住人と仲良くなると進む、続きのある話を作る"
 status: "todo"
 priority: "medium"
 tags: ["story", "quest"]
-depends_on: []
+depends_on: ["0050"]
 blocks: []
 ---
 チケット番号: 0049
@@ -55,7 +55,7 @@ blocks: []
 
 ## 依存関係
 
-- なし
+- 前提チケット: 0050 本屋と、4体それぞれの部屋に入れるようにする
 
 ---
 

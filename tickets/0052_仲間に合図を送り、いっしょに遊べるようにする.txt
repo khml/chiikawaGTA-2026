@@ -4,7 +4,7 @@ title: "仲間に合図を送り、いっしょに遊べるようにする"
 status: "todo"
 priority: "medium"
 tags: ["character", "party"]
-depends_on: []
+depends_on: ["0045"]
 blocks: []
 ---
 チケット番号: 0052
@@ -53,7 +53,7 @@ blocks: []
 
 ## 依存関係
 
-- なし
+- 前提チケット: 0045 4体それぞれに得意なことを持たせ、選ぶ楽しみを作る
 
 ---
 

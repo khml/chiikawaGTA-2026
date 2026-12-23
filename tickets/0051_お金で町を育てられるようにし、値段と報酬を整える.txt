@@ -4,7 +4,7 @@ title: "お金で町を育てられるようにし、値段と報酬を整える
 status: "todo"
 priority: "medium"
 tags: ["shop", "world"]
-depends_on: []
+depends_on: ["0050"]
 blocks: []
 ---
 チケット番号: 0051
@@ -54,7 +54,7 @@ blocks: []
 
 ## 依存関係
 
-- なし
+- 前提チケット: 0050 本屋と、4体それぞれの部屋に入れるようにする
 
 ---
 
