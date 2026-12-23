@@ -1,6 +1,8 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
 import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork } from "../../layout.js";
+import { haul } from "../../haul.js";
 import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
+import { lingering, NEEDS } from "../../talents.js";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -45,6 +47,8 @@ const landmarks = [
 
 // 本屋の住人の持ち場の近くに建てる店。scatter の後で足すのは、先に足すと町じゅうの植物の並びが変わるため
 const bookshop = { kind: "bookshop", x: -1.75, z: -10.5, r: 1.15, face: -0.4, room: "bookshop" };
+// まとめてお届けの受け取り場所と届け先。ほかの依頼の場所を使い、草木の並びを変えない
+const haulSpots = [roadside("E", "F", 0.48, 0.8), roadside("A", "B", 0.16, -0.8), roadside("B", "C", 0.8, -0.8)];
 
 const missions = [
   {
@@ -125,6 +129,23 @@ const scattered = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [
   ...residentSpots(residents), { ...atTable, r: 1.3 },
 ])];
 const plants = scattered.filter((p) => p.fence || !inTheWay(p));
+
+// ハチワレの話し上手を使う依頼。草木の並びを変えないよう、草木を置いたあとに足す
+const listeners = [[12.6, -2.2], [8, -11], [-2.5, -12.6], [-7.6, -4]].map(([x, z]) => ({ x, z }));
+missions.push({
+  title: "お話会のお知らせ", from: "bookseller", start: atStall, seconds: 100, reward: 150,
+  ask: "お話会を知らせてくれる？", thanks: "みんな来てくれそう！",
+  stages: [{
+    text: "印の所でお話会を知らせよう", short: "知らせる", onFoot: true, targets: listeners,
+    play: lingering({ need: NEEDS.talk, text: "印の所でお話会を知らせよう", short: "知らせる", done: "聞いてもらえた！" }),
+  }],
+});
+// 本屋さんの最後の番。本を届けたあとに渡すので、unlock は掲示板で先に選べないようにするためだけのもの
+missions.push({
+  title: "おにぎりを2軒へ", from: "bookseller", start: atStall, seconds: 180, reward: 240,
+  unlock: { title: "迷子の本さがし", times: 1 },
+  stages: [{ text: "荷物を2つ、2軒に届けよう", short: "荷物を2軒へ", carry: true, targets: haulSpots, play: haul }],
+});
 
 // 丸い物は円で、細長い物は円を並べて近似する
 const solids = [

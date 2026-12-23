@@ -10,8 +10,9 @@ import { Lending } from "./borrow.js";
 import { BorrowView } from "./borrow-view.js";
 import { createScene, fadeOccluders, placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { Car } from "./car.js";
+import { CAR_TYPES, COLORS, Garage, GARAGE_CARS, topSpeedOf } from "./car-types.js";
 import { CAST, VILLAGERS } from "./cast.js";
-import { Character, DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "./character.js";
+import { Character, DODGE_JUMP, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from "./character.js";
 import { ConcertView } from "./concert-view.js";
 import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
@@ -59,17 +60,17 @@ import { poseOf, shove, slide } from "./shove.js";
 import { heardAt, Listener, watchPicks } from "./sounds.js";
 import { createDamageSounds, hitSounds } from "./impact-sounds.js";
 import { toon } from "./style.js";
+import { jumpSpeedFor, runSpeedFor, talentOf } from "./talents.js";
 import { createTouchControls, drivingInput, isTouchMode, onPress, RUN_TILT, startsWithTouch } from "./touch.js";
 import { createTouchMenu } from "./touch-menu.js";
 import { createGuide } from "./guide.js";
 import { createRepair } from "./repair.js";
-import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
+import { MAX_SPEED } from "./vehicle.js";
 import { passable, threatsTo, villagerLooks } from "./villagers.js";
 import { createWorld } from "./world.js";
+import { ROAD_WIDTH } from "./layout.js";
 
-const CAR_COLORS = ["#f7a8b8", "#8cc6ee", "#f9d977"];
 const GROUND_SIZE = 420;
-const GOLD = "#ffc21a";
 const BOARD_DISTANCE = 1.1;
 // 演奏を始める場所からの距離。依頼の開始の光と同じ
 const STAGE_REACH = 1.5;
@@ -117,7 +118,7 @@ async function start() {
   }));
 
   const cars = areas.flatMap((area) => area.parking).map(({ x, z, heading }, i) => {
-    const car = new Car(CAR_COLORS[i % CAR_COLORS.length], x, z, heading);
+    const car = new Car(COLORS[i % GARAGE_CARS].hex, x, z, heading);
     car.object.add(createHeadlights());
     scene.add(car.object);
     return car;
@@ -142,7 +143,7 @@ async function start() {
   const propBreak = new PropBreak(destruction, views, debris);
   const damageLooks = cars.map((car) => new DamageLook(car.model));
   // 代わってもらった町の車。借りている間だけ cars に加わるので、傷みの見た目はその番号に置く
-  const spare = new Car(CAR_COLORS[0], 0, 0, 0, true);
+  const spare = new Car(COLORS[0].hex, 0, 0, 0, true);
   spare.object.add(createHeadlights());
   damageLooks.push(new DamageLook(spare.model));
   // 遊びは町の部品がそろってから作る。それまでに押されたキーが読めるよう、空の一覧を先に置く
@@ -170,13 +171,16 @@ async function start() {
   const hud = new MissionHud();
   const minimap = new Minimap(document.getElementById("map"), world);
   const parcel = createParcel();
-  scene.add(parcel);
+  const secondParcel = createParcel();
+  secondParcel.visible = false;
+  scene.add(parcel, secondParcel);
   let time = 0;
   const view = { yaw: 0.5, pitch: 0.32, distance: 4.2, sinceDrag: 0 };
 
   let active = 0;
   const shop = new Shop(wallet, CAST.length, openStorage());
   const shopPanel = new ShopPanel(shop, { onChange: applyPurchases, onClose: () => shopPanel.hide() });
+  const garage = new Garage(wallet, openDrawer(openStorage(), "garage"));
   scene.add(createShopfront(counter));
   const noticeSpot = areas.find((area) => area.notice).notice;
   scene.add(createNoticeBoard(noticeSpot));
@@ -187,10 +191,14 @@ async function start() {
   });
   function applyPurchases() {
     characters.forEach((character, i) => character.wear(shop.outfit(i, i === active ? shopPanel.trying : null)));
+    garage.syncGold(shop.isOn("gold"));
     cars.forEach((car, i) => {
-      car.topSpeed = shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
-      // 代わってもらった車は、金色に塗らない
-      if (car !== spare) car.setColor(shop.isOn("gold") ? GOLD : CAR_COLORS[i % CAR_COLORS.length]);
+      // 代わってもらった車は、ガレージで飾った姿にも金色にもしない
+      if (car !== spare) {
+        car.setStyle(garage.styleOf(i));
+        car.setColor(garage.paintOf(i, { goldOn: shop.isOn("gold"), goldOwned: shop.owned.has("gold") }));
+      }
+      car.topSpeed = topSpeedOf(car.traits, shop.isOn("turbo"));
     });
   }
   // PCの起動は変えないので、描くのはタッチで始まる画面だけ。途中でタッチに替えた画面は名前を出す
@@ -437,7 +445,7 @@ async function start() {
     const character = characters[active];
     if (flight.flyer || features.busy) return;
     if (!repeated && !character.grounded && canFly()) flight.start(character);
-    else character.jump(shop.effect.jumpSpeed);
+    else character.jump(jumpSpeedFor(talentOf(character.name), shop.effect.jumpSpeed ?? JUMP_SPEED));
   };
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
   const jump = (repeated) => {
@@ -554,16 +562,18 @@ async function start() {
     const slotOf = new Map(followers.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...followers]) {
       const flown = aloft && character === leader;
+      const talent = talentOf(character.name);
+      const glide = character === leader && !flown && Boolean(talent.glide && (input.jump || input.brake));
       const { direction, speed } = character === leader
         ? {
           direction: inputDirection(flown && flight.sliding ? {} : input, view.yaw),
-          speed: flown ? FLY_SPEED : (running ? RUN_SPEED : WALK_SPEED) * boost,
+          speed: flown ? FLY_SPEED : (running ? runSpeedFor(talent, RUN_SPEED) : WALK_SPEED) * boost,
         }
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : othersOf(character).filter((c) => !overhead(c)).map(circleOf);
       const around = flown ? flightWalls(obstacles()) : character === leader ? solid : [...wallsFor(character), ...others];
-      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds);
+      character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds, glide);
     }
     const { x, y, z } = leader.position;
     // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
@@ -600,6 +610,7 @@ async function start() {
     const roadGap = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
     const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
       { walls, bounds, roadGap, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
+    driving.onRough = roadGap(driving.state) > ROAD_WIDTH / 2;
     driving.update(dt, leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits);
@@ -711,6 +722,8 @@ async function start() {
     const friends = together && !driving ? othersOf(characters[active]) : [];
     const player = {
       x: place.x, z: place.z, driving: Boolean(driving), friends: friends.map((c) => c.position), reach: shop.effect.reach,
+      talent: talentOf(CAST[active].name), height: driving ? 0 : position.y,
+      cargo: driving?.traits.cargo ?? 1,
       // 大きな相手が跳び越える物と、画面に映る所か
       others: [...parkedCars().map((car) => car.state), ...near.flatMap(({ traffic }) => traffic.cars)], seen: (p) => sightOf(camera)(p),
     };
@@ -736,7 +749,10 @@ async function start() {
     // 開始の光がお客さんに重なると、姿が見分けにくい
     markers.update(ramen.open ? { targets: [] } : shown, time);
 
-    parcel.visible = Boolean(board.stage?.carry);
+    // 荷物の数を数える依頼は、積んでいる分だけ見せる
+    const loaded = board.play?.carrying ?? (board.stage?.carry ? 1 : 0);
+    parcel.visible = loaded > 0;
+    secondParcel.visible = loaded > 1;
     if (driving) {
       // 車では頭上だと視界の邪魔なので、ボンネットに載せる
       const spot = driving.local(0, 1);
@@ -746,6 +762,8 @@ async function start() {
       parcel.position.set(position.x, position.y + CAST[active].top, position.z);
       parcel.rotation.y = object.rotation.y;
     }
+    secondParcel.position.copy(parcel.position).y += 0.42;
+    secondParcel.rotation.y = parcel.rotation.y + 0.4;
     minimap.draw({
       player, heading: driving ? driving.state.heading : object.rotation.y,
       friends: characters.filter((c, i) => i !== active && !c.riding).map((c) => c.position),
@@ -962,7 +980,7 @@ async function start() {
   /** 足した遊びに渡す、町の窓口。 */
   const town = {
     scene, camera, view, areas, world, views, characters, cars, sea, clock, wallet, shop, album, hud, markers, minimap, debris, destruction,
-    audio, listener, held, load, indoors, villagerModels, boards, notice, faces, bounds, flight, daylight, sun, sky,
+    audio, listener, held, load, indoors, villagerModels, boards, notice, faces, bounds, flight, daylight, sun, sky, garage, quality,
     storage: openStorage(),
     get active() { return active; },
     get leader() { return characters[active]; },
@@ -979,6 +997,8 @@ async function start() {
         || shopPanel.open || decorPanel.open || ramen.open || notice.open || features.open || features.busy);
     },
     obstacles, movers, applyPurchases, redecorate, toggleTogether,
+    /** ほかの遊びは features.get(id) で呼ぶ。 */
+    features,
     say: (text) => hud.say(text),
     /** お金と買った物を残す。遊びの記録は drawer.js に残す。 */
     save: () => shop.save(),

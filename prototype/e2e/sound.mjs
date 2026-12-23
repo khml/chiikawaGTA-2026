@@ -107,6 +107,8 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await adv(delivery.seconds + 1);
   once("時間切れで鳴る", await heard(), "failed");
 
+  // 草を1本ずつ抜く子にする。ちいかわは2本まとめて抜くので、鳴る回数が本数と合わない
+  await tap("Digit2", "2");
   await ev("game.board.index = 2; game.board.wait()");
   // 開始地点の外にいたことを、先に1コマ見せないと始まらない
   await adv(0.1);

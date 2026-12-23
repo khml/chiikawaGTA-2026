@@ -5,6 +5,7 @@ import { WADE_WIDTH } from "../../sea.js";
 import { shellDiving } from "./diving.js";
 import { isletTreasure } from "./islet.js";
 import { treasureHunt } from "./treasure.js";
+import { lingering, NEEDS } from "../../talents.js";
 
 const side = "south";
 const entry = outward(side, -21);
@@ -107,6 +108,17 @@ const clear = [
   ...landmarks.filter(({ kind }) => kind === "parasol").map(({ x, z }) => ({ x, z, r: 1.4 })),
   ...across(5, 6).map((d) => ({ x: pier.x, z: 18 + d, r: 2.2 })),
 ];
+// モモンガの滑空を使う依頼。草木の並びを変えないよう、よける場所を決めたあとに足す
+const fluffs = [[-16, 10], [-12, 12], [-8, 10.5], [-4.5, 12.5], [2.5, 12], [6.5, 9]]
+  .map(([x, z]) => ({ x, z, kind: "fluff" }));
+missions.push({
+  title: "風のわたげ", start: { x: -9, z: 7.5 }, seconds: 100, reward: 150,
+  stages: [{
+    text: "わたげは長く浮くか、下で待って取ろう", short: "わたげ集め", onFoot: true, noFly: true, targets: fluffs,
+    play: lingering({ need: NEEDS.float, text: "わたげは長く浮くか、下で待って取ろう", short: "わたげ集め", done: "つかまえた！" }),
+  }],
+});
+
 const land = { ...network, circuits, landmarks };
 const inland = scatter(land, [
   { kind: "bush", count: 34, r: 0.95 }, { kind: "tree", count: 14, r: 0.9, solid: 0.32 },

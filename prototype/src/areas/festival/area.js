@@ -2,6 +2,7 @@
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
 import { FRONT, PAY, perform, SONGS } from "./concert.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { lingering, NEEDS } from "../../talents.js";
 
 const side = "east";
 const entry = outward(side, -21);
@@ -140,6 +141,17 @@ const clear = [
   // 屋台の前は、近づいて眺められるように空ける
   ...stalls.map(({ x, z, face }) => ({ x: x + Math.sin(face) * 1.8, z: z + Math.cos(face) * 1.8, r: 1 })),
 ];
+// うさぎの身軽さを使う依頼。草木の並びを変えないよう、よける場所を決めたあとに足す
+const caught = [[-6, 4], [-10, -1], [-6, -6], [6, 6.5], [11, 2.5], [0, 8]]
+  .map(([x, z]) => ({ x, z, kind: "festivalBalloon" }));
+missions.push({
+  title: "ひっかかった風船", start: { x: -11.5, z: 4 }, seconds: 100, reward: 150,
+  stages: [{
+    text: "風船は高く跳ぶか、下で引いて取ろう", short: "風船を取る", onFoot: true, noFly: true, targets: caught,
+    play: lingering({ need: NEEDS.reachUp, text: "風船は高く跳ぶか、下で引いて取ろう", short: "風船を取る", done: "取れた！" }),
+  }],
+});
+
 const land = { ...network, circuits, landmarks };
 const outer = scatter(land, [
   { kind: "tree", count: 16, r: 0.9, solid: 0.32 }, { kind: "bush", count: 6, r: 0.9 },

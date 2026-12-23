@@ -10,6 +10,9 @@ export const FURNITURE = [
   { id: "plush", kind: "furniture", fits: "floor", height: 1.3, name: "大きなぬいぐるみ", price: 900, note: "おうちの床に飾れる" },
   // 値段の無い物は、お店に並ばず、依頼のお礼でだけもらえる
   { id: "acorn", kind: "furniture", fits: "floor", height: 1.1, name: "木の実の置物", note: "キメラを追い払ったお礼" },
+  { id: "fishtank", kind: "furniture", fits: "floor", height: 1.1, name: "水槽", note: "図鑑が10種類のお礼" },
+  { id: "bugcage", kind: "furniture", fits: "floor", height: 1, name: "虫かご", note: "図鑑が20種類のお礼" },
+  { id: "shellshelf", kind: "furniture", fits: "floor", height: 1.1, name: "貝がらの棚", note: "図鑑が30種類のお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
 ];
