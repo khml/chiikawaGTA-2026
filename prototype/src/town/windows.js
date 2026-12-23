@@ -27,6 +27,7 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     get near() { return around.near; },
     get night() { return clock.night; },
     get concert() { return screens.concert.active; },
+    get photoShots() { return screens.photo.shots; },
     /** 遊びが足した、通れない物。 */
     get solids() { return features.solids; },
     /** ほかの遊びや画面の途中で、新しい遊びを始められない間は true。 */

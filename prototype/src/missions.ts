@@ -38,6 +38,14 @@ export interface Mission {
   exam?: boolean; night?: boolean; offshore?: boolean; spot?: boolean; cycled?: boolean;
   unlock?: { title: string; times: number };
   gift?: string; clears?: string[];
+  /** 所要時間の目安（秒）。道のりから作った依頼が、economy.ts の表より正確な値を持つ。 */
+  estimate?: number;
+  /** true は制限時間を縮めず、余った時間の上乗せもしない。急がせないため。 */
+  flat?: boolean;
+  /** 払う直前に呼ぶ。false なら報酬を払わない。 */
+  claim?(): boolean;
+  /** 失敗の知らせに添える、受け直し方。黄色い光の無い依頼で使う。 */
+  retry?: string;
 }
 
 const CAR_TARGET_RADIUS = 1.8;
@@ -86,6 +94,8 @@ export class MissionBoard {
   finished = new Map<string, number>();
   nightMission: Mission | undefined;
   index = 0;
+  /** 順番にも住人にも属さず、外の遊びが始める依頼。途中からの再開で探せるように持つ。 */
+  extras: Mission[] = [];
   round = 0;
   dark = false;
   nightDone = false;
@@ -191,10 +201,10 @@ export class MissionBoard {
   }
 
   get seconds() {
-    const { title, from, cycled, seconds = Infinity } = this.mission;
+    const { title, from, cycled, flat, seconds = Infinity } = this.mission;
     // 縮めるのは遊び始めてからの周だけ。保存した回数で縮めると、開き直すたびに厳しいまま始まる
     const round = from && !cycled ? this.finished.get(title) ?? 0 : this.round;
-    return this.special ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
+    return this.special || flat ? seconds : seconds * Math.max(MIN_TIME_SCALE, TIGHTEN ** round);
   }
 
   /** 次に向かう場所。待機中は開始地点。 */
@@ -271,9 +281,9 @@ export class MissionBoard {
         return { type: "progress", text: result.text };
       }
       if (result) return this.finishStage(result.bonus);
-      const { title, from } = this.mission;
+      const { title, from, retry } = this.mission;
       this.wait();
-      return { type: "failed", title, from };
+      return { type: "failed", title, from, retry };
     }
 
     const { stage } = this;
@@ -311,17 +321,17 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled, thanks, gift, spot } = this.mission;
-    const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
+    const { title, reward, from, cycled, thanks, gift, spot, flat } = this.mission;
+    const spare = !flat && Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const base = reward + spare * SECONDS_BONUS + bonus;
     const tip = from ? tipOf(this.talent, base) : 0;
-    const earned = base + tip;
+    const earned = this.mission.claim?.() === false ? 0 : base + tip;
     this.money += earned;
     countDone(this.wallet, title, this.timesOf(title) + 1);
     this.finished.set(title, (this.finished.get(title) ?? 0) + 1);
     const offer = this.offers.get(from);
     if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
-    else if (this.special) this.nightDone = true;
+    else if (this.special === this.mission) this.nightDone = true;
     else if (!spot) this.index = (this.index + 1) % this.missions.length;
     if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
