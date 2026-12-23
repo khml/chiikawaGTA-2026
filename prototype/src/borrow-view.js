@@ -1,6 +1,6 @@
 // 代わってもらった車の見た目の入れ替えと、待つ住人の姿。
 import { VillagerView } from "./villager-view.js";
-import { MAX_SPEED, TURBO_SPEED } from "./vehicle.js";
+import { CAR_TYPES, topSpeedOf } from "./car-types.js";
 
 const VOICE = { greeting: "どうぞ〜", lines: ["ドライブ、いってらっしゃい", "ゆっくり使ってね"] };
 
@@ -17,7 +17,8 @@ export class BorrowView {
     this.parents.set(source, view.object.parent);
     view.object.removeFromParent();
     this.spare.setColor(`#${view.model.body.color.getHexString()}`);
-    this.spare.topSpeed = this.shop.isOn("turbo") ? TURBO_SPEED : MAX_SPEED;
+    // 借りた車は、ガレージで変えない
+    this.spare.topSpeed = topSpeedOf(CAR_TYPES.standard, this.shop.isOn("turbo"));
     this.spare.place();
     this.scene.add(this.spare.object);
     this.source = source;

@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { addInk, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CarDamage } from "./damage.js";
+import { CAR_TYPES, plainStyle } from "./car-types.js";
+import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
+import { setHeadlightTone } from "./props/night.js";
 import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.js";
 
 const WHEEL_RADIUS = 0.27;
@@ -13,8 +16,10 @@ const SEAT_HEIGHT = 0.3;
 
 const paint = toon
 
-function buildModel(color, roofed) {
-  const car = new THREE.Group();
+function buildModel(color, roofed, style = {}, car = new THREE.Group()) {
+  // 組み直すときに外せるよう、ここで足した部品を覚える。前照灯や傷みの跡は、あとから別に足される
+  const before = car.children.length;
+  const { radius = WHEEL_RADIUS, track = 0.76, width = 0.2 } = bodyShapeOf(style.type);
   const add = (geometry, material, x, y, z, parent = car) => {
     const m = new THREE.Mesh(geometry, material);
     m.position.set(x, y, z);
@@ -56,7 +61,8 @@ function buildModel(color, roofed) {
   const wheel = add(new THREE.TorusGeometry(0.15, 0.022, 8, 24), dark, SEATS[0][0], 0.84, 0.64);
   wheel.rotation.x = -0.6;
 
-  const lamp = new THREE.MeshStandardMaterial({ color: "#fffbe0", emissive: "#fff2b0", emissiveIntensity: 0.6 });
+  const tone = LIGHT_TONES[style.light] ?? LIGHT_TONES.usual;
+  const lamp = new THREE.MeshStandardMaterial({ color: tone.lens, emissive: tone.glow, emissiveIntensity: 0.6 });
   const tail = new THREE.MeshStandardMaterial({ color: "#e0474c", emissive: "#ff2020", emissiveIntensity: 0.25 });
   const headlamps = [];
   for (const side of [-1, 1]) {
@@ -64,13 +70,13 @@ function buildModel(color, roofed) {
     add(new THREE.SphereGeometry(0.09, 16, 12), tail, side * 0.58, 0.55, -1.3);
   }
 
-  const tire = new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.2, 24).rotateZ(Math.PI / 2);
-  const hub = new THREE.CylinderGeometry(0.14, 0.14, 0.22, 6).rotateZ(Math.PI / 2);
+  const tire = new THREE.CylinderGeometry(radius, radius, width, 24).rotateZ(Math.PI / 2);
+  const hub = new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, width + 0.02, 6).rotateZ(Math.PI / 2);
   const wheels = [];
   for (const z of [0.82, -0.82]) {
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.76, WHEEL_RADIUS, z);
+      pivot.position.set(side * track, radius, z);
       car.add(pivot);
       const spinner = new THREE.Group();
       pivot.add(spinner);
@@ -79,14 +85,26 @@ function buildModel(color, roofed) {
       wheels.push({ pivot, spinner, steers: z > 0 });
     }
   }
+  dressCar(add, style, { body, cream, dark });
   // lamp は、night.js が "headlight" と名付ける光と同じ側。傷んだときに揃って消える
-  return { car, wheels, wheel, tail, body, hood, bumpers, lamp: headlamps[1] };
+  return { car, wheels, radius, wheel, tail, body, hood, bumpers, lamp: headlamps[1], parts: car.children.slice(before) };
 }
 
-function turnWheels({ wheels }, speed, steer, dt) {
+/** 組み直す前の部品を外して、描画の資源を返す。 */
+function strip({ car, parts }) {
+  for (const part of parts) {
+    car.remove(part);
+    part.traverse((o) => {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    });
+  }
+}
+
+function turnWheels({ wheels, radius }, speed, steer, dt) {
   for (const { pivot, spinner, steers } of wheels) {
     if (steers) pivot.rotation.y = steer;
-    spinner.rotation.x += (speed / WHEEL_RADIUS) * dt;
+    spinner.rotation.x += (speed / radius) * dt;
   }
 }
 
@@ -120,7 +138,26 @@ export class Car {
     this.model = buildModel(color, roofed);
     this.object = this.model.car;
     this.damage = new CarDamage();
+    this.roofed = roofed;
+    /** 組み立てた姿を比べるための控え。 */
+    this.style = JSON.stringify(plainStyle());
+    /** 種類ごとの性能。 */
+    this.traits = CAR_TYPES.standard;
+    /** 道から外れて走っている間は true。 */
+    this.onRough = false;
     this.place();
+  }
+
+  /** ガレージで選んだ姿と性能にする。style は car-types.js の Garage.styleOf が返す物。 */
+  setStyle(style) {
+    const key = JSON.stringify(style);
+    // 買い物のたびに呼ばれるので、姿が同じなら組み直さない
+    if (key === this.style) return;
+    this.style = key;
+    this.traits = CAR_TYPES[style.type];
+    strip(this.model);
+    this.model = buildModel(this.color, this.roofed, style, this.object);
+    setHeadlightTone(this.object, style.light ?? "usual");
   }
 
   setColor(color) {
@@ -140,9 +177,15 @@ export class Car {
   update(dt, input, obstacles, bounds, fragilityOf, yields) {
     // 押されて滑っていた車に乗ったら、運転する側の動きに切り替える
     delete this.state.push;
+    const { offroad, plow } = this.traits;
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor);
-    this.state = collideCar(driven, obstacles, bounds, fragilityOf, yields);
+      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits);
+    // 壊れる速さは変えず、失う速さだけを種類で変える
+    const plowed = fragilityOf && ((obstacle) => {
+      const fragility = fragilityOf(obstacle);
+      return fragility && { ...fragility, drag: Math.min(0.9, fragility.drag * plow) };
+    });
+    this.state = collideCar(driven, obstacles, bounds, plowed, yields);
     this.damage.apply(this.state.hits, this.topSpeed ?? MAX_SPEED);
     const { speed, steer } = this.state;
     turnWheels(this.model, speed, steer, dt);
