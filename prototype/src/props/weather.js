@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { whenCoarse } from "../coarse.js";
 import { roadHalfOf } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
+import { groundAt, isHilly, slopeAt } from "../terrain.ts";
 import { dropAt } from "../weather.ts";
 
 // 木と茂みと遠くの森の色（props/plants.js, area-view.js, props/backdrop.js）を、季節の色へ読み替える
@@ -120,6 +121,10 @@ export function createPainter(groups) {
 }
 
 const pose = new THREE.Object3D();
+const UP = new THREE.Vector3(0, 1, 0);
+const normal = new THREE.Vector3();
+const lean = new THREE.Quaternion();
+const TOWN_CENTER = { x: 0, z: 0 };
 
 function instances(geometry, material, count) {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -127,9 +132,16 @@ function instances(geometry, material, count) {
   return mesh;
 }
 
-function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1 } = {}) {
+/** 地面から y だけ上に、坂に沿わせて置く。origin は、x と z の原点の、町の座標での位置。 */
+function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1, origin = TOWN_CENTER } = {}) {
   pose.position.set(x, y, z);
   pose.rotation.set(0, turn, 0);
+  if (isHilly()) {
+    const at = { x: x + origin.x, z: z + origin.z };
+    const slope = slopeAt(at.x, at.z);
+    pose.position.y += groundAt(at.x, at.z);
+    pose.quaternion.premultiply(lean.setFromUnitVectors(UP, normal.set(-slope.x, 1, -slope.z).normalize()));
+  }
   pose.scale.set(scale, scale, scale * stretch);
   pose.updateMatrix();
   mesh.setMatrixAt(i, pose.matrix);
@@ -137,7 +149,7 @@ function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1 } = {}) {
 
 const flatDisc = (radius, sides) => new THREE.CircleGeometry(radius, sides).rotateX(-Math.PI / 2);
 
-/** 雨粒や雪。update に渡した視点のまわりにだけ降らせる。 */
+/** 雨粒や雪。update に渡した視点のまわりにだけ、地面の高さから上に降らせる。 */
 export function createFalling(scene, { width, height, turn = 0, color, opacity = 1, fall }, capacity) {
   const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
   const mesh = instances(new THREE.PlaneGeometry(width, height).rotateZ(turn), material, capacity);
@@ -154,7 +166,7 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
       const center = { x: camera.position.x + ahead.x * 7, z: camera.position.z + ahead.z * 7 };
       for (let i = 0; i < mesh.count; i++) {
         const { x, y, z } = dropAt(i, time, center, fall);
-        pose.position.set(x, y, z);
+        pose.position.set(x, y + groundAt(x, z), z);
         pose.quaternion.copy(camera.quaternion);
         // 目の前を通る粒は、画面をふさぐほど大きく映るので消す
         pose.scale.setScalar(camera.position.distanceToSquared(pose.position) < 14 ? 0 : 1);
@@ -166,8 +178,8 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
   };
 }
 
-/** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。 */
-export function createPuddles(area, group) {
+/** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。origin はエリアの中心。 */
+export function createPuddles(area, group, origin) {
   const spots = area.roads.flatMap((road, r) => [0.3, 0.72].map((at, i) => {
     const { points } = road;
     const k = Math.floor(points.length * at);
@@ -184,7 +196,7 @@ export function createPuddles(area, group) {
     mesh.visible = amount > 0.05;
     if (!mesh.visible || Math.abs(amount - shown) < 0.02) return;
     shown = amount;
-    spots.forEach(({ x, z, turn, size }, i) => put(mesh, i, x, 0.027, z, { turn, scale: size * amount, stretch: 1.6 }));
+    spots.forEach(({ x, z, turn, size }, i) => put(mesh, i, x, 0.027, z, { turn, scale: size * amount, stretch: 1.6, origin }));
     mesh.instanceMatrix.needsUpdate = true;
   };
 }
@@ -311,8 +323,8 @@ export function hangLights(tree) {
 }
 let lights;
 
-/** 木の根元に散る、春の花と秋の落ち葉。area と group はエリアの座標。 */
-export function createScatter(area, group) {
+/** 木の根元に散る、春の花と秋の落ち葉。area と group はエリアの座標で、origin はその中心。 */
+export function createScatter(area, group, origin) {
   const spots = area.plants.filter(({ kind }) => kind === "tree").flatMap(({ x, z, r }, t) =>
     Array.from({ length: 7 }, (_, i) => {
       const a = i * 2.39996 + t;
@@ -323,7 +335,7 @@ export function createScatter(area, group) {
     const mesh = instances(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), spots.length);
     const color = new THREE.Color();
     spots.forEach(({ x, z, turn, i }, k) => {
-      put(mesh, k, x, y, z, { turn, scale: scale + (i % 3) * scale * 0.2 });
+      put(mesh, k, x, y, z, { turn, scale: scale + (i % 3) * scale * 0.2, origin });
       mesh.setColorAt(k, color.set(colors[i % colors.length]));
     });
     mesh.visible = false;

@@ -24,13 +24,19 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   const look = () => ev(`Object.assign(game.view, { yaw: ${Math.atan2(VENUE.x - STALL.x, STALL.z - VENUE.z)}, pitch: 0.5, distance: 8, target: null })`);
 
   async function spring() {
+    let hidden = false;
     await adv(3);
     await shot("spring-play");
     for (let i = 0; i < 400 && (await ev(`Boolean(${feature}.playing)`)); i++) {
+      hidden ||= await ev(`(() => {
+        const [status, card] = ["season-status", "welcome"].map((id) => document.getElementById(id));
+        return !status.hidden && !card.hidden;
+      })()`);
       const petal = await ev(`(() => { const p = ${feature}.playing.game.petals[0]; return p && { x: p.x, z: p.z }; })()`);
       if (petal) await walk(petal);
       else await adv(0.2);
     }
+    check("始めの案内が、遊びの残り数を隠さない", !hidden);
   }
   async function summer() {
     await shot("summer-play");
