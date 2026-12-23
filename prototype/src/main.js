@@ -187,7 +187,8 @@ async function start() {
   const { x, y, z } = crew.leader.position;
   placeCamera(camera, { ...view }, { x, y: y + 0.75, z }, view.distance, 0);
   // 頼めなくても、描くときに作られるので、起動は止めない
-  const ordered = document.hidden ? null : drawing.order().catch(() => {});
+  const order = async () => document.hidden || drawing.order().catch(() => {});
+  const ordered = order();
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const shake = new Shake(() => lessMotion.matches);
 
@@ -235,7 +236,8 @@ async function start() {
   await reach(0.96, "もうすぐ始まります…");
   // 物理の初めての計算は長い。遊び始めてから行うと、最初の数歩が止まって見える
   step(TICK_SECONDS);
-  await ordered;
+  // 遊びが足した物の分も、ここで頼む
+  await Promise.all([ordered, order()]);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
   const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。

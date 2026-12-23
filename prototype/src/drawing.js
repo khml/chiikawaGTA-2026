@@ -38,16 +38,18 @@ function shaderKeyOf({ type, isInstancedMesh, geometry, material, receiveShadow,
     side, transparent, vertexColors, fog, Boolean(map), blending, isNodeMaterial && positionNode ? material.uuid : ""].join();
 }
 
-/** camera に見える物から、シェーダーの違うごとに1つずつ選ぶ。 */
-export function oneOfEachShader(scene, camera) {
+/** camera に見える物から、known に無いシェーダーごとに1つずつ選び、known に足す。 */
+export function oneOfEachShader(scene, camera, known) {
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-  const found = new Map();
+  const found = [];
   for (const o of drawablesOf(scene)) {
     if (Array.isArray(o.material) || (o.frustumCulled && !frustum.intersectsObject(o))) continue;
     const key = shaderKeyOf(o);
-    if (!found.has(key)) found.set(key, o);
+    if (known.has(key)) continue;
+    known.add(key);
+    found.push(o);
   }
-  return [...found.values()];
+  return found;
 }
 
 /**
@@ -73,6 +75,8 @@ export function createDrawing(renderer, town, camera, sun) {
   const plain = () => renderer.render(town, camera);
   const glowing = () => (pipeline ??= prepare()).render();
 
+  /** もう頼んだシェーダー。 */
+  const known = new Set();
   let current;
   /** 次の描き方で、まだ準備していない物。 */
   let unready;
@@ -102,7 +106,7 @@ export function createDrawing(renderer, town, camera, sun) {
     glow: true,
     /**
      * 最初の1コマに要るシェーダーを、描く前に頼んでおく。描くときに初めて頼むと、1つ出来上がるのを待ってから次を頼むので、並べて作られない。
-     * camera は、最初の1コマの見え方に置いておくこと。
+     * camera は、最初の1コマの見え方に置いておくこと。もう一度呼ぶと、そのあとに増えた分だけを頼む。
      */
     async order() {
       // にじみを付ける描き方は描く先が違う。頼んでも使われず、二度作りになる
@@ -110,7 +114,7 @@ export function createDrawing(renderer, town, camera, sun) {
       town.updateMatrixWorld();
       camera.updateMatrixWorld();
       // compileAsync は、町をまとめて渡すと、少し進めるたびに次のコマまで休む。1つずつ渡せば、すべてをすぐに頼める
-      await Promise.all(oneOfEachShader(town, camera).map((o) => renderer.compileAsync(o, camera, town)));
+      await Promise.all(oneOfEachShader(town, camera, known).map((o) => renderer.compileAsync(o, camera, town)));
     },
     setNight(amount) {
       strength.value = STRENGTH * amount;

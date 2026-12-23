@@ -88,6 +88,9 @@ test("描き始める前に頼むシェーダーは、見える物の種類ご�
   await drawing.order();
   assert.deepEqual(new Set(ordered.map(([o]) => meshes.indexOf(o))), new Set([1, 3, 5]));
   assert.ok(ordered.every(([, by, town]) => by === camera && town === scene));
+  meshes[7].material = new THREE.MeshLambertMaterial();
+  await drawing.order();
+  assert.deepEqual(ordered.slice(3).map(([o]) => meshes.indexOf(o)), [7]);
 });
 
 test("にじみを付けて描き始めるときは、使われないシェーダーを頼まない", async () => {
