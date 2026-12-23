@@ -126,11 +126,11 @@ const DESIGNS = {
       for (let i = 0; i < 5; i++) {
         const lean = i * 0.42;
         const out = 1.03;
-        Head.add(new THREE.ConeGeometry(0.06 - i * 0.004, 0.13, 4), "#f29a4a",
+        Head.add(new THREE.ConeGeometry(0.1 - i * 0.008, 0.2 - i * 0.012, 4), "#f29a4a",
           [0, HEAD.y + Math.cos(lean) * HEAD.h * out + 0.03 * Math.cos(lean), -Math.sin(lean) * HEAD.z * out - 0.03 * Math.sin(lean)],
           { rotate: [-lean, 0, 0], scale: [0.5, 1, 1] });
       }
-      Body.add(new THREE.ConeGeometry(0.045, 0.1, 4), "#f29a4a", [0, 0.36, -0.27], { rotate: [-1.3, 0, 0], scale: [0.5, 1, 1] });
+      Body.add(new THREE.ConeGeometry(0.06, 0.12, 4), "#f29a4a", [0, 0.37, -0.26], { rotate: [-1.3, 0, 0], scale: [0.5, 1, 1] });
       for (const side of [-1, 1]) Head.add(ball(0.022), "#4b8f4e", [side * 0.07, 0.9, 0.285], { scale: [1, 0.7, 0.6] });
     },
   },
@@ -139,7 +139,7 @@ const DESIGNS = {
     sew({ Body, Head }) {
       Head.add(faceRim(), "#f6b73c");
       // 顔が真ん中に来る大きな星を、頭の後ろに背負う
-      Head.add(starShape(0.66, 0.08), "#ffd45e", [0, 0.68, -0.14]);
+      Head.add(starShape(0.6, 0.07), "#ffd45e", [0, 0.69, -0.14]);
       Body.add(starShape(0.085, 0.014), "#ffffff", [0, 0.29, 0.248]);
     },
   },

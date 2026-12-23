@@ -31,7 +31,7 @@ const RULES = [
   [/^prototype\/src\/(car|vehicle)\.js$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
   [/^prototype\/src\/traffic\.js$/, ["car", "traffic", "villagers"]],
   [/^prototype\/src\/missions\.js$/, ["mission", "errand", "night", "play", "area", "guide", "quests"]],
-  [/^prototype\/src\/(shop|shop-panel|hats|decor)\.js$/, ["shop", "touch", "decor"]],
+  [/^prototype\/src\/(shop|shop-panel|hats|clothes|decor)\.js$/, ["shop", "touch", "decor", "clothes"]],
   [/^prototype\/src\/(villagers|villager-view|voices)\.js$/, ["villagers", "traffic"]],
   [/^prototype\/src\/(party|follow)\.js$/, ["party", "room", "swim"]],
   [/^prototype\/src\/(indoors|room|decor-panel|props\/(room|furniture))\.js$/, ["room", "decor"]],
@@ -61,7 +61,7 @@ const RULES = [
   [/^prototype\/src\/sea\.js$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/quality\.js$/, ["budget", "touch"]],
   [/^prototype\/src\/props\/(backdrop|ground|plants|shapes|things)\.js$/, ["world", "budget", "night"]],
-  [/^assets\/models\//, ["party", "villagers", "shop", "night", "budget", "share"]],
+  [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "share"]],
 ];
 
 const fileOf = ({ name, file = name }) => file;

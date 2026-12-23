@@ -4,7 +4,7 @@ import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { HALF_SIZE } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.js";
-import { isDecor, ITEMS, Shop, SNACK_SECONDS } from "../src/shop.js";
+import { GOODS, isDecor, ITEMS, SHELVES, Shop, SNACK_SECONDS } from "../src/shop.js";
 import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.js";
 
 const { areas: [meadow] } = createWorld([area]);
@@ -224,4 +224,48 @@ test("家具のない古い保存の記録を読んでも、お金と品物が�
 test("帽子の欄に家具がある壊れた記録では、何もかぶらない", () => {
   const storage = memoryStorage({ "chiikawa-town": JSON.stringify({ money: 0, owned: ["vase"], enabled: [], hats: ["vase", null, null] }) });
   assert.deepEqual(new Shop({ money: 0 }, 3, storage).hats, [null, null, null]);
+});
+
+test("試着の姿には品が入り、お金、持ち物、着ている物は変わらない", () => {
+  const wallet = { money: 0 };
+  const shop = new Shop(wallet, 2);
+  assert.deepEqual(shop.outfit(0, "dino"), { hat: null, clothes: "dino" });
+  assert.equal(shop.choose("dino", 0), null);
+  assert.equal(wallet.money, 0);
+  assert.equal(shop.owned.size, 0);
+  assert.deepEqual(shop.outfit(0), { hat: null, clothes: null });
+});
+
+test("帽子と服は一緒に身に着けられ、着ぐるみを脱ぐと前の帽子のまま", () => {
+  const shop = new Shop({ money: 5000 }, 2);
+  shop.choose("ribbon", 0);
+  shop.choose("dino", 0);
+  assert.deepEqual(shop.outfit(0), { hat: "ribbon", clothes: "dino" });
+  shop.choose("dino", 0);
+  assert.deepEqual(shop.outfit(0), { hat: "ribbon", clothes: null });
+});
+
+test("服は1つ買えばみんなで着られ、だれが何を着るかは開き直しても残る", () => {
+  const storage = memoryStorage();
+  const wallet = { money: 5000 };
+  const shop = new Shop(wallet, 4, storage);
+  shop.choose("cape", 0);
+  shop.choose("cape", 2);
+  shop.choose("star", 3);
+  assert.equal(wallet.money, 5000 - priceOf("cape") - priceOf("star"));
+  assert.deepEqual(new Shop({ money: 0 }, 4, storage).clothes, ["cape", null, "cape", "star"]);
+});
+
+test("服のない古い記録を読んでも、お金と品物と帽子が残る", () => {
+  const old = JSON.stringify({ money: 700, owned: ["ribbon", "gold"], enabled: ["gold"], hats: ["ribbon", null], kits: 2 });
+  const wallet = { money: 0 };
+  const shop = new Shop(wallet, 2, memoryStorage({ "chiikawa-town": old }));
+  assert.equal(wallet.money, 700);
+  assert.deepEqual([...shop.owned], ["ribbon", "gold"]);
+  assert.deepEqual(shop.outfit(0), { hat: "ribbon", clothes: null });
+  assert.equal(shop.kits, 2);
+});
+
+test("お店の品は、どれもちょうど1つの棚に並ぶ", () => {
+  for (const { kind, name } of GOODS) assert.equal(SHELVES.filter(({ kinds }) => kinds.includes(kind)).length, 1, name);
 });

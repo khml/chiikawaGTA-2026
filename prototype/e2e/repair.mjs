@@ -42,12 +42,15 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
   await stand(SHOP.x, SHOP.z);
   await use();
   await adv(1);
+  // 修理キットは「車」の棚にある
+  const shelf = "[...document.querySelectorAll('#shop-shelves button')].findIndex(b=>b.textContent==='車')";
   const buy = "[...document.querySelectorAll('#shop-items button')].find(b=>b.getAttribute('aria-label').startsWith('修理キット'))";
   await ok("お店が開く", "document.getElementById('shop').getClientRects().length>0");
   for (let i = 0; i < 3; i++) {
     if (!phone) await ev(`${buy}.click()`);
     else {
       // 小さな画面では、商品の一覧を送らないと下の品に指が届かない
+      if (!i) await press("#shop-shelves button", await ev(shelf));
       const index = await ev(`(()=>{const b=${buy};b.scrollIntoView({block:'center'});return [...document.querySelectorAll('#shop-items button')].indexOf(b)})()`);
       await press("#shop-items button", index);
     }

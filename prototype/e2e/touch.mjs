@@ -209,7 +209,7 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await ok("指で買い物ができる", "game.characters[1].hatId==='ribbon'&&game.board.money===550");
   await ok(
     "お店の商品を最後まで見られる",
-    "(()=>{const s=document.getElementById('shop');s.scrollTop=1e4;const r=document.querySelector('#shop-items li:last-child').getBoundingClientRect();s.scrollTop=0;return r.bottom<=innerHeight+1&&r.top>0})()",
+    "(()=>{const s=document.getElementById('shop');s.scrollTop=1e4;const r=[...document.querySelectorAll('#shop-items li:not([hidden])')].pop().getBoundingClientRect();s.scrollTop=0;return r.bottom<=innerHeight+1&&r.top>0})()",
   );
   await press(...(await mid("shop-close")));
   await wait(300);
