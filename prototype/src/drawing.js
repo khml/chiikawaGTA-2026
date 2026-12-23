@@ -31,6 +31,25 @@ const drawablesOf = (scene) => {
   return found;
 };
 
+/** シェーダーの違いのもと。足りなくても、その物は初めて描くときに作られるだけで、見た目は変わらない。 */
+function shaderKeyOf({ type, isInstancedMesh, geometry, material, receiveShadow, instanceColor }) {
+  const { side, transparent, vertexColors, fog, map, blending, isNodeMaterial, positionNode } = material;
+  return [type, isInstancedMesh, Object.keys(geometry.attributes), Boolean(instanceColor), receiveShadow, material.type, material.customProgramCacheKey(),
+    side, transparent, vertexColors, fog, Boolean(map), blending, isNodeMaterial && positionNode ? material.uuid : ""].join();
+}
+
+/** camera に見える物から、シェーダーの違うごとに1つずつ選ぶ。 */
+export function oneOfEachShader(scene, camera) {
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+  const found = new Map();
+  for (const o of drawablesOf(scene)) {
+    if (Array.isArray(o.material) || (o.frustumCulled && !frustum.intersectsObject(o))) continue;
+    const key = shaderKeyOf(o);
+    if (!found.has(key)) found.set(key, o);
+  }
+  return [...found.values()];
+}
+
 /**
  * 町は glow が true で夜のときだけ、にじみを付けて描く。部屋の中は、いつもそのまま描く。
  * @param {import("three/webgpu").WebGPURenderer} renderer
@@ -81,6 +100,18 @@ export function createDrawing(renderer, town, camera, sun) {
 
   return {
     glow: true,
+    /**
+     * 最初の1コマに要るシェーダーを、描く前に頼んでおく。描くときに初めて頼むと、1つ出来上がるのを待ってから次を頼むので、並べて作られない。
+     * camera は、最初の1コマの見え方に置いておくこと。
+     */
+    async order() {
+      // にじみを付ける描き方は描く先が違う。頼んでも使われず、二度作りになる
+      if (this.glow && strength.value > 0) return;
+      town.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      // compileAsync は、町をまとめて渡すと、少し進めるたびに次のコマまで休む。1つずつ渡せば、すべてをすぐに頼める
+      await Promise.all(oneOfEachShader(town, camera).map((o) => renderer.compileAsync(o, camera, town)));
+    },
     setNight(amount) {
       strength.value = STRENGTH * amount;
     },

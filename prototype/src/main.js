@@ -4,7 +4,7 @@ import { slope } from "./areas/_slope/index.js";
 import { createAudio } from "./audio.js";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
-import { TOUCH_START_DISTANCE } from "./camera.js";
+import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
 import { ConcertView } from "./concert-view.js";
 import { createInput } from "./controls.js";
 import { DayClock } from "./daytime.ts";
@@ -183,6 +183,11 @@ async function start() {
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
   createLeisure({ town: built, drawing, crew, around, screens, features, flight, view, album, shop, menuOpen: () => touchMenu.open, redecorate: home.redecorate, say });
   const day = createDaylight({ town: built, clock, boards, drawing, hud, touchMenu, screens });
+  // 出来上がりを待つ間に、残りの用意を進める。カメラを置くのは、見える物だけを頼むため
+  const { x, y, z } = crew.leader.position;
+  placeCamera(camera, { ...view }, { x, y: y + 0.75, z }, view.distance, 0);
+  // 頼めなくても、描くときに作られるので、起動は止めない
+  const ordered = document.hidden ? null : drawing.order().catch(() => {});
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const shake = new Shake(() => lessMotion.matches);
 
@@ -230,6 +235,7 @@ async function start() {
   await reach(0.96, "もうすぐ始まります…");
   // 物理の初めての計算は長い。遊び始めてから行うと、最初の数歩が止まって見える
   step(TICK_SECONDS);
+  await ordered;
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
   const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
