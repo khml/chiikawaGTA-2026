@@ -54,6 +54,8 @@
 - 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
 - エリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
+- 地面に高さを付けるエリアは、定義に `heightAt(x, z)`（中心が原点の座標で、高さをmで返す）を書く。書かなければ平ら。高さは0以上で、端と通路の口は0にする。1回の描画で何万回も呼ぶので、配列や物を作らない。中心のエリア（草原）には付けない（室内が原点の近くの座標を使うため）。
+- 高さを読むのは `src/terrain.ts` の `groundAt(x, z)`（町の座標）。歩ける傾き `WALK_CLIMB`、車の `CAR_CLIMB`、坂での速さも同じファイルにある。`build` で置いた物、`flat` で敷いた地面、草花は `area-view.js` が高さに乗せ、地面の面も作るので、`view.js` は平らなときと同じに書く。毎コマ動く物は、自分で `groundAt` を足す。
 - `solids` に書いた物だけにぶつかる。`landmarks` は地図と、物を散らすときによける場所に使う。
 - 車で壊れる小物は、`landmarks` に `id` と `breaks` を書いて `solidsOf` で `solids` にし、`view.js` で `breakable(scene, mark.id, mesh, { lights })` に形と灯りを渡す。新しい `kind` は、`src/breaking.ts` の `PROP_STYLES` に壊れ方を、`src/props/prop-break.js` の `BURSTS` に飛ぶ粒を足す。
 - `build` が返した物は、キャラクターを隠すと半透明になり、遠くから見るときの簡略な形にも使われる。
