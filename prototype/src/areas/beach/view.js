@@ -26,20 +26,20 @@ function band(from, to) {
 function layGround(area, scene) {
   const sandEdge = (x) => -1.2 + 0.9 * Math.sin(x * 0.31) + 0.5 * Math.sin(x * 0.83);
   flat(band(sandEdge, (x) => shoreAt(x) + 0.6), "#f8e8c0", 0.008, scene);
-  flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene);
+  flat(band((x) => shoreAt(x) - 1.1, (x) => shoreAt(x) + 0.6), "#e9d0a0", 0.011, scene, 0.15);
   const depth = (d) => (x) => shoreAt(x) + d;
   water(band(depth(0), depth(4)), "#a9e6e2", 0.013, scene);
   water(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
   water(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
   for (let i = 0; i < 26; i++) {
     const x = -52 + ((i * 41) % 104);
-    flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene);
+    flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene, 0);
   }
-  for (const [extra, color, y] of /** @type {const} */ ([[1.1, "#a9e6e2", 0.018], [0.3, "#ffffff", 0.02], [0.12, "#e9d0a0", 0.022], [-0.35, "#f8e8c0", 0.024]])) {
-    flat(puddle({ ...islet, rx: islet.rx + extra, rz: islet.rz + extra }, 0.02, 2), color, y, scene);
+  for (const [extra, color, y, snow] of /** @type {const} */ ([[1.1, "#a9e6e2", 0.018, 0], [0.3, "#ffffff", 0.02, 0], [0.12, "#e9d0a0", 0.022, 0.15], [-0.35, "#f8e8c0", 0.024, 1]])) {
+    flat(puddle({ ...islet, rx: islet.rx + extra, rz: islet.rz + extra }, 0.02, 2), color, y, scene, snow);
   }
   const { bridge } = area;
-  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene);
+  flat(puddle({ x: bridge.x, z: bridge.z, rx: 9.4, rz: 3.5 }, 0.05), "#7fa6a0", 0.021, scene, 0);
   water(puddle({ x: bridge.x, z: bridge.z, rx: 9.1, rz: 3.2 }, 0.05), "#8fd9e2", 0.023, scene);
 }
 

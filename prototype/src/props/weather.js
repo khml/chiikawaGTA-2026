@@ -19,6 +19,8 @@ const FOLIAGE = {
 };
 const SNOW = new THREE.Color("#f7fbff");
 const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({ from: new THREE.Color(hex), seasons }));
+// 地面の草の株（props/ground.js）
+const TUFT = new THREE.Color("#7d9f5c");
 // これより低い面は、道や敷物なので雪を載せない
 const SNOW_HEIGHT = 0.6;
 
@@ -28,6 +30,7 @@ const sameColor = (c, r, g, b) => Math.abs(c.r - r) + Math.abs(c.g - g) + Math.a
 export function createPainter(groups) {
   const targets = [];
   const flats = [];
+  const tufts = [];
   const seen = new Set();
   const point = new THREE.Vector3();
   function collect(geometry, matrixWorld) {
@@ -48,9 +51,10 @@ export function createPainter(groups) {
   for (const group of groups) {
     group.updateMatrixWorld(true);
     group.traverse((mesh) => {
-      // 遠くの木と茂みの簡略な形。草まで白くすると地面が白く見えるので、葉の色の物だけを塗る
+      // 遠くの木と茂みの簡略な形
       if (mesh.isInstancedMesh) {
         const { color } = mesh.material;
+        if (sameColor(TUFT, color.r, color.g, color.b)) return tufts.push(mesh.material);
         const leaf = palette.find(({ from }) => sameColor(from, color.r, color.g, color.b));
         if (leaf) return flats.push({ material: mesh.material, seasons: leaf.seasons });
       }
@@ -73,6 +77,7 @@ export function createPainter(groups) {
       }
       color.needsUpdate = true;
     }
+    for (const material of tufts) material.color.copy(TUFT).lerp(SNOW, cover * 0.6);
     for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
   };
 }
@@ -148,7 +153,7 @@ export function createPuddles(area, group) {
 
 /** 雪の上の足跡。古いものから順に使い回す。 */
 export function createFootprints(scene, capacity = 90) {
-  const mesh = instances(flatDisc(0.085, 5), new THREE.MeshBasicMaterial({ color: "#e4eefa" }), capacity);
+  const mesh = instances(flatDisc(0.085, 5), new THREE.MeshBasicMaterial({ color: "#b4c6de" }), capacity);
   mesh.count = 0;
   scene.add(mesh);
   const walkers = new Map();
@@ -177,6 +182,48 @@ export function createFootprints(scene, capacity = 90) {
       mesh.count = next = 0;
       walkers.clear();
     },
+  };
+}
+
+/** 雪の上の、車の跡。古いものから順に使い回す。 */
+export function createTracks(scene, capacity = 240) {
+  const stripe = new THREE.PlaneGeometry(0.16, 0.62).rotateX(-Math.PI / 2);
+  const mesh = instances(stripe, new THREE.MeshBasicMaterial({ color: "#b4c6de" }), capacity);
+  mesh.count = 0;
+  scene.add(mesh);
+  const last = new Map();
+  let next = 0;
+  return {
+    mesh,
+    /** car が前の跡から半歩ぶん進んでいたら、左右の車輪の跡を残す。 */
+    roll(car, { x, z }) {
+      const from = last.get(car);
+      const [dx, dz] = from ? [x - from.x, z - from.z] : [0, 0];
+      const far = Math.hypot(dx, dz);
+      if (from && far < 0.55) return;
+      last.set(car, { x, z });
+      // 別の場所へ移した分は、走った跡にしない
+      if (!from || far > 2.5) return;
+      const turn = Math.atan2(dx, dz);
+      for (const side of [1, -1]) {
+        put(mesh, next, x + Math.cos(turn) * 0.55 * side, 0.035, z - Math.sin(turn) * 0.55 * side, { turn, stretch: far / 0.6 });
+        next = (next + 1) % capacity;
+      }
+      mesh.count = Math.min(capacity, mesh.count + 2);
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    clear() {
+      mesh.count = next = 0;
+      last.clear();
+    },
+  };
+}
+
+/** 小さな花を、積もるにつれて雪に埋める。 */
+export function createBurial(groups) {
+  const beds = groups.flatMap((group) => group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
+  return (cover) => {
+    for (const { mesh, all } of beds) mesh.count = Math.round(all * (1 - cover));
   };
 }
 
