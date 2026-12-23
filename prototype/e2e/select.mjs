@@ -54,6 +54,7 @@ const RULES = [
   [/^prototype\/src\/areas\/field\/boss\.js$/, ["boss", "boss-again"]],
   [/^prototype\/src\/areas\/field\/hunting\.js$/, ["hunt", "quests"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
+  [/^prototype\/src\/(flying|props\/propeller)\.js$/, ["fly", "party", "car", "mission"]],
   [/^prototype\/src\/repair\.js$/, ["repair", "shop", "damage"]],
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "budget"]],
