@@ -17,6 +17,7 @@ import { createInput, createSelector } from "./controls.js";
 import { DayClock } from "./daytime.js";
 import { Destruction } from "./destruction.js";
 import { exitSpots } from "./exit.js";
+import { Flight, flightWalls, FLY_SPEED, mayFly, overhead } from "./flying.js";
 import { drawFaces } from "./faces.js";
 import { FOLLOW_LOST, followDirection, followSlots } from "./follow.js";
 import { inputDirection, turnToward } from "./movement.js";
@@ -38,6 +39,7 @@ import { createHills, createSky } from "./props/backdrop.js";
 import { DamageLook } from "./props/car-damage.js";
 import { Debris } from "./props/debris.js";
 import { PlantBreak } from "./props/plant-break.js";
+import { createPropeller } from "./props/propeller.js";
 import { PropBreak } from "./props/prop-break.js";
 import { createHeadlights, setLamps } from "./props/night.js";
 import { createSwimRing, WaterMarks } from "./props/water.js";
@@ -196,6 +198,8 @@ async function start() {
   let meal = null;
   let driving = null;
   let leaving = false;
+  const flight = new Flight();
+  const propellers = characters.map((c) => createPropeller(c.head, c.headFromModel));
   const showActive = createSelector(CAST, select);
   const touchMenu = createTouchMenu(CAST, faces,
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
@@ -211,6 +215,7 @@ async function start() {
     }
     if (characters[active].position.distanceTo(characters[index].position) > CAMERA_CUT_DISTANCE) view.target = null;
     strolls[active].stop();
+    if (flight.flyer && flight.flyer !== characters[index]) flight.drop(flightWorld());
     if (indoors?.active) indoors.invite([characters[index]]);
     active = index;
     showActive(index);
@@ -227,7 +232,12 @@ async function start() {
 
   const othersOf = (leader) => characters.filter((c) => c !== leader);
   const circleOf = ({ position }) => ({ x: position.x, z: position.z, r: PERSONAL_SPACE });
-  const walkers = () => characters.filter((c) => !c.riding).map(circleOf);
+  const walkers = () => characters.filter((c) => !c.riding && !overhead(c)).map(circleOf);
+  /** 飛んでいるキャラが下りる所をふさぐもの。 */
+  const flightWorld = () => ({
+    obstacles: obstacles(), bounds,
+    others: [...cars.flatMap((c) => c.circles), ...movers(), ...characters.filter((c) => !c.riding && !c.flying).map(circleOf)],
+  });
   /** 乗っている順。運転手が先頭。 */
   const seated = () => [characters[active], ...riders.filter((c) => c !== characters[active])];
   const nearestCar = (leader) => {
@@ -302,7 +312,7 @@ async function start() {
     return spot && gap < STAGE_REACH && { gap };
   };
   /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
-  const askingClient = () => (driving || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
+  const askingClient = () => (driving || flight.flyer || indoors.active || atShop() || indoors.nearDoor(characters[active].position)
     ? undefined : footTarget()?.client);
 
   function quit() {
@@ -319,6 +329,8 @@ async function start() {
     if (ramen.open) return ramen.hide();
     if (decorPanel.open) return decorPanel.hide();
     if (photo.open) return photo.cancel();
+    // 乗り物や扉や住人には、下りてから
+    if (flight.flyer) return;
     const { position } = characters[active];
     if (indoors.active) {
       if (indoors.atExit(position)) indoors.leave(characters[active]);
@@ -364,7 +376,7 @@ async function start() {
     cars, shop,
     reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
     say: (text) => hud.say(text),
-    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || ramen.open || indoors.active || photo.open }),
+    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || ramen.open || indoors.active || photo.open || Boolean(flight.flyer) }),
   });
 
   const closePanels = () => {
@@ -383,13 +395,24 @@ async function start() {
   onPress(decorateButton, decorate);
 
   const jumpAction = () => jumpActionOf(board, { driving, indoors: indoors.active });
+  const canFly = () => !concert.active && mayFly({
+    owned: shop.owned.has("propeller"), driving, indoors: indoors.active, wet: characters[active].depth > 0,
+    action: jumpAction(), stage: board.stage,
+  });
+  /** 空中で押し直したら飛び始める。 */
+  const hop = (repeated) => {
+    const character = characters[active];
+    if (flight.flyer) return;
+    if (!repeated && !character.grounded && canFly()) flight.start(character);
+    else character.jump(shop.effect.jumpSpeed);
+  };
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
   const jump = (repeated) => {
     if (photo.open) return repeated || photo.shoot();
     if (meal.active) return repeated || meal.cancel();
     if (driving || shopPanel.open || decorPanel.open || ramen.open) return;
     if (concert?.active && !repeated) listener.emit("drum");
-    (jumpAction()?.use ?? (() => characters[active].jump(shop.effect.jumpSpeed)))(repeated);
+    (jumpAction()?.use ?? hop)(repeated);
   };
   const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate, () => photo.toggle());
@@ -431,7 +454,7 @@ async function start() {
     album, view, characters,
     together: () => together,
     // 空の文字は、何も言わずに構えない
-    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || meal.active || touchMenu.open ? "" : null),
+    refusal: () => (driving ? "運転中は、写真を撮れないよ" : concert.active ? "演奏が終わってから撮ろう" : flight.flyer ? "下りてから撮ろう" : shopPanel.open || decorPanel.open || ramen.open || meal.active || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
       renderer.render(indoors.active ? indoors.scene : scene, camera);
@@ -479,22 +502,28 @@ async function start() {
     const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
     const leader = characters[active];
     const others = [...cars.flatMap((car) => car.circles), ...movers()];
+    const aloft = leader === flight.flyer;
     const solid = [...wallsFor(leader), ...others];
     const followers = together ? othersOf(leader) : [];
     const slots = followSlots(leader, solid, bounds);
     if (together) order = chooseOrder(followers.map((f) => f.position), slots, order);
     const slotOf = new Map(followers.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...followers]) {
+      const flown = aloft && character === leader;
       const { direction, speed } = character === leader
-        ? { direction: inputDirection(input, view.yaw), speed: (running ? RUN_SPEED : WALK_SPEED) * boost }
+        ? {
+          direction: inputDirection(flown && flight.sliding ? {} : input, view.yaw),
+          speed: flown ? FLY_SPEED : (running ? RUN_SPEED : WALK_SPEED) * boost,
+        }
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
-      const crowd = character === leader ? [] : othersOf(character).map(circleOf);
-      const around = character === leader ? solid : [...wallsFor(character), ...others];
+      const crowd = character === leader ? [] : othersOf(character).filter((c) => !overhead(c)).map(circleOf);
+      const around = flown ? flightWalls(obstacles()) : character === leader ? solid : [...wallsFor(character), ...others];
       character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...around], bounds);
     }
     const { x, y, z } = leader.position;
-    return { focus: { x, y: y * 0.5 + 0.75, z }, distance: view.distance };
+    // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
+    return { focus: { x, y: (aloft ? y : y * 0.5) + 0.75, z }, distance: view.distance };
   }
 
   /** 呼ばれていない仲間は、それぞれ好きに過ごす。 */
@@ -515,7 +544,7 @@ async function start() {
       else if (hop) character.jump();
       // よけている車は、下を通す
       const solid = [...wallsFor(character, "wade"), ...passable([...parked, ...movers()], threats),
-        ...characters.filter((c) => c !== character && !c.riding).map(circleOf)];
+        ...characters.filter((c) => c !== character && !c.riding && !overhead(c)).map(circleOf)];
       character.update(dt, direction, run ? RUN_SPEED : WALK_SPEED, solid, bounds);
     });
   }
@@ -546,15 +575,24 @@ async function start() {
     return { focus: { x, y: 0.9, z }, distance: view.distance * 1.5 };
   }
 
+  /** 移動のあとに呼ぶ。飛んでいるキャラの高さは、ここで上書きする。 */
+  function stepFlight(dt) {
+    flight.update(dt, { lift: held.brake || held.jump, allowed: Boolean(flight.flyer) && canFly(), ...(flight.flyer && flightWorld()) });
+    propellers.forEach((propeller, i) => propeller.show(characters[i].flying, dt));
+  }
+
   function showStatus() {
     decorateButton.hidden = !indoors.active || decorPanel.open;
-    const does = jumpAction()?.label ?? "ジャンプ";
+    const does = jumpAction()?.label ?? (flight.flyer ? "上がる" : "ジャンプ");
     if (jumpButtons[0].textContent !== does) jumpButtons.forEach((o) => (o.textContent = does));
     decorateButton.firstElementChild.textContent = isTouchMode() ? "もようがえ" : "G：もようがえ";
     document.getElementById("map").style.visibility = indoors.active ? "hidden" : "";
     document.getElementById("mission").style.visibility = indoors.active ? "hidden" : "";
     document.body.classList.toggle("indoors", indoors.active);
     repair.show();
+    const flightLine = document.getElementById("flight");
+    flightLine.hidden = !flight.label;
+    flightLine.textContent = flight.label;
     if (indoors.active) {
       prompt.hidden = decorPanel.open || !indoors.atExit(characters[active].position);
       prompt.textContent = isTouchMode() ? "外に出る" : "E：外に出る";
@@ -562,7 +600,7 @@ async function start() {
     }
     const atHome = !driving && indoors.nearDoor(characters[active].position);
     const target = !driving && footTarget();
-    prompt.hidden = shopPanel.open || concert.active || !(meal.active || driving || atShop() || atHome || target);
+    prompt.hidden = shopPanel.open || concert.active || Boolean(flight.flyer) || !(meal.active || driving || atShop() || atHome || target);
     const action = meal.active ? "やめる" : target?.meal ? `${DISHES[target.meal.dish].name}を食べる（${DISHES[target.meal.dish].price}円）`
       : driving ? "降りる" : atShop() ? "お店に入る" : atHome ? "おうちに入る"
       : target?.client ? "依頼をきく" : target?.stage ? "演奏する" : target?.ring ? (swimRing.wearer === null ? "うきわを借りる" : "うきわを返す")
@@ -760,7 +798,7 @@ async function start() {
     const { position, speed, depth } = characters[active];
     const sounds = listener.update(dt, {
       // 舞台の床の高さを、跳んだと数えない
-      who: active, position: concert.active ? { x: position.x, y: 0, z: position.z } : position, speed, wet: depth > 0, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
+      who: active, position: concert.active ? { x: position.x, y: 0, z: position.z } : position, speed: characters[active].flying ? 0 : speed, wet: depth > 0, driving: Boolean(driving), indoors: indoors.active, money: wallet.money,
       // 車を貸して待つ住人は、借りている間だけいる
       talkers: lending.loan ? [...talkers, lending.loan.resident] : talkers, ...happened,
     });
@@ -780,6 +818,7 @@ async function start() {
     lookAtSpot(dt);
     indoors.step(dt, characters[active], together, decorPanel.open || photo.open ? {} : held, gaze);
     photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
+    stepFlight(dt);
     const event = clock.update(dt);
     if (event) hud.notice(event);
     indoors.setNight(clock.night);
@@ -818,6 +857,7 @@ async function start() {
         : meal.active ? meal.step(dt, characters[active], together ? othersOf(characters[active]) : [], held) : stepOnFoot(dt, photo.open ? {} : held);
     // 舞台から降りたら、見ていた場所へ滑らずに切り替える
     if (playing && !concert.active) view.target = null;
+    if (!shopping) stepFlight(dt);
     stepStrolling(dt);
     photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
     stepWater(shopping ? 0 : dt);
@@ -864,7 +904,7 @@ async function start() {
   message.hidden = true;
   // 開発者ツールと自動テストから状態を確かめるための窓口
   window.game = {
-    characters, cars, view, views, areas, bounds, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
+    characters, cars, view, views, areas, bounds, flight, lending, shop, meal, album, destruction, debris, held, quality, camera, clock, audio, listener, concert,
     drawn: renderer.info.render,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },

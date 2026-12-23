@@ -61,6 +61,7 @@ const RULES = [
   [/^prototype\/src\/(concert-view|music)\.js$/, ["concert"]],
   [/^prototype\/src\/areas\/festival\/concert\.js$/, ["concert"]],
   [/^prototype\/src\/guide\.js$/, ["mission", "guide"]],
+  [/^prototype\/src\/(flying|props\/propeller)\.js$/, ["fly", "party", "car", "mission"]],
   [/^prototype\/src\/repair\.js$/, ["repair", "shop", "damage"]],
   [/^prototype\/src\/props\/residents\.js$/, ["world", "residents", "budget"]],
   [/^prototype\/src\/(daytime|props\/night)\.js$/, ["night", "scare", "budget"]],

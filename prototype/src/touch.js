@@ -103,7 +103,10 @@ export function createTouchControls(held, onJump) {
       onUp() { held[name] = false; button.classList.remove("held"); },
     });
   }
-  onPress(byId("jump"), () => onJump(false));
+  const jump = byId("jump");
+  // 飛んでいる間は、押し続けると上がる
+  trackPointer(jump, { onDown: () => (held.jump = true), onUp: () => (held.jump = false) });
+  onPress(jump, () => onJump(false));
   // 長押しで出るメニューや、2本指での画面の拡大が操作の邪魔になる
   addEventListener("contextmenu", (event) => isTouchMode() && event.preventDefault());
   document.addEventListener("gesturestart", (event) => event.preventDefault());

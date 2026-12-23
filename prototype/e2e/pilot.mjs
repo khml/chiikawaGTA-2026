@@ -199,6 +199,12 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     return up("Space", " ");
   }
 
+  /** 長押しを見る確認のために、ジャンプのボタンを押したままにする。false で離す。 */
+  async function holdJump(on) {
+    if (phone) return finger("jump", on ? await middleOf("#jump") : null);
+    return on ? down("Space", " ") : up("Space", " ");
+  }
+
   const map = (moving, swim) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
     obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
@@ -284,5 +290,5 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     }
     await release();
   }
-  return { drive, go, release, state, stop, tapJump, use, walk };
+  return { drive, go, holdJump, release, state, stop, tapJump, use, walk };
 }

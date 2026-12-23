@@ -67,6 +67,8 @@ export class Character {
     this.headFromModel = this.head.matrixWorld.clone().invert().multiply(this.object.matrixWorld);
     this.wardrobe = new Wardrobe(this.object);
     this.riding = false;
+    /** プロペラで飛んでいる間は真。高さは flying.js が決める。 */
+    this.flying = false;
     /** もぐって浮かび上がるまでの進み（0〜1）。もぐっていなければ0。 */
     this.dive = 0;
     this.tumbling = 0;
@@ -222,7 +224,7 @@ export class Character {
     const middle = (WALK_SPEED + RUN_SPEED) / 2;
     const { swimming } = this;
     // 泳ぐ動きはモデルにないので、手足は歩く動きでかく
-    const next = swimming ? (this.floating ? "Idle" : "Walk") : !moving ? "Idle" : this.speed > middle ? "Run" : "Walk";
+    const next = swimming ? (this.floating ? "Idle" : "Walk") : !moving || this.flying ? "Idle" : this.speed > middle ? "Run" : "Walk";
     if (next !== this.clip) {
       this.actions[this.clip].fadeOut(FADE_SECONDS);
       this.actions[next].reset().fadeIn(FADE_SECONDS).play();

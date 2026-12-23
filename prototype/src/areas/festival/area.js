@@ -119,7 +119,7 @@ const stageFront = { x: stage.x, z: stage.z + FRONT };
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
-    stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace }],
+    stages: [{ text: "車に乗って、旗を順番に回ろう", short: "車で旗を回る", targets: flags, play: flagRace, noFly: true }],
   },
   {
     title: "風船あつめ", start: { x: -7.2, z: 3.6 }, seconds: 130, reward: 180,

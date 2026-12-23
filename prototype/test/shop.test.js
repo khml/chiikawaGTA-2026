@@ -280,3 +280,14 @@ test("服のない古い記録を読んでも、お金と品物と帽子が残�
 test("お店の品は、どれもちょうど1つの棚に並ぶ", () => {
   for (const { kind, name } of GOODS) assert.equal(SHELVES.filter(({ kinds }) => kinds.includes(kind)).length, 1, name);
 });
+
+test("プロペラは400円で1度だけ買え、開き直しても持っていて、払い直さない", () => {
+  const storage = new Map();
+  const store = { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) };
+  const wallet = { money: 1000 };
+  const shop = new Shop(wallet, 4, store);
+  assert.equal(shop.choose("propeller", 0), "bought");
+  assert.equal(shop.choose("propeller", 1), null);
+  assert.equal(wallet.money, 600);
+  assert.ok(new Shop({ money: 0 }, 4, store).owned.has("propeller"));
+});
