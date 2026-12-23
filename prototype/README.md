@@ -23,6 +23,8 @@
 - 海を持つエリアは、`area.js` に `sea: { shoreAt, pier, rental }` を持たせる。海の壁は `solids` に `water: "shore"`（波打ち際）と `water: "deep"`（浅い所の終わり）の印を付ける。印のない物と、印を見ない車や住人には、ただの壁になる。
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.js`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
 - 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.js` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
+- 町を歩くと、エリアごと、昼と夜ごとの曲が流れる。曲だけは K キー（タッチ画面は「☰」の「曲を消す」）で消せる。譜面は `src/town-tunes.js`、流す曲を選ぶ決まりは `src/town-choice.js`、鳴らし方は `src/loop-music.js`。曲はこのゲームのために手で書いたもので、生成の道具も録音も使っていない。
+- 演奏会、キメラ、肝だめし、部屋の中では、町の曲を止める。
 - 音の確認は、鳴らした音の名前の記録 `game.audio.log` を読む（`npm run test:browser -- sound`）。聞いた感じは、人が聞いて確かめる。
 - 描画が追いつかない機器では、`src/quality.js` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.js`、見た目は `src/villager-view.js` にある。
@@ -156,6 +158,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | 車 | `vehicle.js`、`traffic.js` | `car.js` |
 | 住人 | `villagers.js` | `villager-view.js` |
 | 演奏会 | `areas/festival/concert.js` | `concert-view.js`、`music.js`（曲の音） |
+| 町の曲 | `town-tunes.js`、`town-choice.js` | `loop-music.js`、`features/bgm.js` |
 | 世界のつながり | `world.js` | `area-view.js` |
 | エリアの内容 | `areas/<名前>/area.js` | `areas/<名前>/view.js` |
 | 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |

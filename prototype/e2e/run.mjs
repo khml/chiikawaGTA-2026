@@ -65,6 +65,7 @@ export const SUITES = [
   ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
   { name: "sound" },
   { name: "impact-sound" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["bgm", phone?.join("x")].filter(Boolean).join("-"), file: "bgm", phone })),
   ...PHONES.slice(0, 1).map((phone) => ({ name: `sound-${phone.join("x")}`, file: "sound", phone })),
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `compact-${phone.join("x")}`, file: "compact", phone })),
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `guide-${phone.join("x")}`, file: "guide", phone })),
