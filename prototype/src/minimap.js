@@ -1,4 +1,4 @@
-import { HALF_SIZE, PASSAGE_LENGTH, ROAD_WIDTH, SIDES } from "./layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES } from "./layout.js";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { isTouchMode } from "./touch.js";
 
@@ -85,6 +85,16 @@ export class Minimap {
       points.forEach((p) => c.lineTo(p.x, p.z));
       c.stroke();
     }
+    // となりのエリアへの通路は、町の道より広く描く
+    c.lineWidth = PASSAGE_ROAD_HALF * 2;
+    c.lineCap = "butt";
+    for (const points of area.passages) {
+      c.beginPath();
+      points.filter((p) => Math.max(Math.abs(p.x - center.x), Math.abs(p.z - center.z)) > half - 2)
+        .forEach((p) => c.lineTo(p.x, p.z));
+      c.stroke();
+    }
+    c.lineCap = "round";
     area.ponds.forEach(({ x, z, rx, rz }) => disc(x, z, rx, rz, "#8fd0e2"));
     area.plants.filter(({ kind }) => kind === "bush" || kind === "tree").forEach(({ x, z, r }) => disc(x, z, r, r, "#8dba74"));
     area.landmarks.forEach(({ kind, x, z, r, color }) => disc(x, z, r, r, color ?? LANDMARK_COLORS[kind] ?? "#b9805a"));
