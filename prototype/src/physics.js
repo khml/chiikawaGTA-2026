@@ -16,6 +16,8 @@ const PUSH_SPEED = 4.5;
 const STUCK_SECONDS = 0.7;
 // 進みたい速さの、この割合も進めないときを、阻まれているとみなす。重い物を押している間は、これより速い
 const STUCK_PACE = 0.35;
+// 1刻みにこれより動かない人は、立っているとみなす
+const STANDING_METERS = 1e-4;
 
 // 押す側どうし、押す側と壁は、町の当たり判定（movement.js と vehicle.js）が受け持つので、ここでは当てない
 const groups = (member, filter) => (member << 16) | filter;
@@ -186,6 +188,11 @@ export class Physics {
   step() {
     this.world.step();
     for (const person of this.people.values()) {
+      // 立っているだけの人まで、転がってきた物に押されて動くと、操作していないのに歩いたように見える
+      if (person.pace < STANDING_METERS) {
+        Object.assign(person, { ...person.wanted, vx: 0, vz: 0 });
+        continue;
+      }
       const { x, z } = person.body.translation();
       const v = person.body.linvel();
       this.noticeStuck(person, { x, z });
