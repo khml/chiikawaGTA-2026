@@ -86,6 +86,7 @@ const RULES = [
   [/^prototype\/src\/(daytime|props\/night)\.[jt]s$/, ["night", "scare", "budget"]],
   [/^prototype\/src\/(minimap|markers)\.[jt]s$/, ["mission", "world", "car", "route"]],
   [/^prototype\/src\/(route|route-guide|features\/route)\.[jt]s$/, ["route"]],
+  [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],
