@@ -5,6 +5,7 @@ import { drawRoute, LAND, ROUTE_COLOR } from "../minimap.js";
 import { createRouter } from "../route.js";
 import { Guidance, placesIn } from "../route-guide.js";
 import { createSheet, element } from "../sheet.js";
+import { onPress } from "../touch.js";
 import { RESIDENT_VOICES } from "../voices.js";
 
 const KINDS = {
@@ -27,11 +28,15 @@ const ARROW_FIRST = 1.4;
 const ARROW_HEIGHT = 0.09;
 
 const STYLE = `
+#route-open { display: block; width: 100%; min-height: 40px; margin-bottom: 4px; padding: 0 6px; border: 2px solid #5b4636; border-radius: 8px; background: #fff3b8; color: #333; font: 700 13px/1.3 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+#route-open[hidden] { display: none; }
+/* 地図の下は、狭い画面では依頼の1行に重なるので、「☰」の下に置く */
+body.touch #route-open { position: absolute; right: calc(100% + 6px); top: 48px; width: max-content; margin: 0; }
 #route-map:not([hidden]) { display: flex; flex-direction: column; width: min(760px, calc(100vw - 32px)); height: calc(100% - 32px); max-height: none; left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); overflow: hidden; }
 body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; max-height: none; transform: none; border-radius: 0; padding-bottom: var(--b); }
 #route-map > div { flex: 1; min-height: 0; display: grid; grid-template: "chips" auto "view" minmax(0, 1fr) "bar" auto / minmax(0, 1fr); gap: 6px; padding-bottom: 6px; }
 #route-map .chips { grid-area: chips; display: flex; flex-wrap: wrap; gap: 4px; }
-#route-map .chips button { flex: 1; padding: 0 4px; }
+#route-map .chips button { flex: auto; padding: 0 2px; font-size: 13px; white-space: nowrap; }
 #route-map .chips button[aria-pressed="false"] { background: #e6e6e6; color: #555; }
 #route-map canvas { grid-area: view; width: 100%; height: 100%; min-height: 0; border-radius: 8px; touch-action: none; }
 #route-map .bar { grid-area: bar; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -41,8 +46,13 @@ body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; widt
 #route-map .choices:empty { display: none; }
 #route-map .tools .go { flex: 1; }
 @media (max-height: 480px) {
-  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 208px; }
-  #route-map .bar { overflow: auto; }
+  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 256px; }
+  #route-map .chips { flex-wrap: nowrap; }
+  /* 低い画面では、一覧に残りの高さを渡し、押すボタンは潰さずに下へ置く */
+  #route-map .choices { flex: 1; min-height: 40px; max-height: none; align-content: flex-start; }
+  #route-map .tools { margin-top: auto; }
+  #route-map .tools .go { flex-basis: 100%; }
+  #route-map .tools button:not(.go) { flex: 1; }
 }
 `;
 
@@ -378,8 +388,18 @@ export function create(town) {
     select(null);
   }
 
-  town.addMenu("地図", open);
   town.addKey("KeyV", open);
+  // 「☰」は小さい画面でいっぱいなので項目を足さず、地図を世界全体にしている間だけボタンを出す。
+  // 「☰」の一覧より前に入れるのは、開いた一覧を手前に描くため。地図より下なので、PCで地図が押し下がらない
+  const shortcut = element("button", "大きな地図", null, { id: "route-open", type: "button", hidden: true });
+  document.getElementById("menu-button").before(shortcut);
+  const showShortcut = () => (shortcut.hidden = !town.minimap.wide || town.indoors.active);
+  document.getElementById("map").addEventListener("click", showShortcut);
+  onPress(shortcut, () => {
+    town.minimap.wide = false;
+    showShortcut();
+    open();
+  });
 
   return {
     id: "route",
@@ -400,6 +420,7 @@ export function create(town) {
     close: () => sheet.hide(),
     step(dt, { indoors, paused }) {
       if (paused) return;
+      showShortcut();
       if (indoors) return arrows.show(null);
       const { x, z } = position();
       const stay = guidance.destination?.stay;

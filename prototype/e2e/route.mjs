@@ -24,8 +24,8 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
 
   async function openMap() {
     if (phone) {
-      await press("#menu-button");
-      await press("#menu button", await indexOf("#menu button", "地図"));
+      await press("#map");
+      await press("#route-open");
     } else await tap("KeyV", "v");
     await adv(0.1);
     await wait(100);
@@ -44,7 +44,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
     await ok(`${name}：地図の画面がはみ出さない`, `(()=>{const r=document.getElementById('route-map').getBoundingClientRect();
       return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&
         [...document.querySelectorAll('#route-map button')].filter(b=>b.offsetParent&&!b.closest('.choices')).every(b=>{const q=b.getBoundingClientRect();
-          return q.width>=40&&q.height>=40&&q.left>=0&&q.right<=innerWidth+1&&q.bottom<=innerHeight+1})&&
+          return q.width>=40&&q.height>=40&&q.left>=0&&q.right<=innerWidth+1&&q.bottom<=innerHeight+1})&&document.querySelector('#route-map .tools .go').getBoundingClientRect().height<=60&&
         document.querySelector('#route-map canvas').getBoundingClientRect().height>=150})()`);
   }
 
@@ -63,7 +63,11 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
       if (!inside) continue;
       await click(where);
       const shown = await ev("document.querySelector('#route-map .info').textContent+[...document.querySelectorAll('#route-map .choices button')].map(b=>b.textContent).join()");
-      if (!shown.includes(label)) missed.push(label);
+      // 一覧が隠れていると、重なった印を選び直せない
+      const reachable = await ev(`(()=>{const b=document.querySelector('#route-map .choices button');if(!b)return true;
+        const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&
+        b.contains(document.elementFromPoint(r.left+r.width/2,r.bottom-3))})()`);
+      if (!shown.includes(label) || !reachable) missed.push(label);
     }
     check(`${name}：映っている印（${marks.length}こ）を押し分けられる`, marks.length >= 3 && !missed.length, missed.join(" "));
   }
@@ -71,6 +75,20 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await ev("game.clock.set(0);game.views.forEach(v=>v.traffic.cars.length=0)");
   await go(2, -4);
   await adv(0.3);
+  // 小さい地図を押すと世界全体になり、大きな地図を開くボタンが出る
+  await press("#map");
+  await ok("小さい地図を押すと、ボタンが出る", "game.features.get('route')&&!document.getElementById('route-open').hidden");
+  for (const [width, height] of phone ? [[320, 568], [568, 320], phone] : []) {
+    await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    await wait(200);
+    await ok(`${width}x${height}：ボタンが画面に収まり、地図や「☰」と重ならない`, `(()=>{const r=document.getElementById('route-open').getBoundingClientRect();
+      const hit=id=>{const q=document.getElementById(id).getBoundingClientRect();return q.width&&r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom};
+      return r.height>=40&&r.left>=0&&r.right<=innerWidth&&!hit('map')&&!hit('menu-button')&&!hit('money')})()`);
+    await shot(`0button-${width}x${height}`);
+  }
+  await press("#map");
+  await ok("もう一度押すと元の地図に戻り、ボタンが消える", "document.getElementById('route-open').hidden");
+  if (phone) await ok("「☰」に項目を足さない", "![...document.querySelectorAll('#menu button')].some(b=>b.textContent.includes('地図'))");
   await openMap();
   await ok("地図の画面が開き、町の時間が止まる", `!document.getElementById('route-map').hidden&&${route}.open`);
   await fits("開いた画面");
