@@ -111,6 +111,12 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await ok("呼んだ仲間は、泳いでついて来る", `game.together&&game.characters.every(c=>c.swimming&&Math.hypot(c.position.x-${me}.position.x,c.position.z-${me}.position.z)<5)`);
   await look(TO_SHORE + 0.5, 0.35, 6);
   await shot("8friends");
+  await look(TO_SHORE);
+  await forward(20);
+  await adv(3);
+  await ok("呼んだまま浜へ戻ると、全員が陸へ上がる", "game.together&&game.characters.every(c=>c.depth===0&&c.position.y===0)");
+  await look(TO_SEA);
+  await forward(14);
   await ev("document.getElementById('gather').click()");
   await adv(25);
   await ok("沖で解散すると、仲間は浅い所まで泳いで戻る", `!game.together&&game.characters.every((c,i)=>i===game.active?c.swimming:!c.swimming)`);
