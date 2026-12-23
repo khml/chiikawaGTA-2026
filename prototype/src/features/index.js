@@ -12,6 +12,7 @@ import { create as friends } from "./friends.js";
 import { create as garage } from "./garage.js";
 import { create as resume } from "./resume.js";
 import { create as river } from "./river.js";
+import { create as riverPlay } from "./river-play.js";
 import { create as route } from "./route.js";
 import { create as routine } from "./routine.js";
 import { create as save } from "./save.js";
@@ -63,6 +64,7 @@ export const FEATURES = [
   mountainLife,
   river,
   boat,
+  riverPlay,
   ferry,
   route,
   save,

@@ -93,6 +93,7 @@ export function create(town) {
 
   const off = {
     get label() {
+      if (town.features.get("river-play").playing) return "やめておりる";
       return dockAt(boat, landings) ? "舟を返す" : "舟をおりる";
     },
     use: leave,
@@ -101,6 +102,7 @@ export function create(town) {
 
   return {
     id: "boat",
+    board,
     get boat() { return boat; },
     get riding() { return Boolean(boat); },
     get aboard() { return Boolean(boat); },
@@ -121,7 +123,7 @@ export function create(town) {
         gap, label: "舟に乗る",
         use() {
           if (town.features.get("friends")?.playing) return town.say("いまの遊びが終わってから、乗ろう");
-          board(landing);
+          town.features.get("river-play").show(landing);
         },
       };
     },

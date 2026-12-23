@@ -148,10 +148,10 @@
   #stories .row { display: flex; gap: 8px; margin: 8px 0; }
   #stories .row button { flex: 1; }
   #notice li.story-row small { font-size: 12px; }
-  #play-status, #season-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
-  body.touch #play-status, body.touch #season-status { top: calc(var(--t) + 96px); font-size: 12px; }
-  @media (orientation: landscape) { body.touch #play-status, body.touch #season-status { top: calc(var(--t) + 46px); } }
-  #play-status[hidden], body.reading #play-status, #season-status[hidden], body.reading #season-status { display: none; }
+  #play-status, #season-status, #river-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
+  body.touch #play-status, body.touch #season-status, body.touch #river-status { top: calc(var(--t) + 96px); font-size: 12px; }
+  @media (orientation: landscape) { body.touch #play-status, body.touch #season-status, body.touch #river-status { top: calc(var(--t) + 46px); } }
+  #play-status[hidden], body.reading #play-status, #season-status[hidden], #river-status[hidden], body.reading #season-status, body.reading #river-status { display: none; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
   /* 色に頼らず、残りの長さで具合が分かる棒 */
   #condition { display: block; height: 5px; border: 1px solid #5b4636; border-radius: 4px; overflow: hidden; }

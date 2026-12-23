@@ -1,34 +1,18 @@
 // 橋のそばの船着き場で舟を借り、橋をくぐって別の船着き場で返す。途中で降りたとき、仲間と乗ったとき、岸に当て続けたときも見る。
 import { nearestOnRiver, onRiver, LANDINGS } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";
+import { createRower } from "./rower.mjs";
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 
 export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
+  const { hold, steer } = createRower({ cmd, down, phone, up });
   const boat = "game.features.get('boat')";
   const me = "game.characters[game.active].position";
   const shown = "document.getElementById('prompt').textContent";
   await ev("game.clock.set(100);game.views.forEach(v=>v.traffic.cars.length=0);document.querySelectorAll('button').forEach(b=>b.textContent==='とばす'&&b.click())");
 
-  /** 押したままの操作を替える。PCはW・A・S・D、スマートフォンはスティック。 */
-  let held = "";
-  const keys = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD" };
-  const hold = async (wanted) => {
-    if (wanted === held) return;
-    if (phone) {
-      const touch = (type, touchPoints) => cmd("Input.dispatchTouchEvent", { type, touchPoints });
-      const [x, y] = [80, phone[1] - 120];
-      const to = { id: 3, x: x + (wanted.includes("d") ? 34 : wanted.includes("a") ? -34 : 0), y: y + (wanted.includes("w") ? -44 : wanted.includes("s") ? 44 : 0) };
-      if (!held) await touch("touchStart", [{ id: 3, x, y }]);
-      if (wanted) await touch("touchMove", [to]);
-      else await touch("touchEnd", []);
-    } else {
-      for (const key of held) if (!wanted.includes(key)) await up(keys[key], key);
-      for (const key of wanted) if (!held.includes(key)) await down(keys[key], key);
-    }
-    held = wanted;
-  };
   const row = async (goal, until, seconds) => {
     for (let t = 0; t < seconds; t += 0.25) {
       const at = await ev(`${boat}.boat&&{x:${boat}.boat.x,z:${boat}.boat.z,heading:${boat}.boat.heading}`);
@@ -37,9 +21,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
       const { along } = nearestOnRiver(at);
       const end = nearestOnRiver(goal).along;
       const aim = Math.abs(end - along) < 9 ? goal : onRiver(along + Math.sign(end - along) * 7);
-      const off = Math.atan2(aim.x - at.x, aim.z - at.z) - at.heading;
-      const turn = Math.atan2(Math.sin(off), Math.cos(off));
-      await hold(`${Math.abs(turn) > 1.2 ? "" : "w"}${Math.abs(turn) < 0.15 ? "" : turn > 0 ? "a" : "d"}` || "w");
+      await steer(at, aim);
       await adv(0.25);
     }
     return false;
@@ -48,6 +30,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     const { from } = landing(id);
     await ev(`${me}.set(${from.x},0,${from.z});game.view.target=null`);
     await adv(0.5);
+  };
+  /** 船着き場の画面を開いて、自由にこぐほうを選ぶ。 */
+  const board = async () => {
+    await pilot.use();
+    await ev("[...document.querySelectorAll('#rack button')].find(b=>b.textContent==='自由にこぐ').click()");
   };
   const look = async (name, toRiver = true) => {
     await draw();
@@ -61,7 +48,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await stand("bridge");
   await ok("船着き場で、舟に乗る案内が出る", `${shown}.includes('舟に乗る')`);
   await look("landing", false);
-  await pilot.use();
+  await board();
   await adv(1);
   await ok("乗ると、操作中の子が水の上にいる", `${boat}.riding&&Math.hypot(${me}.x-${boat}.boat.x,${me}.z-${boat}.boat.z)<1.5`);
   await ev("document.getElementById('left').style.visibility='hidden'");
@@ -96,7 +83,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await stand("beach");
   await ev("game.together||document.getElementById('gather').click()");
   await adv(1);
-  await pilot.use();
+  await board();
   await adv(1.5);
   await ok("呼んでいる仲間も、同じ舟に乗る", `game.characters.every(c=>Math.hypot(c.position.x-${boat}.boat.x,c.position.z-${boat}.boat.z)<1.6)`);
   await look("together");
