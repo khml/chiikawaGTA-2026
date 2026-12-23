@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { coarseOf, rememberCoarse } from "../../coarse.js";
-import { HALF_SIZE, outward, PASSAGE_ROAD_HALF } from "../../layout.js";
+import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.js";
+import { PASSAGE_HALF } from "../../scenery.js";
 import { InkMaterial } from "../../materials.js";
 import { flat, growGrass, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -209,7 +210,7 @@ const WINDOWS = {
   windmill: [[0, 2.4, 1.11, 0.4, 0.5]],
 };
 
-// 小さな置物。地区ごとに1つの形にまとめる
+// 小さな置物。地区ごとに1つの形にまとめ、描く手間のかかる影と輪郭線は付けない
 const FURNITURE = {
   swing: (s) => {
     for (const x of [-1.4, 1.4]) pole(s, "#62c5d3", 0.1, 2.3, [x, 1.15, 0]);
@@ -254,7 +255,7 @@ function props(spots, scene) {
   const shapes = new Map();
   const shapeOf = (kind) => shapes.get(kind) ?? shapes.set(kind, shape(FURNITURE[kind])).get(kind);
   for (const [, group] of byDistrict(spots.filter(({ kind }) => FURNITURE[kind]))) {
-    place(joined(group.map(({ kind, x, z, face = 0 }) => [shapeOf(kind), matrixOf({ x, z, turn: face })])), scene);
+    place(joined(group.map(({ kind, x, z, face = 0 }) => [shapeOf(kind), matrixOf({ x, z, turn: face })])), scene, { ink: "" }).castShadow = false;
   }
   return big;
 }
@@ -274,14 +275,14 @@ function lamps(outskirts, scene) {
     pole(s, "#6f7f8a", 0.08, 2.5, [0, 1.25, 0]);
     cone(s, "#5b6b76", 0.34, 0.24, [0, 2.86, 0]);
   });
-  scatterShape(scene, streetPost, outskirts.lamps, { ink: "#4d5a63", shadow: true });
+  scatterShape(scene, streetPost, outskirts.lamps);
   lights(outskirts.lamps, scene, { height: 2.63, size: 0.17, night: "#ffdf8a", day: "#f4efe0", reach: 2.2 });
   const lantern = shape((s) => {
     pole(s, STONE, 0.12, 0.6, [0, 0.3, 0]);
     block(s, STONE, [0.46, 0.08, 0.46], [0, 0.62, 0]);
     roof(s, "#a99fb4", 0.42, 0.26, [0, 1.07, 0]);
   });
-  scatterShape(scene, lantern, outskirts.lanterns, { ink: "#7a7488" });
+  scatterShape(scene, lantern, outskirts.lanterns);
   lights(outskirts.lanterns, scene, { height: 0.8, size: 0.16, night: "#ffc46b", day: "#efe6cf", reach: 1.4 });
 }
 
@@ -462,10 +463,23 @@ function openSpaces(outskirts, scene) {
   }), planters);
 }
 
+/**
+ * 町全体の下の草地（town/build.js）は影を受けないので、外れでも車とキャラの影が出るように、同じ色の地面を重ねる。
+ * 草地そのものに影を受けさせると、遠い丘の下まで影を調べることになるので、歩ける範囲だけにする。
+ */
+function shadowGround(half, scene) {
+  flat(slab({ minX: -half, maxX: half, minZ: -half, maxZ: half }), "#cbe0a2", 0.0015, scene);
+  for (const side of Object.keys(SIDES)) {
+    const [a, b] = [outward(side, half, -PASSAGE_HALF), outward(side, half + PASSAGE_LENGTH, PASSAGE_HALF)];
+    flat(slab({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }), "#cbe0a2", 0.0015, scene);
+  }
+}
+
 /** 外側の街並みを置き、キャラクターを隠したら半透明にする物を返す。 */
 export function buildOutskirts(area, scene) {
   const { outskirts } = area;
   const outside = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > HALF_SIZE - 2;
+  shadowGround(area.half, scene);
   const paved = [...outskirts.fields, ...outskirts.lots, outskirts.reserved.shopping];
   const patches = Math.round((area.half / HALF_SIZE) ** 2 * 30);
   for (let i = 0; i < patches; i++) {
