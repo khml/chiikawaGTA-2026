@@ -63,8 +63,11 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
     await ok("残りをまとめて壊すと、すべて倒れるか消える", "targets.every(o=>game.destruction.isBroken(o.id)&&(stays.includes(o.kind)?wrecked:gone)(o.id))");
     await friendsAway();
     await adv(63);
-    await ok("まとめて壊した小物は、すべて元に戻る",
-      "targets.every((o,i)=>!game.destruction.isBroken(o.id)&&lookOf(o.id)===before[i])");
+    // 離れたエリアでは住人と町の車が止まる。壊れた物のそばで止まると、どくまで戻らない
+    await ok("まとめて壊した小物は、そばに人や車がいる物を除いて、すべて元に戻る",
+      `(()=>{const passers=game.views.flatMap(({traffic,villagers})=>[...traffic.circles,...villagers.passingCircles]);
+        const waits=o=>passers.some(c=>Math.hypot(c.x-o.x,c.z-o.z)<c.r+o.r+.5);
+        return targets.every((o,i)=>game.destruction.isBroken(o.id)?waits(o):lookOf(o.id)===before[i])})()`);
   }
 
   for (const [time, file, clock] of [["昼", "day", 0], ["夜", "night", 300]]) {
