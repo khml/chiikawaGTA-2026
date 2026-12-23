@@ -1,5 +1,6 @@
 // 町の部品を作る順に組み立てて、つなぐ。動きの中身は town/ の各ファイルにある。
 import * as AREAS from "./areas/index.js";
+import { slope } from "./areas/_slope/index.js";
 import { createAudio } from "./audio.js";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
@@ -60,6 +61,8 @@ const message = document.getElementById("message");
 /** 作りかけのエリアを試せるよう、#areas=meadow,beach で入れるエリアを、#area=beach で始める場所を選べる。 */
 const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
 function chosenAreas() {
+  // 試しの坂は、草原の北へ1つだけつなぐ。室内の座標は草原の原点の近くなので、草原は外さない
+  if (chosen("slope") !== null) return [AREAS.meadow, slope];
   const names = chosen("areas")?.split(",");
   return Object.values(AREAS).filter((/** @type {{ id: string, side?: string }} */ { id, side }) => !side || !names || names.includes(id));
 }
@@ -126,7 +129,7 @@ async function start() {
   applyPurchases();
 
   const { select, toggleTogether, touchMenu } = createSwitching({ crew, screens, features, flight, view, hud, faces, toggleNight: () => clock.toggle() });
-  startAt(chosen("area"), { areas, characters, around });
+  startAt(chosen("slope") === null ? chosen("area") : slope.id, { areas, characters, around });
 
   const waterside = createWaterside({ crew, sea, marks: waterMarks, clock, listener, say });
   const actions = createActions({ crew, around, screens, features, flight, lending, waterside, shop, listener, counter, noticeSpot, kitchen, say });
