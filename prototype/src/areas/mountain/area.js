@@ -58,7 +58,7 @@ const missions = [
   },
   {
     title: "まつぼっくり拾い", start: spot(16, 17), reward: 320,
-    stages: [{ text: "山の林で、まつぼっくりを5つ拾おう", short: "まつぼっくりを5つ", kind: "pinecone", onFoot: true, targets: cones }],
+    stages: [{ text: "山の林で、まつぼっくりを5つ拾おう", short: "松ぼっくり5つ", kind: "pinecone", onFoot: true, targets: cones }],
   },
   {
     title: "花びら集め", start: spot(-13, 17), seconds: 100, reward: 70,
@@ -67,7 +67,7 @@ const missions = [
   {
     title: "飛んだまくらカバー", from: "innkeeper", start: spot(-4, 25.9), reward: 320,
     ask: "干した物が、山の上まで飛んじゃった…", thanks: "今夜もぐっすり眠れるよ！",
-    stages: [{ text: "山に飛んだまくらカバーを集めよう", short: "まくらカバー3枚", kind: "linen", onFoot: true, targets: linen }],
+    stages: [{ text: "山に飛んだまくらカバーを集めよう", short: "カバーを3枚", kind: "linen", onFoot: true, targets: linen }],
   },
   {
     title: "山の風鈴", from: "bellkeeper", start: spot(6, -5.1), reward: 260,
