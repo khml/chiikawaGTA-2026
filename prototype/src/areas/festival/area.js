@@ -1,5 +1,6 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
+import { FRONT, PAY, perform, SONGS } from "./concert.js";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
 
 const side = "east";
@@ -36,7 +37,11 @@ const tents = [
   [11, 22.6, "#c3a6e8"], [-22.4, 13.5, "#f6a96b"], [8.4, 2.4, "#7fd0c8"], [6, -12, "#ffd166"], [7, 12.6, "#c3a6e8"],
 ].map(([x, z, color]) => ({ kind: "tent", x, z, r: 1.3, color, face: facingPlaza(x, z) }));
 
+/** 演奏会の舞台。客席のある南を向く。deck は床の高さ。 */
+export const stage = { x: 1.5, z: -11.5, r: 2.2, deck: 0.3 };
+
 const landmarks = [
+  { kind: "stage", x: stage.x, z: stage.z, r: stage.r, face: 0 },
   { kind: "circus", x: plaza.x, z: plaza.z, r: 4.6, face: -Math.PI / 2 },
   { kind: "ferris", x: ferris.x, z: ferris.z, r: 4, color: "#f48fb1" },
   { kind: "cart", x: -9, z: 2.6, r: 0.9, face: -0.9, color: "#ffd166", id: "cart", breaks: "bush" },
@@ -98,6 +103,14 @@ const balloonSpots = [
   [-12.5, -6], [-3, -12.5], [11.5, -0.5], [4.5, 9.5], [-5.5, 6], [-9.5, 14], [12.5, 13], [-12, -10.5],
 ].map(([x, z]) => ({ x, z, kind: "festivalBalloon" }));
 
+/** 曲は、最後まで演奏するたびに入れ替える。ボタンが1つなので、選ぶ画面は置かない。 */
+function concert() {
+  let turn = 0;
+  return ([spot]) => perform(SONGS[turn % SONGS.length], { x: spot.x, z: spot.z - FRONT, deck: stage.deck }, () => turn++);
+}
+
+const stageFront = { x: stage.x, z: stage.z + FRONT };
+
 const missions = [
   {
     title: "旗めぐりレース", start: { x: -15.5, z: 0.6 }, seconds: 180, reward: 250,
@@ -109,6 +122,10 @@ const missions = [
       { text: "飛んだ風船を8こ、歩いてあつめよう", short: "風船を8こ集める", onFoot: true, radius: 0.9, targets: balloonSpots },
       { text: "風船屋さんに返そう", short: "風船屋に返す", onFoot: true, radius: 1, targets: [{ x: -7.6, z: 1.8 }] },
     ],
+  },
+  {
+    title: "演奏会", spot: true, start: stageFront, reward: PAY.min,
+    stages: [{ text: "曲に合わせて演奏しよう", short: "印で押す", targets: [stageFront], play: concert() }],
   },
 ];
 

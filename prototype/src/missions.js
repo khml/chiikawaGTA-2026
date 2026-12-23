@@ -24,6 +24,7 @@ const within = (a, b, radius) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
  * night: true の依頼は、ひと晩に1度だけ、暗くなると先に案内する。
  * from を持つ依頼は住人から受けるもので、エリアの順番に入れず、accept したときだけ始まる。
  * 開始の光は目印で、入っただけでは始めない（話すだけの人がうっかり始めないようにするため）。
+ * spot: true の依頼は場所で受けるもので、順番に入れず、begin で受けたときだけ始まる。
  * 同じ住人の依頼は、書いた順に入れ替わる。ask と thanks を書くと、住人の一言をその依頼の言葉に替える。
  * seconds を省くと時間制限がない。
  * unlock: { title, times } の依頼は、その題の依頼を times 回終えるまで渡さず、代わりにその題の依頼を渡す。
@@ -34,13 +35,14 @@ export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
   constructor(missions, wallet = { money: 0 }) {
     this.wallet = wallet;
-    this.missions = missions.filter(({ night, from }) => !night && !from);
+    this.missions = missions.filter(({ night, from, spot }) => !night && !from && !spot);
+    this.spot = missions.find(({ spot }) => spot);
     this.offers = new Map();
     for (const mission of missions.filter(({ from }) => from)) {
       if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], turn: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
-    this.cycle = missions.filter(({ night, from, cycled }) => !night && (!from || cycled)).length;
+    this.cycle = missions.filter(({ night, from, cycled, spot }) => !night && !spot && (!from || cycled)).length;
     this.done = 0;
     this.finished = new Map();
     this.nightMission = missions.find(({ night }) => night);
@@ -89,6 +91,11 @@ export class MissionBoard {
   /** 住人の依頼を受ける。始まるのは次の update。 */
   accept(from) {
     if (!this.active) this.requested = this.questOf(from);
+  }
+
+  /** 場所の依頼を受ける。始まるのは次の update。 */
+  begin() {
+    if (!this.active) this.requested = this.spot;
   }
 
   /** 受けている依頼を、報酬なしでやめる。 */
@@ -207,7 +214,7 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled, thanks, gift } = this.mission;
+    const { title, reward, from, cycled, thanks, gift, spot } = this.mission;
     const spare = Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const earned = reward + spare * SECONDS_BONUS + bonus;
     this.money += earned;
@@ -215,8 +222,8 @@ export class MissionBoard {
     const offer = this.offers.get(from);
     if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
     else if (this.special) this.nightDone = true;
-    else this.index = (this.index + 1) % this.missions.length;
-    if (cycled || (!from && !this.special)) this.round = Math.floor(++this.done / this.cycle);
+    else if (!spot) this.index = (this.index + 1) % this.missions.length;
+    if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
     return { type: "completed", title, earned, from, words: thanks, gift };
   }

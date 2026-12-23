@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { polyline } from "../../layout.js";
+import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.js";
 import { MissionBoard } from "../../missions.js";
+import { BODY_RADIUS } from "../../movement.js";
+import { carCircles } from "../../vehicle.js";
+import { VILLAGER_RADIUS } from "../../villagers.js";
 import { createWorld } from "../../world.js";
 import { meadow } from "../meadow/index.js";
-import { flagRace, LAPS } from "./area.js";
+import { flagRace, LAPS, poles, stage } from "./area.js";
+import { PLACES, SEATS } from "./concert.js";
 import { festival } from "./index.js";
 import { ferrisWheel } from "./view.js";
 
@@ -130,4 +134,36 @@ test("観覧車が回っても、ゴンドラは水平のまま地面より上�
 test("観覧車の電球は、輪と一緒に回る", () => {
   const { wheel } = ferrisWheel(new THREE.Group());
   assert.ok(wheel.children.some((child) => child.material.userData.glow));
+});
+
+const [onStage] = area.landmarks.filter(({ kind }) => kind === "stage");
+const concert = area.missions.find(({ spot }) => spot);
+const clearance = (p) => Math.hypot(p.x - onStage.x, p.z - onStage.z) - onStage.r;
+
+test("舞台は、道、散歩道、駐車場所、旗の柱と旗を回る場所をふさがない", () => {
+  assert.equal(onStage.r, 2.2);
+  assert.ok(area.distanceToRoad(onStage) - onStage.r > ROAD_WIDTH / 2);
+  for (const { points } of area.circuits) assert.ok(distanceToLine(onStage, points) - onStage.r > VILLAGER_RADIUS);
+  for (const car of area.parking.flatMap(carCircles)) assert.ok(clearance(car) > car.r);
+  for (const pole of poles) assert.ok(clearance({ x: pole.x + area.center.x, z: pole.z + area.center.z }) > 0.16 + BODY_RADIUS * 2);
+  for (const flag of flags) assert.ok(clearance(flag) > ROAD_WIDTH / 2);
+});
+
+test("舞台は、ほかの依頼の場所、屋台の前、植物、ほかの置物に重ならない", () => {
+  const spots = [area.doorstep, area.errand.start, ...[race, balloons].flatMap((m) => [m.start, ...m.stages.flatMap((s) => s.targets)])];
+  for (const spot of spots) assert.ok(clearance(spot) > 2, JSON.stringify(spot));
+  for (const { x, z, face, r } of area.landmarks.filter(({ kind }) => kind === "booth")) {
+    assert.ok(clearance({ x: x + Math.sin(face) * 1.8, z: z + Math.cos(face) * 1.8 }) > r);
+  }
+  for (const other of [...area.plants, ...area.landmarks.filter((o) => o !== onStage)]) {
+    assert.ok(clearance(other) > (other.r ?? 0), JSON.stringify(other));
+  }
+});
+
+test("演奏する4体は舞台の上に並び、開始の場所と客席は物にふさがれない", () => {
+  for (const [x, z] of PLACES) assert.ok(Math.hypot(x, z) + BODY_RADIUS < stage.r);
+  const seats = SEATS.map(([x, z]) => ({ x: onStage.x + x, z: onStage.z + z }));
+  for (const spot of [concert.start, ...seats]) {
+    for (const o of area.obstacles) assert.ok(Math.hypot(spot.x - o.x, spot.z - o.z) - o.r > VILLAGER_RADIUS, JSON.stringify({ spot, o }));
+  }
 });
