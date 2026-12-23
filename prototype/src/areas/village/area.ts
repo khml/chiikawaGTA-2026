@@ -120,6 +120,7 @@ export const village = {
   openings: [{ x: pierGate.x, z: pierGate.z, r: 8 }],
   doorstep: roadside("southeast", "entry", 0.6, -0.8),
   circuits, parking, ponds: [], landmarks, plants: [...fences, ...greenery],
+  bugPlace: "riverside",
   solids: [...solidsOf(landmarks), ...water],
   residents: [], missions, villagers: 5, traffic: 2,
   lines: [
