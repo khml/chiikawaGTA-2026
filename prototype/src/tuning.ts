@@ -12,6 +12,11 @@ export const FRAGILITY = {
 };
 /** 車どうしの正面衝突で、ぶつけた側が失う速さの割合。 */
 export const HEAD_ON_SPEED_LOSS_RATIO = 0.3;
+/**
+ * 草原の大通りで運転する車の最高速の倍率 ratio と上限 max（m/s）。reach は、効かせる範囲の草原の中心からの東西の幅の半分（m）。
+ * reach を広げると、角の手前で速さが落ちきらない。
+ */
+export const BOULEVARD_BOOST = { ratio: 1.5, max: 16, reach: 32 };
 /** 煙が出るほど傷んだ車の、最高速の割合。下げるほど傷んだ車が遅くなる。 */
 export const SMOKING_CAR_TOP_SPEED_RATIO = 0.7;
 

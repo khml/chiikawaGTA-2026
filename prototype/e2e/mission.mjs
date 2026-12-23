@@ -1,6 +1,7 @@
 // ミッションの開始から報酬まで。配達は実際のキー操作で運転する。
 import { door } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.js";
+import { TIME_TRIAL as trial } from "../src/areas/meadow/time-trial.ts";
 
 const { missions: MISSIONS, roadside } = meadow;
 
@@ -97,11 +98,16 @@ export default async function ({ adv, down, ev, go, ok, put, shot, tap, together
     await go(x, zz);
     await adv(0.05);
   }
-  await ok("草むしり完了", "game.board.index===0&&game.board.round===1");
-  await go(0.6, 3.8);
+  await ok("草むしりを終えると、1周の残りの4件目を案内する", "game.board.index===3&&game.board.round===0");
+  // 開始の光は、外にいるところを一度見てからでないと始まらない。車道に立たせないよう、歩道の上で出入りする
+  const aside = [trial.start.x + 6, trial.start.z];
+  await go(...aside);
   await adv(0.1);
-  await go(-3, 3);
-  await adv(56);
+  await go(trial.start.x, trial.start.z);
+  await adv(0.1);
+  await ok("4件目は、大通りの開始の光で始まる", `game.board.active&&game.board.mission.title==='${trial.title}'`);
+  await go(...aside);
+  await adv(trial.seconds + 1);
   await ok(
     "時間切れで失敗する",
     "!game.board.active&&document.getElementById('toast').textContent.includes('時間切れ')",

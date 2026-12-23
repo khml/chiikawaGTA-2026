@@ -7,7 +7,7 @@ export type CarStyle = Record<Slot, string | null>;
 interface GarageItem { id: string | null; name: string; price: number; hex?: string; needs?: string }
 interface CarType {
   name: string; price: number; note: string; maxSpeed: number;
-  accel: number; turn: number; grip: number; cargo: number; offroad: number; plow: number;
+  accel: number; turn: number; grip: number; cargo: number; offroad: number; plow: number; weight: number;
 }
 interface GarageRecord { owned: string[]; cars: CarStyle[]; gold: boolean }
 
@@ -18,15 +18,17 @@ interface GarageRecord { owned: string[]; cars: CarStyle[]; gold: boolean }
  *   grip    滑りにくさ（ブレーキの効きと、ハンドルの戻りの速さ）
  *   offroad 道から外れたときに出せる最高速の割合
  *   plow    茂みや柵を壊したときに失う速さ。小さいほど荒れた所に強い
+ *   weight  重さ。重いほど、押した相手が遠くまで滑り、自分は速さを失わず、反動で揺れない。
+ *           走り方（最高速、加速、曲がり、止まり方）には効かせない。依頼の制限時間は、今の走り方に合わせてある
  * cargo は、一度に積める荷物の数。
  * 当たり判定の大きさは種類で変えない。道の幅、駐車、降りる場所、町の車とのすれ違いが保てなくなる。
  */
 export const CAR_TYPES: Record<string, CarType> = {
-  standard: { name: "いつもの車", price: 0, note: "どこでも走りやすい", maxSpeed: MAX_SPEED, accel: 1, turn: 1, grip: 1, cargo: 1, offroad: 1, plow: 1 },
-  mame: { name: "まめ車", price: 600, note: "小回りがきく。ゆっくりめ", maxSpeed: 7.4, accel: 1.2, turn: 1.3, grip: 1.1, cargo: 1, offroad: 0.85, plow: 1.2 },
-  nimotsu: { name: "にもつ車", price: 700, note: "荷物を2つ積める。ゆっくりめ", maxSpeed: 7.2, accel: 0.85, turn: 0.9, grip: 1.15, cargo: 2, offroad: 0.9, plow: 0.8 },
-  nohara: { name: "のはら車", price: 900, note: "草の上でも遅くならない", maxSpeed: 7.8, accel: 1, turn: 1, grip: 1.2, cargo: 1, offroad: 1, plow: 0.35 },
-  hayate: { name: "はやて車", price: 1200, note: "いちばん速い。滑りやすく、草の上は苦手", maxSpeed: 9.6, accel: 1.3, turn: 0.95, grip: 0.8, cargo: 1, offroad: 0.7, plow: 1 },
+  standard: { name: "いつもの車", price: 0, note: "どこでも走りやすい", maxSpeed: MAX_SPEED, accel: 1, turn: 1, grip: 1, cargo: 1, offroad: 1, plow: 1, weight: 1 },
+  mame: { name: "まめ車", price: 600, note: "小回りがきく。ゆっくりめ", maxSpeed: 7.4, accel: 1.2, turn: 1.3, grip: 1.1, cargo: 1, offroad: 0.85, plow: 1.2, weight: 0.8 },
+  nimotsu: { name: "にもつ車", price: 700, note: "荷物を2つ積める。ゆっくりめ", maxSpeed: 7.2, accel: 0.85, turn: 0.9, grip: 1.15, cargo: 2, offroad: 0.9, plow: 0.8, weight: 1.4 },
+  nohara: { name: "のはら車", price: 900, note: "草の上でも遅くならない", maxSpeed: 7.8, accel: 1, turn: 1, grip: 1.2, cargo: 1, offroad: 1, plow: 0.35, weight: 1.15 },
+  hayate: { name: "はやて車", price: 1200, note: "いちばん速い。滑りやすく、草の上は苦手", maxSpeed: 9.6, accel: 1.3, turn: 0.95, grip: 0.8, cargo: 1, offroad: 0.7, plow: 1, weight: 0.9 },
 };
 
 /** ターボは、どの種類も同じ割合で速くする。いつもの車は、これまでと同じ速さになる。 */

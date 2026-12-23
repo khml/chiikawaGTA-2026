@@ -61,6 +61,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   let extra = 0;
   /** 次の1コマを描き終えるのを待っている人への知らせ。 */
   let waiting = [];
+  let prepared = false;
   renderer.setAnimationLoop((now) => {
     const elapsed = (now - (previous ?? now)) / 1000;
     // 支度が終われば速くなるので、その分は描画の遅さに数えない
@@ -76,7 +77,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     const began = performance.now();
     // 顔の絵は画面に描くので、町を描く前に行う
     if (share.later) later.run(share.later);
-    if (share.coarse) for (const view of around.near) view.nearby.look(camera.position, COARSE_MILLISECONDS);
+    if (share.coarse || prepared) for (const view of around.near) view.nearby.look(camera.position, prepared ? Infinity : COARSE_MILLISECONDS);
     extra = (performance.now() - began) / 1000;
     makeRoom();
     if (!screens.indoors.active) {
@@ -91,8 +92,14 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
 
   return {
     drawn, rendererName,
-    /** 後回しにした支度を、すべて終える。確認の道具が、町のそろった姿を調べるのに使う。 */
-    prepareAll: () => later.finish(),
+    /**
+     * 後回しにした支度を、すべて終える。確認の道具が、町のそろった姿を調べるのに使う。
+     * 確認では数コマしか描かないので、遠く用の粗い形も、このあとは待たずにそろえる。
+     */
+    prepareAll() {
+      later.finish();
+      prepared = true;
+    },
     next: () => /** @type {Promise<void>} */ (new Promise((resolve) => waiting.push(resolve))),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {

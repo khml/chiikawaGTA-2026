@@ -106,6 +106,8 @@ const RULES = [
   [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.js$/, ["wide"]],
   [/^prototype\/src\/(nook-book\.ts|features\/nooks\.js|areas\/meadow\/nooks(-view)?\.[jt]s|follow\.js)$/, ["nooks", "wide"]],
   [/^prototype\/src\/(features\/storefronts|areas\/meadow\/shopping(-view)?|shop|shop-panel|rooms|props\/room-things)\.[jt]s$/, ["storefronts"]],
+  [/^prototype\/src\/(signals|crossing|features\/boulevard|areas\/meadow\/(boulevard-view|time-trial))\.[jt]s$/, ["boulevard", "traffic", "bus"]],
+  [/^prototype\/src\/(traffic|bus|tuning|car|vehicle|town\/driving|areas\/meadow\/outskirts(-view)?)\.[jt]s$/, ["boulevard"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
 ];
 
