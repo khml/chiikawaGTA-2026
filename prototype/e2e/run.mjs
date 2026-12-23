@@ -62,6 +62,7 @@ export const SUITES = [
   ...[...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
   { name: "wreck", hash: "#area=festival" },
   { name: "shake" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["mountain-life", phone?.join("x")].filter(Boolean).join("-"), file: "mountain-life", phone, hash: "#area=mountain" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["slope", phone?.join("x")].filter(Boolean).join("-"), file: "slope", phone, hash: "#slope" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["wide", phone?.join("x")].filter(Boolean).join("-"), file: "wide", phone })),
   { name: "shake-390x844", file: "shake", phone: PHONES[0] },
@@ -78,6 +79,7 @@ export const SUITES = [
   { name: "compact-pc", file: "compact" },
   ...[undefined, ...PHONES, ...SCREENS].map((phone) => ({ name: `repair-${phone?.join("x") ?? "pc"}`, file: "repair", phone })),
   { name: "camera" },
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["sled", phone?.join("x")].filter(Boolean).join("-"), file: "sled", phone, hash: "#area=mountain" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),

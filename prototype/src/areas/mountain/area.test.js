@@ -40,7 +40,8 @@ test("そりと山の遊びのために空けた場所に、固い物はない",
   const plants = mountain.plants.map(({ x, z, solid }) => ({ x, z, r: solid }));
   const solids = [...plants, ...mountain.solids];
   const free = (p, r) => solids.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= o.r + r);
-  const { sledCourses, sledJumps, lostSpots, ...places } = RESERVED;
+  // 池の場所は、水が占める
+  const { sledCourses, sledJumps, lostSpots, pond, ...places } = RESERVED;
   for (const [name, p] of Object.entries(places)) assert.ok(free(p, p.r * 0.8), name);
   for (const p of [...sledJumps, ...lostSpots]) assert.ok(free(p, p.r), JSON.stringify(p));
   for (const line of [sledCourses.easy, sledCourses.fast]) {
@@ -114,7 +115,9 @@ test("歩いて、外周の茂みの外へ出られない", () => {
 
 test("村から、空けた場所のすべてへ歩いて行ける", () => {
   const { reached } = walk();
-  const { sledCourses, sledJumps, lostSpots, ...places } = RESERVED;
+  const { sledCourses, sledJumps, lostSpots, pond, ...places } = RESERVED;
+  // 池は、岸まで行ければよい
+  assert.ok(reached.some((q) => Math.hypot(q.x - pond.x, q.z - pond.z) < pond.r + 1));
   for (const p of [...Object.values(places), ...sledJumps, ...lostSpots, ...sledCourses.easy, ...sledCourses.fast]) {
     assert.ok(reached.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 1), JSON.stringify(p));
   }

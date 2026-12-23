@@ -51,7 +51,7 @@ export function createNotice({ areas, boards, wallet, say, refusal }) {
     element("b", title, words);
     const grade = mission?.exam && gradeOf(wallet);
     element("small", grade ? `${grade.name}：草を${grade.count}本、${grade.seconds}秒` : entry.about, words);
-    element("small", `報酬 ${entry.reward}・終えた回数 ${entry.times}回${mission?.night ? "・夜だけ" : ""}`, words);
+    element("small", `報酬 ${entry.reward}・終えた回数 ${entry.times}回${mission?.night || mission?.nightOnly ? "・夜だけ" : ""}`, words);
     const reason = mission && reasonOf(board, mission);
     if (reason) element("small", reason, words, { className: "why" });
     const chosen = picked?.key === entry.key;

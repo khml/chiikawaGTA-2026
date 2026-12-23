@@ -1,10 +1,11 @@
 // モモンガと住人。
+import { meadow } from "../src/areas/index.js";
 import { door, inside } from "./spots.mjs";
 
 export default async function ({ adv, down, ev, go, ok, shot, tap, together, up }) {
   await together();
 
-  await ok("4体と住人8人がいる", "game.characters.length===4&&game.villagers.list.length===8");
+  await ok("4体と、草原で決めた人数の住人がいる", `game.characters.length===4&&game.villagers.list.length===${meadow.villagers}`);
   await adv(1);
   await tap("Digit4", "4");
   await ok("4でモモンガに替わる", "game.active===3&&game.characters[3].name==='モモンガ'");
