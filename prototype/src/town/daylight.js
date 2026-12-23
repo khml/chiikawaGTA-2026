@@ -1,5 +1,6 @@
 // 昼と夜。時計を進めて町の明るさに写し、切り替えのボタンを受け持つ。
 import { setLamps } from "../props/night.js";
+import { groundAt } from "../terrain.ts";
 import { onPress } from "../touch.js";
 import { onKey } from "./keys.js";
 
@@ -46,9 +47,11 @@ export function createDaylight({ town, clock, boards, drawing, hud, touchMenu, s
       const amount = clock.night;
       boards.forEach((b) => b.setNight(amount >= 0.5));
       const offset = daylight(amount);
-      sun.target.position.set(focus.x, 0, focus.z);
+      // 影を作る範囲は狭いので、高い所でも足元を中心にする
+      const ground = groundAt(focus.x, focus.z);
+      sun.target.position.set(focus.x, ground, focus.z);
       sun.position.copy(sun.target.position).add(offset);
-      sky.position.set(focus.x, 0, focus.z);
+      sky.position.set(focus.x, ground, focus.z);
       sky.userData.night(amount);
       setLamps(amount);
       drawing.setNight(amount);

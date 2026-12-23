@@ -4,6 +4,7 @@ import { createHat } from "./hats.js";
 import { addInk, toon } from "./style.js";
 import { resolvePosition, turnToward } from "./movement.ts";
 import { SWIM_FROM } from "./sea.ts";
+import { climbStep, groundAt, isHilly } from "./terrain.ts";
 
 const GRAVITY = 9;
 export const JUMP_SPEED = 3.2;
@@ -38,6 +39,13 @@ export const GLIDE_SPEED = 2.6;
 const GLIDE_TILT = 0.4;
 // 浅瀬へ下りるときの段差を、浮いたと数えない
 const GLIDE_FROM = 0.05;
+// 坂では、1刻みに進んだ長さのこの割合までの上り下りに、足を付けたままにする。これより落ち込む所は、落ちる
+const STRIDE_GRADE = 1.5;
+const STRIDE_SLACK = 0.02;
+// 足より、これ以上高い所に地面があるのは、平らな高さで置き直されたときだけ。登らせずに、地面へ移す
+const BURIED = 1;
+// 地面からこれより高く浮いていれば、崖の上へ滑空して渡れる。跳ぶ高さより大きくする
+const OVER = 1;
 
 // 比のとおりに回すと足が見えないほど速くなるので、多少の滑りを許して抑える
 const MAX_PLAYBACK = 2.2;
@@ -46,13 +54,13 @@ export class Character {
   constructor(name, gltf, x, z) {
     this.name = name;
     this.object = gltf.scene;
-    this.object.position.set(x, 0, z);
+    this.object.position.set(x, groundAt(x, z), z);
     // 泳ぐときの前への傾きを、向きを変えたあとに掛ける
     this.object.rotation.order = "YXZ";
     /** 海（sea.ts の createSea）。入れておくと、水に沈む。 */
     this.sea = null;
     this.floating = false;
-    /** 坂などの上に立つときの、地面の高さ。 */
+    /** ジャンプ台などの上に立つときの、地面からの高さ。 */
     this.ground = 0;
     this.swum = 0;
     const meshes = [];
@@ -121,7 +129,7 @@ export class Character {
 
   /** 足を置く高さ。泳ぐときは、体の真ん中が水面に来るように、傾きに合わせて沈める。 */
   get floor() {
-    if (!this.swimming) return this.ground - this.depth;
+    if (!this.swimming) return groundAt(this.position.x, this.position.z) + this.ground - this.depth;
     const bob = 0.03 * Math.sin(this.swum * 2.1) - DIVE_DEPTH * Math.sin(Math.PI * this.dive);
     if (this.floating) return bob - FLOAT_SINK;
     return bob - 0.08 - 0.42 * Math.cos(this.object.rotation.x);
@@ -165,10 +173,13 @@ export class Character {
     const { y: facing } = this.object.rotation;
     const way = drifting ? { x: Math.sin(facing), z: Math.cos(facing) } : direction;
     // 立ち止まっていても、近づいてきた相手に場所を空けるために毎回判定する
-    const next = resolvePosition({
+    const stood = this.verticalSpeed <= 0 && this.position.y <= this.floor;
+    const resolved = resolvePosition({
       x: this.position.x + way.x * this.speed * dt,
       z: this.position.z + way.z * this.speed * dt,
     }, obstacles, bounds);
+    const next = this.climb(resolved);
+    const stride = Math.hypot(next.x - this.position.x, next.z - this.position.z) * STRIDE_GRADE + STRIDE_SLACK;
     this.position.x = next.x;
     this.position.z = next.z;
 
@@ -178,7 +189,11 @@ export class Character {
     const { y } = this.position;
     const fallen = y + this.verticalSpeed * dt;
     // 浜や桟橋へ上がるときは、一足で跳び上がらずに登る
-    this.position.y = fallen > floor ? fallen : y < floor ? Math.min(floor, y + CLIMB_SPEED * dt) : floor;
+    // 坂を下る足を浮かせると、跳べなくなり、滑空も始まる
+    if (isHilly() && !swimming && (floor - y > BURIED || (stood && this.verticalSpeed <= 0 && Math.abs(floor - y) <= stride))) {
+      this.position.y = floor;
+      this.verticalSpeed = 0;
+    } else this.position.y = fallen > floor ? fallen : y < floor ? Math.min(floor, y + CLIMB_SPEED * dt) : floor;
     this.splash = fallen <= floor && this.swimming && this.verticalSpeed < -SPLASH_SPEED;
     if (fallen <= floor) this.verticalSpeed = 0;
     if (diving) {
@@ -192,13 +207,20 @@ export class Character {
     this.animate(dt, moving);
   }
 
+  /** 崖には上らせない。高く浮いている間は、下の地面を気にしない。 */
+  climb(to) {
+    if (!isHilly() || this.flying || this.position.y - groundAt(to.x, to.z) > OVER) return to;
+    return climbStep(this.position, to);
+  }
+
   stepTumble(dt, obstacles, bounds) {
     this.tumbling = Math.max(0, this.tumbling - dt);
     const left = this.tumbling / TUMBLE_SECONDS;
     const speed = TUMBLE_SPEED * Math.max(0, left * 2 - 1);
     const { x, z } = this.position;
     const next = resolvePosition({ x: x + this.pushed.x * speed * dt, z: z + this.pushed.z * speed * dt }, obstacles, bounds);
-    this.position.set(next.x, 0, next.z);
+    const stopped = this.climb(next);
+    this.position.set(stopped.x, groundAt(stopped.x, stopped.z), stopped.z);
     // 先に向きを回してから傾けないと、向きによって横へ倒れる
     this.object.rotation.order = "YXZ";
     this.object.rotation.x = -0.75 * Math.min(1, left * 3, (1 - left) * 8);
@@ -233,7 +255,7 @@ export class Character {
   getOff({ x, z }) {
     this.riding = false;
     this.object.rotation.set(0, this.object.rotation.y, 0);
-    this.position.set(x, 0, z);
+    this.position.set(x, groundAt(x, z), z);
   }
 
   animate(dt, moving) {

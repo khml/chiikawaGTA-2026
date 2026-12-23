@@ -2,6 +2,7 @@
 import { PLANT_FRAGILITY } from "./destruction.ts";
 import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
 import { square } from "./movement.ts";
+import { worldHeight } from "./terrain.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
 // 通路に入ったときには、両端のエリアが動き始めている距離
@@ -151,6 +152,8 @@ export function createWorld(areas) {
   const areaAt = (p) => places.find((place) => gapToSquare(p, place) === 0);
   return {
     areas: places,
+    /** 場所ごとの地面の高さ。高さのあるエリアが無ければ null（terrain.ts）。 */
+    heightAt: worldHeight(places),
     bounds: [...places.map(({ center, half }) => square(half, center)), ...passages],
     areaAt,
     /** p の近くにあり、動かして細かく描くエリア。 */
