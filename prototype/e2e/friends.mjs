@@ -1,4 +1,5 @@
 // 仲間への合図と返し、3つの遊びを始めて終えるまで、一覧の収まり。
+import { REPLY_PATIENCE } from "../src/gestures.js";
 import { createPilot } from "./pilot.mjs";
 
 export default async function (tools) {
@@ -83,8 +84,9 @@ export default async function (tools) {
   await press("#signals [data-gesture=dance]");
   await adv(2.6);
   await shot("2dance");
-  await adv(5);
-  await ok("返しが終わると、吹き出しは消える", "game.characters.every(c=>!c.object.children.some(o=>o.isSprite&&o.visible))");
+  // 歩いている仲間は、立ち止まるまで返しを先へ送るので、終わる時刻は決まらない
+  await ok("返しが終わると、吹き出しは消える", `(()=>{for(let t=0;t<${REPLY_PATIENCE + 5};t+=.5){game.advance(.5);
+    if(game.characters.every(c=>!c.object.children.some(o=>o.isSprite&&o.visible)))return true}return false})()`);
 
   // 解散した仲間が、道や印や扉の前で立ち止まり続けない
   if (await ev("game.together")) await ev("document.getElementById('gather').click()");
