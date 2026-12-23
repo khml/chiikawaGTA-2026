@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
+import { CYCLE_SECONDS } from "../src/daytime.js";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.js";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.js";
@@ -44,12 +45,12 @@ test("4人と同じ姿は散歩道を歩かず、どのエリアの人数も変�
   });
 });
 
-test("居場所にいる住人は、時間がたっても持ち場を動かない", () => {
+test("居場所にいる住人は、昼と夜がひとめぐりしても持ち場を動かない", () => {
   for (const area of [...areas, withTemplate]) {
     const villagers = populate(area);
     const posts = villagers.list.filter((v) => v.post);
     const before = posts.map(({ x, z, heading }) => ({ x, z, heading }));
-    for (let t = 0; t < 120; t += DT) villagers.update(DT, [], [], null);
+    for (let t = 0; t < CYCLE_SECONDS; t += DT) villagers.update(DT, [], [], null);
     posts.forEach(({ x, z, heading }, i) => assert.deepEqual({ x, z, heading }, before[i], area.id));
   }
 });
