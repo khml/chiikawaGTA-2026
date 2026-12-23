@@ -33,6 +33,8 @@ const roughen = simplify({ simplifier: MeshoptSimplifier, ratio: 0.25, error: 0.
 
 /** 読み込みを短くするため、配る直前にモデルを軽くする。assets/ の元モデルは変えない。 */
 const compacted = new Map();
+/** モデルのほかに、起動の前に MODELS へ置く物。 */
+const attached = new Map();
 const compactModels = {
   name: "compact-models",
   setup({ onLoad }) {
@@ -58,6 +60,25 @@ const onlyWebGPU = {
   },
 };
 
+/**
+ * 物理エンジンのパッケージは、WASM を文字にしてプログラムに埋め込んでいる。取り出してモデルと同じ所に置く。
+ * 埋め込んだままだと4割大きくなり、プログラムを直すたびに、変わらない WASM まで届け直すことになる。
+ */
+const WASM = "physics.wasm";
+const separateWasm = {
+  name: "separate-wasm",
+  setup({ onLoad }) {
+    onLoad({ filter: /rapier3d-compat\/dist\/rapier\.mjs$/ }, async ({ path }) => {
+      const code = await readFile(path, "utf8");
+      const embedded = [...code.matchAll(/\w+\.toByteArray\("([A-Za-z0-9+/=]+)"\)/g)];
+      if (embedded.length !== 1) throw new Error("物理エンジンの WASM が見つかりません。パッケージの版が変わっていないか確かめてください");
+      const [[call, wasm]] = embedded;
+      attached.set(WASM, Buffer.from(wasm, "base64"));
+      return { contents: code.replace(call, `globalThis.MODELS[${JSON.stringify(WASM)}]`), loader: "js" };
+    });
+  },
+};
+
 const withExtraArea = {
   name: "extra-area",
   setup({ onLoad }) {
@@ -75,7 +96,7 @@ const result = await build({
   format: "iife",
   target: "es2022",
   charset: "utf8",
-  plugins: [onlyWebGPU, compactModels, ...(extra ? [withExtraArea] : [])],
+  plugins: [onlyWebGPU, compactModels, separateWasm, ...(extra ? [withExtraArea] : [])],
 });
 
 const template = await readFile(at("src/index.html"), "utf8");
@@ -98,7 +119,7 @@ const decode = `const decode = (text) => Uint8Array.from(atob(text), (c) => c.ch
 await emit(`${extra ?? "index"}.html`, `<script>
 {
   ${decode}
-  globalThis.MODELS = {${[...models].map(([name, glb]) => `${JSON.stringify(name)}: decode("${base64(glb)}")`).join(",\n")}};
+  globalThis.MODELS = {${[...models, ...attached].map(([name, glb]) => `${JSON.stringify(name)}: decode("${base64(glb)}")`).join(",\n")}};
 }
 </script>
 <script>${script}</script>`);
@@ -119,7 +140,7 @@ if (!extra) {
   };
   const program = await put("town.js", script);
   const places = {};
-  for (const [name, glb] of models) places[name] = await put(basename(name), glb);
+  for (const [name, data] of [...models, ...attached]) places[name] = await put(basename(name), data);
 
   const html = `${before}<script>
 (async () => {
@@ -147,7 +168,7 @@ if (!extra) {
 </script>${after}`;
   await writeFile(new URL("index.html", site), html);
   total += gzipSync(html).length;
-  console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + 2}ファイル`);
+  console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + attached.size + 2}ファイル`);
 }
 
 console.log("\n内訳（圧縮して）");

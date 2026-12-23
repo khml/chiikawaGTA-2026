@@ -623,7 +623,7 @@ async function start() {
     destruction.apply(driving.state.hits, solid);
     shake.hit(driving.state.hits);
     for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
-    seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading));
+    seated().forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading, driving.tilt));
     // 屋根つきの車は頭が屋根を突き抜けるので、町の車と同じく乗っている姿を見せない
     if (driving === spare) seated().forEach((c) => (c.object.visible = false));
 
@@ -969,7 +969,7 @@ async function start() {
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
-    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object))];
+    ...near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object)), ...features.moving];
   const tick = () => {
     between.remember(movingObjects());
     step(TICK_SECONDS);
@@ -1005,18 +1005,22 @@ async function start() {
 
   /** 足した遊びに渡す、町の窓口。 */
   const town = {
-    scene, camera, view, areas, world, views, characters, cars, sea, clock, wallet, shop, album, hud, markers, minimap, debris, destruction,
+    scene, camera, view, areas, world, views, characters, cars, sea, clock, wallet, shop, album, hud, markers, minimap, debris, destruction, propBreak,
     audio, listener, held, load, indoors, villagerModels, boards, notice, faces, bounds, flight, daylight, sun, sky, garage, quality,
     storage: openStorage(),
     get active() { return active; },
     get leader() { return characters[active]; },
     get together() { return together; },
     get driving() { return driving; },
+    /** 運転中の車に乗っているキャラ。先頭が運転手。 */
+    get seated() { return driving ? seated() : []; },
     get board() { return board; },
     get here() { return areas[here]; },
     get near() { return near; },
     get night() { return clock.night; },
     get concert() { return concert.active; },
+    /** 遊びが足した、通れない物。 */
+    get solids() { return features.solids; },
     /** ほかの遊びや画面の途中で、新しい遊びを始められない間は true。 */
     get occupied() {
       return Boolean(driving || board.active || concert.active || meal.active || flight.flyer || photo.open
