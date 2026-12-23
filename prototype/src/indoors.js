@@ -20,9 +20,9 @@ const STILL = 0.05;
 
 /**
  * decorOf(id) はその部屋の飾り、photos() は丸いおうちの壁の写真。
- * obstacles() と bounds は、外へ出た人が町の物にめり込まないようにするため。
+ * obstacles() と bounds は、外へ出た人が町の物にめり込まないようにするため。roomFor(room) は、いま入る部屋の形（広げたおうち）。
  */
-export function createIndoors({ areas, characters, camera, view, town, decorOf, photos, obstacles, bounds }) {
+export function createIndoors({ areas, characters, camera, view, town, decorOf, photos, obstacles, bounds, roomFor = (room) => room }) {
   const doors = doorsOf(areas);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#e3efd9");
@@ -33,16 +33,16 @@ export function createIndoors({ areas, characters, camera, view, town, decorOf, 
   // 部屋の形は、初めて入るときに作る。町を歩いている間の準備と描く量を増やさない
   const built = new Map();
   function buildOnce(room) {
-    if (!built.has(room.id)) {
+    if (!built.has(room)) {
       const group = new THREE.Group();
       const shape = buildRoom(room);
       group.add(shape.group);
-      built.set(room.id, {
+      built.set(room, {
         group, shape, furniture: createFurniture(group),
-        showPhotos: room === HOME ? createPhotoFrames(group, room.decorSpots) : () => {},
+        showPhotos: room.id === HOME.id ? createPhotoFrames(group, room.decorSpots) : () => {},
       });
     }
-    return built.get(room.id);
+    return built.get(room);
   }
 
   const guests = new Set();
@@ -105,7 +105,7 @@ export function createIndoors({ areas, characters, camera, view, town, decorOf, 
     if (!current) return;
     const { shape, furniture, showPhotos } = shown;
     const decor = current.decorable ? decorOf(current.id) : plainRoom();
-    const walls = current === HOME ? photos() : {};
+    const walls = current.id === HOME.id ? photos() : {};
     shape.decorate(decor);
     showPhotos(walls);
     placed = current.decorSpots.filter(({ id }) => decor.spots[id] && !walls[id]).map((spot) => ({ spot, id: decor.spots[spot.id] }));
@@ -136,7 +136,7 @@ export function createIndoors({ areas, characters, camera, view, town, decorOf, 
       if (reason) return reason;
       outside = { yaw: view.yaw, pitch: view.pitch };
       door = found;
-      current = found.room;
+      current = roomFor(found.room);
       shown = buildOnce(current);
       scene.add(shown.group);
       decorate();

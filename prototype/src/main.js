@@ -475,12 +475,14 @@ async function start() {
   indoors = createIndoors({
     areas, characters, camera, view, town: scene, obstacles, bounds,
     decorOf: (id) => roomDecor.of(id), photos: () => album.onWalls(),
+    roomFor: (room) => features.get("works")?.roomFor(room) ?? room,
   });
   let lookAt = null;
   const gaze = { x: 0, z: 0, share: 0 };
   decorPanel = new DecorPanel(shop, album, {
     decor: roomDecor,
     roomId: () => indoors.room.id,
+    spots: () => indoors.room.decorSpots,
     onChange: redecorate,
     onLook({ id }) {
       const spot = indoors.spotAt(id);
