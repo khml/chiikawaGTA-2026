@@ -5,7 +5,7 @@ import { FURNITURE } from "../src/decor.js";
 import { createFriendship, FRIEND_LEVELS, GAINS, RESTS } from "../src/friendship.js";
 import { resolvePosition } from "../src/movement.js";
 import { openWater } from "../src/sea.js";
-import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, STEPS, TALK_SPOTS, UNLOCK } from "../src/stories.js";
+import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, STEPS, TALK_REACH, TALK_SPOTS, UNLOCK } from "../src/stories.js";
 import { LETTERS, PICNIC_WORDS, STORY_TEXT } from "../src/story-text.js";
 import { createWorld } from "../src/world.js";
 
@@ -148,6 +148,21 @@ test("立て札の上は、依頼を始める場所から離れている", () =>
     const area = world.areas.find(({ id }) => id === spot.area);
     for (const start of starts) {
       assert.ok(Math.hypot(area.center.x + spot.x - start.x, area.center.z + spot.z - start.z) > 1.8, spot.key);
+    }
+  }
+});
+
+test("停めた車のドアの前では、立て札の「おはなし」が出ない", () => {
+  const world = createWorld(Object.values(AREAS));
+  // car.js の exits() のうち、乗り降りに使う左右のドア
+  const doors = world.areas.flatMap(({ parking }) => parking.flatMap(({ x, z, heading }) =>
+    [1.5, -1.5].map((side) => ({
+      x: x + Math.cos(heading) * side + Math.sin(heading) * 0.3, z: z - Math.sin(heading) * side + Math.cos(heading) * 0.3,
+    }))));
+  for (const spot of Object.values(TALK_SPOTS)) {
+    const area = world.areas.find(({ id }) => id === spot.area);
+    for (const door of doors) {
+      assert.ok(Math.hypot(area.center.x + spot.x - door.x, area.center.z + spot.z - door.z) > TALK_REACH, spot.key);
     }
   }
 });
