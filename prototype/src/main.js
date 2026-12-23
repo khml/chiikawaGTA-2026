@@ -27,6 +27,7 @@ import { createParcel, createShopfront, Markers } from "./markers.js";
 import { Minimap } from "./minimap.js";
 import { MissionBoard } from "./missions.js";
 import { Quality } from "./quality.js";
+import { RamenPanel } from "./ramen-panel.js";
 import { chooseOrder, Stroll } from "./party.js";
 import { createPhotoMode } from "./photo-mode.js";
 import { Album } from "./photos.js";
@@ -182,12 +183,14 @@ async function start() {
   let photo = null;
   const album = new Album(openStorage());
   const redecorate = () => indoors.decorate(shop.room, album.onWalls());
+  let ramen = null;
   let driving = null;
   let leaving = false;
   const showActive = createSelector(CAST, select);
   const touchMenu = createTouchMenu(CAST, faces,
     { select, gather: toggleTogether, toggleNight: () => clock.toggle() });
   function select(index) {
+    if (ramen?.open) return ramen.press(index);
     if (decorPanel?.open || photo?.open) return;
     // 車に乗っていないキャラへ交代したら、車が無人で走り続けないよう全員降ろす
     if (driving && !characters[index].riding) {
@@ -238,7 +241,7 @@ async function start() {
     touchMenu.showTogether(together);
   }
   function toggleTogether() {
-    if (shopPanel.open || decorPanel.open || photo.open) return;
+    if (shopPanel.open || decorPanel.open || ramen.open || photo.open) return;
     together = !together;
     strolls.forEach((stroll) => stroll.stop());
     characters.forEach((c) => (c.following = false));
@@ -295,6 +298,7 @@ async function start() {
 
   function use() {
     if (shopPanel.open) return shopPanel.hide();
+    if (ramen.open) return ramen.hide();
     if (decorPanel.open) return decorPanel.hide();
     if (photo.open) return photo.cancel();
     const { position } = characters[active];
@@ -314,7 +318,11 @@ async function start() {
       return;
     }
     const target = footTarget();
-    if (target?.client) return board.accept(target.client.who);
+    if (target?.client) {
+      const { who } = target.client;
+      if (who !== kitchen?.who) return board.accept(who);
+      return ramen.offer({ name: "出前", note: board.questOf(who).title, pick: () => board.accept(who) });
+    }
     if (target?.car) return getIn(target.car);
     if (target?.ring) {
       hud.say(swimRing.toggle(active) ? "うきわを借りたよ！" : "うきわを返したよ");
@@ -332,13 +340,14 @@ async function start() {
     cars, shop,
     reach: (car, position) => car.distanceTo(position) < BOARD_DISTANCE,
     say: (text) => hud.say(text),
-    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || indoors.active || photo.open }),
+    now: () => ({ driving, position: characters[active].position, busy: shopPanel.open || ramen.open || indoors.active || photo.open }),
   });
 
   const closePanels = () => {
     shopPanel.hide();
     decorPanel.hide();
     photo.cancel();
+    ramen.hide();
   };
   const decorateButton = document.getElementById("decorate");
   function decorate() {
@@ -350,9 +359,9 @@ async function start() {
 
   const jumpAction = () => jumpActionOf(board, { driving, indoors: indoors.active });
   // カメラを構えている間の Space はシャッター。押し続けで何枚も撮れないようにする
-  const jump = (repeat) => {
-    if (photo.open) return repeat || photo.shoot();
-    return driving || shopPanel.open || decorPanel.open || (jumpAction()?.use ?? (() => characters[active].jump()))();
+  const jump = (repeated) => {
+    if (photo.open) return repeated || photo.shoot();
+    return driving || shopPanel.open || decorPanel.open || ramen.open || (jumpAction()?.use ?? (() => characters[active].jump()))(repeated);
   };
   const jumpButtons = ["jump", "space-does"].map((id) => document.getElementById(id));
   const held = createInput(renderer.domElement, view, jump, select, use, toggleTogether, () => closePanels(), () => repair.use(), decorate, () => photo.toggle());
@@ -368,6 +377,13 @@ async function start() {
     sun.castShadow = shadows;
   });
   let order;
+  const cookingArea = areas.find((area) => area.kitchen);
+  const kitchen = cookingArea?.kitchen;
+  const guestSpot = kitchen && { x: kitchen.guest.x + cookingArea.center.x, z: kitchen.guest.z + cookingArea.center.z };
+  ramen = new RamenPanel({
+    scene, looks: villagerModels, spot: guestSpot, wallet,
+    onPay: () => shop.save(), onClose: () => ramen.hide(), say: (text) => hud.say(text),
+  });
   indoors = createIndoors({ areas, characters, camera, view, town: scene });
   redecorate();
   let lookAt = null;
@@ -387,7 +403,7 @@ async function start() {
     album, view, characters,
     together: () => together,
     // 空の文字は、何も言わずに構えない
-    refusal: () => (driving ? "運転中は、写真を撮れないよ" : shopPanel.open || decorPanel.open || touchMenu.open ? "" : null),
+    refusal: () => (driving ? "運転中は、写真を撮れないよ" : shopPanel.open || decorPanel.open || ramen.open || touchMenu.open ? "" : null),
     say: (text) => text && hud.say(text),
     render() {
       renderer.render(indoors.active ? indoors.scene : scene, camera);
@@ -580,7 +596,8 @@ async function start() {
     if (event?.type === "completed") shop.save();
     hud.update(dt, board, player, askingClient()?.who);
     quitButton.hidden = quitItem.hidden = !board.active;
-    markers.update(board, time);
+    // 開始の光がお客さんに重なると、姿が見分けにくい
+    markers.update(ramen.open ? { targets: [] } : board, time);
 
     parcel.visible = Boolean(board.stage?.carry);
     if (driving) {
@@ -606,6 +623,16 @@ async function start() {
     view.yaw = turnToward(view.yaw, Math.PI, dt * 4);
     view.pitch = THREE.MathUtils.damp(view.pitch, 0.25, 5, dt);
     return { ...stepOnFoot(dt, {}), distance: 3.4 };
+  }
+
+  /** お手伝い中は町の時間を止め、カウンターの前のお客さんを斜め前から映す。 */
+  function stepCooking(dt) {
+    ramen.update(dt, clock.night);
+    // 操作中のキャラと仲間がお客さんに重ならないようにする
+    characters.forEach((c) => (c.object.visible &&= Math.hypot(c.position.x - guestSpot.x, c.position.z - guestSpot.z) > 4));
+    view.yaw = turnToward(view.yaw, 0.7, dt * 4);
+    view.pitch = THREE.MathUtils.damp(view.pitch, 0.2, 5, dt);
+    return { focus: { x: guestSpot.x, y: 0.8, z: guestSpot.z }, distance: 3.6 };
   }
 
   const clock = new DayClock();
@@ -712,8 +739,9 @@ async function start() {
   const stepWorld = (dt) => {
     if (indoors.active) return stepIndoors(dt);
     const shopping = shopPanel.open;
+    const cooking = ramen.open;
     visit(characters[active].position);
-    if (!shopping) {
+    if (!shopping && !cooking) {
       stepShoved(dt);
       stepTraffic(dt);
       stepLending(dt);
@@ -730,7 +758,7 @@ async function start() {
       }
     }
     crowd = null;
-    const { focus, distance } = shopping ? stepShopping(dt) : driving ? stepDriving(dt) : stepOnFoot(dt, photo.open ? {} : held);
+    const { focus, distance } = shopping ? stepShopping(dt) : cooking ? stepCooking(dt) : driving ? stepDriving(dt) : stepOnFoot(dt, photo.open ? {} : held);
     stepStrolling(dt);
     photo.step(dt, characters[active], together ? othersOf(characters[active]) : []);
     stepWater(shopping ? 0 : dt);
@@ -741,7 +769,7 @@ async function start() {
     camera.translateX(jolt.x);
     camera.translateY(jolt.y);
     stepDaylight(dt, focus);
-    stepMission(shopping ? 0 : dt);
+    stepMission(shopping || cooking ? 0 : dt);
     showStatus();
   };
 
@@ -763,7 +791,7 @@ async function start() {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
     // お店やもようがえの画面に隠れない場所へ、キャラを寄せる
-    const panel = [shopPanel, decorPanel].find(({ open }) => open);
+    const panel = [shopPanel, decorPanel, ramen].find(({ open }) => open);
     if (panel) {
       const { left, top } = panel.box;
       const below = left < innerWidth * 0.2;

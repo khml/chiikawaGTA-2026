@@ -54,6 +54,38 @@
   #shop-top { position: sticky; top: 0; z-index: 1; background: #fff; border-radius: 10px; }
   #shop-shelves { display: flex; gap: 6px; padding: 6px 0; }
   #shop #shop-shelves button { flex: 1; padding: 6px 2px; font-size: 13px; }
+  #ramen { right: 16px; top: 50%; transform: translateY(-50%); width: 330px; max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box; background: rgba(255, 255, 255, .96); }
+  #ramen header { display: flex; align-items: center; gap: 10px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #ramen header b { margin-right: auto; }
+  #ramen p { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+  #ramen small { display: block; font-size: 12px; font-weight: 400; }
+  #ramen button { font: inherit; font-weight: 700; border: 2px solid #5b4636; border-radius: 10px; background: #fffaf0; color: #333; min-height: 46px; padding: 2px 6px; cursor: pointer; }
+  #ramen button[aria-pressed="true"] { border-color: #c8455d; background: #ffe9ed; box-shadow: inset 0 0 0 2px #c8455d; }
+  #ramen button:disabled { border-color: #ccc; background: #eee; color: #767676; cursor: default; }
+  #ramen header button { min-height: 40px; min-width: 64px; font-size: 13px; }
+  #ramen-order { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 12px; margin-top: 6px; padding: 4px 8px; border: 2px solid #444; border-radius: 16px; background: #fff; }
+  #ramen-order b { flex-basis: 100%; text-align: center; font-size: 12px; line-height: 1.4; }
+  .ramen-pick { display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; font-size: 13px; font-weight: 700; }
+  .ramen-pick svg { width: 28px; height: 28px; flex: none; }
+  #ramen-items { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #ramen[data-step="soup"] #ramen-items { grid-template-columns: 1fr 1fr 1fr; }
+  #ramen[data-step="soup"] .ramen-pick { flex-direction: column; gap: 0; }
+  #ramen .ramen-wide { grid-column: 1 / -1; }
+  /* 色だけに頼らないよう、ちょうどよい所は斜線と枠で示す */
+  #ramen-boil { position: relative; height: 18px; margin: 4px 0 8px; border: 2px solid #5b4636; border-radius: 9px; overflow: hidden; background: #fff; }
+  #ramen-boil i, #ramen-boil b { position: absolute; top: 0; bottom: 0; }
+  #ramen-boil i { background: repeating-linear-gradient(45deg, #ffd66b 0 4px, #fff3b8 4px 8px); border-inline: 2px solid #5b4636; }
+  #ramen-boil b { left: 0; height: 6px; top: 6px; background: #5b4636; }
+  /* 背の低い横持ちで、大盛りの注文が2行になっても収める */
+  @media (max-height: 400px) {
+    body.touch #ramen { padding-block: 4px; }
+    #ramen p { margin: 2px 0; }
+    #ramen button { min-height: 42px; }
+    #ramen-order { margin-top: 4px; padding-block: 2px; column-gap: 8px; }
+    .ramen-pick svg { width: 22px; height: 22px; }
+    #ramen-items { gap: 4px; }
+  }
+  body.cooking :is(#left, #help, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all, #prompt, #repair, #speed, #toast) { display: none !important; }
   #toast { left: 50%; top: 30%; transform: translateX(-50%); font-size: 20px; font-weight: 700; text-align: center; }
   #toast[data-type="completed"] { background: #fff3b8; }
   #prompt { left: 50%; bottom: 92px; transform: translateX(-50%); border: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
@@ -180,6 +212,7 @@
   body.touch #shop { right: var(--r); touch-action: pan-y; overscroll-behavior: contain; max-height: calc(100% - 20px); }
   body.touch #shop button { min-height: 40px; }
   body.touch #decor { right: var(--r); touch-action: pan-y; overscroll-behavior: contain; max-height: calc(100% - 20px); }
+  body.touch #ramen { right: var(--r); touch-action: pan-y; overscroll-behavior: contain; max-height: calc(100% - 12px); }
   @media (orientation: landscape) {
     body.touch #side { width: 68px; }
     body.touch #map { width: 68px; height: 68px; }
@@ -197,6 +230,8 @@
     body.touch.shopping #characters { left: 50%; top: calc(var(--t) + 74px); bottom: auto; }
     body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     body.touch #decor { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 50%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
+    /* 上にお客さんが見えるだけの空きを残す */
+    body.touch #ramen { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 72%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
   }
   @media (orientation: portrait) and (max-width: 360px) {
     /* 狭い画面では、地図の左に1行を置くと依頼の名前が読めないので、地図と効き目の下へ下げる */
@@ -327,6 +362,13 @@
   <p><span id="album-guide" role="status"></span><small id="album-unsaved">この画面では、閉じると写真が消えます</small></p>
   <div id="album-list" role="group" aria-label="写真の一覧"></div>
   <div id="album-one"><img id="album-image" alt="選んだ写真"><div><button id="album-delete">消す</button><button id="album-replace">入れ替える</button><button id="album-download">端末へ保存</button></div></div>
+</section>
+<section id="ramen" class="panel" aria-label="ラーメン屋" hidden>
+  <header><b>ラーメン屋</b><span id="ramen-time"></span><span id="ramen-money"></span><button id="ramen-close"><span></span><span class="key">（E）</span></button></header>
+  <div id="ramen-order" aria-live="polite"></div>
+  <p id="ramen-guide" role="status"></p>
+  <div id="ramen-boil" aria-hidden="true"><i></i><b></b></div>
+  <div id="ramen-items" role="group" aria-label="えらぶ"></div>
 </section>
 <div id="toast" class="panel" role="status" hidden></div>
 <div id="speed" class="panel" hidden><span id="speed-value"></span><span id="condition" role="meter" aria-label="車の具合" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>

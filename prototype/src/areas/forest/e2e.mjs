@@ -56,6 +56,9 @@ export default async function ({ adv, ev, go, ok, put, shot, tap }) {
   await adv(0.3);
   await tap("KeyE", "e");
   await adv(0.3);
+  // 選ぶ画面の1番目が出前
+  await tap("Digit1", "1");
+  await adv(0.3);
   await ok("料理番の前のカウンターで、ラーメンの出前を受け取れる",
     "game.board.active&&document.getElementById('mission-title').textContent.includes('ラーメン出前')");
   await look(9, 2.2, { yaw: 0.65, pitch: 0.25, distance: 4 });
