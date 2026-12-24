@@ -88,6 +88,8 @@ const RULES = [
   [/^prototype\/src\/(bug-catching|creature-art|creatures|field-guide|fishing)\.[jt]s$|^prototype\/src\/features\/(bugs|creature-model|field-guide|fishing)\.[jt]s$/,
     ["field-guide", "budget"]],
   [/^prototype\/e2e\/hunter\.mjs$/, ["hunt"]],
+  // 見比べる写真を撮るだけで、合否を決める確認ではない
+  [/^prototype\/e2e\/album\.mjs$/, []],
   [/^prototype\/src\/areas\/field\/boss\.[jt]s$/, ["boss", "boss-again"]],
   [/^prototype\/src\/areas\/field\/hunting\.[jt]s$/, ["hunt", "quests"]],
   [/^prototype\/src\/(concert-view|music)\.[jt]s$/, ["concert"]],
