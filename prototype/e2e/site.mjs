@@ -36,6 +36,13 @@ export default async function ({ adv, check, cmd, down, ev, ok, shot, up, wait }
   }
   try {
     check("分けたファイルから、遊び始められる", await open());
+    // ev は結果を待たないので、機器がWebGPUを使えるかは cmd で調べる
+    const { result: gpu } = await cmd("Runtime.evaluate", {
+      expression: "(async () => !!(await navigator.gpu?.requestAdapter()))()", awaitPromise: true, returnByValue: true,
+    });
+    // 別の描き方で使われている canvas は、webgl2 を求めても null を返す
+    const webgl = await ev("!!document.querySelector('body > canvas').getContext('webgl2')");
+    check("WebGPUを使えない機器では、WebGLで描いて始まる", gpu.value === false && webgl === true, `WebGPU=${gpu.value}、WebGL=${webgl}`);
     check("プログラムとモデルを、別々に読み込む", asked.some((path) => path.endsWith(".js")) && asked.some((path) => path.endsWith(".glb")));
     await cmd("Page.navigate", { url: "about:blank" });
     const again = await open();
