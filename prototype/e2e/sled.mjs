@@ -109,6 +109,8 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
     await pilot.stop();
     await adv(3);
     await ok(`${i + 1}番目の台で車が跳んだ長さが残る`, `${sled}.book.records.jumps.car[${i}]>0`);
+    // 跳んだあとに横転していると、ボタンの役目が「車を起こす」になる
+    if (await ev("game.features.get('loose').bodies.get(game.cars[0]).stuck")) await useButton();
     await useButton();
     await ok("車を降りられる", "game.driving===-1");
   }

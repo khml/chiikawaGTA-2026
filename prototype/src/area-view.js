@@ -245,7 +245,7 @@ export class AreaView {
     const pushed = this.traffic.cars.filter((car) => car.push);
     this.villagers.update(dt, people, [...drivers.map((car) => car.state), ...pushed], visitor, scary);
     for (const { object, state } of this.cars) object.visible = !this.traffic.away.includes(state);
-    for (const view of [...this.cars, ...this.people]) view.update(dt, this.night);
+    for (const view of [...this.cars, ...this.people]) view.update(dt, this.night, player);
     if (debris) {
       this.cars.forEach((view, i) => {
         // 代わってもらっている車は表示の組から外れている。動かすと、借りた場所に煙が残る

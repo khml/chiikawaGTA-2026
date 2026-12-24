@@ -131,7 +131,7 @@ test("原因を切り分ける組は、同じ場面のそのままと、仕事�
     const { name: base, ...original } = WHY_SCENES.find((s) => name.startsWith(s.name) && !s.without);
     assert.deepEqual(same, original, name);
   }
-  assert.deepEqual(WHY_SCENES.filter(({ without }) => !without).map(({ name }) => name), ["草原・昼", "森・夜", "雨の日"]);
+  assert.deepEqual(WHY_SCENES.filter(({ without }) => !without).map(({ name }) => name), ["草原・昼", "草原・夜", "森・夜", "頂上・昼", "雨の日", "雪の日"]);
   assert.equal(new Set(WHY_SCENES.map(({ name }) => name)).size, WHY_SCENES.length);
   assert.ok(new Run(WHY_SCENES.length, 5).remaining(5) <= 90);
 });

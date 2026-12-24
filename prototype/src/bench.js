@@ -227,9 +227,7 @@ export function createBench(kind, seconds) {
       /** 比べる間に画質が変わると、抜いた仕事の分か画質の分か分からないので、いちばん低い段階にそろえる。 */
       function leaveOut(without) {
         quality.pin(LEVELS.length - 1);
-        if (without === "pixels") quality.apply({ ...LEVELS.at(-1), pixelRatio: LEVELS.at(-1).pixelRatio / 2 });
         frames.without = without;
-        for (const mesh of game.features.get("weather").drops) mesh.layers.mask = without === "drops" ? 0 : 1;
       }
 
       const measuring = new Promise((done, failed) => {
