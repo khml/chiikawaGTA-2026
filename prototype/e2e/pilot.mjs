@@ -4,6 +4,9 @@ import { LANE_OFFSET } from "../src/layout.ts";
 
 const CELL = 0.5;
 const BODY = { walk: 0.35, drive: 1.25 };
+// 目的地の上に車が止まっていても着けるよう、この距離までは物に重なる所も通す。
+// 車がふさぐ幅（車の円0.85＋自分の1.25）より短いと、許した所の外に越えられない輪が残り、道がなくなる
+const GOAL_REACH = { walk: 1.5, drive: 2.5 };
 const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
 // touch.js のスティックが最大まで倒れる距離
 const STICK = 52;
@@ -59,7 +62,7 @@ export function findPath({ bounds, obstacles, lines }, from, to, mode) {
       }
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const [ni, nk] = [i + di, k + dk];
-        const near = Math.hypot(ni - start[0], nk - start[1]) < 4 || far(ni, nk) < 3;
+        const near = Math.hypot(ni - start[0], nk - start[1]) < 4 || far(ni, nk) < GOAL_REACH[mode] / CELL;
         const clear = free(ni, nk);
         if (!near && !clear) continue;
         // 物に触れた所からも出られるよう通すが、同じ値段にすると、触れている相手へ押し続ける
