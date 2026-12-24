@@ -12,13 +12,14 @@ import { across } from "../../scenery.ts";
 import { place, Sculpture } from "../../style.js";
 import { water } from "../../water-surface.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { SIZES } from "../../area-sizes.ts";
 import { islet, LADDER_HALF, rope, shoreAt } from "./area.ts";
 
 const WIDE = 150;
 
 /** 東西に長い帯。from と to は、x での北の端と南の端。 */
 function band(from, to) {
-  const xs = [-WIDE, -90, -55, ...across(101, 40), 55, 90, WIDE];
+  const xs = [-WIDE, -90, -SIZES.beach - 25, ...across(101, SIZES.beach + 10), SIZES.beach + 25, 90, WIDE];
   const shape = new THREE.Shape([...xs.map((x) => [x, from(x)]), ...xs.toReversed().map((x) => [x, to(x)])]
     .map(([x, z]) => new THREE.Vector2(x, -z)));
   return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
@@ -33,7 +34,8 @@ function layGround(area, scene) {
   water(band(depth(4), depth(12)), "#6fd2d8", 0.013, scene);
   water(band(depth(12), () => WIDE), "#3fb3cf", 0.013, scene);
   for (let i = 0; i < 26; i++) {
-    const x = -52 + ((i * 41) % 104);
+    const reach = area.half + 22;
+    const x = -reach + ((i * 41) % (reach * 2));
     flat(puddle({ x, z: shoreAt(x) + 8 + ((i * 17) % 30), rx: 2 + (i % 3), rz: 0.16 }, 0.1, i), "#c9f1f0", 0.017, scene, 0);
   }
   for (const [extra, color, y, snow] of /** @type {const} */ ([[1.1, "#a9e6e2", 0.018, 0], [0.3, "#ffffff", 0.02, 0], [0.12, "#e9d0a0", 0.022, 0.15], [-0.35, "#f8e8c0", 0.024, 1]])) {
@@ -380,11 +382,11 @@ export const build = inSteps(function* (area, scene) {
   yield;
   // 砂浜には草むらの色を敷かない
   const meadow = new THREE.Group();
-  patches(["#bfd894", "#d8e8b4"], meadow);
+  patches(["#bfd894", "#d8e8b4"], meadow, area.half - 3);
   scene.add(.../** @type {THREE.Mesh[]} */ (meadow.children).filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
   yield;
-  growGrass(area, scene, ({ z }) => z < -2);
+  growGrass(area, scene, ({ z }) => z < -2, { reach: area.half + 3 });
   yield;
   const waves = surf(scene);
   const shine = glimmer(scene);

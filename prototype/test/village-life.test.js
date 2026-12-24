@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { HAT_FROM, HAT_STUCK, LAMPS, riverMissions } from "../src/areas/village/errands.ts";
+import { HAT_FROM, HAT_SECONDS, HAT_STUCK, LAMPS, riverMissions } from "../src/areas/village/errands.ts";
 import { ashore, createBoat, mooring, stepBoat } from "../src/boat.ts";
 import { BAND, earningOf } from "../src/economy.ts";
 import { MissionBoard } from "../src/missions.ts";
@@ -74,7 +74,7 @@ test("流された帽子と夜の見回りは、里の船着き場から舟で�
 
 test("帽子は橋の手前の水の上で止まり、そこまで遅れて行っても取れる", () => {
   const board = accept(hat);
-  for (let t = 0; t < 80; t += 1) board.update(1, nowhere);
+  for (let t = 0; t < HAT_SECONDS - 20; t += 1) board.update(1, nowhere);
   const [target] = board.targets;
   assert.ok(gap(target, onRiver(HAT_STUCK)) < 1e-9 && HAT_STUCK > HAT_FROM && gapToRiver(target) < -1);
   assert.equal(board.update(DT, { ...target, aboard: true }).type, "completed");
