@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { join } from "./car-far.js";
 import { Clusters } from "./cluster.js";
 import { NearbyDetail } from "./coarse.js";
 import { Herd } from "./herd.js";
@@ -45,8 +46,12 @@ function* mergeGround(parts, heightAt, options) {
   return ground;
 }
 
-/** 通路の先に見える、輪郭線も影もない簡略な景色。 */
-function simplify(tall, far) {
+/** 1つの形にまとめても、色と季節の塗り替えが変わらない素材か。頂点に色が無い物は、まとめると季節の塗り替えの相手になってしまう。 */
+const isPainted = ({ isMeshToonMaterial, vertexColors, color, side, transparent, map }) =>
+  isMeshToonMaterial && vertexColors && !transparent && !map && side === THREE.FrontSide && color.getHex() === 0xffffff;
+
+/** 通路の先に見える、輪郭線も影もない簡略な景色。頂上からは町じゅうの分が一度に映るので、建物は1つの形にまとめる。 */
+function* simplify(tall, far) {
   const blob = new THREE.IcosahedronGeometry(1, 1);
   const pose = new THREE.Object3D();
   for (const kind of new Set(tall.map((o) => o.userData.leaf?.kind).filter(Boolean))) {
@@ -60,7 +65,14 @@ function simplify(tall, far) {
     });
     far.add(mesh);
   }
-  for (const mesh of tall.filter((o) => !o.userData.leaf)) {
+  const buildings = tall.filter((o) => !o.userData.leaf);
+  const painted = buildings.filter(({ material, geometry }) => isPainted(material) && geometry.attributes.color && !geometry.index);
+  if (painted.length > 1) {
+    const recipes = painted.map(({ geometry, position, quaternion, scale }) => ({ geometry, matrix: new THREE.Matrix4().compose(position, quaternion, scale), color: 0xffffff }));
+    const { joined } = yield* join(recipes);
+    far.add(new THREE.Mesh(joined, painted[0].material));
+  }
+  for (const mesh of buildings.filter((o) => painted.length < 2 || !painted.includes(o))) {
     const copy = new THREE.Mesh(mesh.geometry, mesh.material);
     copy.position.copy(mesh.position);
     copy.quaternion.copy(mesh.quaternion);
@@ -114,7 +126,7 @@ export class AreaView {
     parts.occluders = area.build.steps ? yield* area.build.steps(local, detail) : area.build(local, detail);
     yield;
     if (heightAt) raise(detail, heightAt);
-    simplify(parts.occluders, far);
+    yield* simplify(parts.occluders, far);
     const grounds = /** @type {THREE.Mesh[]} */ (detail.children.filter((o) => o.userData.ground));
     detail.remove(...grounds);
     // 平らなエリアの地面は常に描く。坂のあるエリアは、近くと遠くで地面も切り替える
