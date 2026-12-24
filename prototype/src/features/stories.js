@@ -688,6 +688,8 @@ export function create(town) {
   return {
     id: "stories",
     stories,
+    // 会やお店の支度では、並んだ住人が目の前で動く
+    get every() { return picnic || staged ? 0 : 1 / 15; },
     get celebrating() { return Boolean(picnic); },
     get open() { return sheet.open; },
     get box() { return sheet.box; },

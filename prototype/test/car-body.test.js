@@ -109,3 +109,72 @@ describe("横転した車", () => {
     assert.ok(Math.max(...poses.map((p) => p.z)) < 4);
   });
 });
+
+describe("止めてある車の休み", () => {
+  /** 休むまで置いた車と、その世界。go は、物を当てたり走らせたりしながら進める。 */
+  function parked() {
+    const physics = new Physics(BOUNDS);
+    const state = { x: 0, z: 0, heading: 0.4 };
+    const car = new CarBody(physics, state);
+    const go = (seconds, each = () => {}) => {
+      for (let t = 0; t < seconds; t += TICK_SECONDS) {
+        each();
+        physics.step((part, first) => (first ? car.follow(state, TICK_SECONDS, part) : car.keepOn(part)));
+        car.settle();
+      }
+    };
+    go(3);
+    return { physics, state, car, go };
+  }
+
+  it("置いてしばらくすると休み、休んでいる間も、沈まず傾かず同じ所にある", () => {
+    const { car, go } = parked();
+    assert.ok(car.resting);
+    const before = car.pose;
+    go(5);
+    assert.ok(car.resting);
+    assert.deepEqual(car.pose, before);
+    assert.ok(Math.abs(before.shift.y) < 0.02 && car.up > 0.999, `${before.shift.y} ${car.up}`);
+  });
+
+  it("走り出すと、その刻みから進む", () => {
+    const { car, state, go } = parked();
+    go(TICK_SECONDS / 2, () => (state.z += 0.1));
+    assert.ok(!car.resting);
+    assert.ok(Math.abs(car.pose.z - 0.1) < 0.01, `${car.pose.z}`);
+  });
+
+  it("飛んできた重い物が当たると、起きて揺れ、また休む", () => {
+    const { car, physics, go } = parked();
+    const crate = physics.addLoose({ shape: "box", half: [0.3, 0.3, 0.3], mass: 120 }, { x: 3, y: 0.7, z: 0 });
+    crate.setLinvel({ x: -9, y: 0, z: 0 }, true);
+    let woke = false;
+    let tilted = 1;
+    go(1, () => {
+      woke ||= !car.resting;
+      tilted = Math.min(tilted, car.up);
+    });
+    assert.ok(woke && tilted < 0.9999, `${woke} ${tilted}`);
+    go(4);
+    assert.ok(car.resting && car.up > 0.99, `${car.resting} ${car.up}`);
+  });
+
+  // 人が車で止まるのは、車の置き場所（state）を見る町の当たりの計算の役目で、物理では当たらない
+  it("人が車体に重なる所まで来ても、休んだまま動かない", () => {
+    const { car, physics, go } = parked();
+    const before = car.pose;
+    let x = 3;
+    go(3, () => physics.movePeople([{ key: "歩く人", x: (x = Math.max(0.9, x - 0.05)), y: 0, z: 0, r: 0.35, mass: 32 }]));
+    assert.ok(car.resting);
+    assert.deepEqual(car.pose, before);
+    assert.equal(physics.heldBack("歩く人"), null);
+  });
+
+  it("ぶつけられた反動でも起きる", () => {
+    const { car, go } = parked();
+    car.jolt({ x: 1, z: 0 }, 3);
+    let lowest = 1;
+    go(1, () => (lowest = Math.min(lowest, car.up)));
+    assert.ok(lowest < 0.999, `${lowest}`);
+  });
+});

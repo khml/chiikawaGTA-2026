@@ -194,7 +194,7 @@ export function createBench(kind, seconds) {
 
     /** 遊び始められるようになったら呼ぶ。 */
     async run(game, crew, frames) {
-      const startLevel = quality.level;
+      const { level: startLevel, coarse } = quality;
       const startupTimes = startup.read();
       const hiddenAtBoot = hidden;
       add("style", document.head, STYLE);
@@ -217,10 +217,11 @@ export function createBench(kind, seconds) {
        * 場面ごとに、始めの段階へ戻す。
        */
       function begin() {
-        if (!quality.pinned && quality.level !== startLevel) quality.apply(LEVELS[(quality.level = startLevel)]);
+        if (!quality.pinned) quality.restore({ level: startLevel, coarse });
         quality.reset();
         const scene = scenes[run.index];
-        if (kind === "why") leaveOut(scene.without);
+        if (kind !== "on") leaveOut(scene.without);
+        if (scene.draws) quality.apply(scene.draws);
         drive = enter(scene, game, crew);
       }
 

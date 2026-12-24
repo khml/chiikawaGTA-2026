@@ -1,5 +1,7 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
+import type { Level } from "./quality.ts";
+
 export interface Scene {
   name: string;
   area: string;
@@ -18,6 +20,8 @@ export interface Scene {
   heavy?: boolean;
   /** 遅い原因を切り分けるために、抜く仕事。 */
   without?: Without;
+  /** 比べるために当てる画質。 */
+  draws?: Level;
 }
 
 /** 町の計算と、計算の回数を減らす粗い刻み。 */
@@ -62,6 +66,18 @@ const compared = (name: string, lacks: Without[]): Scene[] => {
 export const WHY_SCENES: Scene[] = [
   ...compared("草原・昼", ["coarse", "steps"]),
   ...["草原・夜", "森・夜", "頂上・昼", "雨の日", "雪の日"].flatMap((name) => compared(name, ["coarse"])),
+];
+
+const SHARP: [string, Level][] = [1, 1.25, 1.5, 2].map((pixelRatio) => [`${pixelRatio}倍`, { pixelRatio, shadows: false, glow: false }]);
+const sharpened = (name: string, looks: [string, Level][]): Scene[] => {
+  const scene = SCENES.find((s) => s.name === name);
+  return looks.map(([look, draws]) => ({ ...scene, name: `${name}・${look}`, draws }));
+};
+
+/** 絵の細かさをどこまで上げられるかを見る組。影は描く回数を増やすので、細かさとは分けて見る。 */
+export const SHARP_SCENES: Scene[] = [
+  ...["草原・昼", "草原・夜"].flatMap((name) => sharpened(name, [...SHARP, ["2倍と影", { pixelRatio: 2, shadows: true, glow: false }]])),
+  ...["森・夜", "雨の日"].flatMap((name) => sharpened(name, SHARP)),
 ];
 
 export const TARGETS = { fps: 40, heavyFps: 30, startup: 5 };
@@ -244,6 +260,7 @@ export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms",
 export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
+  sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
 };
 export type Plan = (typeof PLANS)[keyof typeof PLANS];
 

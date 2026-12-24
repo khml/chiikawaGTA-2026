@@ -33,6 +33,8 @@ const gapTo = (p: Point, o: Obstacle) => ("r" in o ? Math.hypot(p.x - o.x, p.z -
 export class Destruction {
   views = new Map<string, BreakView[]>();
   broken = new Map<unknown, { parts: Obstacle[]; seconds: number }>();
+  /** 壊れるか戻るたびに増える。立っている物の一覧を使い回す側が、作り直す時を知るため。 */
+  version = 0;
 
   /**
    * kinds の見た目を受け持つ。受け持ちのある種類だけが壊れる。
@@ -69,6 +71,7 @@ export class Destruction {
       if (!broke) this.notify("hit", event);
       else if (!this.broken.has(id)) {
         this.broken.set(id, { parts: obstacles.filter((o) => idOf(o) === id), seconds: 0 });
+        this.version++;
         this.notify("broke", event);
       }
     }
@@ -83,6 +86,7 @@ export class Destruction {
         || occupants.some((c) => gapTo(c, part) < c.r + CLEARANCE));
       if (busy) continue;
       this.broken.delete(id);
+      this.version++;
       const [target] = item.parts;
       this.notify("restored", { id, kind: target.kind, target });
     }
