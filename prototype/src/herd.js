@@ -66,8 +66,12 @@ class Look {
  * 壊れる動き、隠す、透ける、粗い形への差し替えは、これまでどおり元の物に行えばよい。
  */
 export class Herd {
-  /** @param {THREE.Mesh[]} originals */
-  constructor(originals) {
+  /**
+   * @param {THREE.Mesh[]} originals
+   * @param {{ gather(view: THREE.Frustum, shade: THREE.Frustum | null): void }[]} [scattered] 同じときに選り分ける、散らした物（scattered.js）
+   */
+  constructor(originals, scattered = []) {
+    this.scattered = scattered;
     this.object = new THREE.Group();
     this.members = originals.map((mesh) => ({ mesh, line: /** @type {any} */ (mesh.children.find((o) => /** @type {any} */ (o).material?.side === THREE.BackSide)), kind: null }));
     const kinds = new Map();
@@ -114,6 +118,7 @@ export class Herd {
       if (shade?.intersectsObject(mesh)) look.shadow.put(mesh.matrixWorld);
     }
     for (const batch of this.batches) batch.close();
+    for (const scattered of this.scattered) scattered.gather(view, shade);
   }
 }
 
