@@ -103,18 +103,20 @@ const YIELD_OVERLAP = 0.15;
 // 戻った車がすぐ走り出して向きがそろうよう、一番近い点より少し先をねらう
 const REJOIN_AHEAD = 1.5;
 
-/** 道の左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
-function laneSegment(network: Network, from: string, to: string): Segment {
-  const road = polyline(network.roadBetween(from, to));
+/** 道の真ん中の線 points から作る、左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
+export function laneAlong(points: Point[]) {
+  const road = polyline(points);
   const steps = Math.ceil((road.length - TURN_START * 2) / 0.4);
-  const points = Array.from({ length: steps + 1 }, (_, i) => {
+  return polyline(Array.from({ length: steps + 1 }, (_, i) => {
     const distance = TURN_START + ((road.length - TURN_START * 2) * i) / steps;
     const p = pointOn(road, distance);
     const left = leftOf(headingOn(road, distance));
     return { x: p.x + left.x * LANE_OFFSET, z: p.z + left.z * LANE_OFFSET };
-  });
-  return polyline(points, { kind: "lane" as const, from, to, ...stopFor(network, from, to) });
+  }), { kind: "lane" as const });
 }
+
+const laneSegment = (network: Network, from: string, to: string): Segment =>
+  ({ ...laneAlong(network.roadBetween(from, to)), from, to, ...stopFor(network, from, to) });
 
 function stopFor({ roads, signals = [] }: Network, from: string, to: string): Pick<Segment, "stop" | "approach"> {
   if (!signals.includes(to)) return { stop: STOP_BEFORE_TURN };
@@ -123,7 +125,7 @@ function stopFor({ roads, signals = [] }: Network, from: string, to: string): Pi
   return { approach, stop: SIGNAL_STOP[approach] - TURN_START };
 }
 
-function turnSegment(before: Segment, after: Segment): Segment {
+export function turnSegment(before: Segment, after: Segment): Segment {
   const a = before.points.at(-1);
   const b = after.points[0];
   // 前後の車線の向きに引いた曲線にすると、道がどの角度で交わっても入口と出口がなめらかにつながる
