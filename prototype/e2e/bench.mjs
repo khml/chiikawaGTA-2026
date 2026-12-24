@@ -47,7 +47,7 @@ const SEED = `(() => {
   localStorage.clear();
   const put = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   put("chiikawa-town", { money: 1234, owned: ["rod"], done: {}, rank: 0 });
-  put("chiikawa-town:quality", { level: 2, at: Date.now() });
+  put("chiikawa-town:quality", { level: 2, coarse: true, rule: 2, at: Date.now() });
   put("chiikawa-town:weather", { season: "autumn" });
   put("chiikawa-town:resume", { id: "x", title: "途中の依頼", area: "meadow" });
   localStorage.setItem("chiikawa-town-sound", "off");
