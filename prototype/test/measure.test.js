@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { judge, LIMITS, median } from "../measure/judge.ts";
-import { SCENES } from "../measure/scenes.mjs";
+import { fpsOf, forecast, loadOf, PHONE } from "../measure/phone.ts";
+import { SCENES } from "../src/bench-plan.ts";
 
 const verdict = (base, now, limit = LIMITS.time) => judge(base, now, limit).verdict;
 
@@ -58,5 +59,29 @@ describe("測る場面", () => {
 
   it("名前が重ならない", () => {
     assert.equal(new Set(SCENES.map(({ name }) => name)).size, SCENES.length);
+  });
+});
+
+describe("実機での速さの見込み", () => {
+  const near = (actual, expected, slack = 1) => assert.ok(Math.abs(actual - expected) <= slack, `${actual} と ${expected}`);
+
+  it("何も変わらなければ、実機で測った速さのまま", () => {
+    for (const [name, fps] of [["草原・昼", 28], ["森・夜", 41], ["雨の日", 26]]) near(forecast(PHONE[name], 1, 1), fps);
+  });
+
+  it("計算をなくすと、実機で計算を止めて測ったときと同じく、画面の上限の60になる", () => {
+    for (const load of Object.values(PHONE)) assert.equal(forecast(load, 0, 1), 60);
+  });
+
+  it("計算を2割軽くすると、1コマに進む刻みも減るので、2割より大きく速くなる", () => {
+    assert.ok(forecast(PHONE["草原・昼"], 0.8, 1) > 28 * 1.2);
+  });
+
+  it("計算が追いつかない重さでも、1コマに追う刻みの上限で止まり、0にはならない", () => {
+    near(fpsOf({ tick: 50, draw: 10, rest: 10 }), 1000 / 220, 0.01);
+  });
+
+  it("1コマに重なった計算を、1刻みあたりに直す", () => {
+    near(loadOf(30, 20, 5).tick, 10, 0.01);
   });
 });

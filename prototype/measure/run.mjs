@@ -9,16 +9,18 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { runSuite } from "../e2e/browser.mjs";
+import { TICK_SECONDS } from "../src/ticks.ts";
 import { judge, LIMITS, spread } from "./judge.ts";
-import { SCENES } from "./scenes.mjs";
+import { SCENES } from "../src/bench-plan.ts";
+import { forecast, PHONE, VERSION } from "./phone.ts";
 
-const PHONE = [390, 844];
+const SCREEN = [402, 690];
 /** 手元の処理を遅くする倍率。決め方は README の「手元で重さを測る」。 */
 const RATE = 4;
 const BYTES_PER_SECOND = 10_000_000 / 8;
 const DELAY_MILLISECONDS = 40;
 // 実機で落ち着いた段階。固定しないと、混んだときに影や雨の粒が減り、軽くなったように見える
-const QUALITY = 2;
+const QUALITY = 3;
 // 町を描いたコマと、起動の途中で顔の絵などを描いただけのコマを分ける数
 const TOWN_DRAWS = 100;
 const START_SECONDS = 90;
@@ -26,7 +28,9 @@ const CHUNKS = 5;
 // これを超えて奪われたVMでは、同じ版の起動が毎回数秒ずつ揺れた
 const MOST_STOLEN = 0.2;
 const CHUNK_FRAMES = 16;
-const FRAME_SECONDS = 1 / 30;
+const TICKS = 2;
+// 1刻みに届かず、測る間に全部足しても届かない長さ
+const SLIGHT_MILLISECONDS = 0.001;
 const NIGHT_TIME = 300;
 const DISTANCE = 7;
 const PITCH = 0.32;
@@ -35,11 +39,14 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/g
 const { values: options } = parseArgs({ options: {
   base: { type: "string" }, site: { type: "string", default: fileURLToPath(new URL("../dist/site", import.meta.url)) },
   times: { type: "string", default: "7" }, rate: { type: "string", default: String(RATE) }, only: { type: "string" },
-  boot: { type: "boolean", default: false }, force: { type: "boolean", default: false },
+  boot: { type: "boolean", default: false }, phone: { type: "boolean", default: false }, force: { type: "boolean", default: false },
   out: { type: "string", default: fileURLToPath(new URL("../measure-results", import.meta.url)) },
 } });
 
-/** 描く命令を数えるだけにし、乱数をそろえ、町を描いた最初の1コマが終わった時刻を残す。 */
+/**
+ * 描く命令を数えるだけにし、乱数をそろえ、町を描いた最初の1コマが終わった時刻を残す。
+ * __ahead は、描くコマに渡す時刻を進めるミリ秒。同じ時刻のままだと、ゲームは止まった町を描くために計算を1回行い、描く時間に混ざる。
+ */
 const PREPARE = `(() => {
   let seed = 1;
   Math.random = () => {
@@ -51,9 +58,10 @@ const PREPARE = `(() => {
   let draws = 0;
   for (const name of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) WebGL2RenderingContext.prototype[name] = () => { draws++; };
   const request = window.requestAnimationFrame;
+  window.__ahead = 0;
   window.requestAnimationFrame = (callback) => request((now) => {
     const before = draws;
-    callback(now);
+    callback(now + window.__ahead);
     if (draws - before > ${TOWN_DRAWS}) window.__shown ??= performance.now();
   });
 })()`;
@@ -97,8 +105,10 @@ async function boot({ cmd, ev, wait }, url) {
   return { "起動": shown, "起動のうち取り寄せ": arrived, "起動のうち組み立て": shown - arrived };
 }
 
-async function enter({ ev, adv, tap, down }, { area, at, look, night, sky, season = "summer", driving }) {
+async function enter({ ev, adv, tap, down }, { area, at, look, yaw, scope, night, sky, season = "summer", driving }) {
   await ev(`(() => {
+    const mountain = game.features.get("mountain");
+    mountain?.close?.();
     const area = game.areas.find(({ id }) => id === "${area}");
     const road = area.roads[0].points;
     const [x, z] = ${JSON.stringify(at ?? null)} ?? [road[20].x, road[20].z];
@@ -108,7 +118,8 @@ async function enter({ ev, adv, tap, down }, { area, at, look, night, sky, seaso
     weather.set("${sky ?? "sunny"}");
     game.clock.set(${night ? NIGHT_TIME : 0});
     game.characters.forEach((c, i) => c.position.set(x + (i % 2) * 0.9, 0, z + (i >> 1) * 0.9));
-    Object.assign(game.view, { yaw: Math.atan2(x - tx, z - tz), pitch: ${PITCH}, distance: ${DISTANCE}, target: null });
+    Object.assign(game.view, { yaw: ${yaw ?? null} ?? Math.atan2(x - tx, z - tz), pitch: ${PITCH}, distance: ${DISTANCE}, target: null });
+    if (${Boolean(scope)}) mountain.target({ x, z, indoors: false }).use();
     if (${Boolean(driving)}) {
       const heading = Math.atan2(road[21].x - road[20].x, road[21].z - road[20].z);
       Object.assign(game.cars[0].state, { x: road[20].x, z: road[20].z, heading, speed: 0, steer: 0 });
@@ -130,21 +141,29 @@ async function look(browser, scene) {
   // 近づいて初めて作る物を、測る前に作らせる
   for (let i = 0; i < 3; i++) await draw();
   await cmd("HeapProfiler.collectGarbage");
-  const { chunks, calls, triangles } = await ev(`(() => {
-    const chunks = [];
+  const { ticks, draws, calls, triangles } = await ev(`(() => {
+    const ticks = [];
+    const draws = [];
     let calls = 0;
     let triangles = 0;
     for (let c = 0; c < ${CHUNKS}; c++) {
-      const start = performance.now();
+      let stepping = 0;
+      let drawing = 0;
       for (let i = 0; i < ${CHUNK_FRAMES}; i++) {
-        game.advance(${FRAME_SECONDS});
+        const start = performance.now();
+        game.advance(${TICKS * TICK_SECONDS});
+        const stepped = performance.now();
+        __ahead += ${SLIGHT_MILLISECONDS};
         __frame();
+        stepping += stepped - start;
+        drawing += performance.now() - stepped;
         calls += game.drawn.calls;
         triangles += game.drawn.triangles;
       }
-      chunks.push((performance.now() - start) / ${CHUNK_FRAMES});
+      ticks.push(stepping / ${CHUNK_FRAMES * TICKS});
+      draws.push(drawing / ${CHUNK_FRAMES});
     }
-    return { chunks, calls: calls / ${CHUNKS * CHUNK_FRAMES}, triangles: triangles / ${CHUNKS * CHUNK_FRAMES} };
+    return { ticks, draws, calls: calls / ${CHUNKS * CHUNK_FRAMES}, triangles: triangles / ${CHUNKS * CHUNK_FRAMES} };
   })()`);
   if (scene.driving) {
     await up("KeyW", "w");
@@ -155,7 +174,7 @@ async function look(browser, scene) {
     await adv(0.5);
   }
   // ほかの処理に割り込まれた区切りを捨てる。遅れは足される向きにしか出ない
-  return { [`${scene.name} 計算`]: Math.min(...chunks) * Number(options.rate), [`${scene.name} 描く回数`]: calls, [`${scene.name} 三角形`]: triangles };
+  return { [`${scene.name} 計算`]: Math.min(...ticks), [`${scene.name} 描く指示`]: Math.min(...draws), [`${scene.name} 描く回数`]: calls, [`${scene.name} 三角形`]: triangles };
 }
 
 async function measure(url, scenes) {
@@ -169,13 +188,13 @@ async function measure(url, scenes) {
     Object.assign(values, await boot(browser, url));
     await ev(`window.__render = false; game.quality.pin(${QUALITY}); game.advance(0.1)`);
     for (const scene of scenes) Object.assign(values, await look(browser, scene));
-  }, { page: url, phone: PHONE });
+  }, { page: url, phone: SCREEN });
   const failed = results.filter(({ passed }) => !passed);
   return { values, failed };
 }
 
 const kindOf = (name) => (/描く回数|三角形/.test(name) ? "count" : "time");
-const show = (name, value) => (/起動/.test(name) ? `${(value / 1000).toFixed(2)}秒` : /計算/.test(name) ? `${value.toFixed(1)}ms` : /三角形/.test(name) ? `${(value / 10_000).toFixed(1)}万` : `${value.toFixed(0)}回`);
+const show = (name, value) => (/起動/.test(name) ? `${(value / 1000).toFixed(2)}秒` : /計算|描く指示/.test(name) ? `${value.toFixed(2)}ms` : /三角形/.test(name) ? `${(value / 10_000).toFixed(1)}万` : `${value.toFixed(0)}回`);
 
 async function main() {
   if (!options.base) throw new Error("--base に、比べる版の dist/site を指定してください");
@@ -207,6 +226,13 @@ async function main() {
   });
   for (const { name, base, now, ratio, verdict, spread: wobble } of rows) {
     console.log(`${verdict}\t${name}\t${show(name, base)} → ${show(name, now)}（${ratio.toFixed(2)}倍、揺れ${(wobble * 100).toFixed(1)}%）`);
+  }
+  if (options.phone) {
+    console.log(`実機での見込み（比べる版が ${VERSION} のときだけ正しい。計算の刻みの長さは変わらないものとする）`);
+    for (const [scene, load] of Object.entries(PHONE)) {
+      const [tick, draw] = ["計算", "描く指示"].map((part) => rows.find(({ name }) => name === `${scene} ${part}`)?.ratio ?? NaN);
+      if (tick && draw) console.log(`${scene}\t${forecast(load, 1, 1).toFixed(0)}fps → ${forecast(load, tick, draw).toFixed(0)}fps`);
+    }
   }
   const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
   console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、処理の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);

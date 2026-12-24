@@ -38,7 +38,7 @@ const OUTSIDE: Place[] = [
   { name: "商店街・夜", area: "meadow", at: [8, 44], look: [22, 30] },
 ];
 
-// 手元で測る道具（measure/scenes.mjs）と、名前と場所をそろえる。結果を見比べるため
+// 手元で測る道具（measure/run.mjs）も、この一覧を使う。結果を見比べるため
 export const SCENES: Scene[] = [
   ...AREAS.flatMap(([name, area]) => dayAndNight({ name, area })),
   ...dayAndNight({ name: "公園", area: "meadow", at: [-28, -13], look: [-37, -29] }).map((scene) => ({ ...scene, heavy: true })),
