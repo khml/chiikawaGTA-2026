@@ -58,6 +58,8 @@ export class CarBody {
   collider: Collider;
   wheels: DynamicRayCastVehicleController;
   tumbling = false;
+  /** 今の刻みで進む速さと曲がる速さ。 */
+  going = { x: 0, z: 0, turn: 0 };
   bounds: Rect[];
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
@@ -96,8 +98,9 @@ export class CarBody {
     return Math.hypot(v.x, v.y, v.z) < AT_REST && Math.hypot(w.x, w.y, w.z) < AT_REST;
   }
 
-  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、このコマの行き先。 */
-  follow({ x, z, heading }: Pose) {
+  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、この刻みの行き先で、seconds 秒で着く。part は、次に進める長さ。 */
+  follow({ x, z, heading }: Pose, seconds = TICK_SECONDS, part = seconds) {
+    this.going = { x: 0, z: 0, turn: 0 };
     if (this.tumbling) return;
     const from = this.body.translation();
     const rotation = this.body.rotation();
@@ -105,13 +108,23 @@ export class CarBody {
       this.place({ x, z, heading });
       return;
     }
-    const v = this.body.linvel();
-    const w = this.body.angvel();
     const difference = heading - headingOf(rotation);
     const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
-    this.body.setLinvel({ x: (x - from.x) / TICK_SECONDS, y: v.y, z: (z - from.z) / TICK_SECONDS }, true);
-    this.body.setAngvel({ x: w.x, y: turn / TICK_SECONDS, z: w.z }, true);
-    this.wheels.updateVehicle(TICK_SECONDS, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
+    this.going = { x: (x - from.x) / seconds, z: (z - from.z) / seconds, turn: turn / seconds };
+    this.keepOn(part);
+  }
+
+  /**
+   * follow で決めた速さのまま、刻みの続きを進める。
+   * 途中で物に止められても、遅れは取り戻さない。取り戻すと倍の速さで当たり、物が高く飛ぶ。
+   */
+  keepOn(part: number) {
+    if (this.tumbling) return;
+    const { x, z, turn } = this.going;
+    this.body.setLinvel({ x, y: this.body.linvel().y, z }, true);
+    const w = this.body.angvel();
+    this.body.setAngvel({ x: w.x, y: turn, z: w.z }, true);
+    this.wheels.updateVehicle(part, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
   }
 
   /** 計算を進めたあとに呼び、横転の始まりと終わりを決める。 */

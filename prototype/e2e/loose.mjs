@@ -41,7 +41,8 @@ export default async function ({ adv, check, down, ev, put, shot, up }) {
   await adv(1.6);
   await shot("2crash");
   await up("KeyW");
-  await adv(2);
+  // 高く跳ねた箱が落ちるまで待つ
+  await adv(4);
   await shot("3after");
   check("車が突っ込むと、箱の山が崩れる", await ev(`kinds("crate").filter((t)=>away(t)>.5).length>=4`));
   check("いちばん上の箱も、低い所へ落ちる", await ev(`Math.max(...kinds("crate").map((t)=>t.body.translation().y))<1.3`));
