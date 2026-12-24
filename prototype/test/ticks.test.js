@@ -143,12 +143,12 @@ test("粗い刻みで車を走らせても、いつもの刻みとほとんど�
   assert.ok(Math.hypot(fine.x - coarse.x, fine.z - coarse.z) < 0.6, `${JSON.stringify([fine, coarse])}`);
 });
 
-test("細かく分けた長さの合計は、もとの刻みと同じで、残りは最後に1回分になる", () => {
-  for (const tick of [TICK_SECONDS, COARSE_TICK_SECONDS]) {
+test("細かく分けた長さの合計は、もとの刻みと同じで、始めの1回だけに印が付く", () => {
+  for (const [tick, firsts] of [[TICK_SECONDS, [true]], [COARSE_TICK_SECONDS, [true, false]]]) {
     const calls = [];
-    finely(tick, (part, left) => calls.push([part, left]));
+    finely(tick, (part, first) => calls.push([part, first]));
     assert.ok(Math.abs(calls.reduce((sum, [part]) => sum + part, 0) - tick) < 1e-9);
     assert.ok(calls.every(([part]) => part <= TICK_SECONDS + 1e-9));
-    assert.equal(calls.at(-1)[1], calls.at(-1)[0]);
+    assert.deepEqual(calls.map(([, first]) => first), firsts);
   }
 });

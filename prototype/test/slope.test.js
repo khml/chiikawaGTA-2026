@@ -194,7 +194,7 @@ function simulate(from, input, seconds, tick = TICK_SECONDS) {
   const poses = [];
   for (let i = 0; i < seconds / tick; i++) {
     state = driveCar(state, typeof input === "function" ? input(i * tick) : input, tick);
-    physics.step((part, left) => body.follow(state, part, left));
+    physics.step((part, first) => (first ? body.follow(state, tick, part) : body.keepOn(part)));
     body.settle();
     const { x, z, heading, shift } = body.pose;
     if (Math.hypot(x - state.x, z - state.z) > 0.02) state = { ...state, x, z, speed: state.speed * 0.85 };

@@ -6,12 +6,13 @@ import { ChipPool, createWreckage } from "../wreckage.js";
 import { BODY_RADIUS } from "../movement.ts";
 import { loadPhysics, Physics } from "../physics.ts";
 import { BRIDGE_TERRAIN } from "../river.ts";
+import { TICK_SECONDS } from "../ticks.ts";
 import { createLooseLooks, placeRamp } from "../props/loose.js";
 
 const PERSON_MASS = 32;
 // 物に押し返されてこれだけずれたら、車を止める。これより小さいずれは、次の刻みで追いつく
 const BLOCKED_METERS = 0.02;
-const BLOCKED_KEEP = 0.85;
+const BLOCKED_KEEP = 0.85; // 60分の1秒あたり
 // これより弱い当たりでは、車体を揺らさない
 const JOLT_FROM = 1.5;
 // 当たりがこれだけ途切れたら、次は別の当たりとして揺らす
@@ -88,11 +89,11 @@ export async function create(town) {
   }
 
   /** 物理が決めた姿を、車へ返す。 */
-  function takePose(car, body) {
+  function takePose(car, body, dt) {
     const { x, z, heading, shift, tilt } = body.pose;
     if (body.tumbling) Object.assign(car.state, { x, z, heading, speed: 0 });
     else if (Math.hypot(x - car.state.x, z - car.state.z) > BLOCKED_METERS) {
-      Object.assign(car.state, { x, z, speed: car.state.speed * BLOCKED_KEEP });
+      Object.assign(car.state, { x, z, speed: car.state.speed * BLOCKED_KEEP ** (dt / TICK_SECONDS) });
     }
     car.tumbling = body.tumbling;
     Object.assign(car.shift, shift);
@@ -144,12 +145,12 @@ export async function create(town) {
       physics.moveMovers(town.movers());
       matchCars();
       joltCars(dt);
-      physics.step((part, left) => {
-        for (const [car, body] of bodies) body.follow(car.state, part, left);
+      physics.step((part, first) => {
+        for (const [car, body] of bodies) first ? body.follow(car.state, dt, part) : body.keepOn(part);
       });
       for (const [car, body] of bodies) {
         body.settle();
-        takePose(car, body);
+        takePose(car, body, dt);
       }
       // 乗った人は先に動かしてあるので、車の姿が決まってから座り直さないと、1コマ遅れて見える
       const { driving } = town;

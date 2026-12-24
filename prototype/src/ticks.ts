@@ -9,11 +9,11 @@ export const TICK_SECONDS = 1 / 60;
 export const COARSE_TICK_SECONDS = 1 / 30;
 /**
  * 粗い刻みでは壊れる動きを、いつもの刻みの長さに分けて進める。車は急な坂で横転し、そりはジャンプ台を飛び越えてしまう。
- * step には、分けた1回の長さと、それを含む残りの長さを渡す。
+ * step には、分けた1回の長さと、始めの1回かどうかを渡す。
  */
-export function finely(dt: number, step: (part: number, left: number) => void) {
+export function finely(dt: number, step: (part: number, first: boolean) => void) {
   const parts = Math.max(1, Math.round(dt / TICK_SECONDS));
-  for (let i = parts; i > 0; i--) step(dt / parts, (dt * i) / parts);
+  for (let i = 0; i < parts; i++) step(dt / parts, i === 0);
 }
 
 // 1コマに進める刻みの上限（1/60秒の刻みで数える）。1秒に15回描ければ、遊びの速さは変わらない。それより遅い機器では、遊びがゆっくりになる。

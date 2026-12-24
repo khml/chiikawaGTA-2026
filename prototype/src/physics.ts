@@ -239,10 +239,10 @@ export class Physics {
     return touching;
   }
 
-  /** 1刻み進める。lead は、分けて進める前に毎回呼ばれ、1回の長さと、刻みの終わりまでの残りを受け取る。 */
-  step(lead: (part: number, left: number) => void = () => {}) {
-    finely(this.seconds, (part, left) => {
-      lead(part, left);
+  /** 1刻み進める。lead は、分けて進める前に毎回呼ばれ、1回の長さと、始めの1回かどうかを受け取る。 */
+  step(lead: (part: number, first: boolean) => void = () => {}) {
+    finely(this.seconds, (part, first) => {
+      lead(part, first);
       this.world.timestep = part;
       this.world.step();
     });
