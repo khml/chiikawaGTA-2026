@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { CarBody } from "../src/car-body.ts";
+import { LOOSE_KINDS, LooseThings } from "../src/loose.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { CAR_RADIUS, TURBO_SPEED } from "../src/vehicle.ts";
@@ -35,6 +36,33 @@ for (const area of world.areas) {
         for (const { car, at } of cars) {
           car.settle();
           assert.ok(!car.tumbling || inside(car.body.translation(), CAR_RADIUS - 0.01), JSON.stringify([at, car.body.translation()]));
+        }
+      }
+    }
+  });
+}
+
+// 小物は壁の上やすき間から外へ飛べるので、壁ではなく、元の場所へ戻す決まりまで通して確かめる
+for (const area of world.areas) {
+  it(`${area.id}の四方の端へ、小物が最高速で飛んでも、外へ出たままにならない`, () => {
+    const { center, half } = area;
+    const kinds = Object.keys(LOOSE_KINDS);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const physics = new Physics(world.bounds);
+      if (area.heightAt) physics.addTerrain(area);
+      physics.setWalls(area.obstacles);
+      const places = kinds.map((kind, i) => {
+        const along = SPACING - half + (i * (half - SPACING) * 2) / (kinds.length - 1);
+        const x = center.x + dx * (half - 4) + dz * along, z = center.z + dz * (half - 4) + dx * along;
+        return { kind, x, y: (area.heightAt?.(x - center.x, z - center.z) ?? 0) + 0.8, z, turn: 0 };
+      });
+      const things = new LooseThings(physics, places);
+      for (const { body } of things.list) body.setLinvel({ x: dx * TURBO_SPEED, y: 3, z: dz * TURBO_SPEED }, true);
+      for (let i = 0; i < 3 / TICK_SECONDS; i++) {
+        physics.step();
+        things.update(TICK_SECONDS, center);
+        for (const { kind, body } of things.list) {
+          assert.ok(physics.isInside(body.translation()), `${kind} ${dx},${dz} ${JSON.stringify(body.translation())}`);
         }
       }
     }
