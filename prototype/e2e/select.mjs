@@ -123,7 +123,7 @@ const RULES = [
   [/^prototype\/src\/(save-file|features\/save)\.[jt]s$/, ["save"]],
   [/^prototype\/src\/(welcome|features\/welcome)\.[jt]s$/, ["welcome"]],
   [/^prototype\/src\/(bus|road-bus|features\/bus|areas\/meadow\/bus(-view)?)\.[jt]s$/, ["bus", "tour-bus"]],
-  [/^prototype\/src\/(tour|features\/(tour-bus|bus-hint))\.[jt]s$/, ["tour-bus"]],
+  [/^prototype\/src\/(tour|features\/(tour-bus|bus-hint))\.[jt]s$/, ["tour-bus", "world"]],
   [/^prototype\/src\/(daily|features\/daily)\.[jt]s$/, ["daily"]],
   [/^prototype\/src\/(missions|resume|features\/resume)\.[jt]s$/, ["resume"]],
   [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.[jt]s$/, ["wide"]],
