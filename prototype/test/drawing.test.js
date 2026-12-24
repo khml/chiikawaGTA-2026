@@ -102,3 +102,111 @@ test("にじみを付けて描き始めるときは、使われないシェー�
   await drawing.order();
   assert.equal(ordered.length, 3);
 });
+
+/** 裏で頼まれた物を、頼んだときの描く先と一緒に覚える描き手。now を進めながら、頼む物が尽きるまで続ける。 */
+function behind() {
+  const town = ordering();
+  const orders = [];
+  let target = null;
+  const renderer = {
+    render() {}, samples: 0, toneMapping: THREE.NoToneMapping, xr: {},
+    getOutputBufferType: () => THREE.HalfFloatType, getOutputRenderTarget: () => null,
+    getDrawingBufferSize: (size) => size.set(4, 4), getRenderTarget: () => target, setRenderTarget: (next) => { target = next; },
+    getMRT: () => null, setMRT() {},
+    compileAsync: async (object, camera) => {
+      const drawn = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+      const only = [];
+      object.traverse((o) => o.isMesh && !o.isQuadMesh && o.layers.test(camera.layers) && drawn(o) && only.push(o));
+      if (only.length) orders.push({ material: only[0].material, alone: only.length === 1, glowing: Boolean(target), culled: only[0].frustumCulled });
+    },
+  };
+  const drawing = createDrawing(renderer, town.scene, town.camera, new THREE.DirectionalLight());
+  const run = async (start = 0) => {
+    for (let now = start; now < start + 20; now += 0.05) {
+      drawing.ahead(now);
+      await new Promise(setImmediate);
+    }
+  };
+  return { ...town, orders, drawing, run };
+}
+
+test("遊びの裏では、カメラの外の物も含めて、シェーダーの種類ごとに1つだけ頼む", async () => {
+  const { orders, drawing, meshes, run } = behind();
+  drawing.glow = false;
+  meshes[4].material = new THREE.MeshLambertMaterial();
+  await run();
+  assert.deepEqual(orders.map(({ material }) => material.type).sort(), ["MeshBasicMaterial", "MeshBasicMaterial", "MeshBasicMaterial", "MeshLambertMaterial", "MeshToonMaterial"]);
+  assert.ok(meshes[4].position.z > 0 && orders.every(({ culled }) => !culled));
+  assert.ok(meshes.every((m) => m.frustumCulled));
+});
+
+test("にじみを付けない画質では、夜の描き方の分を頼まない", async () => {
+  const { orders, drawing, run } = behind();
+  drawing.glow = false;
+  await run();
+  assert.ok(orders.length > 0 && orders.every(({ glowing }) => !glowing));
+});
+
+test("にじみを付ける画質では、昼のうちに、夜の描き方の分も1つずつ頼み、物の見え方は変えない", async () => {
+  const { orders, drawing, meshes, run } = behind();
+  await run();
+  const night = orders.filter(({ glowing }) => glowing);
+  assert.equal(night.length, orders.length / 2);
+  assert.ok(night.every(({ alone, culled }) => alone && !culled));
+  assert.ok(meshes.every((m) => m.frustumCulled && m.layers.mask === 1));
+});
+
+test("頼んだ物が出来上がるまで、次を頼まない", () => {
+  const { orders, drawing } = behind();
+  drawing.glow = false;
+  for (let now = 0; now < 5; now += 0.5) drawing.ahead(now);
+  assert.equal(orders.length, 1);
+});
+
+test("いまは隠してある物の分も、隠したまま、昼と夜の両方を頼む", async () => {
+  const { orders, scene, meshes, run } = behind();
+  const winter = new THREE.Group();
+  winter.visible = false;
+  meshes[4].material = new THREE.MeshLambertMaterial();
+  meshes[4].visible = false;
+  scene.add(winter);
+  winter.add(meshes[4]);
+  await run();
+  assert.deepEqual(orders.filter(({ material }) => material === meshes[4].material).map(({ glowing }) => glowing), [false, true]);
+  assert.ok(!winter.visible && !meshes[4].visible);
+});
+
+test("カメラの手前で透ける物は、透けないときと透けたときの両方を頼み、元の物が替わっても捨てられないよう、別の素材で頼む", async () => {
+  const { orders, drawing, meshes, run } = behind();
+  drawing.glow = false;
+  meshes[4].material = new THREE.MeshLambertMaterial();
+  meshes[4].userData.fades = true;
+  await run();
+  const own = orders.filter(({ material }) => material.type === "MeshLambertMaterial").map(({ material }) => material);
+  assert.deepEqual(own.map(({ transparent }) => transparent), [false, true]);
+  assert.ok(!own.includes(meshes[4].material) && !meshes[4].material.transparent);
+});
+
+test("カメラに近い物から頼む", async () => {
+  const { orders, drawing, camera, meshes, run } = behind();
+  drawing.glow = false;
+  meshes.forEach((mesh, i) => { mesh.material = new THREE.MeshLambertMaterial({ side: [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide][i % 3] }); });
+  meshes[7].position.copy(camera.position);
+  meshes.forEach((mesh) => mesh.updateMatrixWorld());
+  await run();
+  assert.equal(orders[0].material, meshes[7].material);
+});
+
+test("形がまだ入っていない物は頼まず、入ったあとの見直しで頼む", async () => {
+  const { orders, drawing, scene, run } = behind();
+  drawing.glow = false;
+  const later = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial());
+  later.visible = false;
+  scene.add(later);
+  const asked = () => orders.some(({ material }) => material === later.material);
+  await run();
+  assert.ok(!asked());
+  later.geometry = new THREE.BoxGeometry();
+  await run(20);
+  assert.ok(asked());
+});
