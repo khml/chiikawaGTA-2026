@@ -55,3 +55,30 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、受け入れ基準を1ef7441のコード、試験、文書と照らし合わせた。基準4は写真を人が見て決める。基準2と3を示す文書の行もそれぞれには分けられない。そのため、基準は`[x]`にせず、「完了証跡 canonical-v1」の節も書いていない。下の表は、確かめ直さずに使えるようにした下書きで、行番号は1ef7441のもの。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/areas/meadow/shopping.ts:8` | `prototype/e2e/storefronts.mjs:76` | `docs/product/product-2.2.md:25` | fcae966 | そろっている |
+| 2 | `prototype/src/areas/meadow/shopping.ts:8` | `prototype/test/storefronts.test.js:33` | `docs/product/product-2.2.md:35` | fcae966 | 文書の行は「お店がそのまま使える」で、対応が弱い |
+| 3 | `prototype/src/areas/meadow/shopping.ts:8` | `prototype/test/storefronts.test.js:18` | なし | 8bdbf7e | 文書の行がない |
+| 4 | `prototype/src/areas/meadow/shopping.ts:9` | `prototype/e2e/storefronts.mjs:86` | なし | fcae966 | 写真を人が見ていない |
+
+### 確かめた結果
+
+- 計算（1ef7441、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、128件、不合格0、exit 0。このチケットに使うのは`storefronts`
+- ブラウザ（d7fb381）: `storefronts`、`storefronts-390x844`、`storefronts-320x568`、`storefronts-568x320` 各21/21
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの1ccca4eではその5本と関係する確認だけを流した。「同じ1つの版で全件合格」は満たしていない（0080の条件）
+
+### 足りないもの
+
+- 基準4: 今の版で撮った昼と夜の通りの写真（`street-day`、`street-night`）を見て、4軒を見分けられるかを決める
+- 基準2の文書: どの店で買っても値段、持ち物、保存が同じ、という行
+- 基準3の文書: いまのお店の品は減らない、という行
+
+### 再開の条件
+
+- `npm run test:browser -- storefronts --shots`で撮った写真を利用者か親が見て、READMEに商店街の節を足せば、完了証跡を書ける
