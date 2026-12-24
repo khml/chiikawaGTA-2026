@@ -18,15 +18,26 @@ export function create(town) {
     town.scene.add(group);
     return group;
   });
-  const shown = [];
+  // 見つけるたびに作ると、捨てた形が GPU に残り続けるので、種類ごとに1つを使い回す
+  const models = new Map();
+  /** 頭の上に見せている { model, who, left }。 */
+  let shown = null;
   let time = 0;
+
+  function modelOf(id) {
+    if (!models.has(id)) {
+      const model = tideModel(id);
+      model.scale.setScalar(1.4);
+      models.set(id, model);
+    }
+    return models.get(id);
+  }
 
   function find(id) {
     const isNew = town.features.get("field-guide").record(id);
-    const model = tideModel(id);
-    model.scale.setScalar(1.4);
-    town.scene.add(model);
-    shown.push({ model, who: town.leader, left: SHOW_SECONDS });
+    if (shown) town.scene.remove(shown.model);
+    shown = { model: modelOf(id), who: town.leader, left: SHOW_SECONDS };
+    town.scene.add(shown.model);
     town.listener.emit("pick");
     town.say(`「${tideOf(id).name}」を見つけた！${isNew ? " 図鑑に増えたよ" : ""}`);
   }
@@ -50,15 +61,14 @@ export function create(town) {
         group.position.y += (goal - group.position.y) * (1 - Math.exp(-12 * dt));
         group.visible = group.position.y > SUNK * 0.9;
       });
-      for (const item of [...shown]) {
-        item.left -= dt;
-        const at = item.who.position;
-        item.model.position.set(at.x, at.y + 1.25 + 0.05 * Math.sin(time * 6), at.z);
-        item.model.rotation.y = time * 3;
-        if (item.left > 0) continue;
-        town.scene.remove(item.model);
-        shown.splice(shown.indexOf(item), 1);
-      }
+      if (!shown) return;
+      shown.left -= dt;
+      const at = shown.who.position;
+      shown.model.position.set(at.x, at.y + 1.25 + 0.05 * Math.sin(time * 6), at.z);
+      shown.model.rotation.y = time * 3;
+      if (shown.left > 0) return;
+      town.scene.remove(shown.model);
+      shown = null;
     },
   };
 }

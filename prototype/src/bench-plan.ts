@@ -72,6 +72,20 @@ export const WIDE_SCENES: Scene[] = [
   ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
 ];
 
+/** 町の中心からの位置で書いた場所を、世界の座標にする。 */
+const inTown = (area: "beach", places: (Place & { at: number[]; look: number[] })[]) => {
+  const { x, z } = seatsOf(SIZES)[area];
+  return places.map((place) => ({ ...place, area, at: [x + place.at[0], z + place.at[1]], look: [x + place.look[0], z + place.look[1]] }));
+};
+
+/** 広げた海辺の組。いまの場面の値と前後を比べられるよう、SCENES には足さない。 */
+export const BEACH_SCENES: Scene[] = inTown("beach", [
+  { name: "岬", area: "beach", at: [-40, 8], look: [-44, 40] },
+  { name: "岬の先", area: "beach", at: [-43.5, 36], look: [0, 14] },
+  { name: "東の浜", area: "beach", at: [40, 0], look: [52, 16] },
+  { name: "北の林", area: "beach", at: [-20, -34], look: [-50, -50] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
@@ -280,6 +294,7 @@ export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms",
 export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  beach: { scenes: BEACH_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

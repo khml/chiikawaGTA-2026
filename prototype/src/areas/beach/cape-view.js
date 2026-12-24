@@ -7,6 +7,7 @@ import { ball, bead, box, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes
 import { place, Sculpture, signTexture } from "../../style.js";
 import { water } from "../../water-surface.js";
 import { bulgeAt, coastAt, fencePosts, POOLS, ROCKS, SEATS, STALL, TRAIL } from "./cape.ts";
+import { ORNAMENTS } from "./outer.ts";
 import { tideOf } from "./tidepool.ts";
 
 const rock = new THREE.IcosahedronGeometry(1, 0);
@@ -89,6 +90,52 @@ export function buildSnackBar(scene) {
   sign.position.set(STALL.x, 1.66, STALL.z + front * 0.56);
   sign.rotation.y = STALL.face;
   scene.add(sign);
+}
+
+const ORNAMENT_SHAPES = {
+  bench(s) {
+    s.add(box(1.4, 0.09, 0.45, 0.02), "#f3e2c0", [0, 0.34, 0]);
+    for (const x of [-0.55, 0.55]) s.add(box(0.12, 0.32, 0.4), DARK_WOOD, [x, 0.16, 0]);
+    for (const x of [-0.42, 0, 0.42]) s.add(ball, "#ffb3c1", [x, 0.62, -0.22], { scale: [0.22, 0.24, 0.06] });
+  },
+  shell(s) {
+    s.add(rod(0.55, 0.7, 0.35, 10), "#c8c3b6", [0, 0.17, 0]);
+    for (const [y, r, x] of [[0.6, 0.55, 0], [1.02, 0.4, 0.1], [1.34, 0.27, 0.18], [1.56, 0.16, 0.24]]) {
+      s.add(ball, y > 1.2 ? "#ffd9b0" : "#f7b7a3", [x, y, 0], { scale: [r, r * 0.7, r] });
+    }
+  },
+  driftwood(s) {
+    s.add(rod(0.16, 0.24, 1.6, 8), "#c9ad8a", [0, 0.24, 0], { rotate: [0, 0, 1.52] });
+    s.add(rod(0.06, 0.11, 0.8, 7), "#bfa07c", [0.3, 0.55, 0.1], { rotate: [0.3, 0, -0.7] });
+    s.add(ball, "#ff9a5c", [-0.45, 0.46, 0.05], { scale: [0.12, 0.08, 0.12] });
+  },
+  skiff(s) {
+    s.add(ball, "#fff6e4", [0, 0.36, 0], { scale: [0.66, 0.4, 1.3] });
+    s.add(ball, "#e8705f", [0, 0.26, 0], { scale: [0.7, 0.3, 1.34] });
+    s.add(ball, "#b98a5c", [0, 0.64, 0], { scale: [0.5, 0.15, 1.05] });
+    s.add(box(1, 0.06, 0.22), WOOD, [0, 0.8, -0.2]);
+  },
+  floats(s) {
+    s.add(rod(0.06, 0.08, 1.5, 8), DARK_WOOD, [0, 0.75, 0]);
+    for (const [x, y, z, color] of [[0.24, 0.25, 0.1, "#62b8d8"], [-0.22, 0.25, -0.05, "#ff7f6e"], [0.02, 0.25, -0.26, "#f5c95c"], [0.08, 0.66, 0.12, "#8fd0c0"], [0, 1.6, 0, "#ff7f6e"]]) {
+      s.add(ball, color, [x, y, z], { scale: [0.24, 0.24, 0.24] });
+    }
+  },
+  streamer(s) {
+    s.add(rod(0.05, 0.07, 2.8, 8), "#ffffff", [0, 1.4, 0]);
+    ["#ff8fa3", "#62b8d8", "#f5c95c"].forEach((color, i) => {
+      s.add(new THREE.ConeGeometry(0.17, 0.7, 8), color, [0.42, 2.65 - i * 0.45, 0], { rotate: [0, 0, -Math.PI / 2] });
+    });
+  },
+};
+
+/** 外側の休む所と目印。まとめて1つの形にする。 */
+export function buildOrnaments(scene) {
+  place(mergeGeometries(ORNAMENTS.map(({ kind, x, z, face }) => {
+    const s = new Sculpture();
+    ORNAMENT_SHAPES[kind](s);
+    return s.geometry().rotateY(face).translate(x, 0, z);
+  })), scene);
 }
 
 const eyes = (s, x, y, z) => [-x, x].forEach((dx) => s.add(bead, "#5b4636", [dx, y, z], { scale: [0.018, 0.018, 0.018] }));

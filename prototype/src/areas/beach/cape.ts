@@ -1,12 +1,13 @@
 // 広げた海辺の岬、潮だまり、海の家の座標の表。中心が原点で、海は南（+Z）。
 // 波打ち際の式は引数で受け取る。area.ts を読み込むと、area.ts がこの表を使うときに輪になる。
+import { GOAL } from "../../area-sizes.ts";
 import { PARKING_OFFSET } from "../../layout.ts";
 import type { Point } from "../../movement.ts";
 
 type Shore = (x: number) => number;
 
 /** 広げた海辺の半分の幅（m）。 */
-export const WIDE_HALF = 60;
+export const WIDE_HALF = GOAL.beach;
 
 /** いまの波打ち際から南へ張り出す長さ。[x, m]。浮き輪の泳ぐ所を変えないよう、x=-30 より東は 0。 */
 export const BULGE: readonly (readonly [number, number])[] = [
@@ -87,8 +88,11 @@ export const PARKING = [
   ["southeast", "eastshore", 0.8, -PARKING_OFFSET],
 ] as const;
 
-/** createCircuits に足す、住人の散歩道。岬の付け根と、東の浜。 */
-export const STROLLS = [{ x: -43, z: 12, rx: 3.2, rz: 4 }, { x: 38, z: 11.5, rx: 5.5, rz: 2.2 }];
+/**
+ * createCircuits に足す、住人の散歩道。岬の付け根、東の浜、北の林。
+ * 町の散歩道が5本だと、空いている姿も5種類なので、同じ道の2人が同じ姿になる。
+ */
+export const STROLLS = [{ x: -43, z: 12, rx: 3.2, rz: 4 }, { x: 38, z: 11.5, rx: 5.5, rz: 2.2 }, { x: 24, z: -46, rx: 5, rz: 3 }];
 
 /** 海の家の食べ物の台。いまの海の家の東に足す。店は北（道の側）を向く。 */
 export const STALL = { x: 22.4, z: 9.4, r: 0.8, face: Math.PI };
