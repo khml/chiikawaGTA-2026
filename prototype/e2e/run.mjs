@@ -110,6 +110,9 @@ export const SUITES = [
   ...["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
     name: ["play", id, phone?.join("x")].filter(Boolean).join("-"), file: "play", phone, hash: `#area=${id}`,
   }))),
+  ...["meadow", "beach", "field", "mountain", "village"].flatMap((id) => [undefined, PHONES[0]].map((phone) => ({
+    name: ["deliver", id, phone?.join("x")].filter(Boolean).join("-"), file: "deliver", phone, hash: `#area=${id}`,
+  }))),
   // エリア固有の遊びの確認は、そのエリアのフォルダーにある
   ...[...Object.values(AREAS), ...extra]
     .map(({ id }) => ({ id, file: `../src/areas/${id}/e2e` }))
