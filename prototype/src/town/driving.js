@@ -30,15 +30,17 @@ export function createDriving({ crew, around, spare, destruction, shake, listene
 
   return function stepDriving(dt) {
     const { driving, seated } = crew;
-    const walls = around.obstacles();
-    const solid = [...walls, ...crew.parked.flatMap((c) => c.circles), ...around.near.flatMap(({ traffic }) => traffic.circles)];
+    const walls = around.obstaclesNear(driving, driving.state);
+    const cars = [...crew.parked.flatMap((c) => c.circles), ...around.near.flatMap(({ traffic }) => traffic.circles)];
+    const solid = [...walls, ...cars];
     const toCenterLine = (p) => world.areaAt(p)?.distanceToRoad(p) ?? 0;
     const yields = (contact, mover) => contact.target.owner && shove(contact, mover,
       { walls, bounds, weight: driving.traits.weight, roadGap: toCenterLine, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.onRough = (world.areaAt(driving.state)?.roadGap(driving.state) ?? 0) > 0;
     driving.boost = boostAt(world.areaAt(driving.state), driving.state);
     driving.update(dt, crew.leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
-    destruction.apply(driving.state.hits, solid);
+    // 壊れた物は、離れた所にある部分ごと片付けるので、近くの物だけの一覧では足りない
+    if (driving.state.hits.length) destruction.apply(driving.state.hits, [...around.obstacles(), ...cars]);
     shake.hit(driving.state.hits);
     for (const { name, ...sound } of hitSounds(driving.state.hits)) listener.emit(name, sound);
     seated.forEach((c, i) => c.ride(dt, driving.seat(i), driving.state.heading, driving.tilt));
