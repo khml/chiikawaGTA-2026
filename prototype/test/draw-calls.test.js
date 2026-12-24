@@ -17,7 +17,7 @@ const { createGathering, SHADOW_LAYER } = await import("../src/herd.js");
 const { createHeadlights, setLamps } = await import("../src/props/night.js");
 const { useGround } = await import("../src/terrain.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
-const { createWorld } = await import("../src/world.js");
+const { createWorld } = await import("../src/world.ts");
 
 const SCREENS = { 縦画面: 390 / 844, 横画面: 16 / 9 };
 const DISTANCE = 5.8;

@@ -6,12 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as AREAS from "../src/areas/index.js";
 import { template } from "../src/areas/_template/index.js";
-import { distanceToLine, HALF_SIZE, outward, pitchBetween, ROAD_WIDTH, SIDES } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, outward, pitchBetween, ROAD_WIDTH, SIDES } from "../src/layout.ts";
 import { BODY_RADIUS } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 import { residentsIn, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const folder = fileURLToPath(new URL("../src/areas/", import.meta.url));
 const registered = Object.values(AREAS);

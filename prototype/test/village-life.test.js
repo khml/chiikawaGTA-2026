@@ -7,7 +7,7 @@ import { BAND, earningOf } from "../src/economy.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { gapToRiver, LANDINGS, nearestOnRiver, onRiver } from "../src/river.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const village = areas.find(({ id }) => id === "village");

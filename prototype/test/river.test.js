@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { BRIDGE, BRIDGE_TERRAIN, gapToRiver, keepAfloat, LANDINGS, nearBridge, onRiver, RIVER } from "../src/river.ts";
 import { CAR_CLIMB } from "../src/terrain.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const beach = world.areas.find(({ id }) => id === "beach");

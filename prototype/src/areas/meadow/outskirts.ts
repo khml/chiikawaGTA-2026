@@ -1,7 +1,8 @@
 // 広げた草原の外側の街並みの配置。見た目、当たり判定、地図、テストが同じ値を使う。
 // 座標は half=60 の草原に合わせて手で決めている。描く物は outskirts-view.js が作る。
-import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, SIDES } from "../../layout.js";
-import { across, clearOf, hedge } from "../../scenery.js";
+import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, type RoadNetwork, type Side, SIDES } from "../../layout.ts";
+import { across, clearOf, hedge } from "../../scenery.ts";
+import type { Point, Rect } from "../../movement.ts";
 import { nearNook, WALLS } from "./nooks.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
 import { TIME_TRIAL } from "./time-trial.ts";
@@ -10,8 +11,8 @@ import { BASE_RADIUS } from "./tower.ts";
 // これより内側は、作り込み済みの真ん中の町。何も足さない
 const KEPT = HALF_SIZE - 3;
 
-const rect = (minX, maxX, minZ, maxZ) => ({ minX, maxX, minZ, maxZ });
-const inRect = (p, { minX, maxX, minZ, maxZ }, margin = 0) =>
+const rect = (minX: number, maxX: number, minZ: number, maxZ: number): Rect => ({ minX, maxX, minZ, maxZ });
+const inRect = (p: Point, { minX, maxX, minZ, maxZ }: Rect, margin = 0) =>
   p.x > minX - margin && p.x < maxX + margin && p.z > minZ - margin && p.z < maxZ + margin;
 
 /**
@@ -50,18 +51,18 @@ export const DISTRICTS = [
 ];
 
 /** その場所がある地区の id。草原を東西南北の道で4つに分ける。 */
-export const districtOf = ({ x, z }) => DISTRICTS.find((d) => d.x === (x < 1 ? -1 : 1) && d.z === (z < 1 ? -1 : 1)).id;
+export const districtOf = ({ x, z }: Point) => DISTRICTS.find((d) => d.x === (x < 1 ? -1 : 1) && d.z === (z < 1 ? -1 : 1)).id;
 
 const RING = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 // 北の辺は大通りにするので、まっすぐにする
-const CORNERS = { northeast: [38, -46], southeast: [39.1, 39.1], southwest: [-39.1, 39.1], northwest: [-38, -46] };
-const RING_BEND = { north: 0, northwest: 0 };
+const CORNERS: Record<string, number[]> = { northeast: [38, -46], southeast: [39.1, 39.1], southwest: [-39.1, 39.1], northwest: [-38, -46] };
+const RING_BEND: Record<string, number> = { north: 0, northwest: 0 };
 // 住宅地の角を斜めに抜ける道と、その両端の分かれ目。
 // 出口の道（25m）の途中につなぐと、分かれ目の間が短すぎて町の車が向き合ったまま動けなくなる
 const LANE = { "lane-north": [21, -46], "lane-east": [44.8, -19] };
 const LANE_BEND = -6;
 // 外周のうち、途中に分かれ目がある辺
-const SPLITS = { "north northeast": "lane-north", "northeast east": "lane-east" };
+const SPLITS: Record<string, string> = { "north northeast": "lane-north", "northeast east": "lane-east" };
 
 const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
 const BOULEVARD_HALF = 5;
@@ -69,24 +70,25 @@ const BOULEVARD_HALF = 5;
 const SIGNALS = ["north", "lane-north"];
 
 /** 外周の道、草原の出口からそこへ伸びる道、住宅地の道。出口の先は、となりのエリアへの通路と一直線になる。 */
-function outerRoads(area, half) {
+function outerRoads(area: Pick<RoadNetwork, "nodes">, half: number) {
   const junctions = Object.fromEntries([
-    ...RING.map((name) => [name, CORNERS[name] ?? Object.values(outward(name, half - 14))]),
+    ...RING.map((name) => [name, CORNERS[name] ?? Object.values(outward(name as Side, half - 14))]),
     ...Object.entries(LANE),
     ...Object.values(SIDES).map(({ gate }) => [gate, [area.nodes[gate].x, area.nodes[gate].z]]),
   ]);
-  const links = [
+  const links: [from: string, to: string, bend: number][] = [
     // 時計回りにつなぐと、正のふくらみがすべて外側を向く
-    ...RING.flatMap((name, i) => {
+    ...RING.flatMap((name, i): [string, string, number][] => {
       const next = RING[(i + 1) % RING.length];
       const via = SPLITS[`${name} ${next}`];
       const bend = RING_BEND[name] ?? 1.5;
       return via ? [[name, via, bend / 2], [via, next, bend / 2]] : [[name, next, bend]];
     }),
-    ...Object.entries(SIDES).map(([side, { gate }]) => [gate, side, 0]),
+    ...Object.entries(SIDES).map(([side, { gate }]): [string, string, number] => [gate, side, 0]),
     ["lane-north", "lane-east", LANE_BEND],
-  ].map(([from, to, bend]) => [from, to, bend, BOULEVARD.includes(`${from} ${to}`) ? BOULEVARD_HALF : undefined]);
-  return createNetwork(junctions, links);
+  ];
+  return createNetwork(junctions, links.map(([from, to, bend]) =>
+    [from, to, bend, BOULEVARD.includes(`${from} ${to}`) ? BOULEVARD_HALF : undefined] as const));
 }
 
 // 信号の柱。分かれ目ごとに南西と北東の角に立て、交差点の中心と横断歩道をよける。
@@ -101,7 +103,7 @@ const SIGNAL_POSTS = [
   signalPost(22.5, -52.9, signalHead("main", -Math.PI / 2, [0, 1])),
 ];
 
-const house = (x, z, face, color) => ({ x, z, face, color, r: 1.75 });
+const house = (x: number, z: number, face: number, color: string) => ({ x, z, face, color, r: 1.75 });
 const [PINK, BLUE, YELLOW, GREEN, PURPLE] = ["#f3a6b4", "#8fc3e6", "#f5cd6b", "#a9c98b", "#c3aee6"];
 const NORTH = Math.PI;
 const EAST = Math.PI / 2;
@@ -169,8 +171,8 @@ const CIRCUITS = [
 
 /** 通路の両脇に、となりのエリアの景色を少しずつ増やす。歩ける所の外なので、当たり判定は無い。 */
 function transitions() {
-  const themes = { north: "field", east: "festival", west: "forest", south: "beach" };
-  return Object.entries(themes).flatMap(([side, theme]) => Array.from({ length: 9 }, (_, step) => [-1, 1].map((edge) => {
+  const themes: Record<Side, string> = { north: "field", east: "festival", west: "forest", south: "beach" };
+  return (Object.entries(themes) as [Side, string][]).flatMap(([side, theme]) => Array.from({ length: 9 }, (_, step) => [-1, 1].map((edge) => {
     const t = step / 8;
     return {
       side, theme, edge, t, size: 0.8 + t * 0.9,
@@ -181,7 +183,7 @@ function transitions() {
 
 /** 地区ごとの木と花。道、空けた場所、置物をよけて、すき間なく散らす。 */
 function greenery(network, circuits, half, solids, keepOut) {
-  const passages = Object.keys(SIDES).map((side) => [outward(side, KEPT), outward(side, half)]);
+  const passages = (Object.keys(SIDES) as Side[]).map((side) => [outward(side, KEPT), outward(side, half)]);
   const taken = [...solids];
   // 道までの距離は調べる線が多く、起動が延びるので、ほかの条件で外れない点だけに使う
   const fits = (p, r, gap) => Math.max(Math.abs(p.x), Math.abs(p.z)) > KEPT + r + 1.5

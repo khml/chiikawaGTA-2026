@@ -4,7 +4,7 @@ import * as AREAS from "../src/areas/index.js";
 import { CAR_TYPES } from "../src/car-types.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { MAX_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const meadow = createWorld(Object.values(AREAS)).areas.find((area) => area.id === "meadow");
 const haul = meadow.missions.find(({ title }) => title === "おにぎりを2軒へ");

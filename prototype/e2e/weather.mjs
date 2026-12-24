@@ -1,5 +1,5 @@
 // 天気と季節。替える画面、開き直し、画面写真、雨と雪の日の依頼を確かめる。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { seasonOfDate } from "../src/weather.ts";
 import { createPilot } from "./pilot.mjs";

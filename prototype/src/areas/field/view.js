@@ -2,18 +2,18 @@
 import * as THREE from "three";
 import { uniform } from "three/tsl";
 import { glints, swayingMaterial } from "../../materials.js";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { caveHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
-import { breakable } from "../../props/breakable.js";
+import { breakable } from "../../props/breakable.ts";
 import { plantAll } from "../../props/plants.js";
 import { placeThings } from "../../props/residents.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { starGeometry } from "../../props/things.js";
-import { PASSAGE_HALF } from "../../scenery.js";
+import { PASSAGE_HALF } from "../../scenery.ts";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { field, flags } from "./area.ts";
 

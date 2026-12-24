@@ -1,0 +1,65 @@
+---
+id: "0042"
+title: "TypeScriptへ移し、進行役のmain.jsを分ける"
+status: "done"
+priority: "medium"
+tags: ["2.0", "技術刷新"]
+depends_on: ["0041"]
+blocks: []
+---
+チケット番号: 0042
+タイトル: TypeScriptへ移し、進行役のmain.jsを分ける
+
+---
+
+## 概要
+プログラムは約1.4万行のJavaScriptで、型がない。進行役の`src/main.js`は960行ある。型の点検を入れ、`main.js`を役割ごとに分ける。
+
+## 背景
+描画と物理を入れ替えると、多くのファイルの受け渡しが変わる。型がないと、食い違いは動かすまで見つからない。`main.js`はほぼすべての変更が触るため、分担すると変更がぶつかる。
+
+## プロダクト目標との関係
+- 対象目標: `docs/product/product-2.0.md`
+- 関連する目標: 「完成時の状態」「成功条件と受け入れ条件」
+- 貢献内容: 計算の部分に型を持たせ、大きな入れ替えを安全に進められるようにする
+
+## 対応内容
+- JavaScriptのまま型を点検する設定（`checkJs`）から始め、計算のファイルを順にTypeScriptへ移す
+- `main.js`を、起動、進行、移動、車、画面の部品に分ける
+- 遊びの動きは変えない
+
+## 受け入れ基準
+- [x] 型の点検を1つのコマンドで実行でき、誤りが0件
+- [x] 計算のファイル（画面に依存しないもの）がTypeScriptになっている
+- [x] `main.js`が300行以下
+- [x] 計算のテストがすべて合格する
+
+## 優先度
+中
+
+## 依存関係
+- 0041
+
+---
+
+## チケットステータス
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 96e4468（2026-12-24）。行番号もこの版のもの
+- 計算（96e4468）: `npm test`、1612件、不合格0、exit 0。型の点検も、この中で行う
+- 型の点検（96e4468）: `npm run typecheck`、誤り0件、exit 0、約1.6秒。わざと誤りを入れたファイルを置くと、テストが不合格になることも確かめた
+- 動きを変えていないこと: 最後の18本の移行の前（4ea9057）と後のプログラムを、ビルドの途中の形で並べて比べた。違いは、欄の宣言の書き方、音の出どころを作る関数の分け方など、結果の変わらない書き換えだけだった
+- ブラウザ（最後の移行の後）: 音、世界のつながり、曲、配る版の176件、不合格0。ほかの確認は、この版では流していない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 型の点検を1つのコマンドで実行でき、誤りが0件 | `prototype/package.json:11` | `prototype/test/typed.test.js:36` | `prototype/README.md:9` | 96e4468 | pass |
+| 2 計算のファイルがTypeScriptになっている | `prototype/src/layout.ts:23` | `prototype/test/typed.test.js:30` | `prototype/README.md:313` | c5e0bfb | pass |
+| 3 `main.js`が300行以下 | `prototype/src/main.js:1` | `prototype/test/main-size.test.js:6` | `prototype/README.md:295` | 15472fc | pass。260行 |
+| 4 計算のテストがすべて合格する | `prototype/package.json:10` | `prototype/test/typed.test.js:38` | `prototype/README.md:10` | 96e4468 | pass。1612件 |
+
+### 目標への貢献
+
+- `docs/product/product-2.0.md` の、描画と物理の入れ替えを支える。目標全体の完成は、別に判断する

@@ -3,14 +3,14 @@ import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS } from "../src/daytime.ts";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 import {
   residentsIn, speechOf, TALK_DISTANCE, VILLAGER_LOOKS, VILLAGER_RADIUS, villagerLooks, Villagers,
 } from "../src/villagers.ts";
 import { RESIDENT_VOICES } from "../src/voices.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 30;
 // 料理番のモデルの背丈と、ラーメン屋の屋根の下端

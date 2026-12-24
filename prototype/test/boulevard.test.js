@@ -8,13 +8,13 @@ import { Destruction } from "../src/destruction.ts";
 import { create as createLoose } from "../src/features/loose.js";
 import { resolvePosition } from "../src/movement.ts";
 import { loadPhysics } from "../src/physics.ts";
-import { PASSAGE_HALF } from "../src/scenery.js";
+import { PASSAGE_HALF } from "../src/scenery.ts";
 import { slide } from "../src/shove.ts";
 import { createDriving } from "../src/town/driving.js";
 import { Traffic } from "../src/traffic.ts";
 import { BOULEVARD_BOOST } from "../src/tuning.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const EAST = Math.PI / 2;

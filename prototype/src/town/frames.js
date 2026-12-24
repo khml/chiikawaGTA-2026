@@ -16,7 +16,7 @@ const CLUSTER_MILLISECONDS = 2;
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "renderer" | "scene" | "camera" | "sun" | "sky" | "characters" | "cars">,
- *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
+ *   around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens, features: import("../features.ts").Features,
  *   parcel: import("three").Object3D, step: (dt: number) => void, quality: import("../quality.ts").Quality,
  *   drawing: ReturnType<typeof import("../drawing.js").createDrawing>, later: import("../piecemeal.ts").Later, measuring: boolean,
  *   bench: ReturnType<typeof import("../bench.js").createBench> | null,

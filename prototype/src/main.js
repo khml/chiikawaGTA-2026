@@ -1,8 +1,9 @@
 // 町の部品を作る順に組み立てて、つなぐ。動きの中身は town/ の各ファイルにある。
 import * as AREAS from "./areas/index.js";
 import { slope } from "./areas/_slope/index.js";
-import { createAudio } from "./audio.js";
+import { createAudio } from "./audio.ts";
 import { createBench } from "./bench.js";
+import { PLANS } from "./bench-plan.ts";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
 import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
@@ -51,13 +52,13 @@ import { createHome } from "./town/home.js";
 import { createCooking, findKitchen } from "./town/kitchen.js";
 import { createLeisure } from "./town/leisure.js";
 import { createWalking } from "./town/on-foot.js";
-import { Screens } from "./town/screens.js";
+import { Screens } from "./town/screens.ts";
 import { createShopping, createShoppingShot } from "./town/shopping.js";
 import { createSound } from "./town/sound.js";
 import { createStatus } from "./town/status.js";
 import { createSteps } from "./town/steps.js";
 import { createStreets } from "./town/streets.js";
-import { Surroundings } from "./town/surroundings.js";
+import { Surroundings } from "./town/surroundings.ts";
 import { createSwitching } from "./town/switching.js";
 import { createWaterside } from "./town/water.js";
 import { openGame, openTown } from "./town/windows.js";
@@ -85,7 +86,7 @@ function startAt(id, { areas, characters, around }) {
 
 async function start() {
   // 記録を開く前に呼ぶ
-  const bench = ["on", "why", "sharp"].includes(chosen("bench")) ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
+  const bench = Object.hasOwn(PLANS, chosen("bench") ?? "") ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");

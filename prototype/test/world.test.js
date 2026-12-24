@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { PASSAGE_LENGTH, pitchBetween, SIDES } from "../src/layout.js";
+import { PASSAGE_LENGTH, pitchBetween, SIDES } from "../src/layout.ts";
 import { mapWindow } from "../src/minimap.js";
 import { resolvePosition } from "../src/movement.ts";
 import { nearBridge } from "../src/river.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const registered = Object.values(AREAS);
 const hub = registered.find((area) => !area.side);

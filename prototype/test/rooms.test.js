@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.ts";
 import { ceilingAt, fitCamera, resolveInRoom } from "../src/room.ts";
 import { doorsOf, exitOf, HOME, outsideSpot, restingPose, ROOMS, roomOf, ROUND_SIZE } from "../src/rooms.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const meadow = areas.find(({ id }) => id === "meadow");

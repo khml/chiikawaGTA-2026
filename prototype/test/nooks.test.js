@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { alleySlots, FIND_RADIUS, NOOKS, PASSAGES, WALL_HEIGHT, WALLS } from "../src/areas/meadow/nooks.ts";
-import { districtOf, RESERVED } from "../src/areas/meadow/outskirts.js";
+import { districtOf, RESERVED } from "../src/areas/meadow/outskirts.ts";
 import { FURNITURE } from "../src/decor.ts";
 import { followDirection, followSlots } from "../src/follow.js";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { NOOK_REWARDS, NookBook } from "../src/nook-book.ts";
 import { packSave, openSave } from "../src/save-file.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const obstacles = world.areas.flatMap((area) => area.obstacles);

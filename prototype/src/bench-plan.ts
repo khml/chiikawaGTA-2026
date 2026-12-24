@@ -16,6 +16,8 @@ export interface Scene {
   driving?: boolean;
   /** 望遠鏡をのぞく。 */
   scope?: boolean;
+  /** 展望台の上に昇る。 */
+  deck?: boolean;
   /** 夜、街の外側、運転中は、目標の速さが低い。 */
   heavy?: boolean;
   /** 遅い原因を切り分けるために、抜く仕事。 */
@@ -56,6 +58,18 @@ export const SCENES: Scene[] = [
   { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },
 ];
 
+/**
+ * 草原の外側と、街を見渡す展望台の組。
+ * SCENES に足すと1場面が短くなって値がぶれるので、分けて測る。
+ */
+export const WIDE_SCENES: Scene[] = [
+  ...[
+    { name: "住宅地", at: [34, -21], look: [16, -31] }, { name: "大通り", at: [-20, -44], look: [20, -46] },
+    { name: "商店街", at: [8, 44], look: [22, 30] }, { name: "水辺", at: [-34, 30], look: [-46, 40] }, { name: "畑", at: [40, 24], look: [50, 36] },
+  ].flatMap((place) => dayAndNight({ ...place, area: "meadow" })).map((scene) => ({ ...scene, heavy: true })),
+  ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
+];
+
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
@@ -74,9 +88,13 @@ const sharpened = (name: string, looks: [string, Level][]): Scene[] => {
   return looks.map(([look, draws]) => ({ ...scene, name: `${name}・${look}`, draws }));
 };
 
-/** 絵の細かさをどこまで上げられるかを見る組。影は描く回数を増やすので、細かさとは分けて見る。 */
+const SHADOWED: [string, Level] = ["2倍と影", { pixelRatio: 2, shadows: true, glow: false }];
+const GLOWING: [string, Level] = ["2倍と影とにじみ", { pixelRatio: 2, shadows: true, glow: true }];
+
+/** 絵の細かさと、足した効果をどこまで使えるかを見る組。1つずつ足して、それぞれに掛かる時間を分けて見る。にじみは夜だけ働く。 */
 export const SHARP_SCENES: Scene[] = [
-  ...["草原・昼", "草原・夜"].flatMap((name) => sharpened(name, [...SHARP, ["2倍と影", { pixelRatio: 2, shadows: true, glow: false }]])),
+  ...sharpened("草原・昼", [...SHARP, SHADOWED]),
+  ...sharpened("草原・夜", [...SHARP, SHADOWED, GLOWING]),
   ...["森・夜", "雨の日"].flatMap((name) => sharpened(name, SHARP)),
 ];
 
@@ -256,11 +274,12 @@ export function whyRowsOf(scenes: Scene[], results: (Measured | null)[]) {
 
 export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms", "残りms", "描く"];
 
-/** 測り方。場面の組と、結果の表の形。 */
+/** 測り方。場面の組と、結果の表の形。adapts は、ふだん遊ぶときと同じに、場面の重さに合わせて画質を変えること。 */
 export const PLANS = {
-  on: { scenes: SCENES, columns: COLUMNS, rowsOf },
-  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
-  sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
+  on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
+  sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };
 export type Plan = (typeof PLANS)[keyof typeof PLANS];
 

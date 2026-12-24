@@ -6,7 +6,7 @@ import {
 } from "../src/flying.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { createSea } from "../src/sea.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const BOUNDS = [{ minX: -20, maxX: 20, minZ: -20, maxZ: 20 }];
 const STEP = 1 / 60;

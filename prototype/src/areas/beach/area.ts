@@ -1,7 +1,7 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
 import type { Mission } from "../../missions.ts";
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
+import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 import { WADE_WIDTH } from "../../sea.ts";
 import { shellDiving } from "./diving.ts";
 import { isletTreasure } from "./islet.ts";

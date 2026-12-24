@@ -1,6 +1,6 @@
 // 強くぶつかると画面が短く揺れ、揺れを減らす設定の機器と、メニューを開いている間は揺れない。
 import { door } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const road = meadow.roadside("E", "F", 0.3);
 // カメラが、視点の向きの線から外れている距離。揺れは画面の上下左右にだけずらすので、距離の指定によらずに測れる

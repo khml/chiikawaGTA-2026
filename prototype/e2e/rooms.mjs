@@ -1,5 +1,5 @@
 // 本屋と4体の部屋。外の扉の目印から、入る、歩く、読む、飾る、出る、開き直すまでを、実際のキーと指で行う。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { ceilingAt } from "../src/room.ts";
 import { doorsOf } from "../src/rooms.ts";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, whyRowsOf,
+  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -30,6 +30,12 @@ test("5つのエリアと公園と山の昼と夜、ふもとと水車の里と�
     assert.ok(names.includes(`${place}・昼`) && names.includes(`${place}・夜`), place);
   }
   for (const name of ["ふもと・夜", "水車の里・夜", "住宅地・夜", "大通り・夜", "商店街・夜", "運転中", "雨の日", "雪の日"]) assert.ok(names.includes(name), name);
+});
+
+test("外側の組は、5つの地区と展望台の昼と夜を回り、展望台の昼だけは、ふだんの速さを目標にする", () => {
+  const places = ["住宅地", "大通り", "商店街", "水辺", "畑", "展望台"];
+  assert.deepEqual(WIDE_SCENES.map(({ name }) => name), places.flatMap((place) => [`${place}・昼`, `${place}・夜`]));
+  assert.deepEqual(WIDE_SCENES.filter(({ heavy }) => !heavy).map(({ name }) => name), ["展望台・昼"]);
 });
 
 test("速い機器では、全部の場面を測り、起動に20秒かかっても3分以内に終わる", () => {
@@ -142,12 +148,17 @@ test("原因の表は、1コマの時間を、計算、支度、描く指示と�
   assert.equal(row.length, PLANS.why.columns.length);
 });
 
+test("足した効果は、同じ細かさのまま1つずつ足して、それぞれに掛かる時間を分けて見られる", () => {
+  const looks = SHARP_SCENES.filter(({ name, draws }) => name.startsWith("草原・夜") && draws.pixelRatio === 2).map(({ draws }) => draws);
+  assert.deepEqual(looks.map(({ shadows, glow }) => [shadows, glow]), [[false, false], [true, false], [true, true]]);
+});
+
 test("細かさを比べる組は、同じ場面を、画素の細かさだけを変えて並べ、3分以内に終わる", () => {
   for (const base of ["草原・昼", "草原・夜", "森・夜", "雨の日"]) {
     const group = SHARP_SCENES.filter(({ name }) => name.startsWith(base));
     const plain = group.filter(({ draws }) => !draws.shadows);
     assert.deepEqual(plain.map(({ draws }) => draws.pixelRatio), [1, 1.25, 1.5, 2]);
-    assert.ok(group.every(({ draws }) => !draws.glow));
+    assert.ok(plain.every(({ draws }) => !draws.glow));
     const { name, ...original } = SCENES.find((s) => s.name === base);
     for (const { name: _, draws, ...scene } of group) assert.deepEqual(scene, original);
   }

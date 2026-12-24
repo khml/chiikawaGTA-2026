@@ -53,8 +53,8 @@ blocks: []
 
 | 基準 | 実装 | テスト | 文書 | commit | 状況 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/camera.js:18` | なし | `docs/product/product-2.0.md:39` | 8773d21、101811c | 写真の見比べがない |
-| 2 | `prototype/src/camera.js:17` | `prototype/e2e/browser.mjs:8` | `prototype/README.md:174` | 8773d21 | 手元の画面なしのChromeと利用者のスマートフォンはWebGLで動いている。切り替わりを言い切る確認（アサーション）はない（テストの行は、切り替えのお知らせを不具合に数えない指定） |
+| 1 | `prototype/src/camera.js:18` | なし | `docs/product/product-2.0.md:39` | 8773d21、101811c | 写真で確かめた（`docs/looks.md:11`、`docs/looks.md:12`、2026-12-24）。5つのエリアとおうちの昼夜とも、絵柄は同じ。自動の確認はない |
+| 2 | `prototype/src/camera.js:17` | `prototype/e2e/browser.mjs:8` | `prototype/README.md:174` | 8773d21 | `prototype/e2e/site.mjs` の「WebGPUを使えない機器では、WebGLで描いて始まる」で確かめる（9d1aff0）。そろう |
 | 3 | `prototype/src/meter.js:34` | なし | `prototype/README.md:182` | 8773d21 | WebGPUの機器で表示を見た記録がない |
 | 4 | `prototype/src/meter.js:34` | なし | `docs/product/product-2.0.md:34` | なし | 1.2との比べた時間の記録がない |
 | 5 | `prototype/src/camera.js:18` | `prototype/e2e/photo.mjs:113` | `prototype/README.md:20` | 8773d21 | WebGLでは通っている。WebGPUでは確かめていない |
@@ -70,6 +70,6 @@ blocks: []
 
 ### 再開の条件
 
-- 写真を撮って見る: 5つのエリアとおうちの昼と夜を、1.2の版と今の版で、390×844で並べる（24枚）
+- 写真を撮って見る: 5つのエリアとおうちの昼と夜を、1.2の版と今の版で、390×844で並べる（24枚）（2026-12-24に済み。`docs/looks.md`）
 - 利用者の操作が要る: WebGPUの使えるPCで、READMEのSSH転送の手順で開き、`#meter=on` の表示と撮った写真を見る
 - 数字を測る: 同じ場面を1.2と今の版で開き、`npm run measure` か実機で1コマの時間を記録する

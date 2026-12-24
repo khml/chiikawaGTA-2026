@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { distanceToLine } from "../src/layout.js";
+import { distanceToLine } from "../src/layout.ts";
 
 const areas = Object.values(AREAS);
 

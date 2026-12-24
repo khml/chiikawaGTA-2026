@@ -5,7 +5,7 @@ import { BAND, earningOf, earningTable } from "../src/economy.ts";
 import { GOODS } from "../src/shop.ts";
 import { DISHES } from "../src/meal.ts";
 import { WORKS } from "../src/town-works.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas } = createWorld(Object.values(AREAS));
 const table = earningTable(areas);

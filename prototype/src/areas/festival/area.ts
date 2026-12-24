@@ -1,9 +1,9 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
 import type { Point } from "../../movement.ts";
 import type { Mission, Play, Player } from "../../missions.ts";
-import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.ts";
 import { FRONT, PAY, perform, SONGS } from "./concert.ts";
-import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { across, hedge, type Landmark, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "east";
@@ -40,15 +40,15 @@ const meals = stalls.map(({ x, z, face, food }) => ({
   dish: food, x: x + Math.sin(face) * 1.8, z: z + Math.cos(face) * 1.8, look: { x, z },
 }));
 
-const tents = [
+const tents = ([
   [-8, -23.2, "#f48fb1"], [10.5, -22.6, "#8fd19e"], [-22.6, -12, "#ffd166"], [-7, 23.6, "#9fc5f8"],
   [11, 22.6, "#c3a6e8"], [-22.4, 13.5, "#f6a96b"], [8.4, 2.4, "#7fd0c8"], [6, -12, "#ffd166"], [7, 12.6, "#c3a6e8"],
-].map(([x, z, color]) => ({ kind: "tent", x, z, r: 1.3, color, face: facingPlaza(x, z) }));
+] as [x: number, z: number, color: string][]).map(([x, z, color]) => ({ kind: "tent", x, z, r: 1.3, color, face: facingPlaza(x, z) }));
 
 /** 演奏会の舞台。客席のある南を向く。deck は床の高さ。 */
 export const stage = { x: 1.5, z: -11.5, r: 2.2, deck: 0.3 };
 
-const landmarks = [
+const landmarks: Landmark[] = [
   { kind: "stage", x: stage.x, z: stage.z, r: stage.r, face: 0 },
   { kind: "circus", x: plaza.x, z: plaza.z, r: 4.6, face: -Math.PI / 2 },
   { kind: "ferris", x: ferris.x, z: ferris.z, r: 4, color: "#f48fb1" },

@@ -1,4 +1,4 @@
-import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf, SIDES } from "./layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf, SIDES } from "./layout.ts";
 import { PICK_COLOR, SHOP_COLOR, START_COLOR, TARGET_COLOR } from "./markers.js";
 import { RIVER } from "./river.ts";
 import { isTouchMode } from "./touch.js";

@@ -1,11 +1,11 @@
-// 広げた草原の外側の街並みの見た目。配置は outskirts.js が決める。
+// 広げた草原の外側の街並みの見た目。配置は outskirts.ts が決める。
 // 描く回数を抑えるため、同じ形は地区ごとにまとめて描き、建物は近くどうしを1つの形にする。
 // 起動が延びるので、角の丸い箱は使わず、部品の形は1つを使い回す。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { coarseOf, rememberCoarse } from "../../coarse.js";
-import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.js";
-import { PASSAGE_HALF } from "../../scenery.js";
+import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.ts";
+import { PASSAGE_HALF } from "../../scenery.ts";
 import { InkMaterial } from "../../materials.js";
 import { flat, growGrass, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
@@ -15,7 +15,7 @@ import { place, Sculpture, toon } from "../../style.js";
 import { boulevardGround } from "./boulevard-view.js";
 import { buildNooks } from "./nooks-view.js";
 import { busStopSigns } from "./bus-view.js";
-import { districtOf } from "./outskirts.js";
+import { districtOf } from "./outskirts.ts";
 import { buildShopping } from "./shopping-view.js";
 import { buildTower } from "./tower-view.js";
 
@@ -457,7 +457,7 @@ function openSpaces(outskirts, scene) {
  */
 function shadowGround(half, scene) {
   flat(slab({ minX: -half, maxX: half, minZ: -half, maxZ: half }), "#cbe0a2", 0.0015, scene);
-  for (const side of Object.keys(SIDES)) {
+  for (const side of /** @type {import("../../layout.ts").Side[]} */ (Object.keys(SIDES))) {
     const [a, b] = [outward(side, half, -PASSAGE_HALF), outward(side, half + PASSAGE_LENGTH, PASSAGE_HALF)];
     flat(slab({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }), "#cbe0a2", 0.0015, scene);
   }

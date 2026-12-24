@@ -6,14 +6,14 @@
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。キャラの交代は左上の丸いボタン、集合と昼夜の切り替えは地図の隣の「☰」（`src/touch-menu.js`。項目は `addItem` で足す。顔の絵は `src/faces.js` がモデルから描く）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
 - スマートフォンの依頼の案内は左上の1行で、押すと元の文が開く（`src/hud.js`）。1行に出すのは依頼の `stages` の `short`（遊びを足す `play` は `short` を返す）で、10文字まで。地図は右上の丸で、自分を中心にする（`src/minimap.js`）
 - 作り直す: `npm install && npm run build`
-- 型の点検: `npm run typecheck`。画面に依存しない計算は TypeScript（`.ts`）で書く。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
+- 型の点検: `npm run typecheck`。`npm test` の中でも行う。画面、three.js、見た目のモデルに頼らない計算は、すべて TypeScript（`.ts`）で書く（`test/typed.test.js` が確かめる）。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
 - テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
 モデルは `../assets/models/*.glb` を使う。モデルを作り直したら、もう一度ビルドする。
 
 ## ミッションと町の車
 
-- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.js` の `missions` で変えられる。進め方は `src/missions.ts` にある。
+- 黄色い光に入ると依頼が始まり、ピンクの光が目的地になる。依頼の内容は、各エリアの `area.ts` の `missions` で変えられる。進め方は `src/missions.ts` にある。
 - 町を走る車の動きは `src/traffic.ts`、塗りと輪郭線は `src/style.js` にある。道、散歩道、置物、せりふは、各エリアのフォルダーにある。
 - お店の品と値段は `src/shop.ts` の `ITEMS`、帽子の形は `src/hats.js` にある。お金と買った物はブラウザ（localStorage）に保存される。
 - 家具と部屋の色もお店で買う。飾るのはおうちの部屋の「もようがえ」（G キー、タッチ画面は同じ名前のボタン）。置ける8か所と品は `src/decor.ts`、形は `src/props/furniture.js`、画面は `src/decor-panel.js`。飾りはお金と一緒に保存される。
@@ -21,9 +21,9 @@
 - 傷んだ車は「修理キット」（お店で80円、3つまで）で直せる。C キー、タッチ画面は「直す」のボタン。運転中は速度の下の棒が車の残りの具合（`src/repair.js`）。
 - 仲間はふだん自由行動で、Fキーか地図の下のボタン（タッチ画面は「☰」の中）で呼ぶと、ついて来て車にも一緒に乗る。並び方と自由行動は `src/party.ts`、性格は `src/cast.js` の `CAST` の `mood` にある。
 - 海辺では海に入れる。浅い所は歩き、深い所では自動で泳ぐ。浮き輪は海の家の前で借りて返す（無料）。どこまで入れるか、深さ、浮き輪の決まりは `src/sea.ts`、泳ぐ動きは `src/character.js`、波の輪と浮き輪の形は `src/props/water.js` にある。
-- 海を持つエリアは、`area.js` に `sea: { shoreAt, pier, rental }` を持たせる。海の壁は `solids` に `water: "shore"`（波打ち際）と `water: "deep"`（浅い所の終わり）の印を付ける。印のない物と、印を見ない車や住人には、ただの壁になる。
+- 海を持つエリアは、`area.ts` に `sea: { shoreAt, pier, rental }` を持たせる。海の壁は `solids` に `water: "shore"`（波打ち際）と `water: "deep"`（浅い所の終わり）の印を付ける。印のない物と、印を見ない車や住人には、ただの壁になる。
 - 約8分で昼と夜が一周する。右下の「よる／ひる」ボタン（タッチ画面は「☰」の中）かNキーで、すぐ切り替えられる。時刻の計算は `src/daytime.ts`、空と光の色は `src/camera.js`、夜に光る物は `src/props/night.js` にある。
-- 効果音は、録音したファイルを使わず `src/audio.js` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.ts` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
+- 効果音は、録音したファイルを使わず `src/audio.ts` がその場で作る。どの出来事で何を鳴らすかは `src/sounds.ts` にあり、`SOUNDS` に1行足して `emit(名前, { at: 場所, strength: 強さ })` を呼ぶと増やせる。右下の「消音」ボタン（タッチ画面は「☰」の中）かMキーで消せる。
 - 天気は晴れ、くもり、雨、雪が数分ごとに変わる（雪は冬だけ）。季節は端末の日付で始まり、T キー（タッチ画面は「☰」の「季節を替える」）で替えられる。決まりは `src/weather.ts`、画面とつなぎは `src/features/weather.js`、形は `src/props/weather.js`。確認では `game.features.get("weather").set("rain")` で天気を決める（`set(null)` で自動に戻る）。
 - 雪の日の地面の白さは、形を足さず `src/snowy-ground.js` の色の式で描く。地面は `props/ground.js` の `flat()` で敷き、最後の引数で積もる深さ（0〜1。道は 0.5、水面と水辺は 0）を決める。屋根の下に積もらせないための地図は、影を落とす物の、高さ1.2〜7mの面から、雪が積もり始めたときに作る。
 - 雪が積もるのは冬の雪の日だけで、地面の色を変えるのは積もった雪だけ。晴れ、くもり、雨の日と、ほかの季節は、積もった雪がなければ地面の色を変えない。
@@ -43,7 +43,7 @@
 - 描画が追いつかない機器では、`src/quality.ts` が画質を自動で下げる。
 - 町の住人の動きは `src/villagers.ts`、見た目は `src/villager-view.js` にある。
 - 依頼や話を持つ4人は、朝、昼、夕方、夜で居場所が変わる。予定は `src/routine.ts` の `PLAN`、歩く道は `src/walk-path.ts`、町とのつなぎは `src/features/routine.js`。居場所は時計だけから決まり、保存しない。話の進み具合で予定を差し替えるときは `game.features.get('routine').change(who, slot, entry, when)` を使う。
-- 1か所にとどまる住人は、エリアの `area.js` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
+- 1か所にとどまる住人は、エリアの `area.ts` の `residents` に置く（ひな型に例がある）。持ち場の物の形は `src/props/residents.js`、専用のせりふは `src/voices.ts` にある。住人の依頼は `missions` に `from` を付けて書き、よそのエリアを回るものは `quests` に書く。
 
 ## エリアの作り方
 
@@ -51,7 +51,7 @@
 エリアは `src/areas/<名前>/` だけで完結し、ほかのエリアのファイルは読み込まない。
 
 1. `src/areas/_template/` を写し、フォルダー名と `id` をそろえる。`side` に草原から見た方角を書く。
-2. `area.js` に道、散歩道、置物、依頼を、`view.js` に見た目を書く。座標はエリアの中心が原点で、-Zが北。
+2. `area.ts` に道、散歩道、置物、依頼を、`view.js` に見た目を書く。座標はエリアの中心が原点で、-Zが北。
 3. `npm run build -- <名前>` で、登録前のまま試せる `dist/<名前>.html` ができる。`dist/<名前>.html#area=<名前>` と開くと、そのエリアから始まる。
 4. `e2e.mjs` に、遊びを最後まで行う確認を書く。`PAGE=<名前> npm run test:browser -- <名前>` で、PCとスマートフォンの画面で実行される。
 5. `src/areas/index.js` に1行足すと、ゲームに入る。`npm test` の共通の決まりも、自動でそのエリアを調べる。
@@ -63,7 +63,7 @@
 - エリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
 - 地面に高さを付けるエリアは、定義に `heightAt(x, z)`（中心が原点の座標で、高さをmで返す）を書く。書かなければ平ら。高さは0以上で、端と通路の口は0にする。1回の描画で何万回も呼ぶので、配列や物を作らない。中心のエリア（草原）には付けない（室内が原点の近くの座標を使うため）。
 - エリアの先にエリアをつなぐときは、定義に `beyond`（つなぎ元の id）を書く。`side` はつなぎ元から見た方角になり、つなぎ元は `exits: { <方角>: "<分かれ目>" }` を持つ。つなぎ元を外すと草原につながり、同じ方角が埋まっていれば入らない。回る先を省いた依頼は、`beyond` のあるエリアを含めない。
-- 山（`src/areas/mountain`、野原の北）の地形は `hills.ts`。どこも車の上れる傾きより緩くしてある。そりと山の住人の遊びのために空けた場所は `reserved.js` にあり、草木と固い物は置かない（`area.test.js` が確かめる）。
+- 山（`src/areas/mountain`、野原の北）の地形は `hills.ts`。どこも車の上れる傾きより緩くしてある。そりと山の住人の遊びのために空けた場所は `reserved.ts` にあり、草木と固い物は置かない（`area.test.js` が確かめる）。
 - 水車の里（`src/areas/village`、森の北）は `passageShift` で通路と `entry` を東へ寄せている。真北の中心には森のきのこの家がある。東の端の茂みの切れ目は、川の船着き場の口。
 - 高さを読むのは `src/terrain.ts` の `groundAt(x, z)`（町の座標）。歩ける傾き `WALK_CLIMB`、車の `CAR_CLIMB`、坂での速さも同じファイルにある。`build` で置いた物、`flat` で敷いた地面、草花は `area-view.js` が高さに乗せ、地面の面も作るので、`view.js` は平らなときと同じに書く。毎コマ動く物は、自分で `groundAt` を足す。
 - 坂の走り心地を試すエリアは `src/areas/_slope/`（地形は `hills.ts`）。遊ぶ人には出さず、`dist/index.html#slope` と開いたときだけ、草原の北につながる。くぼみや崖の隅は、車の長さ（2.4m）より狭くすると車が動けなくなるので、`test/slope.test.js` と同じ確かめ方をする。
@@ -197,7 +197,8 @@ URLに `#bench=on` を付けて開くと、操作しなくても24の場面を�
 - 測っている間は、画面を消したり別のアプリへ移ったりしない。隠れた場面は、戻ってから測り直し、結果に書く。自動ロックまでが短い端末では、ときどき画面に触れる（触れても町は操作されない）。
 - `#renderer=webgl`、`#quality=N` と組み合わせられる。`#benchseconds=1` のように付けると、1場面の秒数を短くできる（確認用）。
 - `#bench=why` は、遅い原因を切り分ける測定。遅かった6場面を、遅い機器用の粗い刻みと、いつもの細かい刻みの両方で測り、草原の昼は町の計算を抜いた速さも測る。約80秒かかる。1コマの時間は、計算、支度、描く指示と、その残り（絵ができるのを待つ時間）に分けて出す。画質は一番低い段階にそろえる。
-- `#bench=sharp` は、絵の細かさをどこまで上げられるかを見る測定。4つの場面を、画素の細かさ1、1.25、1.5、2倍で測り、草原は影を付けた2倍も測る。町の計算は粗い刻みにそろえる。約110秒かかる。
+- `#bench=wide` は、草原の外側の5つの地区と、展望台の上を、昼と夜に測る。`#bench=on` に入らない場面を補う。約80秒かかる。
+- `#bench=sharp` は、絵の細かさをどこまで上げられるかを見る測定。4つの場面を、画素の細かさ1、1.25、1.5、2倍で測り、草原は影を付けた2倍と、夜はさらに光のにじみを付けた2倍も測る。町の計算は粗い刻みにそろえる。約120秒かかる。
 - 町の計算が追いつかない機器では、町の計算を1秒に30回の粗い刻みで進める（`src/ticks.ts` の `COARSE_TICK_SECONDS`）。車の物理とそりだけは、1刻みの中で60分の1秒ずつに分けて進める（`finely`）。`step(dt)` を書くときは、1刻みを60分の1秒と決めつけず、必ず `dt` を使う。
 
 ### 描画の効果と画質
@@ -278,7 +279,7 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 
 ## 広げた草原を試す
 
-草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
+草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.ts` の `TOWN_HALF`、ほかのエリアは `area.ts` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.ts`、外側の道と建物は `src/areas/meadow/outskirts.ts` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.ts` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.ts` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.ts` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
 
 建物と草木は、道、通路、依頼の場所、住人の散歩道をふさがない。
 
@@ -286,7 +287,7 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 
 - 北の大通りは幅10mで、まっすぐな区間だけ最高速が上がる。倍率、上限、効く範囲は `src/tuning.ts` の `BOULEVARD_BOOST`。
 - 2つの交差点に信号がある。町の車とバスは赤と黄で停止線に止まり、住人2人は渡りきれる青のときだけ横断歩道を渡る。色は時間だけで決まる（`src/signals.ts`）。渡り方は `src/crossing.ts`、表示は `src/features/boulevard.js` と `src/areas/meadow/boulevard-view.js`。
-- 道と通路の幅は5m（`src/layout.js` の `ROAD_WIDTH`）で、草原の大通りの3本だけが10m。
+- 道と通路の幅は5m（`src/layout.ts` の `ROAD_WIDTH`）で、草原の大通りの3本だけが10m。
 - 大通りで速く走っても、町の囲いの外へ出たり、固い物をすり抜けたりしない。
 - 草原の順番の依頼の4番目は、大通りを往復するタイムトライアル（`src/areas/meadow/time-trial.ts`）。最高記録は保存する。
 - ブラウザでの確認は `npm run test:browser -- boulevard`（PCと390×844）。走り抜けと最高速、町の車の赤と青、タイムトライアルを確かめる。
@@ -308,10 +309,10 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 | 車 | `vehicle.ts`、`traffic.ts` | `car.js` |
 | 住人 | `villagers.ts` | `villager-view.js` |
 | 演奏会 | `areas/festival/concert.ts` | `concert-view.js`、`music.ts`（曲の音） |
-| 町の曲 | `town-tunes.ts`、`town-choice.ts` | `loop-music.ts`、`features/bgm.js` |
-| 世界のつながり | `world.js` | `area-view.js` |
-| エリアの内容 | `areas/<名前>/area.ts`（草原とひな型は、まだ `area.js`） | `areas/<名前>/view.js` |
-| 道と物の置き方 | `layout.js`、`scenery.js` | `props/`（共通の形）、`minimap.js`、`markers.js` |
+| 町の曲 | `town-tunes.ts`、`town-choice.ts` | `loop-music.ts`、`features/bgm.ts` |
+| 世界のつながり | `world.ts` | `area-view.js` |
+| エリアの内容 | `areas/<名前>/area.ts` | `areas/<名前>/view.js` |
+| 道と物の置き方 | `layout.ts`、`scenery.ts` | `props/`（共通の形）、`minimap.js`、`markers.js` |
 | ミッションとお店 | `missions.ts`、`shop.ts` | `hud.js`、`shop-panel.js` |
 
 ## 丸いおうち
@@ -488,7 +489,7 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 
 ### 食事
 
-- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.ts`、場所は各エリアの `area.js` の `meals`。
+- 切り株の食卓、屋台、ラーメン屋で食べる。品と値段と効き目は `src/meal.ts`、場所は各エリアの `area.ts` の `meals`。
 - 効き目は90秒。プリンも含めて1つだけで、別の物を食べると入れ替わる。
 - 払うのは食べ終えたとき。途中でやめると、お金は減らず、効き目もない。
 

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createHeadlights } from "../../props/night.js";
 import { place, Sculpture, signTexture } from "../../style.js";
-import { benchAt, signAt } from "./bus.js";
+import { benchAt, signAt } from "./bus.ts";
 
 const BODY = "#7fc8b4";
 const CREAM = "#fbf3df";

@@ -5,7 +5,7 @@ import { Car } from "../src/car.js";
 import { exitSpots } from "../src/exit.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { carCircles, settleCar } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const walls = world.areas.flatMap((area) => area.obstacles);

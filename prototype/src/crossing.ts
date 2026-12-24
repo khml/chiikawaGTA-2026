@@ -1,5 +1,5 @@
 // 描画に依存しない、大通りの交差点の横断歩道と、信号を守って渡る住人。
-import { distanceToLine } from "./layout.js";
+import { distanceToLine } from "./layout.ts";
 import type { Circle, Point } from "./movement.ts";
 import { turnToward } from "./movement.ts";
 import type { Approach } from "./signals.ts";

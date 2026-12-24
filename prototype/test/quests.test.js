@@ -7,7 +7,7 @@ import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
 import { RESIDENT_VOICES, retryHint } from "../src/voices.ts";
 import { residentsIn, TALK_DISTANCE } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const registered = Object.values(AREAS);
 const hub = registered.find((area) => !area.side);

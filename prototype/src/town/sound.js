@@ -1,14 +1,14 @@
 // 起きたことを音にし、「音を消す」のボタンを受け持つ。
-import { listenButtons } from "../audio.js";
+import { listenButtons } from "../audio.ts";
 import { heardAt } from "../sounds.ts";
 import { onPress } from "../touch.js";
 import { MAX_SPEED } from "../vehicle.ts";
-import { onKey } from "./keys.js";
+import { onKey } from "./keys.ts";
 
 /**
  * @param {{
- *   audio: ReturnType<typeof import("../audio.js").createAudio>, listener: import("../sounds.ts").Listener, crew: import("./crew.js").Crew,
- *   around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens, lending: import("../borrow.ts").Lending,
+ *   audio: ReturnType<typeof import("../audio.ts").createAudio>, listener: import("../sounds.ts").Listener, crew: import("./crew.js").Crew,
+ *   around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens, lending: import("../borrow.ts").Lending,
  *   view: import("./build.js").View, wallet: any, addItem: (action: () => void) => HTMLElement, takeNews: () => object,
  * }} parts
  */

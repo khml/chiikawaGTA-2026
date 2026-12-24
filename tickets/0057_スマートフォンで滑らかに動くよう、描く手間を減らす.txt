@@ -72,10 +72,10 @@ blocks: []
 | ---: | --- | --- | --- | --- | --- |
 | 1 | `prototype/src/bench-plan.ts:233` | `prototype/test/bench.test.js:99` | `docs/measurements.md:13`、`docs/measurements.md:55` | なし | 3つそろう。直す前は本文の36fps、遅いほう36ms、217回（場面の記録なし）、直した後は8:44の全場面（d7fb381）と10:39の6場面（21254f4）。同じ場面どうしの前後ではない |
 | 2 | `prototype/src/bench-plan.ts:83` | `prototype/test/bench.test.js:85` | `docs/measurements.md:9`、`docs/measurements.md:50` | なし | 8:44（d7fb381）は24場面のうち18場面が達成。届かなかった6場面は10:39（21254f4）で達成。ほかの18場面は21254f4以後では測っていない。版をそろえた全場面の達成は確かめていない |
-| 3 | `prototype/src/coarse.js:6` | `prototype/test/coarse.test.js:47` | `prototype/README.md:35` | 40d33b5 | 歩きと車で目立たないことの画面写真を、今の版で見ていない |
+| 3 | `prototype/src/coarse.js:6` | `prototype/test/coarse.test.js:47` | `prototype/README.md:35`、`docs/looks.md:45` | 40d33b5 | 写真で確かめた（2026-12-24）。18組のうち15組は違いが0、いちばん多い所で画面の1.0%。そろう |
 | 4 | `prototype/src/coarse.js:11` | `prototype/e2e/budget.mjs:8` | `prototype/README.md:34` | なし | 夜の大きな森は、元の草原の0.74〜1.02倍（2026-12-24、Workspaceの記録）。budget-forest は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。3つそろう |
-| 5 | `prototype/src/coarse.js:15` | なし | `prototype/README.md:35` | 40d33b5、2853379 | 直す前と後の写真を見比べていない |
-| 6 | `prototype/src/party.ts:108` | なし | なし | なし | 止まる時間を測った記録がない |
+| 5 | `prototype/src/coarse.js:15` | なし | `docs/looks.md:53` | 40d33b5、2853379 | 写真で確かめた（2026-12-24）。絵柄は同じ。自動の確認はない |
+| 6 | `prototype/src/party.ts:108` | `prototype/test/pastime.test.js:84` | `docs/measurements.md:101` | 78ce353 | いちばん長いコマで6.4ms（手元のChrome）。そろう |
 
 ### 確かめた結果
 
@@ -86,11 +86,11 @@ blocks: []
 ### 足りないもの
 
 - 基準2: 今の版での全場面の実機の値
-- 基準3と5: 写真
-- 基準6: 時間の記録とテスト、文書
+- 基準3と5: 写真（2026-12-24に済み）
+- 基準6: 時間の記録とテスト、文書（2026-12-24に済み）
 
 ### 再開の条件
 
 - 利用者の操作が要る: 今の版を `#bench=on` で開き、結果を送る
-- 写真を撮って見る: 草原と大きな森で、遠くの区画の境目を、歩きと運転で390×844。同じ場所を直す前の版（0057の前）でも撮る。古い版の写真は枝の作業場所にあるが、見ていない
-- 数字を測る: 仲間が遊ぶ場所を探す処理の時間
+- 写真を撮って見る: 草原と大きな森で、遠くの区画の境目を、歩きと運転で390×844。同じ場所を直す前の版（0057の前）でも撮る。古い版の写真は枝の作業場所にあるが、見ていない（2026-12-24に済み）
+- 数字を測る: 仲間が遊ぶ場所を探す処理の時間（2026-12-24に済み）

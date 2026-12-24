@@ -1,5 +1,5 @@
 // 広い草原から、4つのエリアへの広い通路を車で行って戻れることと、外側の街並みの昼と夜の景色を確かめる。
-import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.js";
+import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.ts";
 
 const HALF = 30;
 // 地区ごとの眺め。[名前, 立つ場所, 見る先]

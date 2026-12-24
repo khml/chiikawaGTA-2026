@@ -1,9 +1,9 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
 import type { Mission } from "../../missions.ts";
 import { caveSolids } from "../../homes.ts";
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
 import { RANKS } from "../../notice-board.ts";
-import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 import { bossMission } from "./boss.ts";
 import { hunting } from "./hunting.ts";
 import { weeding } from "./weeding.ts";
@@ -94,7 +94,7 @@ const residents = [
   { who: "explorer", x: 3.4, z: 13.8, face: 0.65, reach: 2.4, thing: { kind: "mapdesk", x: 4, z: 14.6, face: 0.65, r: 0.55 } },
 ];
 
-// 旗めぐり。どの順に回ってもよい寄り道なので、時間制限を置かない。旗の場所は world.js が決める
+// 旗めぐり。どの順に回ってもよい寄り道なので、時間制限を置かない。旗の場所は world.ts が決める
 const quests = [{
   title: "{count}つのエリアの旗めぐり", from: "explorer", start: { x: 5.6, z: 12.9 }, reward: 640,
   text: "各エリアの旗を、好きな順に回ろう", short: "旗を回る", kind: "tourflag",

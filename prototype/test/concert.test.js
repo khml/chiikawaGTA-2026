@@ -4,7 +4,7 @@ import { EARLY, GOOD, LEAD, PAY, payOf, perform, PERFECT, scoreOf, songClock, SO
 import { festival } from "../src/areas/festival/index.js";
 import { meadow } from "../src/areas/meadow/index.js";
 import { MissionBoard } from "../src/missions.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const STAGE = { x: 0, z: 0, deck: 0.3 };
 const [slow, fast] = SONGS;

@@ -43,9 +43,9 @@ const { missionsOf, RunLog, Tracker } = await import("../src/resume.ts");
 const { Later } = await import("../src/piecemeal.ts");
 const { openDrawer } = await import("../src/drawer.ts");
 const { useGround } = await import("../src/terrain.ts");
-const { Surroundings } = await import("../src/town/surroundings.js");
+const { Surroundings } = await import("../src/town/surroundings.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
-const { createWorld } = await import("../src/world.js");
+const { createWorld } = await import("../src/world.ts");
 
 /** 住人の代わり。骨の名前と動きの名前だけを持つ。 */
 function figure() {

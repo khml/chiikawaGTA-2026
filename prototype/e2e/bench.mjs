@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
-import { SCENES, WHY_SCENES } from "../src/bench-plan.ts";
+import { SCENES, WHY_SCENES, WIDE_SCENES } from "../src/bench-plan.ts";
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };
@@ -37,7 +37,7 @@ const WATCH = `(() => {
     Object.assign(scene, {
       driving: game.driving, moved: Math.hypot(car.x - scene.from[0], car.z - scene.from[1]),
       night: game.night, weather: game.features.get("weather").weather, area: game.area.id,
-      peeking: Boolean(game.features.get("mountain").busy),
+      peeking: Boolean(game.features.get("mountain").busy), aloft: game.features.get("tower").aloft,
     });
   });
 })()`;
@@ -143,6 +143,14 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
     check("すべての場面が表に並び、計算を抜いた場面は計算の時間がほぼ0になる",
       measured.length === WHY_SCENES.length && timeOf("草原・昼", "計算ms") > 0 && timeOf("草原・昼", "描くms") > 0
         && timeOf("草原・昼・計算なし", "計算ms") < 0.2, JSON.stringify(rows));
+
+    await cmd("Page.navigate", { url: `${url}seed` });
+    await until("location.pathname === '/seed'", 10);
+    await cmd("Page.navigate", { url: `${url}#bench=wide&benchseconds=${SCENE_SECONDS}` });
+    check("街の外側の測定も、操作しなくても結果が出る", await until("!!document.getElementById('bench-result')", LIMIT_SECONDS));
+    const wide = await ev("window.__scenes");
+    check("展望台の場面だけ、上に昇っている",
+      WIDE_SCENES.every((s) => wide[s.name]?.aloft === Boolean(s.deck) && (wide[s.name].night > 0.5) === Boolean(s.night)), JSON.stringify(wide));
   } finally {
     server.closeAllConnections();
     server.close();

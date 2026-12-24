@@ -1,8 +1,9 @@
-// #bench=on か #bench=why のときだけ動く。操作なしで場面を回って速さを測り、画面写真1枚に収まる結果を出す。結果は外へ送らない。
+// #bench= に測り方の名前（bench-plan.ts の PLANS）があるときだけ動く。操作なしで場面を回って速さを測り、画面写真1枚に収まる結果を出す。結果は外へ送らない。
 import {
   DEADLINE_SECONDS, FOOT_PIXELS, headOf, memoryStorage, PLANS, ROW_PIXELS, Run, SCENE_SECONDS, textOf,
 } from "./bench-plan.ts";
 import { NIGHT_TIME } from "./daytime.ts";
+import { doorOf } from "./areas/meadow/tower.ts";
 import { createStartup } from "./meter.js";
 import { LEVELS } from "./quality.ts";
 import { openStorage, useStorage } from "./shop.ts";
@@ -113,6 +114,9 @@ function along(points, meters) {
 function enter(scene, game, crew) {
   const mountain = game.features.get("mountain");
   mountain?.close?.();
+  const tower = game.features.get("tower");
+  // 上にいるまま動かすと、降りたときに視点が昇る前へ戻り、次の場面の向きが変わる
+  if (tower?.aloft) tower.target(tower.ground).use();
   if (crew.driving) {
     crew.driving.state.speed = 0;
     crew.getOff();
@@ -128,6 +132,7 @@ function enter(scene, game, crew) {
   game.clock.set(scene.night ? NIGHT_TIME : 0);
   game.characters.forEach((c, i) => c.position.set(x + (i % 2) * 0.9, 0, z + (i >> 1) * 0.9));
   Object.assign(game.view, { yaw: scene.yaw ?? Math.atan2(x - tx, z - tz), pitch: PITCH, distance: DISTANCE, target: null });
+  if (scene.deck) tower.target(doorOf(area.outskirts.reserved.tower)).use();
   if (scene.scope) mountain.target({ x, z, indoors: false }).use();
   if (!scene.driving) return null;
 
@@ -220,7 +225,7 @@ export function createBench(kind, seconds) {
         if (!quality.pinned) quality.restore({ level: startLevel, coarse });
         quality.reset();
         const scene = scenes[run.index];
-        if (kind !== "on") leaveOut(scene.without);
+        if (!plan.adapts) leaveOut(scene.without);
         if (scene.draws) quality.apply(scene.draws);
         drive = enter(scene, game, crew);
       }

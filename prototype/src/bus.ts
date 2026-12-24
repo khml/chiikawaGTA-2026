@@ -1,6 +1,6 @@
 // 描画に依存しない、町を1周するバスの時刻、進み方、道をふさがれたときの抜け方。
 import { exitSpots } from "./exit.ts";
-import { pointOn, polyline } from "./layout.js";
+import { pointOn, polyline } from "./layout.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import type { Light } from "./signals.ts";
 import type { Segment } from "./traffic.ts";

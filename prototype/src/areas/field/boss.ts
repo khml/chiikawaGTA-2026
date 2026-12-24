@@ -1,7 +1,7 @@
 // 大きなキメラを車で追いかけるボス戦の進み方。描画に依存しない。
 import type { Mission, MissionEvent, Player } from "../../missions.ts";
 import type { Point } from "../../movement.ts";
-import { headingOn, pointOn, polyline } from "../../layout.js";
+import { headingOn, pointOn, polyline } from "../../layout.ts";
 import { turnToward } from "../../movement.ts";
 import { FLEE_SECONDS, POKE_SECONDS } from "./hunting.ts";
 

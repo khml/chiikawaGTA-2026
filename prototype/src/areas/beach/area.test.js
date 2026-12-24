@@ -5,7 +5,7 @@ import { MissionBoard } from "../../missions.ts";
 import { resolvePosition } from "../../movement.ts";
 import { CAR_RADIUS } from "../../vehicle.ts";
 import { meadow } from "../meadow/index.js";
-import { createWorld } from "../../world.js";
+import { createWorld } from "../../world.ts";
 import { shoreAt } from "./area.ts";
 import { beach } from "./index.js";
 import { DIG_RADIUS, DIG_SECONDS, signalAt, treasureHunt } from "./treasure.ts";

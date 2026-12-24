@@ -1,5 +1,5 @@
 // 町の曲。耳では確かめられないので、鳴らしている曲の名前と、予約した音の数と大きさを読む。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { SOUNDS } from "../src/sounds.ts";
 

@@ -1,8 +1,8 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
 import type { Point } from "../../movement.ts";
 import type { Mission, MissionPoint, Play, Player } from "../../missions.ts";
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
+import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.ts";
 import { scareHunt, treasureSpot } from "./scare.ts";
 
 const side = "west";

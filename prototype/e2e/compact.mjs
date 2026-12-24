@@ -1,5 +1,5 @@
 // スマートフォンの案内、地図、運転のボタン。景色を覆う広さと、歩き・依頼中・運転中の収まり、1行の案内。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
 
 /** 覆う広さの上限を約束している、基準の画面の幅。 */

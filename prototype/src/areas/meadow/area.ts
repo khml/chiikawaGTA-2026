@@ -1,9 +1,11 @@
 // 草原。最初にいるエリアで、ほかのエリアへの入口になる。
-import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork, TOWN_HALF } from "../../layout.js";
+import { ARCH_HALF, PARKING_OFFSET, createCircuits, createNetwork, TOWN_HALF } from "../../layout.ts";
 import { haul } from "../../haul.ts";
-import { across, hedge, missionSpots, residentSpots, scatter, solidsOf } from "../../scenery.js";
+import { across, hedge, type Landmark, missionSpots, type Plant, residentSpots, scatter, solidsOf } from "../../scenery.ts";
 import { lingering, NEEDS } from "../../talents.ts";
-import { widen } from "./outskirts.js";
+import type { Mission } from "../../missions.ts";
+import type { Resident } from "../../villagers.ts";
+import { widen } from "./outskirts.ts";
 
 const network = createNetwork({
   A: [-19, -17], B: [1, -21], C: [20, -17],
@@ -32,7 +34,7 @@ const pond = { x: -10.5, z: 10.9, rx: 4.2, rz: 2.9 };
 const log = { x: -3, z: 6.3, heading: -0.4, length: 3.4, r: 0.5 };
 const arch = { ...roadside("B", "E", 0.45), half: ARCH_HALF };
 
-const landmarks = [
+const landmarks: Landmark[] = [
   { kind: "pudding", x: -9, z: -8.8, r: 3 },
   { kind: "table", x: -2.6, z: -3.4, r: 0.85, id: "table", breaks: "bush" },
   { kind: "stall", x: 12.6, z: -4.1, r: 1.1 },
@@ -40,10 +42,10 @@ const landmarks = [
   { kind: "home", x: -2.5, z: -15.5, r: 2.1, face: 0, room: "home" },
   { kind: "hut", x: shop.x, z: shop.z + 2.3, r: 1.9 },
   // room のある家は、その子の部屋に入れる
-  .../** @type {[x: number, z: number, color: string, face: number, room?: string][]} */ ([
+  ...([
     [-15.8, -12.6, "#f3a6b4", 0.35, "chiikawa"], [15.8, -14.1, "#8fc3e6", 0.2, "hachiware"], [16.6, 5, "#f5cd6b", 3.0, "usagi"],
     [5.4, 15.6, "#a9c98b", 0.4], [-15.3, -1.9, "#c3aee6", -1.4, "momonga"],
-  ]).map(([x, z, color, face, room]) => ({ kind: "house", x, z, r: 1.6, color, face, room })),
+  ] as [x: number, z: number, color: string, face: number, room?: string][]).map(([x, z, color, face, room]) => ({ kind: "house", x, z, r: 1.6, color, face, room })),
 ];
 
 // 本屋の住人の持ち場の近くに建てる店。scatter の後で足すのは、先に足すと町じゅうの植物の並びが変わるため
@@ -51,8 +53,7 @@ const bookshop = { kind: "bookshop", x: -1.75, z: -10.5, r: 1.15, face: -0.4, ro
 // まとめてお届けの受け取り場所と届け先。ほかの依頼の場所を使い、草木の並びを変えない
 const haulSpots = [roadside("E", "F", 0.48, 0.8), roadside("A", "B", 0.16, -0.8), roadside("B", "C", 0.8, -0.8)];
 
-/** @type {import("../../missions.ts").Mission[]} */
-const missions = [
+const missions: Mission[] = [
   {
     title: "おにぎり配達",
     start: { x: 0.6, z: 3.8 },
@@ -88,7 +89,7 @@ const missions = [
 
 // 居場所のある住人。thing は持ち場に置く物。
 // reach は、物ごしでも、依頼の光の中からも話せる距離にする
-const residents = [
+const residents: Resident[] = [
   // 皿と湯のみは食卓の形（props/things.js の table）に含めるので、thing は無い
   { who: "gourmet", x: -1.15, z: -3.38, face: Math.PI / 2, reach: 1.7 },
   { who: "bookseller", x: 0, z: -6.87, face: 1.7, reach: 2.4, thing: { kind: "bookstall", x: 1, z: -7, face: 1.7, r: 0.55 } },
@@ -108,18 +109,17 @@ missions.push({
     { text: "本屋さんへ返そう", short: "本屋へ返す", carry: true, onFoot: true, targets: [atStall] },
   ],
 });
-/** よそのエリアを回る依頼。回る先は world.js が、今あるエリアから決める。 */
+/** よそのエリアを回る依頼。回る先は world.ts が、今あるエリアから決める。 */
 const quests = [{
   title: "おいしい物の届け物", from: "gourmet", start: atTable, seconds: 300, reward: 480,
   visit: ["beach", "festival"], text: "{places}で食べ物を受け取ろう", short: "食べ物をもらう",
   finish: { text: "車を降りて、食卓へ届けよう", short: "食卓へ届ける", carry: true, onFoot: true, targets: [atTable] },
 }];
 
-/** @param {{ x: number, z: number, r?: number, face?: number }} house */
-const doorOf = ({ x, z, r, face }) => ({ x: x + Math.sin(face) * (r + 0.6), z: z + Math.cos(face) * (r + 0.6) });
+const doorOf = ({ x, z, r, face }: Landmark) => ({ x: x + Math.sin(face) * (r + 0.6), z: z + Math.cos(face) * (r + 0.6) });
 // 扉の正面の木は、枝葉が入れる目印を隠すので植えない
 const entrances = [...landmarks.filter(({ kind }) => kind === "house"), bookshop].filter(({ room }) => room).map(doorOf);
-const inTheWay = (p) => Math.hypot(p.x - bookshop.x, p.z - bookshop.z) < p.r + bookshop.r
+const inTheWay = (p: Plant) => Math.hypot(p.x - bookshop.x, p.z - bookshop.z) < p.r + bookshop.r
   || entrances.some((door) => Math.hypot(p.x - door.x, p.z - door.z) < (p.kind === "tree" ? 3.5 : p.solid + 0.8));
 
 const scattered = [...hedge(), ...scatter({ ...network, circuits, landmarks }, [

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { HALF_SIZE, PASSAGE_LENGTH } from "../src/layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH } from "../src/layout.ts";
 import { mapWindow } from "../src/minimap.js";
-import { hedge } from "../src/scenery.js";
-import { createWorld } from "../src/world.js";
+import { hedge } from "../src/scenery.ts";
+import { createWorld } from "../src/world.ts";
 
 const hub = Object.values(AREAS).find((area) => !area.side);
 

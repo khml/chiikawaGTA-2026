@@ -6,7 +6,7 @@ import { fishingSpot } from "../src/fishing.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { reasonOf } from "../src/notice-board.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const mountain = areas.find(({ id }) => id === "mountain");

@@ -7,7 +7,7 @@ import { resolvePosition } from "../src/movement.ts";
 import { openWater } from "../src/sea.ts";
 import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, REWARDS, SHOP, STEPS, TALK_REACH, TALK_SPOTS, UNLOCK } from "../src/stories.ts";
 import { LETTERS, PICNIC_WORDS, STORY_TEXT } from "../src/story-text.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const memory = (value = null) => {
   let kept = value && JSON.stringify(value);

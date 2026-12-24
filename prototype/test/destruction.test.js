@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
-import { distanceToLine } from "../src/layout.js";
+import { distanceToLine } from "../src/layout.ts";
 import * as AREAS from "../src/areas/index.js";
 import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.ts";
-import { HALF_SIZE, outward } from "../src/layout.js";
+import { HALF_SIZE, outward } from "../src/layout.ts";
 import { resolvePosition } from "../src/movement.ts";
-import { isOpenPath } from "../src/scenery.js";
+import { isOpenPath } from "../src/scenery.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles, collideCar, driveCar, keyOf, MAX_SPEED, ownedCircles, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const FAR = { x: 500, z: 500 };
