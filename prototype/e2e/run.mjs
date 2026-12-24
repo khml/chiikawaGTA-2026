@@ -85,6 +85,7 @@ export const SUITES = [
   { name: "compact-pc", file: "compact" },
   ...[undefined, ...PHONES, ...SCREENS].map((phone) => ({ name: `repair-${phone?.join("x") ?? "pc"}`, file: "repair", phone })),
   { name: "onstage", phone: [402, 690] },
+  { name: "ahead", phone: [402, 690] },
   { name: "camera" },
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["sled", phone?.join("x")].filter(Boolean).join("-"), file: "sled", phone, hash: "#area=mountain" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),

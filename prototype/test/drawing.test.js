@@ -102,3 +102,60 @@ test("にじみを付けて描き始めるときは、使われないシェー�
   await drawing.order();
   assert.equal(ordered.length, 3);
 });
+
+/** 裏で頼まれた物を、頼んだときの描く先と一緒に覚える描き手。now を進めながら、頼む物が尽きるまで続ける。 */
+function behind() {
+  const town = ordering();
+  const orders = [];
+  let target = null;
+  const renderer = {
+    render() {}, samples: 0, toneMapping: THREE.NoToneMapping, xr: {},
+    getOutputBufferType: () => THREE.HalfFloatType, getOutputRenderTarget: () => null,
+    getDrawingBufferSize: (size) => size.set(4, 4), getRenderTarget: () => target, setRenderTarget: (next) => { target = next; },
+    getMRT: () => null, setMRT() {},
+    compileAsync: async (object, camera) => {
+      const only = object.isScene ? town.meshes.filter((m) => m.layers.test(camera.layers)) : [object].filter((o) => town.meshes.includes(o));
+      if (only.length) orders.push({ object: only[0], alone: only.length === 1, glowing: Boolean(target), culled: only[0].frustumCulled });
+    },
+  };
+  const drawing = createDrawing(renderer, town.scene, town.camera, new THREE.DirectionalLight());
+  const run = async () => {
+    for (let now = 0; now < 20; now += 0.05) {
+      drawing.ahead(now);
+      await new Promise(setImmediate);
+    }
+  };
+  return { ...town, orders, drawing, run };
+}
+
+test("遊びの裏では、カメラの外の物も含めて、シェーダーの種類ごとに1つだけ頼む", async () => {
+  const { orders, drawing, meshes, run } = behind();
+  drawing.glow = false;
+  meshes[4].material = new THREE.MeshLambertMaterial();
+  await run();
+  assert.deepEqual(orders.map(({ object }) => object.material.type).sort(), ["MeshBasicMaterial", "MeshBasicMaterial", "MeshBasicMaterial", "MeshLambertMaterial", "MeshToonMaterial"]);
+  assert.ok(meshes[4].position.z > 0 && orders.every(({ culled }) => !culled));
+  assert.ok(meshes.every((m) => m.frustumCulled));
+});
+
+test("にじみを付けない画質では、夜の描き方の分を頼まない", async () => {
+  const { orders, drawing, run } = behind();
+  drawing.glow = false;
+  await run();
+  assert.ok(orders.length > 0 && orders.every(({ glowing }) => !glowing));
+});
+
+test("にじみを付ける画質では、昼のうちに、夜の描き方の分も1つずつ頼み、物の見え方は変えない", async () => {
+  const { orders, drawing, meshes, run } = behind();
+  await run();
+  const night = orders.filter(({ glowing }) => glowing);
+  assert.equal(night.length, orders.length / 2);
+  assert.ok(night.every(({ alone, culled }) => alone && !culled));
+  assert.ok(meshes.every((m) => m.frustumCulled && m.layers.mask === 1));
+});
+
+test("頼んだ物が出来上がるまで、次を頼まない", () => {
+  const { orders, drawing } = behind();
+  for (let now = 0; now < 5; now += 0.5) drawing.ahead(now);
+  assert.equal(orders.length, 1);
+});
