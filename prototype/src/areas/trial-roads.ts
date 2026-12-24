@@ -22,20 +22,6 @@ const round = (...names: string[]): Links => names.slice(1).map((name, i) => [na
 
 /** gate が新しい入口。元の入口 entry へまっすぐつなぐ。 */
 const PLANS: Partial<Record<TownId, (r: number, entry: Point, nodes: Record<string, Point>) => Plan>> = {
-  field: (r, entry, { north }) => ({
-    // 入口の道が短いと、両側から来た車が向き合ったまま動けなくなる
-    nodes: { ...corners(r), gate: [entry.x, r + 1], top: [north.x, -r] }, exits: { north: "top" },
-    links: [...round("gate", "sw", "nw", "top", "ne", "se", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
-  }),
-  festival: (r, entry) => ({
-    nodes: { ...corners(r), gate: [-r, entry.z] }, links: [...round("gate", "nw", "ne", "se", "sw", "gate"), ["gate", "entry", 0]],
-  }),
-  // 南は海なので、東西の浜で止めて、いまの道へ戻す
-  beach: (r, entry, { southeast, southwest }) => ({
-    nodes: { ...pick(corners(r), "nw", "ne"), gate: [entry.x, -r], east: [r, southeast.z], west: [-r, southwest.z] },
-    links: [...round("west", "nw", "gate", "ne", "east"), ["gate", "entry", 0], ["east", "southeast", 0], ["southwest", "west", 0]],
-    grows: ({ z }) => z < -4,
-  }),
   // 東は水路が川へ抜けるので、南の入口から西を回って北の道へ戻す
   village: (r, entry, { north }) => ({
     nodes: { ...pick(corners(r), "nw", "sw"), gate: [entry.x, r], top: [north.x, -r] },

@@ -259,7 +259,7 @@ export class Villagers {
     if (v.moving) {
       const step = Math.min(away, FLEE_SPEED * dt) / away;
       const next = { x: v.x + (goal.x - v.x) * step, z: v.z + (goal.z - v.z) * step };
-      Object.assign(v, leaving ? next : resolvePosition(next, walls, bounds, VILLAGER_RADIUS));
+      Object.assign(v, leaving ? next : resolvePosition(this.around(v, next, goal, people), [...walls, ...people], bounds, VILLAGER_RADIUS));
       this.face(v, goal, dt);
       if (!leaving && between(v, trail.at(-1)) > TRAIL_STEP) trail.push({ x: v.x, z: v.z });
     } else if (leaving) {
@@ -274,6 +274,17 @@ export class Villagers {
       v.audience.clock = (v.audience.clock ?? v.distance) + dt;
       if (v.cheer) v.height = Math.abs(Math.sin(v.audience.clock * 8)) * v.cheer.hop;
     }
+  }
+
+  /** 席への途中に立つ人の横へ回る。まっすぐ進むと、屋台の前で遊ぼうとしている人を押し流す。 */
+  around(v: Villager, next: Point, goal: Point, people: Circle[]): Point {
+    const touches = (p: Point, o: Circle) => between(p, o) < o.r + VILLAGER_RADIUS;
+    // 席の上に人がいるときは、回り込んでも着けないので、そばで待つ
+    const other = people.find((o) => touches(next, o) && !touches(goal, o));
+    if (!other) return next;
+    const [dx, dz] = [next.x - v.x, next.z - v.z];
+    const side = dx * (other.z - v.z) - dz * (other.x - v.x) > 0 ? 1 : -1;
+    return { x: next.x + dz * side, z: next.z - dx * side };
   }
 
   /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */

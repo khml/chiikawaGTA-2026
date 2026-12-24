@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { insideMaze } from "../src/areas/field/maze.ts";
+import { MAZE } from "../src/areas/field/wide-plan.ts";
 import * as AREAS from "../src/areas/index.js";
 import { Car } from "../src/car.js";
 import { exitSpots } from "../src/exit.ts";
@@ -69,6 +71,11 @@ const inSea = (x, z) => world.areas.some(({ center, half, sea }) => sea
   // 岸の端の四角は縁がエリアの外へ少し出るので、横は広めに見る
   && Math.abs(x - center.x) <= half + 2 && Math.abs(z - center.z) <= half && z - center.z > sea.shoreAt(x - center.x));
 
+const inMaze = (x, z) => {
+  const { center } = world.areas.find((area) => area.id === "field");
+  return insideMaze(MAZE, { x: x - center.x, z: z - center.z });
+};
+
 test("家や大きな建物の壁際で降りても、町の車や住人がいても、4人とも埋まらない", () => {
   // 茂みは囲いなので除き、家や建物と同じ大きさの物を選ぶ
   const houses = walls.filter((o) => o.kind !== "hedge" && !(o.r < 1.2)).filter((_, i) => i % 4 === 0);
@@ -82,8 +89,8 @@ test("家や大きな建物の壁際で降りても、町の車や住人がい�
     const z = (box.minZ + box.maxZ) / 2;
     for (const [px, pz] of [[box.minX - 0.9, z], [box.maxX + 0.9, z], [x, box.minZ - 0.9], [x, box.maxZ + 0.9]]) {
       for (const heading of [0, Math.PI / 2, Math.PI / 4]) {
-        // 海の上には車で行けないので、そこに停めた姿は調べない
-        if (inSea(px, pz)) continue;
+        // 海の上と花の迷路の中には車で行けないので、そこに停めた姿は調べない
+        if (inSea(px, pz) || inMaze(px, pz)) continue;
         const car = park(px, pz, heading);
         if (!car) continue;
         parked++;
