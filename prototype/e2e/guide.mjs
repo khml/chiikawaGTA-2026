@@ -18,7 +18,7 @@ const overlaps = (id) => `(()=>{game.camera.updateMatrixWorld();const card=docum
   return bad.join('、')})()`;
 
 export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot, wait }) {
-  const FOOT = "左のスティックで歩く/画面をなぞると視点が回る/2本指で近づける";
+  const FOOT = "左のスティックで歩く。大きく倒すと走る/画面をなぞると視点が回る/2本指で近づける";
   const CAR = "スティックを倒した方へ進む/下でブレーキとバック";
   const touch = async (type, points) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
