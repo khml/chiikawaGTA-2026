@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { judge, LIMITS, median } from "../measure/judge.ts";
+import { confirm, judge, LIMITS, median } from "../measure/judge.ts";
 import { fpsOf, forecast, loadOf, PHONE } from "../measure/phone.ts";
 import { SCENES } from "../src/bench-plan.ts";
 
@@ -41,6 +41,21 @@ describe("前の版より重くなったかの判定", () => {
 
   it("欠けた値や数でない値があれば、合格にせず、測れなかったとする", () => {
     for (const now of [[], [100, 100], [100, NaN, 100], [100, 0, 100]]) assert.equal(verdict([100, 100, 100], now), "測れなかった");
+  });
+
+  it("測り直しても同じ向きに差が出たときだけ、重くなった、軽くなったと認める", () => {
+    const settled = (first, second) => {
+      const [before, after] = [first, second].map((times) => steady.map((value) => value * times));
+      return confirm(judge(steady, before, LIMITS.time), steady, after, LIMITS.time).verdict;
+    };
+    assert.equal(settled(1.2, 1.2), "重くなった");
+    assert.equal(settled(0.8, 0.8), "軽くなった");
+    assert.equal(settled(1.2, 1), "変わらない");
+    assert.equal(settled(1.2, 0.8), "変わらない");
+  });
+
+  it("測り直しで値が欠けたら、変わらないとはせず、測れなかったとする", () => {
+    assert.equal(confirm(judge([100], [120], LIMITS.time), [100], [NaN], LIMITS.time).verdict, "測れなかった");
   });
 
   it("偶数個の中央値は、真ん中の2つの平均", () => {
