@@ -1,5 +1,6 @@
 // 水車の里の住人と、その依頼。舟を使う依頼は川の上の世界の座標を使うので、エリアの座標では書けない。
 import { byDistance } from "../../area-sizes.ts";
+import { BAKE_SPOT, FARMER, FARMER_START, PATCHES } from "./farm-plan.ts";
 import type { Mission, Play, Player } from "../../missions.ts";
 import type { Point } from "../../movement.ts";
 import { LANDINGS, nearestOnRiver, onRiver, riverFlows } from "../../river.ts";
@@ -8,6 +9,7 @@ import { LANDINGS, nearestOnRiver, onRiver, riverFlows } from "../../river.ts";
 export const residents = [
   { who: "miller", x: 2.4, z: -2.2, face: 0.3, reach: 1.7 },
   { who: "shipwright", x: 21.5, z: 22.3, face: -2.1, reach: 1.7 },
+  { who: "farmer", ...FARMER, reach: 2.3 },
 ];
 const MILLER_START = { x: 1.4, z: -1.2 };
 const SHIPWRIGHT_START = { x: 20.3, z: 21.4 };
@@ -85,9 +87,20 @@ export function riverMissions(places: Placed[]): Mission[] {
       { text: "粉ひきに歯車をわたそう", short: "粉ひきへ", onFoot: true, targets: [move(MILLER_START)] },
     ],
   };
-  if (!riverFlows(places)) return [gears];
+  const spotsOf = (crop: string) => PATCHES.filter((patch) => patch.crop === crop).map(({ x, z }) => move({ x: x + 1.7, z: z + 1 }));
+  const picking: Mission = {
+    from: "farmer", start: move(FARMER_START), title: "畑のお手伝い", reward: 320,
+    ask: "花と茶葉を、粉屋へ届けてくれる？", thanks: "たすかった！ いいパンが焼けるね",
+    stages: [
+      { text: "花畑で、花かごを3つ集めよう", short: "花を3つ", kind: "petal", onFoot: true, targets: spotsOf("flower") },
+      { text: "茶畑で、茶葉を3つ集めよう", short: "茶葉を3つ", kind: "tealeaf", onFoot: true, targets: spotsOf("tea") },
+      { text: "水車のとなりの、石がまへ届けよう", short: "石がまへ", onFoot: true, carry: true, targets: [move(BAKE_SPOT)] },
+    ],
+  };
+  if (!riverFlows(places)) return [gears, picking];
   return [
     gears,
+    picking,
     {
       ...miller, title: "粉ぶくろの川の便", reward: byDistance(340, ["village", "forest", "meadow"]),
       ask: "森の橋まで、粉を届けてくれる？", thanks: "とどいた！ 舟の便は早いね",

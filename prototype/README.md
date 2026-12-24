@@ -206,7 +206,7 @@ URLに `#bench=on` を付けて開くと、操作しなくても24の場面を�
 - `#renderer=webgl`、`#quality=N` と組み合わせられる。`#benchseconds=1` のように付けると、1場面の秒数を短くできる（確認用）。
 - `#bench=why` は、遅い原因を切り分ける測定。遅かった6場面を、遅い機器用の粗い刻みと、いつもの細かい刻みの両方で測り、草原の昼は町の計算を抜いた速さも測る。約80秒かかる。1コマの時間は、計算、支度、描く指示と、その残り（絵ができるのを待つ時間）に分けて出す。画質は一番低い段階にそろえる。
 - `#bench=wide` は、草原の外側の5つの地区と、展望台の上を、昼と夜に測る。`#bench=on` に入らない場面を補う。約80秒かかる。
-- `#bench=beach`、`#bench=festival`、`#bench=field`、`#bench=forest` は、広げた町の外側の場所を、昼と夜に測る。手元で測るときは `npm run measure -- --base <…> --set beach`。
+- `#bench=beach`、`#bench=festival`、`#bench=field`、`#bench=forest`、`#bench=village` は、広げた町の外側の場所を、昼と夜に測る。手元で測るときは `npm run measure -- --base <…> --set beach`。
 - `#bench=sharp` は、絵の細かさをどこまで上げられるかを見る測定。4つの場面を、画素の細かさ1、1.25、1.5、2倍で測り、草原は影を付けた2倍と、夜はさらに光のにじみを付けた2倍も測る。町の計算は粗い刻みにそろえる。約120秒かかる。
 - 町の計算が追いつかない機器では、町の計算を1秒に30回の粗い刻みで進める（`src/ticks.ts` の `COARSE_TICK_SECONDS`）。車の物理とそりだけは、1刻みの中で60分の1秒ずつに分けて進める（`finely`）。`step(dt)` を書くときは、1刻みを60分の1秒と決めつけず、必ず `dt` を使う。
 
@@ -250,7 +250,7 @@ URLに `#bench=on` を付けて開くと、操作しなくても24の場面を�
 ```sh
 npm run measure -- --base <比べる版の dist/site>          # 起動と、全場面
 npm run measure -- --base <…> --boot                      # 起動だけ
-npm run measure -- --base <…> --set beach                 # 広げた町の昼と夜（beach、festival、field、forest）。広げる前の版には無い場所なので、広げた版どうしで比べる
+npm run measure -- --base <…> --set beach                 # 広げた町の昼と夜（beach、festival、field、forest、village）。広げる前の版には無い場所なので、広げた版どうしで比べる
 npm run measure -- --base <…> --only '海辺|運転' --times 3  # 場面と回数を選ぶ
 npm run measure -- --base <1ef7441 の dist/site> --phone  # 実機でのコマ数の見込みも出す
 ```
@@ -404,6 +404,16 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 - 南西の谷のきのこは夜に光り、小さいきのこは踏むと弾む。南東の泉は、浅瀬に入れて、切り株に座れる。
 - 光るかさ（`litPane`）は昼に消える。昼も見せたい物は、同じ形をもう1つ、ふつうの素材で置く。
 - 分かれ道の道しるべは、場所ごとに上の形が違い、矢印が入口と里への道を指す。ブラウザの確認は `npm run test:browser -- treehouse`。
+
+### 水車の里の畑と粉屋
+
+- 真ん中の60m四方（家、水車小屋、棚田、水路、依頼）は `src/areas/village/area.ts`、足した道、花畑、茶畑、石がま、家、木立の配置は `farm-plan.ts`、見た目は `farm-view.js` にある。真ん中の物を動かすと `farm-plan.test.js` が落ちる。
+- 北の花畑で花、西の茶畑で茶葉を摘み、水車小屋の横で粉をひき、となりの石がまで焼いて食べる。摘んだ所は60秒で戻る。材料、焼いた物、焼いた回数は残る。決まりは `src/harvest.ts`、操作と画面は `src/features/bakery.js`。
+- 焼ける物を足すときは、`harvest.ts` の `RECIPES`、`meal.ts` の `DISHES`、`meal-view.js` の `FOODS` にそろえて足す。
+- 花畑の花は季節で色が変わる。葉は、季節の色をかけると茶色くにごるので、花と別に描く。
+- 遊びから食事を始めるには `town.eat({ dish, look, onEaten })` を呼ぶ。`onEaten` は、途中でやめずに食べ終えたときだけ呼ばれる。
+- 住人「畑の手伝い」の依頼「畑のお手伝い」は、花と茶葉を集めて石がまへ届ける。
+- ブラウザの確認は `npm run test:browser -- bakery`。
 
 ### 壊れる物
 

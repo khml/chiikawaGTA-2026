@@ -1,4 +1,5 @@
 // 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は town/windows.js の openTown を参照。
+import { create as bakery } from "./bakery.js";
 import { create as bgm } from "./bgm.ts";
 import { create as boat } from "./boat.js";
 import { create as ferry } from "./ferry.js";
@@ -71,6 +72,7 @@ export const FEATURES = [
   },
   forestTouch,
   village,
+  bakery,
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,
   fieldGuide,

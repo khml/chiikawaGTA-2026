@@ -115,6 +115,7 @@ const RULES = [
   [/^prototype\/src\/(features\/(carousel|ferris-ride)\.js|areas\/festival\/(carousel(-tune|-view)?|park(-view)?)\.[jt]s)$/, ["park", "season-festival"]],
   [/^prototype\/src\/features\/(tidepool|snack-bar)\.[jt]s$/, ["sea-play", "cape", "field-guide", "budget"]],
   [/^prototype\/src\/(lookout-deck\.ts|features\/(lookout|treehouse|forest-touch)\.js)$/, ["tower", "treehouse", "budget"]],
+  [/^prototype\/src\/(harvest\.ts|features\/bakery\.js|areas\/village\/farm-)/, ["bakery", "village-life", "area"]],
   [/^prototype\/src\/areas\/forest\/(deep-|sign-|pads-|treehouse|valley|spring)/, ["treehouse", "budget", "night"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],

@@ -39,6 +39,8 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     },
     obstacles: () => around.obstacles(),
     movers: () => around.movers(),
+    /** spot は meal-view.js の start と同じ。操作中の子と、いっしょにいる仲間が食べる。 */
+    eat: (spot) => screens.meal.start(spot, crew.leader, crew.companions),
     /** ほかの遊びは features.get(id) で呼ぶ。 */
     features,
     say: (text) => hud.say(text),

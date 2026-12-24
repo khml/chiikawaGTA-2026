@@ -12,7 +12,7 @@ import { createWorld } from "../src/world.ts";
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const village = areas.find(({ id }) => id === "village");
 const obstacles = areas.flatMap((area) => area.obstacles);
-const NEW = ["水車の歯車さがし", "粉ぶくろの川の便", "流された帽子", "夜の川の見回り"];
+const NEW = ["水車の歯車さがし", "粉ぶくろの川の便", "流された帽子", "夜の川の見回り", "畑のお手伝い"];
 const missions = NEW.map((title) => village.missions.find((m) => m.title === title));
 const [, delivery, hat, patrol] = missions;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,7 +46,7 @@ function row(board, limit) {
   return { seconds: limit, event: null };
 }
 
-test("里の住人の4つの依頼の、開始の光と歩く行き先は、木や水に埋もれていない", () => {
+test("里の住人の依頼の、開始の光と歩く行き先は、木や水に埋もれていない", () => {
   for (const { title, start, stages } of missions) {
     for (const spot of [start, ...stages.flatMap((s) => s.targets)]) {
       const free = resolvePosition(spot, obstacles, bounds, BODY_RADIUS);
@@ -119,7 +119,7 @@ test("見回りは暗い間だけ受けられ、昼の舟大工は帽子の依�
   assert.equal(board.questOf("shipwright").title, patrol.title);
 });
 
-test("川の無い町では、里の依頼は歩いて終わる歯車さがしだけになる", () => {
+test("川の無い町では、里の依頼は歩いて終わる歯車さがしと畑のお手伝いだけになる", () => {
   const places = [{ id: "village", center: village.center }, { id: "forest", center: { x: 0, z: 0 } }];
-  assert.deepEqual(riverMissions(places).map(({ title }) => title), [NEW[0]]);
+  assert.deepEqual(riverMissions(places).map(({ title }) => title), [NEW[0], NEW[4]]);
 });
