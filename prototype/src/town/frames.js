@@ -97,7 +97,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
       farCars.look(camera, [cars, ...around.near.map((view) => view.cars)], prepared ? Infinity : undefined);
       const until = performance.now() + (prepared ? Infinity : share.coarse ? CLUSTER_MILLISECONDS : 0);
       for (const { clusters } of around.near) clusters.look(until);
-      const { view, shade } = gather(around.near);
+      const { view, shade } = gather([...around.near, ...features.herded]);
       const bodies = (list) => list.map(({ object }) => object);
       unseen = [
         ...hideUnseen(bodies([...cars, ...around.near.flatMap((v) => v.cars)]), CAR_REACH, view, shade),
