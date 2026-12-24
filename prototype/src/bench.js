@@ -1,6 +1,6 @@
-// #bench=on のときだけ動く。操作なしで場面を回って速さを測り、画面写真1枚に収まる結果を出す。結果は外へ送らない。
+// #bench=on か #bench=why のときだけ動く。操作なしで場面を回って速さを測り、画面写真1枚に収まる結果を出す。結果は外へ送らない。
 import {
-  COLUMNS, DEADLINE_SECONDS, FOOT_PIXELS, headOf, memoryStorage, ROW_PIXELS, rowsOf, Run, SCENE_SECONDS, SCENES, textOf,
+  DEADLINE_SECONDS, FOOT_PIXELS, headOf, memoryStorage, PLANS, ROW_PIXELS, Run, SCENE_SECONDS, textOf,
 } from "./bench-plan.ts";
 import { NIGHT_TIME } from "./daytime.ts";
 import { createStartup } from "./meter.js";
@@ -60,7 +60,7 @@ function fit(page) {
   if (scale < 1) page.style.zoom = String(scale);
 }
 
-function showResult(report) {
+function showResult(plan, report) {
   const box = add("div", document.body, "", { id: "bench-result" });
   const page = add("div", box, "", { id: "bench-page" });
   for (const line of [...headOf(report), ...report.notes]) add("p", page, line);
@@ -70,10 +70,10 @@ function showResult(report) {
   const said = add("span", foot, "画面写真1枚で送れます");
   said.setAttribute("role", "status");
   button.addEventListener("click", async () => {
-    said.textContent = (await copy(textOf(SCENES, report))) ? "写しました。貼り付けて送れます" : "写せませんでした。画面写真を撮ってください";
+    said.textContent = (await copy(textOf(plan, report))) ? "写しました。貼り付けて送れます" : "写せませんでした。画面写真を撮ってください";
   });
 
-  const rows = rowsOf(SCENES, report.results);
+  const rows = plan.rowsOf(plan.scenes, report.results);
   function lay() {
     // 横に持つと縦が足りないので、表を2つに分けて並べる
     const columns = innerWidth > innerHeight ? 2 : 1;
@@ -82,7 +82,7 @@ function showResult(report) {
     for (let c = 0; c < columns; c++) {
       const table = add("table", tables);
       const head = add("tr", table);
-      for (const name of COLUMNS) add("th", head, name);
+      for (const name of plan.columns) add("th", head, name);
       for (const row of rows.slice(c * size, (c + 1) * size)) {
         const line = add("tr", table);
         for (const value of row) add("td", line, value);
@@ -149,9 +149,11 @@ function enter(scene, game, crew) {
  * 起動の前に呼ぶ。進み具合の記録は、町を作る前に、その場限りの入れ物へ替える。
  * 記録を読まないのは、買った物や途中の依頼によって場面が変わったり町が止まったりしないようにするため。
  * 画質の記憶だけは読んで写す。起動と描き方を、この端末でふだん遊ぶときと同じにする。
- * seconds は1場面の秒数を短くしたいときの指定。
+ * kind は、場面の組。seconds は1場面の秒数を短くしたいときの指定。
  */
-export function createBench(seconds) {
+export function createBench(kind, seconds) {
+  const plan = PLANS[kind];
+  const { scenes } = plan;
   const real = openStorage();
   let remembered = null;
   try {
@@ -205,7 +207,7 @@ export function createBench(seconds) {
       frames.prepareAll();
 
       const now = () => performance.now() / 1000;
-      const run = new Run(SCENES.length, now(), { deadline: DEADLINE_SECONDS + away, most: seconds || SCENE_SECONDS });
+      const run = new Run(scenes.length, now(), { deadline: DEADLINE_SECONDS + away, most: seconds || SCENE_SECONDS });
       let drive = null;
       let seen = away;
       let shown = "";
@@ -217,7 +219,17 @@ export function createBench(seconds) {
       function begin() {
         if (!quality.pinned && quality.level !== startLevel) quality.apply(LEVELS[(quality.level = startLevel)]);
         quality.reset();
-        drive = enter(SCENES[run.index], game, crew);
+        const scene = scenes[run.index];
+        if (kind === "why") leaveOut(scene.without);
+        drive = enter(scene, game, crew);
+      }
+
+      /** 比べる間に画質が変わると、抜いた仕事の分か画質の分か分からないので、いちばん低い段階にそろえる。 */
+      function leaveOut(without) {
+        quality.pin(LEVELS.length - 1);
+        if (without === "pixels") quality.apply({ ...LEVELS.at(-1), pixelRatio: LEVELS.at(-1).pixelRatio / 2 });
+        frames.without = without;
+        for (const mesh of game.features.get("weather").drops) mesh.layers.mask = without === "drops" ? 0 : 1;
       }
 
       const measuring = new Promise((done, failed) => {
@@ -230,7 +242,7 @@ export function createBench(seconds) {
             return begin();
           }
           drive?.(Math.min(elapsed, 0.1));
-          const moved = run.frame(now(), { seconds: elapsed, calls: drawn.calls, triangles: drawn.triangles, level: quality.level });
+          const moved = run.frame(now(), { seconds: elapsed, calls: drawn.calls, triangles: drawn.triangles, level: quality.level, spent: { ...frames.spent } });
           if (run.done) {
             onFrame = () => {};
             return done(undefined);
@@ -238,7 +250,7 @@ export function createBench(seconds) {
           if (moved) begin();
           // 移った直後の重いコマは、画質の判断に入れない
           if (run.phase === "settle") quality.reset();
-          const text = `測っています ${run.index + 1}/${SCENES.length} ${SCENES[run.index].name}　残り約${Math.ceil(run.remaining(now()))}秒\n画面は消さずに、そのままお待ちください`;
+          const text = `測っています ${run.index + 1}/${scenes.length} ${scenes[run.index].name}　残り約${Math.ceil(run.remaining(now()))}秒\n画面は消さずに、そのままお待ちください`;
           if (text !== shown) progress.textContent = shown = text;
         };
         onFrame = (elapsed) => {
@@ -264,10 +276,10 @@ export function createBench(seconds) {
       const notes = [];
       if (hiddenAtBoot) notes.push("※起動の途中で画面が隠れたので、起動の時間は参考");
       if (hidden > hiddenAtBoot) {
-        const names = [...run.redone].map((i) => SCENES[i].name).join("、");
+        const names = [...run.redone].map((i) => scenes[i].name).join("、");
         notes.push(`※画面が隠れたので測り直した：${names}`);
       }
-      showResult({
+      showResult(plan, {
         taken: new Date().toLocaleString("ja-JP", { dateStyle: "short", timeStyle: "short" }),
         screen: `${innerWidth}×${innerHeight}・${devicePixelRatio}倍`,
         renderer, startLevel, startup: startupTimes, seconds: now(), results: run.results, notes,
