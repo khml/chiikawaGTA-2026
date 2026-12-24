@@ -39,6 +39,15 @@ node deploy/keep.mjs before http://<アドレス>/ <新しいフォルダー>
 node deploy/keep.mjs after http://<アドレス>/ <同じフォルダー>
 ```
 
+## 速さの測定をお願いするとき
+
+```sh
+prototype/deploy/deploy.sh --bench --first <profile名>   # 初回
+prototype/deploy/deploy.sh --bench <profile名>           # 2回目以降
+```
+
+名前は `chiikawagta-bench`。開くだけで測定が始まり、約80秒で結果が出る。遊ぶ版とは別のアドレスで、遊んだ記録には触らない。利用者に測定をお願いするときは、`#bench=why` を付けたアドレスではなく、これを渡す。
+
 ## 期限を延ばす
 
 期限が切れて消えたアプリのアドレスは保てない。切れる前に延ばす。

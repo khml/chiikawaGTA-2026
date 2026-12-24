@@ -1,12 +1,19 @@
 #!/usr/bin/env bash
 # 決まった名前のアプリを差し替えて出し、アドレスと進み具合の記録を保つ。手順の説明は README.md。
-#   deploy.sh [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
+#   deploy.sh [--bench] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
+#   --bench は、開くだけで速さの測定が始まる版を、別のアプリとして出す
 #   TTL=3d deploy.sh agent-a                        期限を指定する
 set -euo pipefail
 
 # 名前を変えるとアドレスが変わり、遊ぶ人の記録が引き継がれない
 APP=chiikawagta
 PROJECT=chiikawagta
+
+bench=
+if [ "${1:-}" = --bench ]; then
+  # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
+  bench=1; APP=$APP-bench; shift
+fi
 
 mode=replace
 case "${1:-}" in
@@ -31,6 +38,10 @@ npm run -s build
 work=$(mktemp -d)
 cp deploy/Dockerfile deploy/nginx.conf "$work/"
 cp -r dist/site "$work/site"
+if [ -n "$bench" ]; then
+  sed -i '0,/<head>/s//<head><script>if (!location.hash) history.replaceState(null, "", "#bench=why")<\/script>/; s/<title>[^<]*/<title>ちいかわタウン 速さの測定/' "$work/site/index.html"
+  grep -q '#bench=why")</script>' "$work/site/index.html" || { echo "測定を始める印を入れられませんでした" >&2; exit 1; }
+fi
 
 if [ "$mode" = dry-run ]; then
   apcli deploy up --dir "$work" --dry-run
