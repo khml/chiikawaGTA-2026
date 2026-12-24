@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
 import { join } from "./car-far.js";
 import { Clusters } from "./cluster.js";
-import { NearbyDetail } from "./coarse.js";
+import { coarseOf, NearbyDetail } from "./coarse.js";
 import { Herd } from "./herd.js";
 import { finish } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
@@ -68,7 +68,12 @@ function* simplify(tall, far) {
   const buildings = tall.filter((o) => !o.userData.leaf);
   const painted = buildings.filter(({ material, geometry }) => isPainted(material) && geometry.attributes.color && !geometry.index);
   if (painted.length > 1) {
-    const recipes = painted.map(({ geometry, position, quaternion, scale }) => ({ geometry, matrix: new THREE.Matrix4().compose(position, quaternion, scale), color: 0xffffff }));
+    const recipes = [];
+    for (const { geometry, position, quaternion, scale } of painted) {
+      // まとめると画面の外の建物まで描く。細かい形のままだと、頂上の夜の三角形が上限を超える
+      recipes.push({ geometry: coarseOf(geometry) ?? geometry, matrix: new THREE.Matrix4().compose(position, quaternion, scale), color: 0xffffff });
+      yield;
+    }
     const { joined } = yield* join(recipes);
     far.add(new THREE.Mesh(joined, painted[0].material));
   }

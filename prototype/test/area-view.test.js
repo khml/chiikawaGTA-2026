@@ -29,6 +29,7 @@ globalThis.addEventListener = () => {};
 
 const AREAS = await import("../src/areas/index.js");
 const { AreaView } = await import("../src/area-view.js");
+const { coarseOf } = await import("../src/coarse.js");
 const { DayClock, DUSK_TIME } = await import("../src/daytime.ts");
 const { Destruction } = await import("../src/destruction.ts");
 const { Features } = await import("../src/features.ts");
@@ -91,12 +92,13 @@ test("少しずつ作った景色は、順番が違っても、一度に作っ�
   whole.views.forEach((view, i) => assert.deepEqual(linesOf(slow.views[i]), linesOf(view), view.area.id));
 });
 
-test("遠くの建物は、エリアごとに1つの形で描き、形と、秋の雪の日の色が、近くの建物と同じになる", () => {
+test("遠くの建物は、エリアごとに1つの形で描き、形と、秋の雪の日の色が、建物の粗い形と同じになる", () => {
   const { views } = townOf();
   views.forEach((view) => view.finish());
   createPainter(views.flatMap(({ detail, far }) => [detail, far]))("autumn", 0.5);
   for (const { area, occluders, far } of views) {
-    const painted = occluders.filter(({ userData, material, geometry }) => !userData.leaf && material.vertexColors && geometry.attributes.color);
+    const painted = occluders.filter(({ userData, material, geometry }) => !userData.leaf && material.vertexColors && geometry.attributes.color)
+      .map((mesh) => ({ geometry: coarseOf(mesh.geometry) ?? mesh.geometry, position: mesh.position, quaternion: mesh.quaternion, scale: mesh.scale }));
     const drawn = far.children.filter((o) => !o.isInstancedMesh && o.geometry?.attributes.color && !o.geometry.attributes.snow && !o.geometry.attributes.lead);
     const whole = drawn.find(({ geometry }) => geometry.attributes.position.count === painted.reduce((sum, o) => sum + o.geometry.attributes.position.count, 0));
     assert.ok(whole, `${area.id}: 建物${painted.length}、遠くの形${drawn.length}`);
