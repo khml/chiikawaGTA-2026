@@ -46,7 +46,7 @@ prototype/deploy/deploy.sh --bench --first <profile名>   # 初回
 prototype/deploy/deploy.sh --bench <profile名>           # 2回目以降
 ```
 
-名前は `chiikawagta-bench`。開くだけで測定が始まり、約80秒で結果が出る。`BENCH=sharp` を付けると、絵の細かさを比べる測定（約120秒）、`BENCH=on` を付けると、全場面の測定（約150秒）になる。遊ぶ版とは別のアドレスで、遊んだ記録には触らない。利用者に測定をお願いするときは、`#bench=why` を付けたアドレスではなく、これを渡す。
+名前は `chiikawagta-bench`。開くだけで測定が始まり、約80秒で結果が出る。`BENCH=sharp` を付けると、絵の細かさを比べる測定（約120秒）、`BENCH=on` を付けると、全場面の測定（約150秒）、`BENCH=wide` を付けると、草原の外側と展望台の測定（約80秒）になる。遊ぶ版とは別のアドレスで、遊んだ記録には触らない。利用者に測定をお願いするときは、`#bench=why` を付けたアドレスではなく、これを渡す。
 
 ## 期限を延ばす
 

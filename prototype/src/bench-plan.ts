@@ -16,6 +16,8 @@ export interface Scene {
   driving?: boolean;
   /** 望遠鏡をのぞく。 */
   scope?: boolean;
+  /** 展望台の上に昇る。 */
+  deck?: boolean;
   /** 夜、街の外側、運転中は、目標の速さが低い。 */
   heavy?: boolean;
   /** 遅い原因を切り分けるために、抜く仕事。 */
@@ -54,6 +56,18 @@ export const SCENES: Scene[] = [
   { name: "運転中", area: "meadow", driving: true, heavy: true },
   { name: "雨の日", area: "meadow", sky: "rain" },
   { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },
+];
+
+/**
+ * 草原の外側と、街を見渡す展望台の組。
+ * SCENES に足すと1場面が短くなって値がぶれるので、分けて測る。
+ */
+export const WIDE_SCENES: Scene[] = [
+  ...[
+    { name: "住宅地", at: [34, -21], look: [16, -31] }, { name: "大通り", at: [-20, -44], look: [20, -46] },
+    { name: "商店街", at: [8, 44], look: [22, 30] }, { name: "水辺", at: [-34, 30], look: [-46, 40] }, { name: "畑", at: [40, 24], look: [50, 36] },
+  ].flatMap((place) => dayAndNight({ ...place, area: "meadow" })).map((scene) => ({ ...scene, heavy: true })),
+  ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
 ];
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
@@ -260,11 +274,12 @@ export function whyRowsOf(scenes: Scene[], results: (Measured | null)[]) {
 
 export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms", "残りms", "描く"];
 
-/** 測り方。場面の組と、結果の表の形。 */
+/** 測り方。場面の組と、結果の表の形。adapts は、ふだん遊ぶときと同じに、場面の重さに合わせて画質を変えること。 */
 export const PLANS = {
-  on: { scenes: SCENES, columns: COLUMNS, rowsOf },
-  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
-  sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
+  on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
+  sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };
 export type Plan = (typeof PLANS)[keyof typeof PLANS];
 

@@ -3,6 +3,7 @@ import * as AREAS from "./areas/index.js";
 import { slope } from "./areas/_slope/index.js";
 import { createAudio } from "./audio.ts";
 import { createBench } from "./bench.js";
+import { PLANS } from "./bench-plan.ts";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
 import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
@@ -85,7 +86,7 @@ function startAt(id, { areas, characters, around }) {
 
 async function start() {
   // 記録を開く前に呼ぶ
-  const bench = ["on", "why", "sharp"].includes(chosen("bench")) ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
+  const bench = Object.hasOwn(PLANS, chosen("bench") ?? "") ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");
