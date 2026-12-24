@@ -1,7 +1,7 @@
 // 広い草原から、4つのエリアへの広い通路を車で行って戻れることと、外側の街並みの昼と夜の景色を確かめる。
+import { SIZES } from "../src/area-sizes.ts";
 import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.ts";
 
-const HALF = 30;
 // 地区ごとの眺め。[名前, 立つ場所, 見る先]
 const VIEWS = [
   ["houses", [34, -21], [16, -31]], ["park", [-28, -13], [-37, -29]], ["water", [-24, 24], [-34, 35]], ["farm", [42, 28], [32, 12]],
@@ -27,7 +27,7 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     return done;
   }
 
-  await ok("草原だけが広い", `game.areas.every(a=>a.beyond||a.half===(a.side?${HALF}:${TOWN_HALF}))`);
+  await ok("どの町も、決めた広さになっている", `(()=>{const sizes=${JSON.stringify(SIZES)};return game.areas.every(a=>a.half===sizes[a.id])})()`);
   await ev("window.__opened=true;game.views.forEach(v=>v.traffic.cars.length=0)");
   const sides = await ev("game.areas.filter(a=>a.side&&!a.beyond).map(({id,name,side})=>({id,name,side}))");
   for (const { id, name, side } of sides) {
