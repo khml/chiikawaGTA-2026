@@ -62,6 +62,7 @@ import { Surroundings } from "./town/surroundings.ts";
 import { createSwitching } from "./town/switching.js";
 import { createWaterside } from "./town/water.js";
 import { openGame, openTown } from "./town/windows.js";
+import { Trailing } from "./walk-feel.ts";
 
 /** 作りかけのエリアを試せるよう、#areas=meadow,beach で入れるエリアを、#area=beach で始める場所を選べる。 */
 const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
@@ -169,7 +170,8 @@ async function start() {
   createTouchControls(held, actions.jump);
   // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
   const { addItem } = touchMenu;
-  const guide = createGuide(renderer.domElement, addItem);
+  const trailing = new Trailing(openDrawer(openStorage(), "controls"));
+  const guide = createGuide(renderer.domElement, addItem, trailing);
   const showQuitting = createQuitting({ around, notice, hud, addItem });
   addItem(() => screens.photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
@@ -213,7 +215,7 @@ async function start() {
   const hear = createSound({ audio, listener, crew, around, screens, lending, view, wallet, addItem, takeNews: errands.takeNews });
   addItem(() => notice.show()).textContent = "依頼の掲示板";
 
-  const walking = createWalking({ crew, around, screens, features, flight, shop, view, held, canFly: actions.canFly });
+  const walking = createWalking({ crew, around, screens, features, flight, shop, view, held, canFly: actions.canFly, trailing });
   const step = createSteps({
     crew, around, screens, features, camera, view, held, shake, hud, clock, guide, touchMenu, walking, home, waterside, day, errands, stepCooking, hear,
     stepDriving: createDriving({ crew, around, spare, destruction, shake, listener, hud, view, held }),

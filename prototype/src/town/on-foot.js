@@ -3,32 +3,40 @@ import { DODGE_JUMP, RUN_SPEED, WALK_SPEED } from "../character.js";
 import { flightWalls, FLY_SPEED, overhead } from "../flying.ts";
 import { followDirection, followSlots } from "../follow.js";
 import { inputDirection } from "../movement.ts";
-import { chooseOrder } from "../party.ts";
+import { chooseOrder, circleOf } from "../party.ts";
 import { createPropeller } from "../props/propeller.js";
 import { openWater } from "../sea.ts";
 import { groundAt } from "../terrain.ts";
 import { runSpeedFor, talentOf } from "../talents.ts";
-import { RUN_TILT } from "../touch.js";
 import { passable, threatsTo } from "../villagers.ts";
-import { circleOf } from "./crew.js";
+import { Dash, paceOf, trail } from "../walk-feel.ts";
 
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, shop: import("../shop.ts").Shop,
- *   view: import("./build.js").View, held: any, canFly: () => boolean,
+ *   view: import("./build.js").View, held: any, canFly: () => boolean, trailing: import("../walk-feel.ts").Trailing,
  * }} parts
  */
-export function createWalking({ crew, around, screens, features, flight, shop, view, held, canFly }) {
+export function createWalking({ crew, around, screens, features, flight, shop, view, held, canFly, trailing }) {
   const { characters, bounds } = crew;
   const { sea, world } = around;
   const propellers = characters.map((c) => createPropeller(c.head, c.headFromModel));
   let order;
+  const dash = new Dash();
+  // 前の刻みで、望んだ速さに対してどれだけ進めたか。壁に向かって走り続けても、速くしないため
+  let progress = 1;
 
   function stepOnFoot(dt, input = held) {
     const boost = shop.effect.speed;
-    const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
     const { leader, companions } = crew;
+    const run = runSpeedFor(talentOf(leader.name), RUN_SPEED);
+    const pace = input.stick ? paceOf(input.stick, WALK_SPEED, run) : input.run ? run : WALK_SPEED;
+    const onLand = !(leader === flight.flyer || leader.swimming || leader.riding);
+    const way = inputDirection(input, view.yaw);
+    const rush = dash.update(dt, onLand && pace === run, way, progress);
+    if (input.stick && onLand && trailing.on) trail(view, way, dt);
+    const from = { x: leader.position.x, z: leader.position.z };
     const others = [...crew.carCircles, ...around.movers()];
     const aloft = leader === flight.flyer;
     const solid = [...around.wallsFor(leader), ...others];
@@ -43,15 +51,16 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
       const glide = character === leader && !flown && Boolean(talent.glide && (input.jump || input.brake));
       const { direction, speed } = character === leader
         ? {
-          direction: inputDirection(flown && flight.sliding ? {} : input, view.yaw),
-          speed: flown ? FLY_SPEED : (running ? runSpeedFor(talent, RUN_SPEED) : WALK_SPEED) * boost,
+          direction: flown && flight.sliding ? inputDirection({}, view.yaw) : way,
+          speed: flown ? FLY_SPEED : pace * rush * boost,
         }
-        : followDirection(character, slotOf.get(character));
+        : followDirection(character, slotOf.get(character), leader.speed / boost);
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : crew.othersOf(character).filter((c) => !overhead(c)).map(circleOf);
       const walls = flown ? flightWalls(around.obstaclesNear(character, character.position)) : character === leader ? solid : [...around.wallsFor(character), ...others];
       character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...walls], bounds, glide);
     }
+    progress = leader.speed > 0 ? Math.hypot(leader.position.x - from.x, leader.position.z - from.z) / (leader.speed * dt) : 1;
     const { x, y, z } = leader.position;
     // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
     const ground = groundAt(x, z);

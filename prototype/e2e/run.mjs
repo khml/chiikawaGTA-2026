@@ -87,6 +87,7 @@ export const SUITES = [
   { name: "onstage", phone: [402, 690] },
   { name: "ahead", phone: [402, 690] },
   { name: "camera" },
+  ...[PHONES[0], PHONES[2]].map((phone) => ({ name: `one-hand-${phone.join("x")}`, file: "one-hand", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["sled", phone?.join("x")].filter(Boolean).join("-"), file: "sled", phone, hash: "#area=mountain" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
