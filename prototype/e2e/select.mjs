@@ -28,7 +28,7 @@ const RULES = [
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "deliver", "area", "hunt", "sea-play"]],
-  [/^prototype\/src\/(main|ticks|style|coarse|herd|onstage|cluster|materials|drawing|water-surface|layout|movement|near-walls|scenery|world|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
+  [/^prototype\/src\/(main|ticks|style|coarse|herd|onstage|cluster|materials|drawing|water-surface|layout|movement|near-walls|scenery|world|area-sizes|areas\/trial-roads|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
   [/^prototype\/src\/town\/[^/]+\.[jt]s$/, WIDE],
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
@@ -92,6 +92,8 @@ const RULES = [
   [/^prototype\/e2e\/hunter\.mjs$/, ["hunt"]],
   // 見比べる写真を撮るだけで、合否を決める確認ではない
   [/^prototype\/e2e\/album\.mjs$/, []],
+  // 広さを試す版（WIDE_TOWNS=1）だけの確認
+  [/^prototype\/e2e\/wide-river\.mjs$/, []],
   [/^prototype\/src\/areas\/field\/boss\.[jt]s$/, ["boss", "boss-again"]],
   [/^prototype\/src\/areas\/field\/hunting\.[jt]s$/, ["hunt", "quests"]],
   [/^prototype\/src\/features\/field-play\.js$/, ["area"]],

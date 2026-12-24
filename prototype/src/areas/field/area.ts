@@ -1,4 +1,6 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
+import { SIZES } from "../../area-sizes.ts";
+import { trialRoads } from "../trial-roads.ts";
 import type { Mission } from "../../missions.ts";
 import { caveSolids } from "../../homes.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
@@ -9,6 +11,7 @@ import { hunting } from "./hunting.ts";
 import { weeding } from "./weeding.ts";
 
 const side = "north";
+const half = SIZES.field;
 const entry = outward(side, -21);
 
 const network = createNetwork({
@@ -114,10 +117,10 @@ const scattered = scatter({ ...network, circuits, landmarks }, [
 missions.push(weedingJob);
 
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
-const plants = [...hedge(), ...passageHedge(side), ...scattered];
+const plants = [...hedge(half), ...passageHedge(side, half), ...scattered];
 
-export const fieldArea = {
-  id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
+export const fieldArea = trialRoads({
+  id: "field", name: "草むしりの野原", side, entry: "entry", ...network, half,
   // 北の分かれ目から、この先のエリアへ通路が伸びる
   exits: { north: "north" },
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
@@ -143,4 +146,4 @@ export const fieldArea = {
     c.fillStyle = "#e3dc9a";
     c.fillRect(-field.halfX, -field.halfZ, field.halfX * 2, field.halfZ * 2);
   },
-};
+});
