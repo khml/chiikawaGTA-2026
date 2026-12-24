@@ -11,7 +11,7 @@ import {
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Shop, SNACK_SECONDS } from "../src/shop.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const spots = world.areas.flatMap(mealSpotsIn);

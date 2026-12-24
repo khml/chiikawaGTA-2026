@@ -1,12 +1,15 @@
 // 山の番人と花育て、その依頼、山の池と虫の林。
-// area.js の missions と residents に直接足すと、草木をまく場所の計算が変わって林の並びが動くので、できた定義に後から重ねる。
+// area.ts の missions と residents に直接足すと、草木をまく場所の計算が変わって林の並びが動くので、できた定義に後から重ねる。
 // そのため、ここで置く場所が草木に埋もれないことは、計算のテストで見る。
-import { RESERVED } from "./reserved.js";
+import type { Mission } from "../../missions.ts";
+import type { Obstacle, Point } from "../../movement.ts";
+import type { Resident } from "../../villagers.ts";
+import { RESERVED } from "./reserved.ts";
 
-const spot = (x, z) => ({ x, z });
+const spot = (x: number, z: number): Point => ({ x, z });
 const { keeper, grower, pond, insectWoods, lostSpots } = RESERVED;
 
-export const residents = [
+export const residents: Resident[] = [
   { who: "hutkeeper", x: keeper.x, z: keeper.z, face: 1.1, reach: 1.7 },
   { who: "grower", x: grower.x, z: grower.z, face: 0.9, reach: 1.7 },
 ];
@@ -14,7 +17,7 @@ export const residents = [
 const KEEPER_START = spot(-4.6, -14.3);
 const GROWER_START = spot(-15.7, 18.2);
 
-export const missions = [
+export const missions: Mission[] = [
   {
     title: "頂上への荷物運び", from: "hutkeeper", start: KEEPER_START, reward: 300,
     ask: "ふもとに届いたまきを、運んでくれる？", thanks: "これで今夜もあったかいよ！",
@@ -55,7 +58,10 @@ const water = [-1.1, 0, 1.1].flatMap((dx) => [-0.6, 0.6].map((dz) => ({ x: pond.
 // 虫は林の中だけに出す。頂上の広場まで届く広さにすると、眺めの重い所で描く物が増える
 const WOODS = { x: insectWoods.x, z: insectWoods.z, r: 15 };
 
-export const withLife = (area) => ({
+/** 定義のうち、ここで足す欄。 */
+interface Settled { ponds: Point[]; solids: Obstacle[]; residents: Resident[]; missions: Mission[] }
+
+export const withLife = <A extends Settled>(area: A) => ({
   ...area,
   ponds: [...area.ponds, POND],
   solids: [...area.solids, ...water],

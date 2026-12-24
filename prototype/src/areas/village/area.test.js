@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../../movement.ts";
 import { doorsOf, roomOf } from "../../rooms.ts";
-import { createWorld } from "../../world.js";
+import { createWorld } from "../../world.ts";
 import * as AREAS from "../index.js";
 import { canal, pierGate, water, wheel } from "./area.ts";
 import { village } from "./index.js";

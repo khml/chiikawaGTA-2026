@@ -1,6 +1,6 @@
 // 虫が出る場所、逃げ方、網が届く距離の決まり。描画は扱わない。
 import { availableAt, pickCreature } from "./creatures.ts";
-import { distanceToLine } from "./layout.js";
+import { distanceToLine } from "./layout.ts";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 interface Plant extends Point { kind: string; fence?: boolean; turn: number; solid: number }

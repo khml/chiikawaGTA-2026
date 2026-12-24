@@ -1,6 +1,6 @@
 // 車の乗り降りと運転、視点の回転。
 import { door, inside, overlap } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { nodes: NODES, roadside } = meadow;
 

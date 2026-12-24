@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.ts";
 import { MissionBoard } from "../../missions.ts";
 import { BODY_RADIUS } from "../../movement.ts";
 import { carCircles } from "../../vehicle.ts";
 import { VILLAGER_RADIUS } from "../../villagers.ts";
-import { createWorld } from "../../world.js";
+import { createWorld } from "../../world.ts";
 import { meadow } from "../meadow/index.js";
 import { flagRace, LAPS, poles, stage } from "./area.ts";
 import { PLACES, SEATS } from "./concert.ts";
@@ -164,6 +164,6 @@ test("演奏する4体は舞台の上に並び、開始の場所と客席は物�
   for (const [x, z] of PLACES) assert.ok(Math.hypot(x, z) + BODY_RADIUS < stage.r);
   const seats = SEATS.map(([x, z]) => ({ x: onStage.x + x, z: onStage.z + z }));
   for (const spot of [concert.start, ...seats]) {
-    for (const o of area.obstacles) assert.ok(Math.hypot(spot.x - o.x, spot.z - o.z) - o.r > VILLAGER_RADIUS, JSON.stringify({ spot, o }));
+    for (const o of /** @type {import("../../movement.ts").Circle[]} */ (area.obstacles)) assert.ok(Math.hypot(spot.x - o.x, spot.z - o.z) - o.r > VILLAGER_RADIUS, JSON.stringify({ spot, o }));
   }
 });

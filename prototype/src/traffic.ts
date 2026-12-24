@@ -1,6 +1,6 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
 import { WRECKED_TRAFFIC_CLEAR_SECONDS } from "./tuning.ts";
-import { distanceToLine, headingOn, LANE_OFFSET, pointOn, polyline, ROAD_WIDTH, roadHalfOf } from "./layout.js";
+import { distanceToLine, headingOn, LANE_OFFSET, type Line, pointOn, polyline, ROAD_WIDTH, roadHalfOf } from "./layout.ts";
 import { CarDamage } from "./damage.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
@@ -11,8 +11,6 @@ import { lightsAt } from "./signals.ts";
 import type { Pose } from "./vehicle.ts";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehicle.ts";
 
-/** 点の列と、始点から各点までの長さ。 */
-interface Line { points: Point[]; lengths: number[]; length: number }
 /**
  * 車が走る線。from と to は分かれ目の名前で、曲がり道（turn）には付かない。
  * stop は止まる所から車線の終わりまでの長さ。approach は、信号のある分かれ目へ向かう車線だけが持つ。
@@ -24,7 +22,7 @@ export interface Segment extends Line { kind: "lane" | "turn"; from?: string; to
    */
   crossedBy?: Set<Segment>;
 }
-/** エリアの道。layout.js の networkOf が作る。 */
+/** エリアの道。layout.ts の networkOf が作る。 */
 export interface Network {
   nodes: Record<string, Point>;
   roads: { from: string; to: string; half?: number }[];
@@ -115,10 +113,10 @@ function laneSegment(network: Network, from: string, to: string): Segment {
     const left = leftOf(headingOn(road, distance));
     return { x: p.x + left.x * LANE_OFFSET, z: p.z + left.z * LANE_OFFSET };
   });
-  return polyline(points, { kind: "lane", from, to, ...stopFor(network, from, to) });
+  return polyline(points, { kind: "lane" as const, from, to, ...stopFor(network, from, to) });
 }
 
-function stopFor({ roads, signals = [] }: Network, from: string, to: string) {
+function stopFor({ roads, signals = [] }: Network, from: string, to: string): Pick<Segment, "stop" | "approach"> {
   if (!signals.includes(to)) return { stop: STOP_BEFORE_TURN };
   const road = roads.find((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from));
   const approach = roadHalfOf(road) > ROAD_WIDTH / 2 ? "main" : "side";

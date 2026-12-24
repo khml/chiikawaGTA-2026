@@ -1,6 +1,6 @@
 // 住人が持ち場の間を歩く道すじ。道の脇を通り、物をよけ、車道は渡るだけにする。描画には依存しない。
 // route.ts の道案内は道の中心を通るので、そのまま住人に使うと町の車を止めてしまう。
-import { roadHalfOf } from "./layout.js";
+import { roadHalfOf } from "./layout.ts";
 import type { Obstacle, Point } from "./movement.ts";
 
 export interface WalkArea {

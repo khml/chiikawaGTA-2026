@@ -1,5 +1,5 @@
 // 家具をお店で買い、おうちの部屋に飾る。買う所から、実際のキーと指で行う。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { FURNITURE as ALL } from "../src/decor.ts";
 
 const { shop: SHOP } = meadow;

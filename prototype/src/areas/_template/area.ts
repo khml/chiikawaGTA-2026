@@ -1,7 +1,9 @@
 // 新しいエリアのひな型。フォルダーごと写して使う。
 // 座標はエリアの中心を原点にして書く。1辺60mの四角の中に収める。
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
+import { hedge, type Landmark, missionSpots, residentSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
+import type { Mission } from "../../missions.ts";
+import type { Resident } from "../../villagers.ts";
 
 /** 草原から見た方角。 */
 const side = "south";
@@ -17,9 +19,9 @@ const circuits = createCircuits([{ x: 0, z: 6, rx: 6, rz: 4 }]);
 const parking = [roadside("entry", "right", 0.4, -PARKING_OFFSET)];
 // 車で壊れる小物には、エリア内で重ならない id と、breaks（"small" か "bush" か "tree"）を書く。
 // 壊れ方は props/prop-break.js が kind ごとに持ち、view.js は breakable に形を渡す
-const landmarks = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face: 0 }];
+const landmarks: Landmark[] = [{ kind: "house", x: 0, z: -6, r: 1.6, color: "#c3aee6", face: 0 }];
 
-const missions = [
+const missions: Mission[] = [
   {
     title: "ためしのおつかい", start: { x: -5, z: -3 }, seconds: 60, reward: 100,
     stages: [{ text: "となりの光まで行こう", short: "光まで行く", targets: [{ x: 6, z: -3 }] }],
@@ -27,7 +29,7 @@ const missions = [
 ];
 
 // 持ち場に立つ住人の例。who は villagers.js の姿の名前で、thing は持ち場に置く物（要らなければ省く）
-const residents = [{ who: "plain", x: 6, z: 3, face: 0 }];
+const residents: Resident[] = [{ who: "plain", x: 6, z: 3, face: 0 }];
 
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
 const plants = [...hedge(), ...passageHedge(side), ...scatter({ ...network, circuits, landmarks }, [

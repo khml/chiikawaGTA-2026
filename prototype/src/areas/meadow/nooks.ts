@@ -50,7 +50,7 @@ const run = (style: WallStyle, minX: number, maxX: number, minZ: number, maxZ: n
 };
 
 /**
- * 路地の通れる幅の中身（塀の内側）。場所は outskirts.js の RESERVED.alleys の中。
+ * 路地の通れる幅の中身（塀の内側）。場所は outskirts.ts の RESERVED.alleys の中。
  * 車の直径（1.7m）より狭く、キャラ（直径0.72m）より広い。
  */
 export const PASSAGES: Record<string, Rect> = {

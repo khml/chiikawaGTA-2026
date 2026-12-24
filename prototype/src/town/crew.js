@@ -15,7 +15,7 @@ export class Crew {
    * cars は町が増やしたり減らしたりするので、写さずにそのまま持つ。
    * @param {{
    *   characters: import("../character.js").Character[], cars: import("../car.js").Car[],
-   *   around: import("./surroundings.js").Surroundings, bounds: any,
+   *   around: import("./surroundings.ts").Surroundings, bounds: any,
    * }} parts
    */
   constructor({ characters, cars, around, bounds }) {

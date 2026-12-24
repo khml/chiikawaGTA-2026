@@ -1,6 +1,6 @@
 // 車を運転する。
 import { hitSounds } from "../impact-sounds.ts";
-import { distanceToLine } from "../layout.js";
+import { distanceToLine } from "../layout.ts";
 import { turnToward } from "../movement.ts";
 import { shove } from "../shove.ts";
 import { groundAt } from "../terrain.ts";
@@ -19,7 +19,7 @@ function boostAt(area, p) {
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, spare: import("../car.js").Car,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, spare: import("../car.js").Car,
  *   destruction: import("../destruction.ts").Destruction, shake: import("../shake.ts").Shake, listener: import("../sounds.ts").Listener,
  *   hud: import("../hud.js").MissionHud, view: import("./build.js").View, held: any,
  * }} parts

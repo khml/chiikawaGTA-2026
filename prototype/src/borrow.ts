@@ -1,5 +1,5 @@
 // 止まった町の車を代わってもらう、返すの決まりと、車を貸して道の脇で待つ住人の動き。描画は扱わない。
-import { pointOn } from "./layout.js";
+import { pointOn } from "./layout.ts";
 import type { CarDamage } from "./damage.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";

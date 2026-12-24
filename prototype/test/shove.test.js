@@ -3,14 +3,14 @@ import * as THREE from "three";
 import { Character, DODGE_JUMP } from "../src/character.js";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { baseMeadow } from "../src/areas/meadow/area.js";
+import { baseMeadow } from "../src/areas/meadow/area.ts";
 import { CAR_TYPES } from "../src/car-types.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { shove, slide } from "../src/shove.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles, collideCar, driveCar, ownedCircles, TURBO_SPEED } from "../src/vehicle.ts";
 import { isInPath, passable, threatsTo, Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const OPEN = 1000;

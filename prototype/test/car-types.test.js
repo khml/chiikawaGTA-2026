@@ -7,7 +7,7 @@ import * as AREAS from "../src/areas/index.js";
 import { CHASE_SECONDS } from "../src/areas/field/boss.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { carCircles, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const { areas } = createWorld(Object.values(AREAS));

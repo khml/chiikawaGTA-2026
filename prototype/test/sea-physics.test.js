@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { beach } from "../src/areas/beach/area.ts";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { CarBody } from "../src/car-body.ts";
 import { LOOSE_KINDS } from "../src/loose.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { CAR_RADIUS, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, beach]);
 const [, area] = world.areas;

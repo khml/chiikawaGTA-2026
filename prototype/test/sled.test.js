@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { RESERVED } from "../src/areas/mountain/reserved.js";
+import { RESERVED } from "../src/areas/mountain/reserved.ts";
 import {
   COUNTER, COURSES, coursePlay, createSled, headingTo, HUT, JumpMeter, readRecords, SLED_LIMIT, SLED_MAX, SLED_MISSIONS, SledBook,
   sledHeight, stepSled,
@@ -15,7 +15,7 @@ import { markOf, missionsOf, restorable, takeUp } from "../src/resume.ts";
 import { groundAt, useGround } from "../src/terrain.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { collideCar, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const area = world.areas.find(({ id }) => id === "mountain");

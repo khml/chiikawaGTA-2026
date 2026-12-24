@@ -1,7 +1,7 @@
 // 大きな森の見た目。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { glints } from "../../materials.js";
 import { inSteps } from "../../piecemeal.ts";
 import { forest as farWoods } from "../../props/backdrop.js";

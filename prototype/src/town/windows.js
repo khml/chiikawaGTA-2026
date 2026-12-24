@@ -1,11 +1,11 @@
 // 町の外から中を見る窓口。足した遊びに渡す town と、開発者ツールと自動テストが使う game。
 import { openStorage } from "../shop.ts";
-import { onKey } from "./keys.js";
+import { onKey } from "./keys.ts";
 
 /**
  * 足した遊びに渡す、町の窓口。parts の物は、そのまま見せる。
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   features: import("../features.ts").Features, clock: import("../daytime.ts").DayClock, flight: import("../flying.ts").Flight,
  *   hud: import("../hud.js").MissionHud, shop: import("../shop.ts").Shop,
  *   touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, parts: Record<string, any>,
@@ -59,7 +59,7 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
 /**
  * 開発者ツールと自動テストから状態を確かめるための窓口。
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   clock: import("../daytime.ts").DayClock, frames: ReturnType<typeof import("./frames.js").startFrames>, parts: Record<string, any>,
  * }} options
  */

@@ -1,5 +1,7 @@
 // 音をその場で作って鳴らす。録音した音のファイルは、共有用のファイルが大きくなるので使わない。
-import { SOUNDS } from "./sounds.ts";
+import { SOUNDS, type SoundNote } from "./sounds.ts";
+
+interface Parts { Context?: typeof AudioContext; storage?: Pick<Storage, "getItem" | "setItem"> | null; isHidden?: () => boolean }
 
 const SAVE_KEY = "chiikawa-town-sound";
 const LOG_LIMIT = 300;
@@ -12,7 +14,7 @@ const RAIN_LOOP_SECONDS = 2;
 const RIVER_VOLUME = 0.09;
 const RIVER_LOOP_SECONDS = 3;
 
-function openSaved(storage) {
+function openSaved(storage: Parts["storage"]) {
   try {
     return storage?.getItem(SAVE_KEY) !== "off";
   } catch {
@@ -21,20 +23,20 @@ function openSaved(storage) {
 }
 
 /** Context は音の機能。ない機器では undefined を渡すと、何も鳴らさずに動く。 */
-export function createAudio({ Context, storage, isHidden = () => false }) {
+export function createAudio({ Context, storage, isHidden = () => false }: Parts) {
   let on = openSaved(storage);
-  let context;
-  let master;
-  let noise;
-  let engine;
-  let shower;
-  let stream;
+  let context: AudioContext | undefined;
+  let master: GainNode | undefined;
+  let noise: AudioBuffer;
+  let engine: { tone: OscillatorNode; gain: GainNode } | undefined;
+  let shower: { gain: GainNode } | undefined;
+  let stream: { gain: GainNode } | undefined;
   let broken = !Context;
   // 画面なしの確認では耳で確かめられないので、鳴らした音だけを残す
-  const log = [];
+  const log: { name: string; volume: number; pan: number }[] = [];
 
   /** 音の不具合で、ゲームまで止めない。 */
-  const safely = (action) => {
+  const safely = <T>(action: () => T): T | undefined => {
     if (broken) return undefined;
     try {
       return action();
@@ -60,20 +62,26 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
 
   const audible = () => !broken && on && !isHidden() && context?.state === "running";
 
-  function source({ wave, from, to }, start, end) {
-    const node = wave === "noise" ? context.createBufferSource() : context.createOscillator();
-    let out = node;
-    let { frequency } = node;
-    if (wave === "noise") {
-      node.buffer = noise;
-      node.loop = true;
-      out = context.createBiquadFilter();
-      out.type = "bandpass";
-      node.connect(out);
-      ({ frequency } = out);
-    } else node.type = wave;
-    frequency.setValueAtTime(from, start);
-    frequency.exponentialRampToValueAtTime(to, end);
+  /** 1音の出どころ。雑音は、高さの代わりに、通す音の帯を動かす。 */
+  function voice(wave: SoundNote["wave"]) {
+    if (wave !== "noise") {
+      const node = context.createOscillator();
+      node.type = wave;
+      return { node, out: node };
+    }
+    const node = context.createBufferSource();
+    node.buffer = noise;
+    node.loop = true;
+    const out = context.createBiquadFilter();
+    out.type = "bandpass";
+    node.connect(out);
+    return { node, out };
+  }
+
+  function source({ wave, from, to }: SoundNote, start: number, end: number): AudioNode {
+    const { node, out } = voice(wave);
+    out.frequency.setValueAtTime(from, start);
+    out.frequency.exponentialRampToValueAtTime(to, end);
     node.start(start);
     node.stop(end);
     return out;
@@ -94,7 +102,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
   }
 
   /** 雨や川の音は鳴り続けるので、作り直さずに大きさだけを変える。swell は、時刻ごとの強弱。 */
-  function buildBed(seconds, cutoff, swell = (/** @type {number} */ _t) => 1) {
+  function buildBed(seconds: number, cutoff: number, swell = (_t: number) => 1) {
     const loop = context.createBufferSource();
     loop.buffer = context.createBuffer(1, context.sampleRate * seconds, context.sampleRate);
     const samples = loop.buffer.getChannelData(0);
@@ -111,7 +119,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
   }
 
   // 雨と聞き分けられるよう、こもった音に、こぽこぽという強弱を付ける。くり返しの継ぎ目が出ない速さにする
-  const bubble = (t) => 0.55 + 0.25 * Math.sin((t * Math.PI * 2 * 7) / RIVER_LOOP_SECONDS)
+  const bubble = (t: number) => 0.55 + 0.25 * Math.sin((t * Math.PI * 2 * 7) / RIVER_LOOP_SECONDS)
     + 0.2 * Math.sin((t * Math.PI * 2 * 17) / RIVER_LOOP_SECONDS);
 
   return {
@@ -147,12 +155,12 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
       });
     },
 
-    play(name, { volume = 1, pan = 0 } = {}) {
+    play(name: string, { volume = 1, pan = 0 } = {}) {
       if (!audible()) return;
       safely(() => {
         const sound = SOUNDS[name];
         const place = context.createStereoPanner?.() ?? context.createGain();
-        if (place.pan) place.pan.value = pan;
+        if ("pan" in place) place.pan.value = pan;
         place.connect(master);
         for (const note of sound.notes) {
           const start = context.currentTime + (note.at ?? 0);
@@ -168,7 +176,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     },
 
     /** speed は最高速度に対する割合。乗っていないときは null。rough は傷んだ車のがたつき。 */
-    engine(speed, rough = false) {
+    engine(speed: number | null, rough = false) {
       if (!context || (speed === null && !engine)) return;
       safely(() => {
         engine ??= buildEngine();
@@ -184,7 +192,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     },
 
     /** amount は降り方（0〜1）。 */
-    rain(amount) {
+    rain(amount: number) {
       if (!context || (!amount && !shower)) return;
       safely(() => {
         shower ??= buildBed(RAIN_LOOP_SECONDS, 2400);
@@ -195,7 +203,7 @@ export function createAudio({ Context, storage, isHidden = () => false }) {
     },
 
     /** amount は川の近さ（0〜1）。 */
-    river(amount) {
+    river(amount: number) {
       if (!context || (!amount && !stream)) return;
       safely(() => {
         stream ??= buildBed(RIVER_LOOP_SECONDS, 900, bubble);
@@ -223,16 +231,16 @@ const TAPPABLE = "button:not(:disabled):not(#buttons button):not(#turn-left):not
 const CLICK_AFTER_TOUCH_MS = 700;
 
 /** ボタンを押した瞬間に1回だけ知らせる。タッチのあとに届く click は数えない。 */
-export function listenButtons(onTap) {
+export function listenButtons(onTap: () => void) {
   let touchedAt = -Infinity;
-  const inShop = (event) => /** @type {Element} */ (event.target).closest?.("#shop");
+  const inShop = (event: Event) => (event.target as Element).closest?.("#shop");
   // お店の一覧は指でなぞって動かすので、触れただけでは鳴らさない
   addEventListener("touchstart", (event) => {
-    if (!/** @type {Element} */ (event.target).closest?.(TAPPABLE) || inShop(event)) return;
+    if (!(event.target as Element).closest?.(TAPPABLE) || inShop(event)) return;
     touchedAt = event.timeStamp;
     onTap();
   }, { capture: true, passive: true });
   addEventListener("click", (event) => {
-    if (/** @type {Element} */ (event.target).closest?.(TAPPABLE) && (inShop(event) || event.timeStamp - touchedAt >= CLICK_AFTER_TOUCH_MS)) onTap();
+    if ((event.target as Element).closest?.(TAPPABLE) && (inShop(event) || event.timeStamp - touchedAt >= CLICK_AFTER_TOUCH_MS)) onTap();
   }, true);
 }

@@ -1,6 +1,6 @@
 // 渡し船の通り道と、止まる所。進み方はバス（bus.ts）と同じ計算を使う。描画に依存しない。
 import type { Line, Stop } from "./bus.ts";
-import { polyline } from "./layout.js";
+import { polyline } from "./layout.ts";
 import type { Circle, Point } from "./movement.ts";
 import { BRIDGE_PILLARS, type Landing, nearestOnRiver, onRiver, RIVER } from "./river.ts";
 

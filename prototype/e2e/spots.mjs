@@ -1,5 +1,5 @@
 // 確認で何度も使う場所と、めり込みを調べる式（式はゲームの画面の中で評価する）。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { parking: PARKING } = meadow;
 

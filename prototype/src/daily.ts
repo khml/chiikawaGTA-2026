@@ -2,7 +2,7 @@
 // 場所を数字で書かず道と建物から選ぶのは、エリアが広がっても終えられる依頼になるようにするため。
 import { RUN_SPEED } from "./character.js";
 import { CAR, FOOT, START } from "./economy.ts";
-import { pointOn, polyline } from "./layout.js";
+import { pointOn, polyline } from "./layout.ts";
 import type { Mission, MissionPoint, MissionStage } from "./missions.ts";
 import type { Obstacle, Point, Rect } from "./movement.ts";
 import { inSteps, type Steps } from "./piecemeal.ts";

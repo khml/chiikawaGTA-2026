@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../../movement.ts";
 import { LANDINGS } from "../../river.ts";
 import { CAR_CLIMB } from "../../terrain.ts";
 import * as AREAS from "../index.js";
-import { createWorld } from "../../world.js";
+import { createWorld } from "../../world.ts";
 import { mountain } from "./index.js";
 import { heightAt, PEAK, PLAZA_RADIUS } from "./hills.ts";
-import { RESERVED } from "./reserved.js";
+import { RESERVED } from "./reserved.ts";
 
 const grid = (step, limit = mountain.half) => {
   const count = Math.floor((limit * 2) / step) + 1;
@@ -83,7 +83,8 @@ const CELL = 0.5;
 function walk() {
   const world = createWorld(Object.values(AREAS));
   const area = world.areas.find(({ id }) => id === "mountain");
-  const { center, half, obstacles } = area;
+  const { center, half } = area;
+  const obstacles = /** @type {import("../../movement.ts").Circle[]} */ (area.obstacles);
   const { bounds } = world;
   const free = (i, k) => {
     const p = { x: i * CELL, z: k * CELL };

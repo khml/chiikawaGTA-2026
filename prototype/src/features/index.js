@@ -1,5 +1,5 @@
 // 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は town/windows.js の openTown を参照。
-import { create as bgm } from "./bgm.js";
+import { create as bgm } from "./bgm.ts";
 import { create as boat } from "./boat.js";
 import { create as ferry } from "./ferry.js";
 import { create as bookshop } from "./bookshop.js";
@@ -27,7 +27,7 @@ import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
 import { create as tower, createSettle as towerSettle } from "./tower.js";
-import { create as village } from "./village.js";
+import { create as village } from "./village.ts";
 import { create as villageLife } from "./village-life.js";
 import { create as weather } from "./weather.js";
 import { create as welcome } from "./welcome.js";

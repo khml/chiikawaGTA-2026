@@ -3,14 +3,14 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { beach } from "../src/areas/beach/area.ts";
 import { forest } from "../src/areas/forest/area.ts";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { fadeOccluders } from "../src/camera.js";
 import { DebrisPool } from "../src/debris.ts";
 import { Destruction } from "../src/destruction.ts";
 import { PlantBreak } from "../src/props/plant-break.js";
 import { Debris, DEBRIS_LIMITS } from "../src/props/debris.js";
 import { plantAll } from "../src/props/plants.js";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DIRECTIONS = [{ x: 1, z: 0 }, { x: 0, z: -1 }, { x: -0.6, z: 0.8 }];
 

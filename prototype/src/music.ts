@@ -3,7 +3,7 @@
 type Part = "melody" | "bass" | "chord" | "click";
 /** 譜面の音1つ。at は曲の始めからの秒数、hertz は高さ。 */
 export interface Note { at: number; part: Part; seconds: number; hertz: number }
-/** 音の出口。audio.js の createAudio が返す物の一部。 */
+/** 音の出口。audio.ts の createAudio が返す物の一部。 */
 interface Port { context: AudioContext; out: AudioNode }
 
 // 描画の遅いコマを挟んでも途切れないだけ、先の音まで予約する

@@ -1,6 +1,6 @@
 // 地面に敷く物と、草花。
 import * as THREE from "three";
-import { halfOf, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf } from "../layout.js";
+import { halfOf, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf } from "../layout.ts";
 import { Sculpture, toon } from "../style.js";
 import { water } from "../water-surface.js";
 import { bead } from "./shapes.js";

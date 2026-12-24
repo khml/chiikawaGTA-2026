@@ -54,7 +54,7 @@ const { results } = await runSuite(async ({ adv, cmd, draw, ev }) => {
       game.advance(s.sky==="snow"?20:1);game.prepareAll?.()})()`);
     await shoot(scene.name, scene.night);
   }
-  const towerAt = await from("src/areas/meadow/outskirts.js").then(async ({ RESERVED }) =>
+  const towerAt = await from("src/areas/meadow/outskirts.ts").then(async ({ RESERVED }) =>
     (await from("src/areas/meadow/tower.ts")).doorOf(RESERVED.tower)).catch(() => null);
   if (!towerAt || !new RegExp(only).test("展望台")) return;
   await ev(`game.features.get("weather").choose("summer");game.features.get("weather").set("sunny");game.quality.pin(0);

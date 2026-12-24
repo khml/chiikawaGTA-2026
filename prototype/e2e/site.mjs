@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import * as AREAS from "../src/areas/index.js";
-import { halfOf, outward, SIDES } from "../src/layout.js";
+import { halfOf, outward, SIDES } from "../src/layout.ts";
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };

@@ -1,8 +1,8 @@
 // 水車の里。森の北の通路から入る。池の水が水路を東へ流れて水車を回し、東の端の道は川の船着き場へ続く。
 import type { Circle, Point } from "../../movement.ts";
 import { residents, riverMissions } from "./errands.ts";
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.js";
-import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.js";
+import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
+import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 
 const side = "north";
 const half = 30;

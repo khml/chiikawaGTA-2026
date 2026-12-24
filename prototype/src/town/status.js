@@ -5,7 +5,7 @@ const byId = (id) => document.getElementById(id);
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, screens: import("./screens.js").Screens, flight: import("../flying.ts").Flight,
+ *   crew: import("./crew.js").Crew, screens: import("./screens.ts").Screens, flight: import("../flying.ts").Flight,
  *   shop: import("../shop.ts").Shop, repair: ReturnType<typeof import("../repair.js").createRepair>,
  *   actions: ReturnType<typeof import("./actions.js").createActions>,
  * }} parts

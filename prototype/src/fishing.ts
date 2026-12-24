@@ -1,6 +1,6 @@
 // 釣りの場所と、浮きが沈んでから引くまでの決まり。描画は扱わない。
 
-import { halfOf } from "./layout.js";
+import { halfOf } from "./layout.ts";
 import type { Point } from "./movement.ts";
 import { LANDINGS, riverFlows } from "./river.ts";
 
@@ -56,7 +56,7 @@ function bankSpot({ x, z }: Point): FishingSpot | null {
   return bank ? { place: "river", gap: Math.hypot(bank.x - x, bank.z - z), float: bank.float } : null;
 }
 
-/** そこから釣れる場所 { place, gap, float }。なければ null。areas は world.js のエリア。 */
+/** そこから釣れる場所 { place, gap, float }。なければ null。areas は world.ts のエリア。 */
 export function fishingSpot(position: Point, areas: FishingArea[]) {
   const bank = riverFlows(areas as { id: string }[]) ? bankSpot(position) : null;
   if (bank) return bank;

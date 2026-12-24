@@ -4,7 +4,7 @@ import * as AREAS from "../src/areas/index.js";
 import { ashore, boatCircles, createBoat, dockAt, mooring, nearestLanding, stepBoat } from "../src/boat.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { BRIDGE_PILLARS, gapToRiver, nearestOnRiver, onRiver, RIVER } from "../src/river.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const DT = 1 / 60;

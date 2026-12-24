@@ -10,7 +10,7 @@ import { ball, box, CREAM, DARK_WOOD, rod, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { SEASONS } from "../../weather.ts";
-import { flowerField } from "./area.js";
+import { flowerField } from "./area.ts";
 
 const LEAF = "#7fae86";
 

@@ -9,7 +9,7 @@ import { MissionBoard } from "../src/missions.ts";
 import { Later } from "../src/piecemeal.ts";
 import { markOf, restorable, takeUp } from "../src/resume.ts";
 import { createRouter } from "../src/route.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const router = createRouter(world.areas);

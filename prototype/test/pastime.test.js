@@ -5,7 +5,7 @@ import { meadow as area } from "../src/areas/meadow/index.js";
 import { resolvePosition } from "../src/movement.ts";
 import { Pastime, Stroll } from "../src/party.ts";
 import { doorsOf } from "../src/rooms.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([area]);
 const [meadow] = world.areas;

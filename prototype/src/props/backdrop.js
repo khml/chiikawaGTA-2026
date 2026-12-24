@@ -1,6 +1,6 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
-import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.js";
+import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.ts";
 import { glints } from "../materials.js";
 import { gapToRiver, riverFlows } from "../river.ts";
 import { place, Sculpture } from "../style.js";

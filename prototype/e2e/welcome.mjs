@@ -1,5 +1,5 @@
 // 始めの案内と場所の紹介。記録のない所から操作だけで最後まで進めること、飛ばす、見直す、記録のある人、部品との重なり。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { createPilot } from "./pilot.mjs";
 import { door } from "./spots.mjs";
 

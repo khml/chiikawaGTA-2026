@@ -2,13 +2,13 @@
 import { setLamps } from "../props/night.js";
 import { groundAt } from "../terrain.ts";
 import { onPress } from "../touch.js";
-import { onKey } from "./keys.js";
+import { onKey } from "./keys.ts";
 
 /**
  * @param {{
  *   town: Pick<import("./build.js").BuiltTown, "daylight" | "sun" | "sky" | "views" | "characters">,
  *   clock: import("../daytime.ts").DayClock, boards: import("../missions.ts").MissionBoard[], drawing: ReturnType<typeof import("../drawing.js").createDrawing>,
- *   hud: import("../hud.js").MissionHud, touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, screens: import("./screens.js").Screens,
+ *   hud: import("../hud.js").MissionHud, touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, screens: import("./screens.ts").Screens,
  * }} parts
  */
 export function createDaylight({ town, clock, boards, drawing, hud, touchMenu, screens }) {

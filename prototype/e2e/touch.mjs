@@ -1,6 +1,6 @@
 // スマートフォンの画面と、指での操作。
 import { door } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside, shop: SHOP } = meadow;
 

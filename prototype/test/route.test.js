@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { fishingSpot } from "../src/fishing.ts";
-import { distanceToLine, networkOf } from "../src/layout.js";
+import { distanceToLine, networkOf } from "../src/layout.ts";
 import { createRouter, NEAR } from "../src/route.ts";
 import { ARRIVE, Guidance, placesIn, STRAY } from "../src/route-guide.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const router = createRouter(world.areas);

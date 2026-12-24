@@ -1,6 +1,6 @@
 // 描画に依存しない、川の形。山のふもとから草原の西を通って海へ出る。
 // 見た目、舟、つり、地図が同じ値を使う。座標は世界の座標で、エリアには属さない。
-import { headingOn, pointOn, polyline } from "./layout.js";
+import { headingOn, pointOn, polyline } from "./layout.ts";
 
 import type { Point } from "./movement.ts";
 import type { HeightAt } from "./terrain.ts";
@@ -25,10 +25,10 @@ const course = BENDS.slice(1).flatMap((_, i) => {
 });
 
 /** 川の真ん中の線。始まりが山のふもと、終わりが海。 */
-export const RIVER: { points: (Point & { half: number })[]; lengths: number[]; length: number } = polyline(course, {});
+export const RIVER: { points: (Point & { half: number })[]; lengths: number[]; length: number } = { ...polyline(course), points: course };
 
 /** 山のふもとから along 進んだ所の、川の真ん中と、海へ向かう向き。 */
-export const onRiver = (along: number) => ({ ...pointOn(RIVER, along) as Point, heading: headingOn(RIVER, along) as number });
+export const onRiver = (along: number) => ({ ...pointOn(RIVER, along), heading: headingOn(RIVER, along) });
 
 // 区間ごとに、始まりの点から水ぎわまでの、いちばん遠い距離
 const REACHES = RIVER.points.slice(1).map((b, i) => Math.hypot(b.x - RIVER.points[i].x, b.z - RIVER.points[i].z) + Math.max(b.half, RIVER.points[i].half));

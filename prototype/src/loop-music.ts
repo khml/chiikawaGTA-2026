@@ -6,7 +6,7 @@ import type { Tune, TuneNote } from "./town-tunes.ts";
 const AHEAD = 1;
 
 interface Port { context: BaseAudioContext; out: GainNode }
-/** 音の出口。audio.js の createAudio が返す物の一部。time は音の時計で、鳴らせない間は null。 */
+/** 音の出口。audio.ts の createAudio が返す物の一部。time は音の時計で、鳴らせない間は null。 */
 interface Outlet { open(): Port | null; time: number | null }
 /** 鳴っている曲1つ。origin は曲の始めの時刻、ramp は音量の割合の移り変わり。 */
 interface Voice {

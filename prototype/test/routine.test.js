@@ -4,11 +4,11 @@ import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS, NIGHT_TIME } from "../src/daytime.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { DETOUR, KEEPING, PLAN, READING, Routine, settle, SLOTS, slotSeconds, SNACKS, Stroll, TOUR, WALK_SPEED, WATERSIDE, walkVia } from "../src/routine.ts";
-import { districtOf } from "../src/areas/meadow/outskirts.js";
+import { districtOf } from "../src/areas/meadow/outskirts.ts";
 import { COUNTER_SPOT, FLAG_SPOT, KEYS, SHOP_SPOT, STEPS } from "../src/stories.ts";
 import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
 import { createWalkGrid } from "../src/walk-path.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const areaOf = new Map(world.areas.flatMap((area) => (area.local.residents ?? []).map(({ who }) => [who, area])));

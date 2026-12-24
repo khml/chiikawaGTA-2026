@@ -1,5 +1,5 @@
 // 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.ts が動かす。
-import { RESERVED as MOUNTAIN } from "./areas/mountain/reserved.js";
+import { RESERVED as MOUNTAIN } from "./areas/mountain/reserved.ts";
 import { groundAt } from "./terrain.ts";
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { Object3D } from "three";

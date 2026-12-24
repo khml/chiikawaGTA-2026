@@ -1,7 +1,7 @@
 // 役割のある住人の1日。いつ、どこで、何をするかと、そこまでの歩き方を決める。描画には依存しない。
 // 居場所は時計だけから決まる。保存すると、開き直したときや昼夜を手で切り替えたときに時計と食い違う。
 import { CYCLE_SECONDS, DAWN_TIME, NIGHT_TIME } from "./daytime.ts";
-import { pointOn, polyline } from "./layout.js";
+import { pointOn, polyline } from "./layout.ts";
 import type { Point } from "./movement.ts";
 
 export type Slot = "morning" | "day" | "evening" | "night";
@@ -39,7 +39,7 @@ export interface Spot extends Point {
   /** お店を開けに来る所。利用者に見えていても現れてよい。 */
   opens?: boolean;
 }
-/** "post" は area.js の residents に書いた持ち場。配列は、その時間帯を等分して順に回る。 */
+/** "post" は area.ts の residents に書いた持ち場。配列は、その時間帯を等分して順に回る。 */
 export type Entry = "post" | Spot;
 export type Plan = Record<string, Record<Slot, Entry | Entry[]>>;
 
@@ -70,7 +70,7 @@ export const PLAN: Plan = {
   },
 };
 
-/** 持ち場の見回りに使う、area.js の居場所。 */
+/** 持ち場の見回りに使う、area.ts の居場所。 */
 export interface Post extends Point { who: string; face: number; area?: string; lift?: number; reach?: number; hop?: number }
 const POST_DOING: Record<string, { doing: string; via?: Point }> = {
   cook: { doing: "ラーメン屋でお店番", via: { x: 9.6, z: -3.4 } },

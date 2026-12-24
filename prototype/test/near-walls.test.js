@@ -4,9 +4,9 @@ import * as AREAS from "../src/areas/index.js";
 import { Destruction, RESTORE_SECONDS } from "../src/destruction.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { NearWalls } from "../src/near-walls.ts";
-import { Surroundings } from "../src/town/surroundings.js";
+import { Surroundings } from "../src/town/surroundings.ts";
 import { collideCar, driveCar, idOf } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const all = world.areas.flatMap((area) => area.obstacles);

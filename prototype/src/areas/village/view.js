@@ -1,6 +1,6 @@
 // 水車の里の見た目。scene の原点はエリアの中心。
 import * as THREE from "three";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, paths, pondWater, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";

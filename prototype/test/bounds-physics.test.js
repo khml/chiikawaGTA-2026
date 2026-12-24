@@ -6,7 +6,7 @@ import { LOOSE_KINDS, LooseThings } from "../src/loose.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { CAR_RADIUS, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const SPACING = 6;

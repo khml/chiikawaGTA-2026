@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TOWN_HALF, viewStretch } from "../src/layout.js";
+import { TOWN_HALF, viewStretch } from "../src/layout.ts";
 import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 import { speechOf } from "../src/villagers.ts";
 import { driveCar, MAX_SPEED } from "../src/vehicle.ts";

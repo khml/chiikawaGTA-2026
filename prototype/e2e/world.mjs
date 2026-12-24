@@ -1,5 +1,5 @@
 // エリアの行き来。車、徒歩、仲間連れのそれぞれで、草原から出て戻る。相手のエリアは #to= で受け取る。
-import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.js";
+import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.ts";
 
 // 草原の広さが変わっても確かめられるよう、草原の端からの距離で決める
 const INSIDE = TOWN_HALF - 7;

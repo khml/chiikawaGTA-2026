@@ -6,7 +6,7 @@ import { Bus } from "../src/bus.ts";
 import { banksNear, ferryRoute, standOf } from "../src/ferry.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { BRIDGE_PILLARS, gapToRiver, LANDINGS } from "../src/river.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 30;
 const { line, stops, landingOf } = ferryRoute(LANDINGS);

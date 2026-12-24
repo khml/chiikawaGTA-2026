@@ -2,8 +2,8 @@
 
 export function create(town) {
   const view = town.views.find(({ area }) => area.id === "village");
-  let dress = null;
-  let dressed;
+  let dress: ((season: string) => void) | null = null;
+  let dressed: string | undefined;
   // 里の見た目は、町が動き出したあとで作られる
   view?.whenBuilt(() => (dress = view.detail.userData.season));
   return {

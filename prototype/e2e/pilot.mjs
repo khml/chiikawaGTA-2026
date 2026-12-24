@@ -1,6 +1,6 @@
 // キーかタッチの操作だけで、キャラや車を目的地まで動かす操縦役。位置を直接書き換えると、
 // 物にふさがれて行けない場所や、時間が足りない依頼を見逃すので、遊びの確認ではこれを使う。
-import { LANE_OFFSET } from "../src/layout.js";
+import { LANE_OFFSET } from "../src/layout.ts";
 
 const CELL = 0.5;
 const BODY = { walk: 0.35, drive: 1.25 };

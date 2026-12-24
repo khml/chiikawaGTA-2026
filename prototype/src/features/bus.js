@@ -1,7 +1,7 @@
 // 草原を1周するバス。停留所で乗り降りし、行き先まで早送りもできる。進み方の決まりは bus.ts、乗り降りは line-ride.js。
 import * as THREE from "three";
 import { createBusModel, FLOOR, PASSENGER_SEATS, SEATS } from "../areas/meadow/bus-view.js";
-import { BUS_ROUTE, stopSolids } from "../areas/meadow/bus.js";
+import { BUS_ROUTE, stopSolids } from "../areas/meadow/bus.ts";
 import { alightSpots, besideStop, Bus, loopLine, stopLines } from "../bus.ts";
 import { createLineRide } from "../line-ride.js";
 import { sightOf } from "../sight.ts";

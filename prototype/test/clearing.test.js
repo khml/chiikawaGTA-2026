@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { findField, keepOutOf, localIn, makeClear, pointIn } from "../src/clearing.ts";
-import { HALF_SIZE } from "../src/layout.js";
+import { HALF_SIZE } from "../src/layout.ts";
 import { doorsOf } from "../src/rooms.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const areas = world.areas.map((a) => ({ ...a, residents: a.local.residents, meals: a.local.meals }));

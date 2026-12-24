@@ -1,4 +1,4 @@
-// 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
+// 描画に依存しないミッションの進み方。内容は各エリアの area.ts にある。
 import type { Point } from "./movement.ts";
 import type { Wallet } from "./notice-board.ts";
 import { countDone } from "./notice-board.ts";
@@ -6,7 +6,8 @@ import type { Talent } from "./talents.ts";
 import { groundAt } from "./terrain.ts";
 import { tipOf } from "./talents.ts";
 
-export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean }
+/** clue は、そばにある物の名前。宝さがしの手がかりになる。 */
+export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean; clue?: string }
 /** 依頼を進める側から見た、操作中の子。 */
 export interface Player extends Point {
   driving?: boolean; reach?: number; height?: number; talent?: Talent;

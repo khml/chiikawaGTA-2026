@@ -40,7 +40,7 @@ export function create(town) {
       player.step(heard ? id : null, heard && id ? CHANGE : CUT);
     },
     /** 1周を書き出して、振幅の最大を返す。画面なしの確認で、音割れがないかを調べる。 */
-    async render(name) {
+    async render(name: keyof typeof TUNES) {
       const { notes, seconds } = TUNES[name];
       const context = new OfflineAudioContext(1, Math.ceil(seconds * RENDER_RATE), RENDER_RATE);
       for (const note of notes) playNote(context, context.destination, note, note.at);

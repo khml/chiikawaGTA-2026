@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { heightAt, HOLLOW, KNOLL, TOP } from "../src/areas/_slope/hills.ts";
-import { slope } from "../src/areas/_slope/area.js";
-import { meadow } from "../src/areas/meadow/area.js";
+import { slope } from "../src/areas/_slope/area.ts";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { Vector3 } from "three";
 import { CarBody, REST_HEIGHT } from "../src/car-body.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
@@ -10,7 +10,7 @@ import { loadPhysics, Physics } from "../src/physics.ts";
 import { CAR_CLIMB, clearHeight, climbStep, groundAt, gradeAlong, tooSteep, useGround, WALK_CLIMB } from "../src/terrain.ts";
 import { COARSE_TICK_SECONDS, TICK_SECONDS } from "../src/ticks.ts";
 import { CAR_RADIUS, collideCar, driveCar, MAX_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, slope]);
 const area = world.areas[1];

@@ -1,7 +1,7 @@
 // 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
 import * as THREE from "three";
 import { whenCoarse } from "../coarse.js";
-import { roadHalfOf } from "../layout.js";
+import { roadHalfOf } from "../layout.ts";
 import { addInk, Sculpture, toon } from "../style.js";
 import { groundAt, isHilly, slopeAt } from "../terrain.ts";
 import { dropAt } from "../weather.ts";

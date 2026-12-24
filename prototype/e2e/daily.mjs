@@ -1,7 +1,7 @@
 // 日替わりの依頼を、掲示板で受けて5つの型すべて終える。同じ日の報酬が1回だけになることも見る。
 import * as AREAS from "../src/areas/index.js";
 import { dailiesFor, TYPES } from "../src/daily.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { createPilot } from "./pilot.mjs";
 
 /** 5つの型がそろうまでの、日付と型の組。 */

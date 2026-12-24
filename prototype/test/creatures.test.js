@@ -8,7 +8,7 @@ import { SHELL_MISSIONS } from "../src/field-guide.ts";
 import { BANKS, fishingSpot } from "../src/fishing.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { gapToRiver, LANDINGS } from "../src/river.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const areaOf = (id) => areas.find((area) => area.id === id);

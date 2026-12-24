@@ -1,5 +1,5 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
-import { pointOn as pointAlong } from "./layout.js";
+import { pointOn as pointAlong } from "./layout.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
 import type { CarOwner, Push } from "./shove.ts";

@@ -7,7 +7,7 @@ import { weeding } from "../src/areas/field/weeding.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { countDone, gradeOf, KITCHEN_TITLE, noticeList, passExam, RANKS, reasonOf, restoreRecord } from "../src/notice-board.ts";
 import { Shop } from "../src/shop.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const open = (definitions = Object.values(AREAS), wallet = { money: 0, done: {}, rank: 0 }) => {
   const { areas } = createWorld(definitions);
