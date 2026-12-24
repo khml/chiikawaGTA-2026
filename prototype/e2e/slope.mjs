@@ -1,4 +1,5 @@
 // 試しの坂（#slope）で、歩く、走る、車で上り下りする、止まるを、キーかタッチの操作で確かめる。
+import { WALK_SPEED } from "../src/character.js";
 import { createPilot } from "./pilot.mjs";
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, shot, up }) {
@@ -31,6 +32,25 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone,
   await walkFor(7);
   await stop();
   await ok("急な坂を下りられる", `${me}.y<0.5`);
+
+  /** 走らずに歩き続けて、高さが条件を満たすまで進む。その間に出た、いちばん速い歩みを返す。 */
+  const strollUntil = async (arrived) => {
+    let fastest = 0;
+    await pilot.walk(0, { stroll: true });
+    for (let t = 0; t < 30 && !(await ev(`${me}.y${arrived}`)); t += 0.5) {
+      await adv(0.5);
+      fastest = Math.max(fastest, await ev("game.characters[game.active].speed"));
+    }
+    await stop();
+    return fastest;
+  };
+  await standAt(20, 8, 0);
+  const upward = await strollUntil(">3.5");
+  await ok("急な坂を歩いて上れる", `${me}.y>3.5`);
+  await ev("game.view.yaw=Math.PI");
+  const downward = await strollUntil("<0.5");
+  await ok("急な坂を歩いて下りられる", `${me}.y<0.5`);
+  check("上り下りの間は、走らず歩く速さ", [upward, downward].every((v) => v > 0.3 && v <= WALK_SPEED * 1.05), `${upward} ${downward}`);
 
   await standAt(0, 3, 0);
   await walkFor(4);
