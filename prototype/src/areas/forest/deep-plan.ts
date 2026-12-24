@@ -72,7 +72,7 @@ export const TRAILS = [
 
 /** 住人の散歩道。泉のまわりと、谷の手前、北東の広場。 */
 export const WALKS = createCircuits([
-  { x: SPRING.x, z: SPRING.z, rx: 5.6, rz: 5.4 }, { x: -28, z: 45, rx: 3.5, rz: 2.6 }, { x: 27, z: -29, rx: 2.6, rz: 3.6 },
+  { x: SPRING.x, z: SPRING.z, rx: 5.6, rz: 5.4 }, { x: -28, z: 45, rx: 3.5, rz: 2.6 }, { x: 26.5, z: -27, rx: 2.6, rz: 3.2 },
 ]);
 
 /** 泉の水の深い所、木の上の家の幹、休む切り株。見た目は deep-view.js が描く。水辺の座る切り株は、座った子が押し出されないよう入れない。 */

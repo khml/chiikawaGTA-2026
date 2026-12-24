@@ -74,7 +74,8 @@ test("川から遠い所では、浮かべる川の場所がなく、水の音�
   const near = onRiver(150);
   assert.ok(Math.abs(alongNear(near) - 150) < 1);
   assert.equal(loudness(near), 1);
-  const far = { x: near.x + SEE_WITHIN + 20, z: near.z };
+  // 川は曲がるので、点のすぐ横ではなく、川のどこよりも東に取る
+  const far = { x: Math.max(...RIVER.points.map(({ x }) => x)) + SEE_WITHIN + 20, z: near.z };
   assert.equal(alongNear(far), null);
   assert.equal(loudness(far), 0);
 });

@@ -14,6 +14,7 @@ import { ladderAngle, TREE_DECK_HEIGHT, TRUNK_RADIUS } from "./treehouse.ts";
 
 const BARK = "#a97c55";
 const STEM = "#fff1d6";
+const CAPS = ["#7fc4b4", "#a598cf", "#e0a878"];
 const GLOWS = ["#8ff0d0", "#c3b4ff", "#ffd2a0"];
 const puff = new THREE.SphereGeometry(1, 9, 6);
 const post = new THREE.CylinderGeometry(1, 1, 1, 6);
@@ -89,15 +90,18 @@ function valleyMeshes(scene) {
   const base = glowDisc(1, 1, "#163c34");
   SHROOMS.forEach(([x, z, size], i) => {
     s.add(lathe([[0.3, 0], [0.24, 1.1], [0, 1.15]], 7), STEM, [x, 0, z], { scale: [size, size * 1.3, size] });
+    const shape = lathe([[0.1, 0], [1.05, 0.02], [0.85, 0.45], [0.45, 0.75], [0, 0.85]], 9);
+    // 光るかさは昼に消えるので、同じ形をひと回り小さくして、いつも見えるかさを内側に置く
+    const inner = size * 0.94;
+    s.add(shape, CAPS[i % CAPS.length], [x, size * 1.32, z], { scale: [inner, inner, inner] });
     const cap = new Sculpture();
-    cap.add(lathe([[0.1, 0], [1.05, 0.02], [0.85, 0.45], [0.45, 0.75], [0, 0.85]], 9), "#ffffff", [x, size * 1.3, z], { scale: [size, size, size] });
+    cap.add(shape, "#ffffff", [x, size * 1.3, z], { scale: [size, size, size] });
     caps.push({ color: GLOWS[i % GLOWS.length], geometry: cap.geometry() });
     pools.push(base.geometry.clone().scale(size * 2.6, 1, size * 2.6).translate(x, 0.05, z));
   });
   place(s.geometry(), group, { ink: null });
   GLOWS.forEach((color, i) => {
-    const day = ["#7fc4b4", "#a598cf", "#e0a878"][i];
-    group.add(litPane(mergeGeometries(caps.filter((c) => c.color === color).map((c) => c.geometry)), color, day));
+    group.add(litPane(mergeGeometries(caps.filter((c) => c.color === color).map((c) => c.geometry)), color, CAPS[i]));
   });
   base.geometry = mergeGeometries(pools);
   group.add(base);

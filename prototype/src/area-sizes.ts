@@ -18,7 +18,7 @@ declare const WIDE_TOWNS: boolean;
 export const TRIAL = typeof WIDE_TOWNS === "undefined" ? globalThis.process?.env.WIDE_TOWNS === "1" : WIDE_TOWNS;
 
 /** いまの広さ。里は森より後に広げる。先に広げると、草原との間に川の通る幅が残らない。 */
-export const SIZES: Sizes = TRIAL ? GOAL : BASE;
+export const SIZES: Sizes = TRIAL ? GOAL : { ...BASE, forest: GOAL.forest };
 
 export interface Seat extends Point { half: number }
 /** 町の中心と広さ。world.ts がつなぎ方から決める位置と同じになる。川は世界を作る前に引くので、ここで先に決める。 */

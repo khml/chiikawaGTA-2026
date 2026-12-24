@@ -26,6 +26,8 @@ import { create as mountainLife } from "./mountain-life.js";
 import { create as nooks } from "./nooks.js";
 import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
+import { create as forestTouch } from "./forest-touch.js";
+import { create as treehouse, createSettle as treehouseSettle } from "./treehouse.js";
 import { create as tower, createSettle as towerSettle } from "./tower.js";
 import { create as village } from "./village.ts";
 import { create as villageLife } from "./village-life.js";
@@ -46,6 +48,7 @@ export const FEATURES = [
   storefronts,
   // 上にいる間は、仲間の動きと行動ボタンを先に引き受ける
   tower,
+  treehouse,
   mountain,
   friends,
   stories,
@@ -55,6 +58,7 @@ export const FEATURES = [
   // 車が跳んだかは、物理の車を進めたあとに調べる
   sled,
   weather,
+  forestTouch,
   village,
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,
@@ -77,5 +81,6 @@ export const FEATURES = [
   route,
   save,
   towerSettle,
+  treehouseSettle,
   mountainSettle,
 ];

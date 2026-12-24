@@ -3,7 +3,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { setLamps } from "../../props/night.js";
 import { forest } from "./area.ts";
-import { deepNetwork, SIGN_SHAPES, signsOf } from "./deep-plan.ts";
+import { deepNetwork, SIGN_SHAPES, signsOf, VALLEY } from "./deep-plan.ts";
 import { buildDeep } from "./deep-view.js";
 import { buildPads } from "./pads-view.js";
 import { buildSigns, signShape } from "./sign-view.js";
@@ -34,6 +34,25 @@ test("光源を増やさず、夜だけ光る素材で見せる", () => {
   setLamps(1);
   assert.ok(glowing.every(({ material }) => material.visible));
   setLamps(0);
+});
+
+test("谷のきのこは、灯りの消える昼も、かさが見える", () => {
+  const { scene, meshes } = built();
+  scene.updateMatrixWorld(true);
+  setLamps(0);
+  const ray = new THREE.Raycaster();
+  const shown = meshes.filter(({ material }) => material.visible && material.side !== THREE.BackSide);
+  const colors = new Set();
+  for (let x = -9; x <= 9; x += 0.1) {
+    for (let z = -9; z <= 9; z += 0.1) {
+      ray.set(new THREE.Vector3(VALLEY.x + x, 3, VALLEY.z + z), new THREE.Vector3(0, -1, 0));
+      const [hit] = ray.intersectObjects(shown, false);
+      if (!hit || hit.point.y < 0.5) continue;
+      const { color } = /** @type {THREE.Mesh} */ (hit.object).geometry.attributes;
+      if (color) colors.add([color.getX(hit.face.a), color.getY(hit.face.a), color.getZ(hit.face.a)].map((v) => v.toFixed(2)).join());
+    }
+  }
+  assert.ok(colors.size >= 3, [...colors].join(" "));
 });
 
 test("道しるべの上の形は、どの2つも違う", () => {

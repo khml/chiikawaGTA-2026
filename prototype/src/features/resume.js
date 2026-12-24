@@ -39,7 +39,7 @@ export function create(town) {
   /** 部屋、空、舞台、バスや舟の上は開き直した町で立てないので、その間は直前の場所を残す。 */
   function place() {
     // 展望台の上は、開き直すと立てないので、扉の前を残す
-    const below = town.features.get("tower")?.ground;
+    const below = town.features.get("tower")?.ground ?? town.features.get("treehouse")?.ground;
     if (below) spot = { x: below.x, z: below.z, car: null };
     else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || ["bus", "boat", "ferry"].some((id) => town.features.get(id)?.riding))) {
       const { driving } = town;

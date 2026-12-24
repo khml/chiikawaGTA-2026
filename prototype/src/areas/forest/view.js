@@ -11,6 +11,8 @@ import { petal, plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { undergrowth } from "./area.ts";
+import { buildDeep } from "./deep-view.js";
+import { buildSigns } from "./sign-view.js";
 
 const MOSS = "#94bd5e";
 const STEM = "#fff1d6";
@@ -490,7 +492,8 @@ export const build = inSteps(function* (area, scene) {
     if (mark.kind === "mushhouse") houseLights(mesh, scene, mark);
     return [mesh];
   };
-  const tall = [];
+  const tall = [...buildDeep(scene)];
+  buildSigns(area.signs, scene);
   for (const mark of area.landmarks) {
     tall.push(...build(mark));
     yield;

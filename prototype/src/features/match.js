@@ -44,7 +44,7 @@ export function createPlayground(town, { isClear, onFinish }) {
 
   function start(id) {
     // 遊び場は地上なので、上から始めると仲間だけが引き戻される
-    const reason = town.features.get("tower")?.aloft ? "展望台を降りてから遊ぼう" : refusal();
+    const reason = ["tower", "treehouse"].some((id) => town.features.get(id)?.aloft) ? "高い所を降りてから遊ぼう" : refusal();
     if (reason) return town.say(reason);
     const leader = town.leader;
     const shapes = GAMES.find((g) => g.id === id).shapes;

@@ -1,6 +1,8 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
 import { seatsOf, SIZES } from "./area-sizes.ts";
+import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
+import type { Point } from "./movement.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -35,7 +37,8 @@ type Place = Omit<Scene, "night">;
 const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}・昼` }, { ...place, name: `${place.name}・夜`, night: true, heavy: true }];
 
 const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
-const peak = seatsOf(SIZES).mountain;
+const { mountain: peak, forest: woods } = seatsOf(SIZES);
+const inWoods = ({ x, z }: Point) => [woods.x + x, woods.z + z];
 const MOUNTAIN: Place[] = [
   { name: "頂上", area: "mountain", at: [0, peak.z - 6], yaw: 3.14 },
   { name: "望遠鏡", area: "mountain", at: [2.5, peak.z - 6.8], yaw: 3.14, scope: true },
@@ -61,7 +64,7 @@ export const SCENES: Scene[] = [
 ];
 
 /**
- * 草原の外側と、街を見渡す展望台の組。
+ * 草原の外側と、街を見渡す展望台と、広げた森の奥の組。
  * SCENES に足すと1場面が短くなって値がぶれるので、分けて測る。
  */
 export const WIDE_SCENES: Scene[] = [
@@ -70,6 +73,10 @@ export const WIDE_SCENES: Scene[] = [
     { name: "商店街", at: [8, 44], look: [22, 30] }, { name: "水辺", at: [-34, 30], look: [-46, 40] }, { name: "畑", at: [40, 24], look: [50, 36] },
   ].flatMap((place) => dayAndNight({ ...place, area: "meadow" })).map((scene) => ({ ...scene, heavy: true })),
   ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
+  ...[
+    { name: "きのこの谷", at: inWoods({ x: VALLEY.x + 8, z: VALLEY.z - 8 }), look: inWoods(VALLEY) },
+    { name: "森の泉", at: inWoods({ x: SPRING.x - 8, z: SPRING.z }), look: inWoods(SPRING) },
+  ].flatMap((place) => dayAndNight({ ...place, area: "forest" })).map((scene) => ({ ...scene, heavy: true })),
 ];
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };

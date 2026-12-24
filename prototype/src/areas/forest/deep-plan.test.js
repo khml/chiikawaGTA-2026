@@ -5,7 +5,7 @@ import { resolvePosition } from "../../movement.ts";
 import { missionSpots } from "../../scenery.ts";
 import { carCircles } from "../../vehicle.ts";
 import { VILLAGER_RADIUS } from "../../villagers.ts";
-import { forest } from "./area.ts";
+import { forest, heart } from "./area.ts";
 import {
   deepNetwork, deepPlants, deepSolids, DEEP_HALF, ENTRY, EXITS, inCorridor, JUNCTIONS, LANDMARKS, LINKS, nextToward,
   parkingOf, RESTS, SIGN_SHAPES, signsOf, SPRING, TRAILS, TREEHOUSE, VALLEY, WALKS,
@@ -14,11 +14,11 @@ import { DEEP_RADIUS, SEATS, SPRING_RADIUS } from "./spring.ts";
 import { benchSpots, groundSpots, ladderFoot } from "./treehouse.ts";
 import { PADS } from "./valley.ts";
 
-const net = deepNetwork(forest);
-const added = net.roads.slice(forest.roads.length);
-const spots = missionSpots(forest.missions);
-const kept = [...forest.landmarks, ...spots.map((p) => ({ ...p, r: 1 }))];
-const circuits = [...forest.circuits, ...WALKS];
+const net = deepNetwork(heart);
+const added = net.roads.slice(heart.roads.length);
+const spots = missionSpots(heart.missions);
+const kept = [...heart.landmarks, ...spots.map((p) => ({ ...p, r: 1 }))];
+const circuits = [...heart.circuits, ...WALKS];
 const signs = signsOf(net, kept);
 const plants = deepPlants(net, circuits, signs);
 const parking = parkingOf(net);
@@ -46,14 +46,14 @@ test("固い物は、今の道と足す道をふさがない", () => {
 test("足す道は、今の置物と、依頼の場所にかからない", () => {
   for (const { from, to, points } of added) {
     for (const p of points) {
-      for (const mark of forest.landmarks) assert.ok(gap(mark, p) > ROAD_WIDTH / 2, `${from}-${to} ${mark.kind}`);
+      for (const mark of heart.landmarks) assert.ok(gap(mark, p) > ROAD_WIDTH / 2, `${from}-${to} ${mark.kind}`);
       for (const spot of spots) assert.ok(gap(spot, p) > 1.5, `${from}-${to} ${where(spot)}`);
     }
   }
 });
 
 test("固い物は、今の置物と依頼の場所をふさがず、駐車場所に重ならない", () => {
-  const cars = [...forest.parking, ...parking].flatMap(carCircles);
+  const cars = [...heart.parking, ...parking].flatMap(carCircles);
   for (const o of solids) {
     for (const b of [...kept, forest.doorstep, forest.errand.start]) assert.ok(gap(o, { r: 0, ...b }) > 0.3, `${where(o)} ${where(b)}`);
     for (const car of cars) assert.ok(gap(o, car) > 0.2, where(o));
@@ -62,7 +62,7 @@ test("固い物は、今の置物と依頼の場所をふさがず、駐車場�
 
 test("住人の散歩道は、今の置物にも、足す固い物にもふさがれない", () => {
   for (const { points } of circuits) {
-    for (const o of [...solids, ...forest.landmarks]) assert.ok(distanceToLine(o, points) > o.r + VILLAGER_RADIUS, where(o));
+    for (const o of [...solids, ...heart.landmarks]) assert.ok(distanceToLine(o, points) > o.r + VILLAGER_RADIUS, where(o));
   }
 });
 
