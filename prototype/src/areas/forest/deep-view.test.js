@@ -6,6 +6,7 @@ import { forest } from "./area.ts";
 import { deepNetwork, SIGN_SHAPES, signsOf, VALLEY } from "./deep-plan.ts";
 import { buildDeep } from "./deep-view.js";
 import { buildPads } from "./pads-view.js";
+import { WIDEST_METERS } from "../../coarse.js";
 import { buildSigns, signShape } from "./sign-view.js";
 import { PADS } from "./valley.ts";
 
@@ -19,9 +20,23 @@ function built() {
   return { scene, meshes };
 }
 
-test("足す物の見た目は、35回以下の描画で収まる", () => {
+test("足す物の見た目は、道しるべを除いて、35回以下の描画で収まる", () => {
+  const signs = new THREE.Scene();
+  buildSigns(signsOf(deepNetwork(forest)), signs);
+  let inSigns = 0;
+  signs.traverse((o) => { inSigns += Number(o instanceof THREE.Mesh); });
   const { meshes } = built();
-  assert.ok(meshes.length <= 35, `${meshes.length}`);
+  assert.ok(meshes.length - inSigns <= 35, `${meshes.length - inSigns}`);
+});
+
+test("道しるべは、遠くで粗い形にしてまとめ直せる大きさに分かれている", () => {
+  const scene = new THREE.Scene();
+  buildSigns(signsOf(deepNetwork(forest)), scene);
+  assert.ok(scene.children.length > 1);
+  for (const { geometry } of /** @type {THREE.Mesh[]} */ (scene.children)) {
+    geometry.computeBoundingSphere();
+    assert.ok(/** @type {THREE.Sphere} */ (geometry.boundingSphere).radius < WIDEST_METERS);
+  }
 });
 
 test("光源を増やさず、夜だけ光る素材で見せる", () => {
