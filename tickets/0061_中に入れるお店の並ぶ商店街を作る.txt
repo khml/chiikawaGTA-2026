@@ -37,10 +37,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 4軒に入り、品を買い、外へ出るまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] どの店で買っても、値段、持ち物、保存が同じになることを、計算のテストで確認できる
-- [ ] いまのお店で買える品が減っていない
-- [ ] 昼と夜の画面写真で、4軒を見分けられる
+- [x] 4軒に入り、品を買い、外へ出るまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] どの店で買っても、値段、持ち物、保存が同じになることを、計算のテストで確認できる
+- [x] いまのお店で買える品が減っていない
+- [x] 昼と夜の画面写真で、4軒を見分けられる
 
 ## 優先度
 
@@ -55,3 +55,24 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`storefronts`
+- ブラウザ（d7fb381）: `storefronts`、`storefronts-390x844`、`storefronts-320x568`、`storefronts-568x320` 各21/21
+- ブラウザ（2026-12-24、1ef7441とゲームの中身が同じ0080の枝、`--shots`付き）: 同じ4本が各21/21、失敗0
+- 基準4は、上の実行で撮った800×500の昼と夜の写真を、人ではなくClaudeが見て判定した。昼も夜も4軒が1枚に写り、屋根の上の飾り（シャツ、いす、パン、積み木と玉）、屋根の形と色、看板の字で見分けられた。390×844や320×568の画面では、1枚に2軒ずつしか写らない
+- 9f17cf5では、ブラウザの確認を流し直していない。利用者の目と本物の端末では確かめていない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 4軒に入り、買って、出られる | `prototype/src/areas/meadow/shopping.ts:8` | `prototype/e2e/storefronts.mjs:76` | `prototype/README.md:496` | fcae966 | pass |
+| 2 どの店でも値段、持ち物、保存が同じ | `prototype/src/shop.ts:134` | `prototype/test/storefronts.test.js:33` | `prototype/README.md:497` | ee74812 | pass |
+| 3 いまのお店の品が減っていない | `prototype/src/shop.ts:60` | `prototype/test/storefronts.test.js:18` | `prototype/README.md:498` | 8bdbf7e | pass |
+| 4 昼と夜の写真で4軒を見分けられる | `prototype/src/areas/meadow/shopping-view.js:54` | `prototype/e2e/storefronts.mjs:86` | `prototype/README.md:499` | fcae966 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md`の「商店街で、中に入れるお店を回れる」を実現した。目標全体の完成は、別に判断する
