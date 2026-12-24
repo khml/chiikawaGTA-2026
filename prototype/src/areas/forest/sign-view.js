@@ -74,10 +74,13 @@ function wheelMark(s, at, rotate) {
   for (const [dx, dy] of radial(6, 0.13)) s.add(bead, "#fffaf0", at(dx, dy), { scale: [0.03, 0.03, 0.02] });
 }
 
-/** すべての道しるべを1つの形にまとめて置く。signs は deep-plan.ts の signsOf の値。 */
+/**
+ * 道しるべを1本ずつ置く。signs は deep-plan.ts の signsOf の値。
+ * 森のあちこちに立つので、1つの形にまとめると、1本が見えるだけで全部を描くことになる。
+ */
 export function buildSigns(signs, scene) {
-  const s = new Sculpture();
   for (const { x, z, shape, toEntrance, toVillage } of signs) {
+    const s = new Sculpture();
     s.add(rod(0.08, 0.11, 1.55, 7), WOOD, [x, 0.78, z]);
     arrow(s, [x, z], 1.3, toEntrance, "#f08a45", gateMark);
     arrow(s, [x, z], 0.9, toVillage, "#4f8fd0", wheelMark);
@@ -86,6 +89,6 @@ export function buildSigns(signs, scene) {
     // 形は町の真ん中の方へ向け、どこから来ても見分けやすくする。できた形を足すと色が1つになるので、部品のまま移す
     const to = new THREE.Matrix4().makeRotationY(Math.atan2(-x, -z)).setPosition(x, 1.95, z);
     s.parts.push(...top.parts.map((part) => ({ ...part, matrix: part.matrix.premultiply(to) })));
+    place(s.geometry(), scene);
   }
-  return place(s.geometry(), scene);
 }
