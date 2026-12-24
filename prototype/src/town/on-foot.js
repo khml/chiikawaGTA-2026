@@ -40,7 +40,8 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
     const others = [...crew.carCircles, ...around.movers()];
     const aloft = leader === flight.flyer;
     const solid = [...around.wallsFor(leader), ...others];
-    const slots = followSlots(leader, solid, bounds);
+    const behind = followSlots(leader, solid, bounds);
+    const slots = (crew.together && features.get("field-play")?.gather(companions, behind)) || behind;
     if (crew.together) order = chooseOrder(companions.map((f) => f.position), slots, order);
     const slotOf = new Map(companions.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...companions]) {

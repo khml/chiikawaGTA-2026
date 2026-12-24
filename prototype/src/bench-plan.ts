@@ -92,6 +92,13 @@ export const FESTIVAL_SCENES: Scene[] = inTown("festival", [
   { name: "遊歩道", area: "festival", at: [-31, -24], look: [-37, 1] },
 ]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
 
+/** 広げた野原の組。 */
+export const FIELD_SCENES: Scene[] = inTown("field", [
+  { name: "牧場", area: "field", at: [24, 4], look: [34, 0] },
+  { name: "迷路", area: "field", at: [6, 23], look: [20, 32] },
+  { name: "西の外側", area: "field", at: [-30, -12], look: [-38, 14] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
@@ -302,6 +309,7 @@ export const PLANS = {
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   beach: { scenes: BEACH_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   festival: { scenes: FESTIVAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  field: { scenes: FIELD_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

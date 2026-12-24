@@ -96,6 +96,8 @@ const RULES = [
   [/^prototype\/e2e\/wide-river\.mjs$/, []],
   [/^prototype\/src\/areas\/field\/boss\.[jt]s$/, ["boss", "boss-again"]],
   [/^prototype\/src\/areas\/field\/hunting\.[jt]s$/, ["hunt", "quests"]],
+  [/^prototype\/src\/features\/field-play\.js$/, ["area", "field-play"]],
+  [/^prototype\/src\/areas\/field\/(wide-plan|maze|ranch|wind|attractions-view)\.[jt]s$/, ["area", "field-play"]],
   [/^prototype\/src\/(concert-view|music)\.[jt]s$/, ["concert"]],
   [/^prototype\/src\/areas\/festival\/concert\.[jt]s$/, ["concert"]],
   [/^prototype\/src\/(features\/season-festival|areas\/festival\/season(s|-view))\.[jt]s$/, ["season-festival"]],
