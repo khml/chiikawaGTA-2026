@@ -282,6 +282,8 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 
 - 北の大通りは幅10mで、まっすぐな区間だけ最高速が上がる。倍率、上限、効く範囲は `src/tuning.ts` の `BOULEVARD_BOOST`。
 - 2つの交差点に信号がある。町の車とバスは赤と黄で停止線に止まり、住人2人は渡りきれる青のときだけ横断歩道を渡る。色は時間だけで決まる（`src/signals.ts`）。渡り方は `src/crossing.ts`、表示は `src/features/boulevard.js` と `src/areas/meadow/boulevard-view.js`。
+- 道と通路の幅は5m（`src/layout.js` の `ROAD_WIDTH`）で、草原の大通りの3本だけが10m。
+- 大通りで速く走っても、町の囲いの外へ出たり、固い物をすり抜けたりしない。
 - 草原の順番の依頼の4番目は、大通りを往復するタイムトライアル（`src/areas/meadow/time-trial.ts`）。最高記録は保存する。
 - ブラウザでの確認は `npm run test:browser -- boulevard`（PCと390×844）。走り抜けと最高速、町の車の赤と青、タイムトライアルを確かめる。
 
