@@ -31,6 +31,15 @@ prototype/deploy/deploy.sh <profile名>
 `--replace` で、同じ名前とアドレスのまま差し替える。古い版が止まってから新しい版が始まるまでの間は、開けない。
 期限は差し替えた時点から数え直し、前の版で指定した長さは引き継がない。指定するときは `TTL=3d` のように付ける。
 
+## 速さの測定をお願いするとき
+
+```sh
+prototype/deploy/deploy.sh --bench --first <profile名>   # 初回
+prototype/deploy/deploy.sh --bench <profile名>           # 2回目以降
+```
+
+名前は `chiikawagta-bench`。開くだけで測定が始まり、約80秒で結果が出る。遊ぶ版とは別のアドレスで、遊んだ記録には触らない。利用者に測定をお願いするときは、`#bench=why` を付けたアドレスではなく、これを渡す。
+
 ## 期限を延ばす
 
 期限が切れて消えたアプリのアドレスは保てない。切れる前に延ばす。
