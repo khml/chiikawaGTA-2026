@@ -1,13 +1,13 @@
 // 広げた海辺の岬、潮だまり、海の家の座標の表。中心が原点で、海は南（+Z）。
 // 波打ち際の式は引数で受け取る。area.ts を読み込むと、area.ts がこの表を使うときに輪になる。
-import { GOAL } from "../../area-sizes.ts";
+import { SIZES } from "../../area-sizes.ts";
 import { PARKING_OFFSET } from "../../layout.ts";
 import type { Point } from "../../movement.ts";
 
 type Shore = (x: number) => number;
 
 /** 広げた海辺の半分の幅（m）。 */
-export const WIDE_HALF = GOAL.beach;
+export const WIDE_HALF = SIZES.beach;
 
 /** いまの波打ち際から南へ張り出す長さ。[x, m]。浮き輪の泳ぐ所を変えないよう、x=-30 より東は 0。 */
 export const BULGE: readonly (readonly [number, number])[] = [

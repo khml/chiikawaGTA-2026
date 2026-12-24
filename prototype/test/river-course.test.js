@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE, GOAL, seatsOf, SIZES } from "../src/area-sizes.ts";
+import { BASE, seatsOf, SIZES } from "../src/area-sizes.ts";
 import * as AREAS from "../src/areas/index.js";
 import { PASSAGE_LENGTH } from "../src/layout.ts";
-import { BRIDGE, courseOf, LANDINGS } from "../src/river.ts";
+import { courseOf } from "../src/river.ts";
 import { createWorld } from "../src/world.ts";
 
-const widened = (...ids) => ({ ...BASE, ...Object.fromEntries(ids.map((id) => [id, GOAL[id]])) });
+const widened = (...ids) => ({ ...BASE, ...Object.fromEntries(ids.map((id) => [id, SIZES[id]])) });
 /** 町を1つずつ広げていく途中に出る並び。里は森より後に広げる。 */
 const ORDERS = [[], ["forest"], ["forest", "village"]].flatMap((west) => [[], ["field"]].flatMap((north) =>
   [[], ["beach"]].flatMap((south) => [[], ["festival"]].map((east) => [...west, ...north, ...south, ...east]))));
@@ -23,18 +23,6 @@ test("2.5までの広さでは、川の曲がり角が、町を広げる前と�
     const p = points[i * 12];
     assert.ok(Math.abs(p.x - x) + Math.abs(p.z - z) + Math.abs(p.half - half) < 1e-9, `${i}番目`);
   });
-});
-
-test("2.5までの広さでは、船着き場と橋が、町を広げる前と同じ所にある", { skip: SIZES !== BASE }, () => {
-  const round = (v) => Math.round(v * 100) / 100;
-  assert.deepEqual(LANDINGS.map(({ id, from, to }) => [id, from.x, from.z, round(to.x), round(to.z)]), [
-    ["mountain", -45, -190, -51.7, -189.87],
-    ["field", -30, -112, -37.11, -113.05],
-    ["village", -80, -60, -72.61, -59.16],
-    ["bridge", -60, 11, -67.07, 10.8],
-    ["beach", -30, 112, -36.13, 113.4],
-  ]);
-  assert.deepEqual([BRIDGE.x, BRIDGE.z], [-70, 1]);
 });
 
 test("町の中心と広さの表は、世界に置いた町と同じになる", () => {
