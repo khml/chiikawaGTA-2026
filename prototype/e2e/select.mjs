@@ -28,7 +28,7 @@ const RULES = [
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "area", "hunt", "sea-play"]],
-  [/^prototype\/src\/(main|ticks|style|coarse|herd|cluster|materials|drawing|water-surface|layout|movement|near-walls|still|scenery|world|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
+  [/^prototype\/src\/(main|ticks|style|coarse|herd|cluster|materials|drawing|water-surface|layout|movement|near-walls|scenery|world|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
   [/^prototype\/src\/town\/[^/]+\.[jt]s$/, WIDE],
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
