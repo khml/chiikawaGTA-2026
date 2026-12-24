@@ -34,3 +34,13 @@ export function spread(base: number[], now: number[]) {
   const mean = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
   return Math.sqrt(ratios.reduce((sum, r) => sum + (r - mean) ** 2, 0) / ratios.length);
 }
+
+/**
+ * 差が出た値だけを新しく測り直し、2度とも同じ向きのときだけ認める。
+ * 限度を上げる案は採らない。同じ版どうしでも16%の差が出たことがあり、それを超える限度では、本当に重くなった分も見落とす。
+ */
+export function confirm(first: Judged, base: number[], now: number[], limit: number): Judged {
+  const again = judge(base, now, limit);
+  const settled = first.verdict === again.verdict || again.verdict === "測れなかった";
+  return { ...again, verdict: settled ? again.verdict : "変わらない" };
+}
