@@ -69,7 +69,7 @@ blocks: []
 | 1 | `prototype/src/cluster.js:145` | `prototype/test/draw-calls.test.js:174` | `prototype/README.md:39` | 857e2be | 計算の上限（草原の縦245、横345）が500回より下で、合格。3つそろう。途中の目標「建物と窓50回以下」は79回で未達（受け入れ基準ではない） |
 | 2 | `prototype/test/draw-calls.test.js:162` | `prototype/test/draw-calls.test.js:179` | `prototype/README.md:39` | 9949ee0 | 上限を超えると `npm test` が失敗する。3つそろう |
 | 3 | `prototype/src/cluster.js:145` | `prototype/test/cluster.test.js:111`、`prototype/test/cluster.test.js:128`、`prototype/test/cluster.test.js:155` | `prototype/README.md:37` | 857e2be | 3つそろう |
-| 4 | `prototype/src/herd.js:68` | なし | `prototype/README.md:38` | d632137 | 直す前と後の写真がない |
+| 4 | `prototype/src/herd.js:68` | なし | `prototype/README.md:38`、`docs/looks.md:55` | d632137 | 写真で確かめた（2026-12-24）。6つの地区の昼と夜で、絵柄は同じ。自動の確認はない |
 | 5 | `prototype/src/bench-plan.ts:65` | `prototype/test/bench.test.js:35` | `docs/measurements.md:25`、`docs/measurements.md:26`、`docs/measurements.md:27` | なし | d7fb381で、住宅地・夜35、大通り・夜37、商店街・夜34fps。外側の昼と今の版は`#bench=wide`（2840280）で測れるようにした。実機の値は待っている |
 
 ### 確かめた結果
@@ -80,10 +80,10 @@ blocks: []
 
 ### 足りないもの
 
-- 基準4: 写真
+- 基準4: なし（写真は2026-12-24に済み）
 - 基準5: 外側の昼の実機の値と、今の版の値
 
 ### 再開の条件
 
-- 写真を撮って見る: 草原の外側の4つの地区の昼と夜を、直す前の版と今の版で、390×844（16枚）
+- 写真を撮って見る: 草原の外側の4つの地区の昼と夜を、直す前の版と今の版で、390×844（16枚）（2026-12-24に済み）
 - 数字を測る: 外側の昼と夜を今の版で、利用者のスマートフォンで測る（`#bench=wide` を開く。2840280で場面を足した）

@@ -73,7 +73,7 @@ blocks: []
 | 1 | `prototype/src/meter.js:12` | `prototype/test/bench.test.js:85` | `docs/measurements.md:9`、`docs/measurements.md:50` | なし | 起動3.0秒（d7fb381、8:44）、2.9秒（21254f4、10:39）。3つそろう |
 | 2 | `prototype/src/meter.js:23` | `prototype/test/meter.test.js:5` | `docs/measurements.md:9` | 0282028 | 直す前は本文の9.6秒（取り寄せ1.0秒とそれ以外）。後は3.0秒（取り寄せ0.4、町1.4、支度1.1、絵0.1）。3つそろう |
 | 3 | `prototype/src/settling.ts:28` | `prototype/test/settling.test.js:27`、`prototype/test/settling.test.js:34` | なし | 9bb0a28 | 未達。処理を遅くした手元のChromeで、0.24〜0.49秒の停止がある |
-| 4 | `prototype/src/piecemeal.ts:15` | なし | なし | なし | 写真と数で確かめた（`docs/looks.md:37`、2026-12-24）。置き場所はどのcommitでも変わっていない。写真の違いは、ほかのチケットによる3つだけ。自動の確認はない |
+| 4 | `prototype/src/piecemeal.ts:15` | なし | なし | なし | 写真と数で確かめた（`docs/looks.md:37`、`docs/looks.md:65`、2026-12-24）。置き場所はどのcommitでも変わっていない。写真の違いは、ほかのチケットによる3つだけ。自動の確認はない |
 
 ### 確かめた結果
 
