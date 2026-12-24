@@ -30,9 +30,6 @@ const PLANS: Partial<Record<TownId, (r: number, entry: Point, nodes: Record<stri
     nodes: { ...corners(r), gate: [entry.x, r], top: [north.x, -r] }, exits: { north: "top" },
     links: [...round("gate", "sw", "nw", "top", "ne", "se", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
   }),
-  festival: (r, entry) => ({
-    nodes: { ...corners(r), gate: [-r, entry.z] }, links: [...round("gate", "nw", "ne", "se", "sw", "gate"), ["gate", "entry", 0]],
-  }),
   // 南は海なので、東西の浜で止めて、いまの道へ戻す
   beach: (r, entry, { southeast, southwest }) => ({
     nodes: { ...pick(corners(r), "nw", "ne"), gate: [entry.x, -r], east: [r, southeast.z], west: [-r, southwest.z] },

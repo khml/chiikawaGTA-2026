@@ -110,7 +110,7 @@ const RULES = [
   [/^prototype\/src\/(route|route-guide|features\/route)\.[jt]s$/, ["route"]],
   [/^prototype\/src\/(routine|walk-path|features\/routine)\.[jt]s$/, ["routine"]],
   [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
-  [/^prototype\/src\/features\/carousel\.js$/, ["season-festival"]],
+  [/^prototype\/src\/(features\/(carousel|ferris-ride)\.js|areas\/festival\/(carousel(-tune|-view)?|park(-view)?)\.[jt]s)$/, ["park", "season-festival"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],

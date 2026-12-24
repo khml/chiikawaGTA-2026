@@ -13,7 +13,7 @@ export const JUNCTIONS: Record<string, [number, number]> = {
   parkNorth: [32, -28], parkEast: [37.5, 1], parkSouth: [32, 28],
 };
 export const LINKS = [
-  ["northeast", "parkNorth", 1], ["parkNorth", "parkEast", 1.5], ["parkEast", "parkSouth", 1.5], ["parkSouth", "southeast", 1],
+  ["northeast", "parkNorth", 5], ["parkNorth", "parkEast", 1.5], ["parkEast", "parkSouth", 1.5], ["parkSouth", "southeast", 1],
 ] as const;
 
 /** 北、西、南を回る遊歩道。車は通らない。 */
@@ -26,7 +26,7 @@ const at = ([x, z]: number[]) => ({ x, z });
 
 /** 通りの明かりの柱。 */
 export const LAMPS = [
-  [24.5, -28.5], [12, -37], [-4, -37.8], [-19, -37], [-32.5, -31], [-38.2, -17], [-39, -7], [-39, 9],
+  [22.5, -34.5], [12, -37], [-4, -37.8], [-19, -37], [-32.5, -31], [-38.2, -17], [-39, -7], [-39, 9],
   [-37.5, 21], [-30, 32], [-17, 37], [-3, 38], [11, 37.5], [24.5, 29],
   [31.3, -20], [34.3, 2], [31.6, 19.8],
 ].map(at).map((p) => ({ ...p, r: 0.18 }));
@@ -41,7 +41,7 @@ export const RESTS = ([
 
 /** 住人の散歩道。 */
 export const WALKS = createCircuits([
-  { x: 27, z: 9, rx: 2.4, rz: 3.6 }, { x: -29, z: -12, rx: 3, rz: 5 }, { x: 2, z: 30, rx: 5, rz: 2.2 }, { x: -2, z: -30, rx: 5, rz: 2.2 },
+  { x: 28, z: 9, rx: 2.4, rz: 3.6 }, { x: -29, z: -12, rx: 3, rz: 5 }, { x: 2, z: 30, rx: 5, rz: 2.2 }, { x: -2, z: -30, rx: 5, rz: 2.2 },
 ]);
 
 /** いまの道と、足す道をつないだ道。 */

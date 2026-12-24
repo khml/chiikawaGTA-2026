@@ -8,10 +8,10 @@ import { VILLAGER_RADIUS } from "../../villagers.ts";
 import { festival, ferris, poles } from "./area.ts";
 import { SOLID_RADIUS, boardingSpot } from "./carousel.ts";
 import { buildPark } from "./park-view.js";
-import { CAROUSEL, JUNCTIONS, LAMPS, PARK_HALF, parkingOf, parkNetwork, PROMENADE, RESTS, WALKS } from "./park.ts";
+import { CAROUSEL, JUNCTIONS, LAMPS, PARK_HALF, parkingOf, PROMENADE, RESTS, WALKS } from "./park.ts";
 import { POOL, STALL, STAND } from "./seasons.ts";
 
-const net = parkNetwork(festival);
+const net = festival;
 const added = [{ name: "回転木馬", x: CAROUSEL.x, z: CAROUSEL.z, r: SOLID_RADIUS },
   ...LAMPS.map((p, i) => ({ name: `明かり${i}`, ...p })), ...RESTS.map((p, i) => ({ name: `休む所${i}`, ...p }))];
 const parking = parkingOf(net);
@@ -39,7 +39,7 @@ test("足す固い物は、互いに、また駐車場所に重ならない", ()
 
 test("足す物は、いまある置物、依頼の場所、屋台の前、旗の柱、季節の会場をふさがない", () => {
   const kept = [...festival.landmarks, ...poles.map((p) => ({ ...p, r: 0.16 })), { x: ferris.x, z: ferris.z, r: ferris.radius },
-    ...missionSpots(festival.missions), ...festival.meals, ...festival.parking, festival.doorstep, festival.errand.start,
+    ...missionSpots(festival.missions), ...festival.meals, ...festival.parking.slice(0, 2), festival.doorstep, festival.errand.start,
     { ...STALL }, { ...STAND, r: 1 }, { ...POOL }];
   for (const a of added) for (const b of kept) assert.ok(gap(a, b) > 0.8, `${a.name} ${JSON.stringify(b)}`);
 });

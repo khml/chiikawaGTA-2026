@@ -11,7 +11,7 @@ import { gzipSync } from "node:zlib";
 import { runSuite } from "../e2e/browser.mjs";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { confirm, judge, LIMITS, spread } from "./judge.ts";
-import { SCENES } from "../src/bench-plan.ts";
+import { PLANS } from "../src/bench-plan.ts";
 import { forecast, PHONE, VERSION } from "./phone.ts";
 
 const SCREEN = [402, 690];
@@ -40,7 +40,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/g
 const { values: options } = parseArgs({ options: {
   base: { type: "string" }, site: { type: "string", default: fileURLToPath(new URL("../dist/site", import.meta.url)) },
   times: { type: "string", default: "7" }, rate: { type: "string", default: String(RATE) }, only: { type: "string" },
-  boot: { type: "boolean", default: false }, phone: { type: "boolean", default: false }, force: { type: "boolean", default: false },
+  plan: { type: "string", default: "on" }, boot: { type: "boolean", default: false }, phone: { type: "boolean", default: false }, force: { type: "boolean", default: false },
   out: { type: "string", default: fileURLToPath(new URL("../measure-results", import.meta.url)) },
 } });
 
@@ -203,7 +203,7 @@ async function main() {
   if (!options.base) throw new Error("--base に、比べる版の dist/site を指定してください");
   for (const folder of [options.base, options.site]) if (!existsSync(resolve(folder, "index.html"))) throw new Error(`${folder} に index.html がありません`);
   if (busy() && !options.force) throw new Error(`負荷平均が${loadavg()[0].toFixed(1)}で、正しく測れません。空いたVMで測るか、--force を付けてください`);
-  const scenes = options.boot ? [] : SCENES.filter(({ name }) => !options.only || new RegExp(options.only).test(name));
+  const scenes = options.boot ? [] : PLANS[options.plan].scenes.filter(({ name }) => !options.only || new RegExp(options.only).test(name));
   const versions = [await serve(options.base), await serve(options.site)];
   const errors = [];
   let crowded = false;

@@ -2,6 +2,7 @@ import { BASE_RADIUS, doorOf } from "../src/areas/meadow/tower.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
+import { SIZES } from "../src/area-sizes.ts";
 import { baseMeadow } from "../src/areas/meadow/area.ts";
 import { districtOf, RESERVED, widen } from "../src/areas/meadow/outskirts.ts";
 import { distanceToLine, HALF_SIZE, halfOf, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.ts";
@@ -22,10 +23,10 @@ const near = (actual, expected, label) => {
   actual.forEach((p, i) => assert.ok(Math.hypot(p.x - expected[i].x, p.z - expected[i].z) < 1e-9, `${label} ${i}`));
 };
 
-test("草原は120m四方で、草原に接する4つのエリアは60m四方", () => {
+test("草原は120m四方で、草原に接する4つのエリアは、広さの表の大きさ", () => {
   assert.equal(AREAS.meadow.half, TOWN_HALF);
   assert.equal(TOWN_HALF, 60);
-  for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), HALF_SIZE, area.id);
+  for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), SIZES[area.id], area.id);
 });
 
 const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];

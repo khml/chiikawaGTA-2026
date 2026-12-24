@@ -72,6 +72,14 @@ export const WIDE_SCENES: Scene[] = [
   ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
 ];
 
+/** 町を広げた所の昼と夜。座標は町の中心からの位置。SCENES を増やせないので、分けて測る。 */
+const park = seatsOf(SIZES).festival;
+const fromPark = (x: number, z: number) => [park.x + x, park.z + z];
+export const TOWN_SCENES: Scene[] = [
+  { name: "回転木馬", area: "festival", at: fromPark(21, -7), look: fromPark(29, -12) },
+  { name: "遊歩道", area: "festival", at: fromPark(-31, -24), look: fromPark(-37, 1) },
+].flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
@@ -280,6 +288,7 @@ export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms",
 export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  towns: { scenes: TOWN_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { boardingSpot, DECK_RADIUS, START_SECONDS } from "../src/areas/festival/carousel.ts";
+import { create as createBgm } from "../src/features/bgm.ts";
 import { create } from "../src/features/carousel.js";
 import { square } from "../src/movement.ts";
 
@@ -91,4 +92,26 @@ test("乗っている間に開き直すと、乗り場から始まる", () => {
   assert.equal(feature.ground, null);
   board();
   assert.deepEqual(feature.ground, stand);
+});
+
+const ignore = () => {};
+const param = () => ({ value: 0, cancelScheduledValues: ignore, setValueAtTime: ignore, linearRampToValueAtTime: ignore, exponentialRampToValueAtTime: ignore });
+const part = () => ({ gain: param(), frequency: param(), connect: (next) => next, disconnect: ignore, addEventListener: ignore, start: ignore, stop: ignore });
+const context = { currentTime: 0, createGain: part, createOscillator: part };
+
+test("回転木馬の曲が聞こえる間は町の曲を止め、聞こえなくなると町の曲に戻る", () => {
+  const carousel = { sounding: false };
+  const bgm = createBgm({
+    storage: null, addMenu: () => ({}), addKey: ignore, say: ignore, concert: false, night: 0, here: { id: "festival" }, board: {},
+    audio: { on: true, time: 0, open: () => ({ context, out: part() }) },
+    features: { get: (id) => (id === "carousel" ? carousel : undefined) },
+  });
+  const listen = (sounding) => {
+    carousel.sounding = sounding;
+    bgm.step(0.1, { indoors: false });
+    return bgm.player.current;
+  };
+  assert.equal(listen(false), "festival-day");
+  assert.equal(listen(true), null);
+  assert.equal(listen(false), "festival-day");
 });
