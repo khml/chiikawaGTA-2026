@@ -65,19 +65,23 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   /** 次の1コマを描き終えるのを待っている人への知らせ。 */
   let waiting = [];
   let prepared = false;
+  /** 1コマの内訳のミリ秒。 */
+  const spent = { steps: 0, prepare: 0, draw: 0 };
   renderer.setAnimationLoop((now) => {
     const elapsed = (now - (previous ?? now)) / 1000;
     // 支度が終われば速くなるので、その分は描画の遅さに数えない
     if (settling.past(now / 1000, SETTLE_SECONDS)) quality.frame(elapsed - extra);
     previous = now;
     const share = settling.share(now / 1000, elapsed, later.works.length > 0);
-    takeTicks(elapsed, share.ticks);
+    const started = performance.now();
+    if (self.without !== "steps") takeTicks(elapsed, share.ticks);
     between.show(ticker.progress);
     // 走る車がカメラの目の前を通ると画面全体がふさがるので、その間だけ隠す
     for (const { object } of around.near.flatMap((v) => v.cars)) {
       object.visible = Math.hypot(object.position.x - camera.position.x, object.position.z - camera.position.z) > CAMERA_CLEARANCE;
     }
     const began = performance.now();
+    spent.steps = began - started;
     // 顔の絵は画面に描くので、町を描く前に行う
     if (share.later) later.run(share.later);
     if (share.coarse || prepared) for (const view of around.near) view.nearby.look(camera.position, prepared ? Infinity : COARSE_MILLISECONDS);
@@ -89,14 +93,19 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
       for (const { clusters } of around.near) clusters.look(until);
       gather(around.near);
     }
-    drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
+    const ready = performance.now();
+    spent.prepare = ready - began;
+    if (self.without !== "drawing") drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
+    spent.draw = performance.now() - ready;
     between.restore();
     meter(elapsed);
     waiting.splice(0).forEach((tell) => tell());
   });
 
-  return {
-    drawn, rendererName,
+  const self = {
+    drawn, rendererName, spent,
+    /** @type {import("../bench-plan.ts").Without | undefined} 速さを測る道具が、1つずつ抜いて比べる仕事。 */
+    without: undefined,
     /**
      * 後回しにした支度を、すべて終える。確認の道具が、町のそろった姿を調べるのに使う。
      * 確認では数コマしか描かないので、遠く用の粗い形と遠い車の形も、このあとは待たずにそろえる。
@@ -113,4 +122,5 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
       between.forget();
     },
   };
+  return self;
 }

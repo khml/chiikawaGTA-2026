@@ -84,7 +84,7 @@ function startAt(id, { areas, characters, around }) {
 
 async function start() {
   // 記録を開く前に呼ぶ
-  const bench = chosen("bench") === "on" ? createBench(Number(chosen("benchseconds"))) : null;
+  const bench = ["on", "why"].includes(chosen("bench")) ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");

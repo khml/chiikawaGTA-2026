@@ -16,7 +16,12 @@ export interface Scene {
   scope?: boolean;
   /** 夜、街の外側、運転中は、目標の速さが低い。 */
   heavy?: boolean;
+  /** 遅い原因を切り分けるために、抜く仕事。 */
+  without?: Without;
 }
+
+/** 町の計算、描くこと、画素の4分の3、雨粒。 */
+export type Without = "steps" | "drawing" | "pixels" | "drops";
 
 type Place = Omit<Scene, "night">;
 
@@ -45,6 +50,19 @@ export const SCENES: Scene[] = [
   { name: "運転中", area: "meadow", driving: true, heavy: true },
   { name: "雨の日", area: "meadow", sky: "rain" },
   { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },
+];
+
+const LACKS: Record<Without, string> = { steps: "計算なし", drawing: "描かない", pixels: "画素1/4", drops: "雨粒なし" };
+const compared = (name: string, lacks: Without[]): Scene[] => {
+  const scene = SCENES.find((s) => s.name === name);
+  return [scene, ...lacks.map((without) => ({ ...scene, name: `${name}・${LACKS[without]}`, without }))];
+};
+
+/** 遅い原因を切り分ける組。同じ場面から仕事を1つずつ抜いて、どれを抜くと速くなるかを見る。 */
+export const WHY_SCENES: Scene[] = [
+  ...compared("草原・昼", ["steps", "drawing", "pixels"]),
+  ...compared("森・夜", ["steps", "drawing", "pixels"]),
+  ...compared("雨の日", ["steps", "drawing", "pixels", "drops"]),
 ];
 
 export const TARGETS = { fps: 40, heavyFps: 30, startup: 5 };
@@ -78,8 +96,10 @@ export function restOf(slot: number, spent: number) {
 /** 遅いほうの5%にあたる1コマの秒数。 */
 export const slowFrame = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length * 0.95)];
 
-export interface Measured { fps: number; slow: number; calls: number; triangles: number; level: number }
-export interface Sample { seconds: number; calls: number; triangles: number; level: number }
+/** 1コマの内訳のミリ秒。steps は町の計算、prepare は描く前の支度、draw は描く指示。残りは、絵ができるのを待つ時間。 */
+export interface Spent { steps: number; prepare: number; draw: number }
+export interface Measured { fps: number; slow: number; calls: number; triangles: number; level: number; spent: Spent }
+export interface Sample { seconds: number; calls: number; triangles: number; level: number; spent: Spent }
 
 export function summarize(samples: Sample[]): Measured | null {
   if (!samples.length) return null;
@@ -90,6 +110,7 @@ export function summarize(samples: Sample[]): Measured | null {
     calls: mean(samples.map((s) => s.calls)),
     triangles: mean(samples.map((s) => s.triangles)),
     level: samples.at(-1).level,
+    spent: { steps: mean(samples.map((s) => s.spent.steps)), prepare: mean(samples.map((s) => s.spent.prepare)), draw: mean(samples.map((s) => s.spent.draw)) },
   };
 }
 
@@ -207,6 +228,26 @@ export function rowsOf(scenes: Scene[], results: (Measured | null)[]) {
 
 export const COLUMNS = ["場面", "目標", "fps", "遅ms", "描く", "三角万", "画質"];
 
+/** 内訳の表の1行。 */
+export function whyRowsOf(scenes: Scene[], results: (Measured | null)[]) {
+  return scenes.map(({ name }, i) => {
+    const result = results[i];
+    if (!result) return [name, "未測定", "-", "-", "-", "-", "-"];
+    const { fps, calls, spent: { steps, prepare, draw } } = result;
+    const rest = Math.max(0, 1000 / fps - steps - prepare - draw);
+    return [name, fps.toFixed(0), ...[steps, prepare, draw, rest].map((ms) => ms.toFixed(1)), calls.toFixed(0)];
+  });
+}
+
+export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms", "残りms", "描く"];
+
+/** 測り方。場面の組と、結果の表の形。 */
+export const PLANS = {
+  on: { scenes: SCENES, columns: COLUMNS, rowsOf },
+  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
+};
+export type Plan = (typeof PLANS)[keyof typeof PLANS];
+
 export function headOf({ taken, screen, renderer, startLevel, startup, seconds }: Report) {
   const { total, parts } = startup;
   return [
@@ -218,8 +259,8 @@ export function headOf({ taken, screen, renderer, startLevel, startup, seconds }
   ];
 }
 
-export const textOf = (scenes: Scene[], report: Report) =>
-  [...headOf(report), ...report.notes, COLUMNS.join("\t"), ...rowsOf(scenes, report.results).map((row) => row.join("\t"))].join("\n");
+export const textOf = ({ scenes, columns, rowsOf }: Plan, report: Report) =>
+  [...headOf(report), ...report.notes, columns.join("\t"), ...rowsOf(scenes, report.results).map((row) => row.join("\t"))].join("\n");
 
 // 画面の大きさを決める値。ブラウザの帯を除いた縦長の画面（390×664）に、縮めずに収まるようにする
 export const ROW_PIXELS = 17;

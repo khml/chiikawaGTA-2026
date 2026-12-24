@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  COLUMNS, DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, ROW_PIXELS, rowsOf, Run, SCENES, slowFrame, summarize, textOf,
+  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, slowFrame, summarize, textOf, WHY_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
+
+const SPENT = { steps: 10, prepare: 2, draw: 8 };
 
 const scene = (name) => SCENES.find((s) => s.name === name);
 
@@ -15,7 +17,7 @@ function measure(run, now, frame, stall = 0) {
   while (!run.done) {
     const seconds = frame + next;
     now += seconds;
-    next = run.frame(now, { seconds, calls: 100, triangles: 200_000, level: 0 }) ? stall : 0;
+    next = run.frame(now, { seconds, calls: 100, triangles: 200_000, level: 0, spent: SPENT }) ? stall : 0;
     assert.ok(now < 1000, "終わらない");
   }
   return now;
@@ -60,7 +62,7 @@ test("移った直後の長いコマは、速さに数えない", () => {
 
 test("画面を隠すと、その場面を始めから測り直し、隠していた時間は締め切りに数えない", () => {
   const run = new Run(3, 0);
-  for (let now = 0.1; now < 3; now += 0.1) run.frame(now, { seconds: 1, calls: 1, triangles: 1, level: 3 });
+  for (let now = 0.1; now < 3; now += 0.1) run.frame(now, { seconds: 1, calls: 1, triangles: 1, level: 3, spent: SPENT });
   run.redo(103, 100);
   assert.equal(run.phase, "settle");
   assert.equal(run.deadline, DEADLINE_SECONDS + 100);
@@ -71,7 +73,7 @@ test("画面を隠すと、その場面を始めから測り直し、隠して�
 
 test("fpsはコマの時間の平均から、遅いほうの1コマは95%の位置から出し、画質は終わりの段階を残す", () => {
   const times = [...Array(19).fill(0.02), 0.1];
-  const result = summarize(times.map((seconds, i) => ({ seconds, calls: 10 + (i % 2), triangles: 1000, level: i < 10 ? 0 : 1 })));
+  const result = summarize(times.map((seconds, i) => ({ seconds, calls: 10 + (i % 2), triangles: 1000, level: i < 10 ? 0 : 1, spent: SPENT })));
   assert.equal(Math.round(result.fps), Math.round(20 / 0.48));
   assert.equal(result.slow, 100);
   assert.equal(result.calls, 10.5);
@@ -95,16 +97,16 @@ test("画面に出す値が目標ちょうどなら、未達の印を付けな�
 });
 
 test("結果の表は、場面ごとに1行で、届かない値に色ではなく文字の印を付ける", () => {
-  const results = SCENES.map(() => ({ fps: 35, slow: 40, calls: 160, triangles: 340_000, level: 2 }));
+  const results = SCENES.map(() => ({ fps: 35, slow: 40, calls: 160, triangles: 340_000, level: 2, spent: SPENT }));
   const rows = rowsOf(SCENES, results);
   assert.equal(rows.length, SCENES.length);
-  assert.ok(rows.every((row) => row.length === COLUMNS.length));
+  assert.ok(rows.every((row) => row.length === PLANS.on.columns.length));
   assert.deepEqual(rows[0], ["草原・昼", "40", "×35", "40", "160", "34", "2"]);
   assert.deepEqual(rows[1], ["草原・夜", "30", "35", "40", "160", "34", "2"]);
 });
 
 test("写す文には、画面、起動の内訳、全部の場面が入る", () => {
-  const text = textOf(SCENES, {
+  const text = textOf(PLANS.on, {
     taken: "2026/12/24 15:00", screen: "390×664・3倍", renderer: "WebGL", startLevel: 2,
     startup: { total: 9.6, parts: [["取り寄せ", 1], ["町", 8.6]] }, seconds: 160, results: SCENES.map(() => null), notes: [],
   });
@@ -121,4 +123,21 @@ test("その場限りの入れ物は、渡した記録だけを持って始ま�
   storage.setItem("c", "3");
   storage.removeItem("a");
   assert.deepEqual([storage.length, storage.getItem("c"), storage.getItem("a")], [1, "3", null]);
+});
+
+test("原因を切り分ける組は、同じ場面のそのままと、仕事を1つずつ抜いた形を続けて測り、1分半で終わる", () => {
+  for (const scene of WHY_SCENES.filter(({ without }) => without)) {
+    const { without, name, ...same } = scene;
+    const { name: base, ...original } = WHY_SCENES.find((s) => name.startsWith(s.name) && !s.without);
+    assert.deepEqual(same, original, name);
+  }
+  assert.deepEqual(WHY_SCENES.filter(({ without }) => !without).map(({ name }) => name), ["草原・昼", "森・夜", "雨の日"]);
+  assert.equal(new Set(WHY_SCENES.map(({ name }) => name)).size, WHY_SCENES.length);
+  assert.ok(new Run(WHY_SCENES.length, 5).remaining(5) <= 90);
+});
+
+test("原因の表は、1コマの時間を、計算、支度、描く指示と、その残りに分けて出す", () => {
+  const row = whyRowsOf([WHY_SCENES[0]], [{ fps: 25, slow: 50, calls: 160, triangles: 1, level: 3, spent: SPENT }])[0];
+  assert.deepEqual(row, ["草原・昼", "25", "10.0", "2.0", "8.0", "20.0", "160"]);
+  assert.equal(row.length, PLANS.why.columns.length);
 });

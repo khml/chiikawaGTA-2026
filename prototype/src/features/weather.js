@@ -126,6 +126,8 @@ export function create(town) {
 
   return {
     id: "weather",
+    /** 空から降っている粒。速さを測る道具が、粒のあるなしを比べるのに使う。 */
+    drops: [rain.mesh, snow.mesh],
     get weather() { return cycle.weather; },
     get season() { return season(); },
     /** 天気をすぐに決めて、そのままにする。null で、ひとりでに変わる状態へ戻す。確認にも使う。 */
