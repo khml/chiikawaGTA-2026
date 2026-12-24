@@ -5,12 +5,14 @@ import { TrafficView } from "./car.js";
 import { join } from "./car-far.js";
 import { Clusters } from "./cluster.js";
 import { coarseOf, NearbyDetail } from "./coarse.js";
+import { thinned } from "./distant.js";
 import { Herd } from "./herd.js";
 import { buildTownNooks } from "./nook-views.js";
 import { finish } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { drape, raise, terrainSurface } from "./props/terrain.js";
+import { scatteredIn } from "./scattered.js";
 import { mixedGround, slopeGround, snowLead } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
@@ -23,6 +25,9 @@ const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 const FAR_DRAPE = { cell: 1.5, lift: 0.15 };
 // 初めて描く物には、描く準備がいる。まとめて見せると、遠くの景色が増えたコマだけ止まって見える
 const SHOWN_AT_ONCE = 4;
+// 遠景に替わる距離では、スマートフォンの2ピクセルほどにしかならない
+const UNSEEN_METERS = 0.2;
+const IN_PLACE = new THREE.Matrix4();
 
 /** 地面の色を1つの形にまとめる。どのエリアの地面も常に描くので、描く回数を減らす。 */
 function* mergeGround(parts, heightAt, options) {
@@ -72,7 +77,7 @@ function* simplify(tall, far) {
     const recipes = [];
     for (const { geometry, position, quaternion, scale } of painted) {
       // まとめると画面の外の建物まで描く。細かい形のままだと、頂上の夜の三角形が上限を超える
-      recipes.push({ geometry: coarseOf(geometry) ?? geometry, matrix: new THREE.Matrix4().compose(position, quaternion, scale), color: 0xffffff });
+      recipes.push({ geometry: yield* thinned(coarseOf(geometry) ?? geometry, new THREE.Matrix4().compose(position, quaternion, scale), UNSEEN_METERS), matrix: IN_PLACE, color: 0xffffff });
       yield;
     }
     const { joined } = yield* join(recipes);
@@ -151,7 +156,7 @@ export class AreaView {
     parts.ground = ground;
     parts.nearby = new NearbyDetail(detail);
     // detail の中へは入れない。季節の色や輪郭線をまとめて書き換える側が、元の物と二重に扱ってしまう
-    parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
+    parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh), scatteredIn(detail));
     parts.clusters = new Clusters(detail, parts.nearby);
     for (const { object } of [parts.herd, parts.clusters]) {
       object.visible = this.awake;

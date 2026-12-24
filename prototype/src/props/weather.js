@@ -278,7 +278,11 @@ export function createBurial(groups) {
   const add = (group) => beds.push(...group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
   groups.forEach(add);
   return Object.assign((cover) => {
-    for (const { mesh, all } of beds) mesh.count = Math.round(all * (1 - cover));
+    for (const { mesh, all } of beds) {
+      mesh.count = Math.round(all * (1 - cover));
+      // 映る分だけを選ぶ物（scattered.js）は、本数を毎コマ決め直す
+      mesh.userData.buried = cover;
+    }
   }, { add });
 }
 
