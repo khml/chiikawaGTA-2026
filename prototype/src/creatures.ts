@@ -19,6 +19,10 @@ export const PLACES: Record<string, string> = {
   forest: "森の草木",
   sand: "貝ひろい",
   dive: "貝もぐり",
+  tarn: "山の池",
+  mountain: "山の林",
+  river: "川",
+  riverside: "水車の里の水辺",
 };
 
 export const TIMES: Record<Time, string> = { day: "ひる", night: "よる", any: "いつでも" };
@@ -43,6 +47,18 @@ export const CREATURES = [
   fish("karei", "ぺたんこカレイ", "pier", "any", "深い所で横になっている", "flat", "#b98f6a", "#ead3b4"),
   fish("tatsunoko", "ほしのタツノコ", "pier", "night", "桟橋の先で、ゆらゆら", "horse", "#f29ac0", "#ffe27a"),
 
+  fish("kumomasu", "くもうつしマス", "tarn", "day", "水にうつる雲を追いかける", "slim", "#a9c8e8", "#6f8fb8"),
+  fish("iwadojo", "いわかげドジョウ", "tarn", "any", "石のかげで、ひと休み", "whisker", "#b59a78", "#efe0c4"),
+  fish("wakakusa", "わかくさハヤ", "tarn", "day", "浅い所をすばやく泳ぐ", "slim", "#9ccc7a", "#eef7d8"),
+  fish("hoshimasu", "ほしくずマス", "tarn", "night", "背中の点が星のよう", "round", "#5f6fb0", "#ffe27a"),
+  fish("yukidama", "ゆきだまウオ", "tarn", "night", "冷たい水でまんまる", "puffer", "#dbeef7", "#8fb8d8"),
+
+  fish("ayu", "すいすいアユ", "river", "day", "石のこけを食べて、速く泳ぐ", "slim", "#b7c98a", "#f4d35e"),
+  fish("oikawa", "にじいろオイカワ", "river", "day", "浅い瀬で、おなかが光る", "slim", "#7fc8c2", "#f49ac1"),
+  fish("ugui", "はやおよぎウグイ", "river", "any", "流れの中を、群れで進む", "round", "#a9b7a0", "#e98a62"),
+  fish("unagi", "にょろりウナギ", "river", "night", "暗くなると、石の間から出る", "whisker", "#5e6b63", "#d8cfa8"),
+  fish("gigi", "ぎぎなきギギ", "river", "night", "ぎぎと鳴くひげの魚", "whisker", "#b08a4a", "#5d4a36"),
+
   bug("shirochou", "しろまるチョウ", "meadow", "day", "花の近くをひらひら", "butterfly", "#fffaf0", "#f6c445"),
   bug("tentou", "みずたまテントウ", "meadow", "day", "茂みの葉っぱがお気に入り", "ladybug", "#e8584c", "#4b3426"),
   bug("watage", "わたげバッタ", "meadow", "any", "ふわふわの首まきをしている", "hopper", "#b9d77a", "#ffffff"),
@@ -55,6 +71,18 @@ export const CREATURES = [
   bug("kogane", "ころころコガネ", "forest", "day", "ぴかぴかの丸い背中", "ladybug", "#58b59a", "#e8c24f"),
   bug("donguri", "どんぐりカブト", "forest", "night", "どんぐり色のつのが1本", "beetle", "#a8673a", "#6b4527"),
   bug("hasami", "はさみクワガタ", "forest", "night", "2本のはさみをかかげる", "stag", "#5d5470", "#c3aee6"),
+
+  bug("minechou", "みねぞらチョウ", "mountain", "day", "峰の風に乗ってくる", "butterfly", "#8fb4f0", "#fffaf0"),
+  bug("kokedama", "こけだまテントウ", "mountain", "day", "こけの色の丸い背中", "ladybug", "#8fae4e", "#4b5a2a"),
+  bug("iwatobi", "いわとびバッタ", "mountain", "any", "石から石へぴょん", "hopper", "#a7a296", "#e2604f"),
+  bug("ginkuwa", "ぎんいろクワガタ", "mountain", "night", "月あかりで銀に光る", "stag", "#aab6c8", "#6f7f9a"),
+  bug("yotsuyu", "よつゆホタル", "mountain", "night", "青い灯りをともす", "firefly", "#4f7f86", "#9ff0e8"),
+
+  bug("haguro", "ハグロトンボ", "riverside", "day", "黒い羽を、ひらひら閉じる", "dragonfly", "#3f8f7a", "#4a4a55"),
+  bug("oniyanma", "オニヤンマ", "riverside", "day", "水路の上を、行ったり来たり", "dragonfly", "#4b4030", "#f2d648"),
+  bug("kawarabatta", "カワラバッタ", "riverside", "day", "石の色にそっくり", "hopper", "#b9b2a4", "#7fb3d5"),
+  bug("genji", "ゲンジボタル", "riverside", "night", "水の上で、ゆっくり光る", "firefly", "#5a4a52", "#dff56a"),
+  bug("kantan", "カンタン", "riverside", "night", "草のかげで、るるると鳴く", "hopper", "#cfe3a0", "#9ab56a"),
 
   shell("sakura", "さくらがい", "sand", "any", "うすい桃色のかけら", "clam", "#f8b7c4", "#ffe4ea"),
   shell("ougi", "おうぎがい", "sand", "any", "扇のようなすじがある", "fan", "#f4a261", "#ffe3bd"),

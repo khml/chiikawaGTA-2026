@@ -12,9 +12,9 @@ const side = "north";
 const entry = outward(side, -21);
 
 const network = createNetwork({
-  entry: [entry.x, entry.z], west: [-20, 8], northwest: [-18, -17], northeast: [17, -18], east: [21, 6],
+  entry: [entry.x, entry.z], west: [-20, 8], northwest: [-18, -17], north: [1, -16.7], northeast: [17, -18], east: [21, 6],
 }, [
-  ["entry", "west", 0.6], ["west", "northwest", 0.6], ["northwest", "northeast", -0.8],
+  ["entry", "west", 0.6], ["west", "northwest", 0.6], ["northwest", "north", -0.2], ["north", "northeast", -0.2],
   ["northeast", "east", 0.5], ["east", "entry", 0.6],
 ]);
 const { roadside } = network;
@@ -51,7 +51,7 @@ const landmarks = [
   { kind: "pile", x: -14.6, z: -9, r: 1.1, face: 0, id: "pile0", breaks: "bush" },
   { kind: "pile", x: 12.6, z: 7.6, r: 0.9, face: 2, id: "pile1", breaks: "bush" },
   { kind: "pile", x: 9.6, z: -13.2, r: 0.8, face: 4, id: "pile2", breaks: "bush" },
-  { kind: "pile", x: 2, z: -22.4, r: 1.2, face: 1, id: "pile3", breaks: "bush" },
+  { kind: "pile", x: -3, z: -22.4, r: 1.2, face: 1, id: "pile3", breaks: "bush" },
 ];
 /** 草むしり場の角の旗。 */
 export const flags = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * field.halfX, z: sz * field.halfZ })))
@@ -70,7 +70,7 @@ const missions: Mission[] = [
     title: "干し草はこび", start: roadside("entry", "west", 0.25, -0.8), seconds: 90, reward: 190,
     stages: [
       { text: "道ばたの干し草を3たば集めよう", short: "干し草を3たば", kind: "hay", targets: hay },
-      { text: "風車小屋へ届けよう", short: "風車小屋へ", carry: true, targets: [roadside("northwest", "northeast", 0.33, -0.8)] },
+      { text: "風車小屋へ届けよう", short: "風車小屋へ", carry: true, targets: [roadside("northwest", "north", 0.62, -0.8)] },
     ],
   },
   {
@@ -118,6 +118,8 @@ const plants = [...hedge(), ...passageHedge(side), ...scattered];
 
 export const fieldArea = {
   id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
+  // 北の分かれ目から、この先のエリアへ通路が伸びる
+  exits: { north: "north" },
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 165, reward: 290 },

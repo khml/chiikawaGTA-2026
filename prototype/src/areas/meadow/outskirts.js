@@ -1,8 +1,10 @@
 // 広げた草原の外側の街並みの配置。見た目、当たり判定、地図、テストが同じ値を使う。
 // 座標は half=60 の草原に合わせて手で決めている。描く物は outskirts-view.js が作る。
-import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, ROAD_WIDTH, SIDES } from "../../layout.js";
+import { createCircuits, createNetwork, distanceToLine, HALF_SIZE, networkOf, outward, SIDES } from "../../layout.js";
 import { across, clearOf, hedge } from "../../scenery.js";
+import { nearNook, WALLS } from "./nooks.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "./shopping.ts";
+import { TIME_TRIAL } from "./time-trial.ts";
 import { BASE_RADIUS } from "./tower.ts";
 
 // これより内側は、作り込み済みの真ん中の町。何も足さない
@@ -61,6 +63,11 @@ const LANE_BEND = -6;
 // 外周のうち、途中に分かれ目がある辺
 const SPLITS = { "north northeast": "lane-north", "northeast east": "lane-east" };
 
+const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
+const BOULEVARD_HALF = 5;
+/** 信号のある分かれ目。どちらも、大通りに脇道が1本つながる。 */
+const SIGNALS = ["north", "lane-north"];
+
 /** 外周の道、草原の出口からそこへ伸びる道、住宅地の道。出口の先は、となりのエリアへの通路と一直線になる。 */
 function outerRoads(area, half) {
   const junctions = Object.fromEntries([
@@ -78,9 +85,21 @@ function outerRoads(area, half) {
     }),
     ...Object.entries(SIDES).map(([side, { gate }]) => [gate, side, 0]),
     ["lane-north", "lane-east", LANE_BEND],
-  ];
+  ].map(([from, to, bend]) => [from, to, bend, BOULEVARD.includes(`${from} ${to}`) ? BOULEVARD_HALF : undefined]);
   return createNetwork(junctions, links);
 }
+
+// 信号の柱。分かれ目ごとに南西と北東の角に立て、交差点の中心と横断歩道をよける。
+// lane-north の北西は木が、南東は斜めの脇道が近いので、ほかの角には立てられない。
+// heads は灯りの箱。face は灯りを見せる向き、arm は柱から道の上へ腕を伸ばす向き
+const signalPost = (x, z, ...heads) => ({ x, z, r: 0.2, heads });
+const signalHead = (approach, face, arm) => ({ approach, face, arm });
+const SIGNAL_POSTS = [
+  signalPost(-3.6, -39.1, signalHead("main", Math.PI / 2, [0, -1]), signalHead("side", 0, [1, 0])),
+  signalPost(5.6, -52.9, signalHead("main", -Math.PI / 2, [0, 1])),
+  signalPost(17.7, -39.1, signalHead("main", Math.PI / 2, [0, -1]), signalHead("side", 0.28, [1, 0])),
+  signalPost(22.5, -52.9, signalHead("main", -Math.PI / 2, [0, 1])),
+];
 
 const house = (x, z, face, color) => ({ x, z, face, color, r: 1.75 });
 const [PINK, BLUE, YELLOW, GREEN, PURPLE] = ["#f3a6b4", "#8fc3e6", "#f5cd6b", "#a9c98b", "#c3aee6"];
@@ -170,7 +189,7 @@ function greenery(network, circuits, half, solids, keepOut) {
     && taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + r + gap)
     && !keepOut(p, r)
     && passages.every((line) => distanceToLine(p, line) > 8 + r)
-    && network.distanceToRoad(p) > ROAD_WIDTH / 2 + r + 0.7
+    && network.roadGap(p) > r + 0.7
     && circuits.every(({ points }) => distanceToLine(p, points) > r + 0.75);
   /** 黄金角で散らすので、毎回同じ景色になる。 */
   const scatter = (count, r, gap, offset) => {
@@ -214,12 +233,15 @@ function town(network, circuits, half) {
     || [tower, ...busStops.map((stop) => ({ ...stop, r: 1.6 })), ...FLOWERBEDS].some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.r + r)
     || PONDS.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 1.2 + r), (p.z - z) / (rz + 1.2 + r)) < 1)
     || distanceToLine(p, CREEK) < 1.2 + r;
-  const { trees, flowers } = greenery(network, circuits, half, solids, keepOut);
+  const green = greenery(network, circuits, half, solids, keepOut);
+  // 散らし方を変えると町じゅうの木が並び替わるので、隠れた場所のまわりの分だけをあとから抜く
+  const [trees, flowers] = [green.trees.filter((tree) => !nearNook(tree)), green.flowers];
   return {
     houses: HOUSES, props: PROPS, lamps, lanterns: LANTERNS, ponds: PONDS, creek: CREEK,
     fields: FIELDS, lots: LOTS, flowerbeds: FLOWERBEDS, trees, flowers,
-    transitions: transitions(), reserved: RESERVED, districts: DISTRICTS,
-    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS],
+    transitions: transitions(), reserved: RESERVED, districts: DISTRICTS, signalPosts: SIGNAL_POSTS,
+    // 柱を木や花より先に数えると、町じゅうの木の並びが変わるので、ここで足す
+    solids: [...solids, ...trees.map(({ x, z, r }) => ({ x, z, r })), ...SHOPPING_SOLIDS, ...SIGNAL_POSTS.map(({ x, z, r }) => ({ x, z, r }))],
   };
 }
 
@@ -235,8 +257,10 @@ export function widen(area, half) {
     ...outer.roads.reduce((kept, { points }) => clearOf(kept, points), area.plants.filter(({ fence }) => !fence)),
   ];
   return {
-    ...area, ...network, half, circuits, plants, solids: [...area.solids, ...outskirts.solids], outskirts,
+    ...area, ...network, signals: SIGNALS, half, circuits, plants, solids: [...area.solids, ...outskirts.solids, ...WALLS], outskirts,
     landmarks: [...area.landmarks, ...STOREFRONTS],
+    // 後ろに足す。順番の依頼の4番目になる
+    missions: [...area.missions, TIME_TRIAL],
     ponds: [...area.ponds, ...outskirts.ponds],
     // 通路は外周の道から始める。真ん中の出口から引くと、そこから外周までの道と二重になる
     exits: Object.fromEntries(Object.keys(SIDES).map((side) => [side, side])),

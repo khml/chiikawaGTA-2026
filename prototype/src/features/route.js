@@ -1,4 +1,5 @@
 // 大きな地図で行き先を選び、足元の矢印と地図の線で道案内する。
+import { gradeAlong, groundAt } from "../terrain.ts";
 import * as THREE from "three";
 import { openDrawer } from "../drawer.ts";
 import { drawRoute, LAND, ROUTE_COLOR } from "../minimap.js";
@@ -14,6 +15,7 @@ const KINDS = {
   resident: { name: "住人", glyph: "人", color: "#2f8f5a" },
   quest: { name: "依頼", glyph: "依", color: "#d02f6a" },
   fishing: { name: "釣り場", glyph: "釣", color: "#2f6fd0" },
+  boat: { name: "舟", glyph: "舟", color: "#1f8a99" },
   pin: { name: "印", glyph: "印", color: "#5b4636" },
 };
 const MARK_RADIUS = 11;
@@ -46,8 +48,10 @@ body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; widt
 #route-map .choices:empty { display: none; }
 #route-map .tools .go { flex: 1; }
 @media (max-height: 480px) {
-  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 256px; }
+  #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 268px; }
   #route-map .chips { flex-wrap: nowrap; }
+  /* 2段にすると、下の一覧の高さが足りなくなる */
+  body.touch #route-map .chips button { min-width: 40px; }
   /* 低い画面では、一覧に残りの高さを渡し、押すボタンは潰さずに下へ置く */
   #route-map .choices { flex: 1; min-height: 40px; max-height: none; align-content: flex-start; }
   #route-map .tools { margin-top: auto; }
@@ -89,8 +93,9 @@ function createArrows(scene) {
         const length = Math.hypot(b.x - a.x, b.z - a.z);
         for (; next <= walked + length && count < ARROWS; next += ARROW_GAP, count++) {
           const t = (next - walked) / length;
-          mark.position.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t);
-          mark.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+          const [x, z, heading] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, Math.atan2(b.x - a.x, b.z - a.z)];
+          mark.position.set(x, groundAt(x, z), z);
+          mark.rotation.set(-Math.atan(gradeAlong(x, z, Math.sin(heading), Math.cos(heading))), heading, 0, "YXZ");
           mark.updateMatrix();
           meshes.forEach((mesh) => mesh.setMatrixAt(count, mark.matrix));
         }
@@ -107,7 +112,10 @@ function createArrows(scene) {
 export function create(town) {
   const router = createRouter(town.areas);
   const guidance = new Guidance(router);
-  const fixed = placesIn(town.areas);
+  const fixed = [
+    ...placesIn(town.areas),
+    ...town.world.landings.map(({ id, name, from }) => ({ id: `boat:${id}`, kind: "boat", label: `${name}の船着き場`, ...from })),
+  ];
   const arrows = createArrows(town.scene);
   const drawer = openDrawer(town.storage, "route");
   const onMap = (p) => Number.isFinite(p?.x) && Number.isFinite(p?.z)
@@ -123,7 +131,11 @@ export function create(town) {
 
   function residents() {
     return town.views.flatMap(({ villagers }) => villagers.list).filter((v) => v.post)
-      .map((v) => ({ id: `resident:${v.who}`, kind: "resident", label: RESIDENT_VOICES[v.who]?.name ?? "住人", point: () => v }));
+      .map((v) => {
+        const name = RESIDENT_VOICES[v.who]?.name ?? "住人";
+        const doing = town.features.get("routine")?.stateOf(v.who)?.doing;
+        return { id: `resident:${v.who}`, kind: "resident", label: doing ? `${name}（${doing}）` : name, point: () => v };
+      });
   }
 
   /** 受けている依頼があれば次の行き先を、無ければ始められる依頼の場所を返す。 */

@@ -125,7 +125,7 @@ export function create(town) {
     own = { pose: gesture.pose, left: gesture.seconds, character: town.leader };
     const friends = friendsNear(FRIEND_REACH);
     const residents = town.near.flatMap((view) => view.people)
-      .filter(({ state }) => !state.audience && !state.scared && gap(state, town.leader.position) < RESIDENT_REACH)
+      .filter(({ state }) => !state.audience && !state.scared && !state.asleep && gap(state, town.leader.position) < RESIDENT_REACH)
       .slice(0, 4);
     for (const plan of planReplies(id, friends.map((c) => c.name), residents)) {
       const times = { pose: plan.pose, word: plan.word, hop: plan.hop, spin: plan.spin, at: time + plan.at, until: time + plan.at + plan.seconds };

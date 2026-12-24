@@ -4,6 +4,8 @@
 /** エリアの半分の幅。定義に half を書いていないエリアは、この広さになる。 */
 export const HALF_SIZE = 30;
 export const ROAD_WIDTH = 5;
+/** 道の幅の半分。ROAD_WIDTH より広い道だけが half を持つ。 */
+export const roadHalfOf = ({ half = ROAD_WIDTH / 2 }) => half;
 /** となりのエリアへの通路の道の、幅の半分。町の車は通らないので、道どうしの決まりには使わない。 */
 export const PASSAGE_ROAD_HALF = 4;
 /** 町の車が走る線の、道の中心からのずれ。左右の車線の真ん中を走る。 */
@@ -73,23 +75,55 @@ export function headingOn(line, distance) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
 
-function distanceToSegment(p, a, b) {
-  const dx = b.x - a.x;
-  const dz = b.z - a.z;
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
+const SPAN_SEGMENTS = 8;
+/** 点の列ごとの、続いた線分と、それを囲む箱。 */
+const spansOf = new WeakMap();
+
+function spans(points) {
+  if (!spansOf.has(points)) {
+    spansOf.set(points, Array.from({ length: Math.ceil((points.length - 1) / SPAN_SEGMENTS) }, (_, k) => {
+      const from = k * SPAN_SEGMENTS;
+      const to = Math.min(points.length - 1, from + SPAN_SEGMENTS);
+      const inside = points.slice(from, to + 1);
+      const [xs, zs] = [inside.map(({ x }) => x), inside.map(({ z }) => z)];
+      return { from, to, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...zs), bottom: Math.max(...zs) };
+    }));
+  }
+  return spansOf.get(points);
 }
 
-export const distanceToLine = (p, points) =>
-  Math.min(...points.slice(1).map((b, i) => distanceToSegment(p, points[i], b)));
+/** least より近い所があれば、そこまでの距離の2乗を返す。 */
+function nearer(p, points, least) {
+  // p にはいろいろな形の物が渡される。読むたびに形を調べ直すので、始めに1度だけ読む
+  const px = p.x;
+  const pz = p.z;
+  for (const { from, to, left, right, top, bottom } of spans(points)) {
+    const outX = Math.max(left - px, 0, px - right);
+    const outZ = Math.max(top - pz, 0, pz - bottom);
+    if (outX * outX + outZ * outZ >= least) continue;
+    for (let i = from + 1; i <= to; i++) {
+      const a = points[i - 1];
+      const dx = points[i].x - a.x;
+      const dz = points[i].z - a.z;
+      const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz)));
+      const x = a.x + dx * t - px;
+      const z = a.z + dz * t - pz;
+      least = Math.min(least, x * x + z * z);
+    }
+  }
+  return least;
+}
+
+/** 起動のときに、草や木を置く場所ごとに何万回も呼ぶ。points は、一度渡したら書き換えないこと。 */
+export const distanceToLine = (p, points) => Math.sqrt(nearer(p, points, Infinity));
 
 /**
- * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ] の並び。
+ * 分かれ目と道のつながり。junctions は 名前: [x, z]、links は [from, to, ふくらみ, 広い道の幅の半分（省略可）] の並び。
  * どの分かれ目も2本以上の道につなぐこと。行き止まりがあると、走る車が引き返せない。
  */
 export function createNetwork(junctions, links) {
   const nodes = Object.fromEntries(Object.entries(junctions).map(([id, [x, z]]) => [id, { id, x, z }]));
-  return networkOf(nodes, links.map(([from, to, bend]) => ({ from, to, points: curve(nodes[from], nodes[to], bend) })));
+  return networkOf(nodes, links.map(([from, to, bend, half]) => ({ from, to, points: curve(nodes[from], nodes[to], bend), ...(half && { half }) })));
 }
 
 /** passages は走る車が通らない、よそのエリアへの通路の線。 */
@@ -109,9 +143,17 @@ export function networkOf(nodes, roads, passages = []) {
   };
 
   /** 道の真ん中の線までの距離。 */
-  const distanceToRoad = (p) => Math.min(...[...roads.map(({ points }) => points), ...passages].map((points) => distanceToLine(p, points)));
+  const lines = [...roads.map(({ points }) => points), ...passages];
+  const distanceToRoad = (p) => Math.sqrt(lines.reduce((least, points) => nearer(p, points, least), Infinity));
 
-  return { nodes, roads, passages, roadBetween, roadside, distanceToRoad };
+  // 起動で何万回も呼ぶので、道ごとの幅を全部の線で調べず、広い道だけを調べ直す
+  const wide = roads.filter((road) => roadHalfOf(road) > ROAD_WIDTH / 2);
+  /** 道の端までの距離。道の上は負。 */
+  const roadGap = (p) => wide.reduce(
+    (gap, { points, half }) => Math.min(gap, Math.sqrt(nearer(p, points, (gap + half) ** 2)) - half),
+    distanceToRoad(p) - ROAD_WIDTH / 2);
+
+  return { nodes, roads, passages, roadBetween, roadside, distanceToRoad, roadGap };
 }
 
 /** 住人の散歩道。少しゆがんだ輪。 */

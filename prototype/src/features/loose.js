@@ -5,6 +5,7 @@ import { DEBRIS_LIMITS } from "../props/debris.js";
 import { ChipPool, createWreckage } from "../wreckage.js";
 import { BODY_RADIUS } from "../movement.ts";
 import { loadPhysics, Physics } from "../physics.ts";
+import { BRIDGE_TERRAIN } from "../river.ts";
 import { createLooseLooks, placeRamp } from "../props/loose.js";
 
 const PERSON_MASS = 32;
@@ -13,6 +14,8 @@ const BLOCKED_METERS = 0.02;
 const BLOCKED_KEEP = 0.85;
 // これより弱い当たりでは、車体を揺らさない
 const JOLT_FROM = 1.5;
+// 当たりがこれだけ途切れたら、次は別の当たりとして揺らす
+const JOLT_APART_SECONDS = 0.3;
 const RIGHT_REACH = 2.2;
 // 小さな物なので、これより遠いと見分けられない
 const SEEN_METERS = 32;
@@ -26,6 +29,8 @@ export async function create(town) {
   for (const thing of things.list) thing.object = look(thing.kind);
   town.propBreak.toss = createWreckage(physics);
   town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
+  for (const area of town.areas) if (area.heightAt) physics.addTerrain(area);
+  if (town.world.river) physics.addTerrain(BRIDGE_TERRAIN);
   const ramps = town.areas.flatMap(rampsIn);
   for (const ramp of ramps) {
     physics.addRamp(ramp);
@@ -54,13 +59,31 @@ export async function create(town) {
     }
   }
 
-  function joltCars() {
+  /** いま続いている当たりで、もう揺らした強さと、そのあとの時間。 */
+  const jolted = { speed: 0, since: Infinity, car: null };
+
+  /** こすれて数コマ続く当たりを毎コマ足すと、軽く触れただけで横転するので、強くなった分だけを返す。 */
+  function freshPart(car, speed) {
+    if (jolted.car !== car || jolted.since > JOLT_APART_SECONDS) Object.assign(jolted, { car, speed: 0 });
+    const fresh = speed - jolted.speed;
+    jolted.since = 0;
+    jolted.speed = Math.max(jolted.speed, speed);
+    return Math.max(0, fresh);
+  }
+
+  function joltCars(dt) {
     const { driving } = town;
+    jolted.since += dt;
     if (!driving) return;
     for (const { target, impact, direction, broke } of driving.state.hits ?? []) {
       if (broke || impact < JOLT_FROM) continue;
-      bodies.get(driving).jolt(direction, impact);
-      bodies.get(target.owner)?.jolt({ x: -direction.x, z: -direction.z }, impact);
+      // 大通りの速さのまま反動にすると、柱に当たるたびに横転して、転がる車体が柱にめり込む
+      const speed = freshPart(driving, impact / driving.overspeed);
+      if (!speed) continue;
+      // 町の車は種類を持たないので、いつもの車の重さにする。壁に当たった反動も、同じ式で自分の重さだけが効く
+      const ratio = driving.traits.weight / (target.owner?.traits?.weight ?? 1);
+      bodies.get(driving).jolt(direction, speed / ratio);
+      bodies.get(target.owner)?.jolt({ x: -direction.x, z: -direction.z }, speed * ratio);
     }
   }
 
@@ -119,7 +142,7 @@ export async function create(town) {
       physics.movePeople(walkers.map((c) => ({ key: c.name, ...c.position, r: BODY_RADIUS, mass: PERSON_MASS })));
       physics.moveMovers(town.movers());
       matchCars();
-      joltCars();
+      joltCars(dt);
       for (const [car, body] of bodies) body.follow(car.state);
       physics.step();
       for (const [car, body] of bodies) {

@@ -1,13 +1,17 @@
-// 描画に依存しない、エリアのつながり。草原を中心に、東西南北へ1つずつ置く。
+// 描画に依存しない、エリアのつながり。草原を中心に東西南北へ置き、beyond を書いたエリアは、そのエリアの先につなげる。
 import { PLANT_FRAGILITY } from "./destruction.ts";
-import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.js";
+import { distanceToLine, halfOf, networkOf, outward, PASSAGE_LENGTH, pitchBetween, SIDES, TOWN_HALF } from "./layout.js";
 import { square } from "./movement.ts";
+import { BRIDGE_TERRAIN, gapToRiver, LANDING_BUSHES, LANDINGS, nearBridge, nearLanding, riverFlows } from "./river.ts";
+import { worldHeight } from "./terrain.ts";
 import { clearOf, isOpenPath, PASSAGE_HALF } from "./scenery.js";
 
 // 通路に入ったときには、両端のエリアが動き始めている距離
 const WAKE_DISTANCE = PASSAGE_LENGTH + 1;
 
 const shifted = (list, { x, z }) => list.map((p) => ({ ...p, x: p.x + x, z: p.z + z }));
+
+const boxOf = (o) => ("r" in o ? [o.x - o.r, o.x + o.r, o.z - o.r, o.z + o.r] : [o.minX, o.maxX, o.minZ, o.maxZ]);
 
 const overlaps = (a, b) => {
   const [c, o] = "r" in a ? [a, b] : [b, a];
@@ -26,9 +30,14 @@ function grouped(obstacles) {
   const solid = obstacles.filter((o) => !(o.fragility ?? PLANT_FRAGILITY[o.kind]));
   const parent = new Map(solid.map((o) => [o, o]));
   const rootOf = (o) => (parent.get(o) === o ? o : rootOf(parent.get(o)));
-  solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => {
-    if (overlaps(a, b)) parent.set(rootOf(a), rootOf(b));
-  }));
+  // どの2つも比べるので何十万回にもなる。ほとんどは離れているので、数だけの比べ方で先に外す
+  const [left, right, top, bottom] = [0, 1, 2, 3].map((k) => Float64Array.from(solid, (o) => boxOf(o)[k]));
+  for (let i = 0; i < solid.length; i++) {
+    for (let k = i + 1; k < solid.length; k++) {
+      if (left[i] > right[k] || left[k] > right[i] || top[i] > bottom[k] || top[k] > bottom[i]) continue;
+      if (overlaps(solid[i], solid[k])) parent.set(rootOf(solid[i]), rootOf(solid[k]));
+    }
+  }
   return obstacles.map((o) => (parent.has(o) ? { ...o, group: `group:${rootOf(o).id}` } : o));
 }
 
@@ -91,7 +100,8 @@ function withErrand(place, places) {
 function withQuests(place, places) {
   const { quests = [] } = place;
   const missions = quests.map(({ start, visit, title, text, short, kind, finish, ...quest }) => {
-    const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep }) => doorstep);
+    // 先につないだエリアは、回る先を省いた依頼には足さない。エリアを足すたびに、前からある依頼が長くなる
+    const goals = visit ? places.filter(({ id }) => visit.includes(id)) : places.filter(({ doorstep, beyond }) => doorstep && !beyond);
     const visited = goals.length ? goals : [places[0]];
     const targets = visited.flatMap((goal) => shifted([goal.doorstep], goal.center));
     const fill = (words) => words.replace("{places}", visited.map(({ name }) => name).join("と")).replace("{count}", visited.length);
@@ -111,29 +121,61 @@ const withAdventures = (place, places) => (place.adventures
 const gapToSquare = (p, { center: { x, z }, half }) =>
   Math.hypot(Math.max(0, Math.abs(p.x - x) - half), Math.max(0, Math.abs(p.z - z) - half));
 
-/** areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。 */
+/**
+ * 中心のほかに入れるエリア。つなぎ元を外したエリアは中心へつなぎ直すが、
+ * 同じ方角をほかのエリアが使っていると重なるので、入れない。
+ */
+function connectable(areas) {
+  const ids = new Set(areas.map(({ id }) => id));
+  const orphan = ({ beyond }) => Boolean(beyond) && !ids.has(beyond);
+  const taken = new Set(areas.filter(({ side, beyond }) => side && !beyond).map(({ side }) => side));
+  return areas.filter((area) => {
+    if (!area.side || !orphan(area)) return Boolean(area.side);
+    if (taken.has(area.side)) return false;
+    taken.add(area.side);
+    return true;
+  });
+}
+
+/**
+ * areas のうち side のないものが中心になる。local は描画用で、エリアの中心が原点。
+ * side は、つなぎ元（beyond に書いた id のエリア。省くと中心）から見た方角。
+ */
 export function createWorld(areas) {
   const hub = areas.find((area) => !area.side);
-  const branches = areas.filter((area) => area.side);
+  const branches = connectable(areas);
+  // 川は、いまの町の広さに合わせて引いてある。広さが違う町では、エリアの中を横切る
+  const river = halfOf(hub) === TOWN_HALF && riverFlows(areas);
+  // つなぎ元を外した世界では、中心へつなぎ直す
+  const parentOf = (area) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area) => {
     if (!area.side) return { x: 0, z: 0 };
-    const pitch = pitchBetween(hub, area);
-    return { x: SIDES[area.side].x * pitch, z: SIDES[area.side].z * pitch };
+    const parent = parentOf(area);
+    const from = centerOf(parent);
+    const pitch = pitchBetween(parent, area);
+    return { x: from.x + SIDES[area.side].x * pitch, z: from.z + SIDES[area.side].z * pitch };
   };
 
+  /** 通路の線。世界の座標で返す。 */
   const lineOf = (area) => {
-    const center = centerOf(area);
-    const [from, to] = [hub.nodes[hub.exits?.[area.side] ?? SIDES[area.side].gate], shifted([area.nodes[area.entry]], center)[0]];
+    const parent = parentOf(area);
+    const exit = parent.nodes[parent.exits?.[area.side] ?? SIDES[area.side].gate];
+    const [from, to] = [shifted([exit], centerOf(parent))[0], shifted([area.nodes[area.entry]], centerOf(area))[0]];
     return Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
   };
-  const places = [
-    { local: openGates(hub, branches.map(lineOf)), center: { x: 0, z: 0 } },
-    ...branches.map((area) => {
-      const center = centerOf(area);
-      const line = shifted(lineOf(area), { x: -center.x, z: -center.z });
-      return { local: openGates(area, [line]), center };
-    }),
-  ].map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
+  const places = [hub, ...branches].map((area) => {
+    const center = centerOf(area);
+    // 自分へ入る通路を先頭に置く。道は、その1本だけを敷く（props/ground.js）
+    const lines = [...(area.side ? [area] : []), ...branches.filter((child) => parentOf(child) === area)]
+      .map((child) => shifted(lineOf(child), { x: -center.x, z: -center.z }));
+    if (!river) return { local: openGates(area, lines), center };
+    const onMap = ({ x, z }) => ({ x: x + center.x, z: z + center.z });
+    const half = halfOf(area);
+    const plants = area.plants.filter((plant) => !nearBridge(onMap(plant)) && !nearLanding(onMap(plant))).concat(
+      LANDING_BUSHES.map((bush) => ({ ...bush, x: bush.x - center.x, z: bush.z - center.z })).filter(({ x, z }) => Math.max(Math.abs(x), Math.abs(z)) < half));
+    // 囲いの外の森が、川の中に生えないようにする
+    return { local: { ...openGates({ ...area, plants }, lines), toRiver: (p) => gapToRiver(onMap(p)) }, center };
+  }).map(({ local, center }) => ({ ...placeArea(local, center), local })).map((place, i, all) => withAdventures(place, all))
     .map((place, i, all) => withQuests(place, all))
     // 配達はエリアの依頼の最後に置く約束なので、住人の依頼より後に足す
     .map((place, i, all) => withErrand(place, all));
@@ -144,14 +186,24 @@ export function createWorld(areas) {
   // 四角どうしを重ねないと、体の半径の分だけ狭めたときに継ぎ目で止まる
   const passages = branches.map((area) => {
     const { side } = area;
-    const [a, b] = [outward(side, halfOf(hub) - 3, -PASSAGE_HALF), outward(side, pitchBetween(hub, area) - halfOf(area) + 3, PASSAGE_HALF)];
+    const parent = parentOf(area);
+    const { passageShift: shift = 0 } = area;
+    const [a, b] = shifted([outward(side, halfOf(parent) - 3, shift - PASSAGE_HALF), outward(side, pitchBetween(parent, area) - halfOf(area) + 3, shift + PASSAGE_HALF)], centerOf(parent));
     return { minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) };
   });
 
+  const bounds = [...places.map(({ center, half }) => square(half, center)), ...passages];
+  const onLand = ({ from }) => bounds.some((b) => from.x >= b.minX && from.x <= b.maxX && from.z >= b.minZ && from.z <= b.maxZ);
   const areaAt = (p) => places.find((place) => gapToSquare(p, place) === 0);
   return {
     areas: places,
-    bounds: [...places.map(({ center, half }) => square(half, center)), ...passages],
+    /** 場所ごとの地面の高さ。高さのあるエリアが無ければ null（terrain.ts）。 */
+    heightAt: worldHeight(river ? [...places, BRIDGE_TERRAIN] : places),
+    /** 山のふもとから海までの川があるか（river.ts）。 */
+    river,
+    /** 陸から歩いて行ける船着き場。 */
+    landings: river ? LANDINGS.filter(onLand) : [],
+    bounds,
     areaAt,
     /** p の近くにあり、動かして細かく描くエリア。 */
     near: (p) => places.filter((place) => gapToSquare(p, place) < WAKE_DISTANCE),
@@ -159,7 +211,7 @@ export function createWorld(areas) {
     canWalk(from, to, obstacles) {
       const area = areaAt(to);
       if (areaAt(from)) return areaAt(from) === area && isOpenPath(area, from, to, obstacles, area.center);
-      return Boolean(area) || places[0].passages.some((line) => distanceToLine(to, line) < 1.2);
+      return Boolean(area) || places.some(({ passages }) => passages.some((line) => distanceToLine(to, line) < 1.2));
     },
   };
 }

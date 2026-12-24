@@ -2,21 +2,32 @@
 // 進み方まで物理に任せないのは、依頼の時間や車の種類の性能が、今の走り方に合わせて決めてあるため。
 import type { Collider, DynamicRayCastVehicleController, Quaternion, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Point } from "./movement.ts";
+import type { Point, Rect } from "./movement.ts";
+import { resolvePosition } from "./movement.ts";
 import type { Physics } from "./physics.ts";
 import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.ts";
+import { groundAt } from "./terrain.ts";
 import { TICK_SECONDS } from "./ticks.ts";
-import type { Pose } from "./vehicle.ts";
+import { CAR_RADIUS, type Pose } from "./vehicle.ts";
 
 type Rotation = Pick<Quaternion, "x" | "y" | "z" | "w">;
 
 const MASS = 300;
 const HALF = { x: 0.7, y: 0.28, z: 1.2 };
-/** 平らな地面に止まったときの、車体の中心の高さ。見た目の高さとの差に使う。 */
-export const REST_HEIGHT = 0.62;
+/**
+ * 平らな地面に止まり、車の重さで足まわりが縮んだときの、車体の中心の高さ。見た目の高さとの差に使う。
+ * 足まわりの付け根や硬さを変えたら測り直す。ずれた分だけ、いつも地面に沈むか浮いて見える。
+ */
+export const REST_HEIGHT = 0.511;
+// 置くときの高さ。足まわりが縮む前の高さから、少しだけ落として落ち着かせる
+const DROP_HEIGHT = 0.62;
+// 転がった車は物理の箱より屋根が高いので、裏返るほど見た目を持ち上げないと、屋根が地面に深く埋まる
+const ROLLED_LIFT = 0.109;
 const WHEELS = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
 const WHEEL_RADIUS = 0.3;
 const SUSPENSION = 0.22;
+// 坂のふもとや曲がり角では、足まわりが縮みきる前にタイヤが地面へ食い込む。これより深くは見せない
+const SEEN_SINK = 0.02;
 // 車体の上向きが、これより寝たら横転。戻すほうを高くして、境目で行き来しないようにする
 const TUMBLE_BELOW = 0.45;
 const UPRIGHT_ABOVE = 0.85;
@@ -47,10 +58,12 @@ export class CarBody {
   collider: Collider;
   wheels: DynamicRayCastVehicleController;
   tumbling = false;
+  bounds: Rect[];
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
-    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, REST_HEIGHT, z)
+    this.bounds = physics.bounds;
+    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + DROP_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
       .setFriction(0.35).setRestitution(0.15).setCollisionGroups(CAR_GROUPS), this.body);
@@ -105,6 +118,25 @@ export class CarBody {
   settle() {
     if (!this.tumbling && this.up < TUMBLE_BELOW) this.setTumbling(true);
     else if (this.tumbling && this.up > UPRIGHT_ABOVE && this.isStill()) this.setTumbling(false);
+    if (this.tumbling) this.keepInside();
+  }
+
+  /**
+   * 転がる車を囲いの中に留める。囲いは茂みが並ぶだけで、すき間は車が通れるほど広い。
+   * 物理の壁でふさがないのは、となりへの通路の口まで閉じないよう、通ってよい範囲を1か所で決めるため。
+   */
+  keepInside() {
+    const at = this.body.translation();
+    const { x, z } = resolvePosition(at, [], this.bounds, CAR_RADIUS);
+    const [dx, dz] = [x - at.x, z - at.z];
+    const pushed = Math.hypot(dx, dz);
+    if (!pushed) return;
+    const v = this.body.linvel();
+    const outward = Math.min(0, (v.x * dx + v.z * dz) / pushed);
+    // 戻した先の地面が高いと、車体が埋まる
+    const climb = Math.max(0, groundAt(x, z) - groundAt(at.x, at.z));
+    this.body.setTranslation({ x, y: at.y + climb, z }, true);
+    this.body.setLinvel({ x: v.x - (outward * dx) / pushed, y: v.y, z: v.z - (outward * dz) / pushed }, true);
   }
 
   setTumbling(tumbling: boolean) {
@@ -129,7 +161,7 @@ export class CarBody {
 
   place({ x, z, heading }: Pose) {
     this.setTumbling(false);
-    this.body.setTranslation({ x, y: REST_HEIGHT + 0.05, z }, true);
+    this.body.setTranslation({ x, y: groundAt(x, z) + DROP_HEIGHT + 0.05, z }, true);
     this.body.setRotation(yaw(heading), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -142,8 +174,18 @@ export class CarBody {
     const heading = headingOf(rotation);
     // 見た目の原点は車体の中心の真下の地面にある。傾けると、その分だけ中心が横へずれる
     const tilt = multiply(rotation, yaw(-heading));
-    const foot = turned(tilt, { x: 0, y: -REST_HEIGHT, z: 0 });
-    return { x, z, shift: { x: foot.x, y: y + foot.y, z: foot.z }, rotation, tilt, heading };
+    const foot = turned(tilt, { x: 0, y: -REST_HEIGHT - (ROLLED_LIFT * (1 - this.up)) / 2, z: 0 });
+    const shift = { x: foot.x, y: y + foot.y, z: foot.z };
+    if (!this.tumbling) shift.y += this.sunk(rotation, { x: x + shift.x, y: shift.y, z: z + shift.z });
+    return { x, z, shift, rotation, tilt, heading };
+  }
+
+  /** 見た目のタイヤが地面に食い込みすぎている高さ。at は見た目の原点。 */
+  sunk(rotation: Rotation, at: Point & { y: number }) {
+    return Math.max(0, ...WHEELS.map(([wx, wz]) => {
+      const tire = turned(rotation, { x: wx, y: 0, z: wz });
+      return groundAt(at.x + tire.x, at.z + tire.z) - SEEN_SINK - (at.y + tire.y);
+    }));
   }
 
   remove() {

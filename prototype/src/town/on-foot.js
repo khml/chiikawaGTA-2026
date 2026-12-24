@@ -6,6 +6,7 @@ import { inputDirection } from "../movement.ts";
 import { chooseOrder } from "../party.ts";
 import { createPropeller } from "../props/propeller.js";
 import { openWater } from "../sea.ts";
+import { groundAt } from "../terrain.ts";
 import { runSpeedFor, talentOf } from "../talents.ts";
 import { RUN_TILT } from "../touch.js";
 import { passable, threatsTo } from "../villagers.ts";
@@ -35,6 +36,8 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
     if (crew.together) order = chooseOrder(companions.map((f) => f.position), slots, order);
     const slotOf = new Map(companions.map((f, i) => [f, slots[order[i]]]));
     for (const character of [leader, ...companions]) {
+      // 舟は町の範囲の外も通るので、乗っている子に歩ける範囲を当てると岸へ引き戻される
+      if (character.riding) continue;
       const flown = aloft && character === leader;
       const talent = talentOf(character.name);
       const glide = character === leader && !flown && Boolean(talent.glide && (input.jump || input.brake));
@@ -51,7 +54,8 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
     }
     const { x, y, z } = leader.position;
     // 跳ぶ間は景色を揺らさず半分だけ追い、飛ぶ間は画面の上に切れないよう全部追う
-    return { focus: { x, y: (aloft ? y : y * 0.5) + 0.75, z }, distance: view.distance };
+    const ground = groundAt(x, z);
+    return { focus: { x, y: (aloft ? y : ground + (y - ground) * 0.5) + 0.75, z }, distance: view.distance };
   }
 
   /** 呼ばれていない仲間は、それぞれ好きに過ごす。 */

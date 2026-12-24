@@ -1,8 +1,10 @@
 # デプロイの手順
 
-アプリの名前は、いつも `chiikawa-town` にする。進み具合はブラウザがアドレス（ポートを含む）ごとに残すので、同じ名前のまま差し替えれば、新しい版でも続きから遊べる。
+アプリの名前は、いつも `chiikawagta` にする。進み具合はブラウザがアドレス（ポートを含む）ごとに残すので、同じ名前のまま差し替えれば、新しい版でも続きから遊べる。
 
 `deploy.sh` は、ビルドして、`Dockerfile`、`nginx.conf`、`dist/site/`（`site` という名前）を一時フォルダーに集め、`apcli deploy up` に渡す。作業ツリーに未コミットの変更があると出さない。`<profile名>` は自分のprofileを指定する（`APCLI_PROFILE` でもよい）。
+
+以前は、所属 `etc` の `chiikawa-town` という名前で出していた。所属をまたぐ差し替えはできないので、`chiikawagta` の最初の1回は `--first` で出す。アドレスが変わるため、遊んだ記録は下の「期限を延ばす」にある書き出しで移す。古い版は、新しい版が動くことを確かめるまで残し、利用者に確かめてから消す。
 
 ## 出す前の確認
 
@@ -34,8 +36,8 @@ prototype/deploy/deploy.sh <profile名>
 期限が切れて消えたアプリのアドレスは保てない。切れる前に延ばす。
 
 ```sh
-apcli --profile <profile名> deploy show chiikawa-town              # いまの期限（expires_at）とアドレス
-apcli --profile <profile名> deploy extend chiikawa-town --ttl 3d   # いまの期限に3日足す
+apcli --profile <profile名> deploy show chiikawagta              # いまの期限（expires_at）とアドレス
+apcli --profile <profile名> deploy extend chiikawagta --ttl 3d   # いまの期限に3日足す
 ```
 
 延ばせる合計には上限がある。差し替えの途中は延ばせない。
@@ -60,6 +62,6 @@ apcli --profile <profile名> deploy extend chiikawa-town --ttl 3d   # いまの�
 | --- | --- | --- |
 | `prepare_failed`、`restored` | 前の版が、同じアドレスと期限のまま | 原因を直して、もう一度出す |
 | `cancelled` | 前の版 | 止めた理由を確かめる |
-| `restore_failed` | **どちらも公開されていない** | `deploy show` と `deploy history chiikawa-town` で状態を確かめ、利用者に知らせる |
+| `restore_failed` | **どちらも公開されていない** | `deploy show` と `deploy history chiikawagta` で状態を確かめ、利用者に知らせる |
 
-期限切れなどで `--replace` が使えないときは、何も変わらない。`deploy show chiikawa-town` で状態を確かめる。作り直すと（`--first`）アドレスが変わり得るので、記録が引き継がれないことを利用者に伝えてから行う。
+期限切れなどで `--replace` が使えないときは、何も変わらない。`deploy show chiikawagta` で状態を確かめる。作り直すと（`--first`）アドレスが変わり得るので、記録が引き継がれないことを利用者に伝えてから行う。

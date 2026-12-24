@@ -179,8 +179,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await openBook();
   await adv(0.2);
   const total = await count();
-  await ok("図鑑が開き、30種類が並び、見つけていない物は影になる",
-    `!document.getElementById('field-guide').hidden&&document.querySelectorAll('#field-guide li').length===30&&document.querySelectorAll('#field-guide li.unknown').length===${30 - total}`);
+  await ok("図鑑が開き、50種類が並び、見つけていない物は影になる",
+    `!document.getElementById('field-guide').hidden&&document.querySelectorAll('#field-guide li').length===50&&document.querySelectorAll('#field-guide li.unknown').length===${50 - total}`);
   const fits = async (name) => {
     const bad = await ev(`(()=>{const s=document.getElementById('field-guide'),r=s.getBoundingClientRect(),bad=[];
       if(r.left<-.5||r.top<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5)bad.push('枠がはみ出し');

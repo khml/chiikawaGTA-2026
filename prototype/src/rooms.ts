@@ -94,6 +94,19 @@ const store = (id: string, name: string, greeting: string, [keeper, left, right]
   ...look,
 });
 
+const MILL = round({
+  id: "mill", name: "水車小屋", enterLabel: "水車小屋に入る", decorable: false,
+  furniture: [
+    { kind: "millstone", x: 0, z: -0.9, r: 0.75 },
+    { kind: "millGears", x: -2.35, z: -0.9, r: 0.65 },
+    { kind: "flourSacks", x: 2.35, z: -0.9, r: 0.65 },
+  ],
+  colors: ["#c9a276", "#9a7458", "#f1e4cb"],
+  rings: ["#f1e4cb", "#7fa9b8", "#f1e4cb"],
+  doorColor: "#5d8f86",
+  trinkets: "flours",
+});
+
 const STORE_ROOMS = [
   store("clothesShop", "服屋", "いらっしゃい。ゆっくり着てみてね", ["snailKeeper", "shirtRack", "hatStand"], {
     colors: ["#d9b48c", "#e68aa6", "#fdeef2"], rings: ["#fdeef2", "#e68aa6", "#fdeef2"], doorColor: "#c9587c", trinkets: "hats",
@@ -133,6 +146,7 @@ export const ROOMS = [
   }),
   BOOKSHOP,
   ...STORE_ROOMS,
+  MILL,
 ];
 
 export const roomOf = (id: string) => ROOMS.find((room) => room.id === id);

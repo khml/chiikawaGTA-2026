@@ -1,0 +1,281 @@
+// 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
+
+export interface Scene {
+  name: string;
+  area: string;
+  /** 立つ場所と見る先。どちらも省くと、そのエリアの道の上から真ん中を見る。 */
+  at?: number[];
+  look?: number[];
+  /** look の代わりに、視点の向きを直に決める。 */
+  yaw?: number;
+  night?: boolean;
+  sky?: "rain" | "snow";
+  season?: "winter";
+  driving?: boolean;
+  /** 望遠鏡をのぞく。 */
+  scope?: boolean;
+  /** 夜、街の外側、運転中は、目標の速さが低い。 */
+  heavy?: boolean;
+  /** 遅い原因を切り分けるために、抜く仕事。 */
+  without?: Without;
+}
+
+/** 町の計算、描くこと、画素の4分の3、雨粒。 */
+export type Without = "steps" | "drawing" | "pixels" | "drops";
+
+type Place = Omit<Scene, "night">;
+
+const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}・昼` }, { ...place, name: `${place.name}・夜`, night: true, heavy: true }];
+
+const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
+const MOUNTAIN: Place[] = [
+  { name: "頂上", area: "mountain", at: [0, -211], yaw: 3.14 },
+  { name: "望遠鏡", area: "mountain", at: [2.5, -211.8], yaw: 3.14, scope: true },
+];
+const OUTSIDE: Place[] = [
+  { name: "住宅地・夜", area: "meadow", at: [34, -21], look: [16, -31] },
+  { name: "大通り・夜", area: "meadow", at: [-20, -44], look: [20, -46] },
+  { name: "商店街・夜", area: "meadow", at: [8, 44], look: [22, 30] },
+];
+
+// 手元で測る道具（measure/scenes.mjs）と、名前と場所をそろえる。結果を見比べるため
+export const SCENES: Scene[] = [
+  ...AREAS.flatMap(([name, area]) => dayAndNight({ name, area })),
+  ...dayAndNight({ name: "公園", area: "meadow", at: [-28, -13], look: [-37, -29] }).map((scene) => ({ ...scene, heavy: true })),
+  ...OUTSIDE.map((place): Scene => ({ ...place, night: true, heavy: true })),
+  ...MOUNTAIN.flatMap(dayAndNight),
+  // 3分に収めるため、ここは重い夜だけにする
+  { name: "ふもと・夜", area: "mountain", at: [0, -174], yaw: 0, night: true, heavy: true },
+  { name: "水車の里・夜", area: "village", night: true, heavy: true },
+  { name: "運転中", area: "meadow", driving: true, heavy: true },
+  { name: "雨の日", area: "meadow", sky: "rain" },
+  { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },
+];
+
+const LACKS: Record<Without, string> = { steps: "計算なし", drawing: "描かない", pixels: "画素1/4", drops: "雨粒なし" };
+const compared = (name: string, lacks: Without[]): Scene[] => {
+  const scene = SCENES.find((s) => s.name === name);
+  return [scene, ...lacks.map((without) => ({ ...scene, name: `${name}・${LACKS[without]}`, without }))];
+};
+
+/** 遅い原因を切り分ける組。同じ場面から仕事を1つずつ抜いて、どれを抜くと速くなるかを見る。 */
+export const WHY_SCENES: Scene[] = [
+  ...compared("草原・昼", ["steps", "drawing", "pixels"]),
+  ...compared("森・夜", ["steps", "drawing", "pixels"]),
+  ...compared("雨の日", ["steps", "drawing", "pixels", "drops"]),
+];
+
+export const TARGETS = { fps: 40, heavyFps: 30, startup: 5 };
+
+// ページを開いてからの秒数。3分の約束に、最後の1コマが長引く分の余りを残す
+export const DEADLINE_SECONDS = 170;
+export const SCENE_SECONDS = 6;
+// 移った直後の1、2コマは形とシェーダーを作るので長い。遅い機器では時間だけで区切ると、それを測ってしまう
+const SETTLE_FRAMES = 3;
+const MEASURE_FRAMES = 2;
+
+/** 残りの場面で、残り時間を分け合う。 */
+export const slotSeconds = (now: number, deadline: number, left: number, most = SCENE_SECONDS) =>
+  Math.max(0, Math.min(most, (deadline - now) / left));
+
+// 移った直後に長く止まる機器でも、測る長さがこれより短くならないようにする
+const LEAST_REST_SECONDS = 1.5;
+
+/**
+ * 1場面の内訳。settle は測らずに待つ時間、adapt は画質の切り替えだけを働かせる時間。
+ * adapt と measure は、支度に実際にかかった秒数 spent を引いた残りから決める。
+ * 先に決めると、支度の長い機器で場面の枠を超え続けて、後ろの場面を測れなくなる。
+ * 枠が6秒なら adapt は2秒で、quality.ts が1回判断する長さになる。
+ */
+export const settleOf = (slot: number) => slot / 4;
+export function restOf(slot: number, spent: number) {
+  const rest = Math.max(LEAST_REST_SECONDS, slot - spent);
+  return { adapt: rest * (4 / 9), measure: rest * (5 / 9) };
+}
+
+/** 遅いほうの5%にあたる1コマの秒数。 */
+export const slowFrame = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length * 0.95)];
+
+/** 1コマの内訳のミリ秒。steps は町の計算、prepare は描く前の支度、draw は描く指示。残りは、絵ができるのを待つ時間。 */
+export interface Spent { steps: number; prepare: number; draw: number }
+export interface Measured { fps: number; slow: number; calls: number; triangles: number; level: number; spent: Spent }
+export interface Sample { seconds: number; calls: number; triangles: number; level: number; spent: Spent }
+
+export function summarize(samples: Sample[]): Measured | null {
+  if (!samples.length) return null;
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    fps: 1 / mean(samples.map((s) => s.seconds)),
+    slow: slowFrame(samples.map((s) => s.seconds)) * 1000,
+    calls: mean(samples.map((s) => s.calls)),
+    triangles: mean(samples.map((s) => s.triangles)),
+    level: samples.at(-1).level,
+    spent: { steps: mean(samples.map((s) => s.spent.steps)), prepare: mean(samples.map((s) => s.spent.prepare)), draw: mean(samples.map((s) => s.spent.draw)) },
+  };
+}
+
+// 目標の判定は、画面に出す丸めた値で行う。「40」と出ているのに未達の印が付くと読み違える
+export const missesFps = (scene: Scene, fps: number) => Math.round(fps) < (scene.heavy ? TARGETS.heavyFps : TARGETS.fps);
+export const missesStartup = (seconds: number) => Number(seconds.toFixed(1)) > TARGETS.startup;
+
+export type Phase = "settle" | "adapt" | "measure";
+
+/**
+ * 場面を順に進める。時刻はページを開いてからの秒数。
+ * コマ数ではなく時間で区切るので、遅い機器でも締め切りを超えない。
+ */
+export class Run {
+  count: number;
+  deadline: number;
+  most: number;
+  index = 0;
+  phase: Phase = "settle";
+  results: (Measured | null)[];
+  /** 画面を隠されて測り直した場面。 */
+  redone = new Set<number>();
+  done = false;
+  #started = 0;
+  #frames = 0;
+  #samples: Sample[] = [];
+  #slot = 0;
+  #rest = restOf(0, 0);
+
+  constructor(count: number, now: number, { deadline = DEADLINE_SECONDS, most = SCENE_SECONDS } = {}) {
+    this.count = count;
+    this.deadline = deadline;
+    this.most = most;
+    this.results = Array(count).fill(null);
+    this.#enter(now);
+  }
+
+  #enter(now: number) {
+    this.#slot = (slotSeconds(now, this.deadline, this.count - this.index, this.most));
+    this.#samples = [];
+    this.#turn("settle", now);
+  }
+
+  #turn(phase: Phase, now: number) {
+    this.phase = phase;
+    this.#started = now;
+    this.#frames = 0;
+  }
+
+  /** 今の場面を始めから測り直す。away は画面を隠していた秒数で、締め切りに数えない。 */
+  redo(now: number, away: number) {
+    if (this.done) return;
+    this.deadline += away;
+    this.redone.add(this.index);
+    this.#enter(now);
+  }
+
+  /** 1コマ描くたびに呼ぶ。次の場面へ移ったら true。 */
+  frame(now: number, sample: Sample) {
+    if (this.done) return false;
+    this.#frames++;
+    const spent = now - this.#started;
+    const late = now >= this.deadline;
+    if (this.phase === "settle") {
+      if (!late && spent >= settleOf(this.#slot) && this.#frames >= SETTLE_FRAMES) {
+        this.#rest = restOf(this.#slot, spent);
+        this.#turn("adapt", now);
+      }
+    } else if (this.phase === "adapt") {
+      if (!late && spent >= this.#rest.adapt) this.#turn("measure", now);
+    } else if (sample.seconds > 0) this.#samples.push(sample);
+    const measured = this.phase === "measure" && spent >= this.#rest.measure && this.#samples.length >= MEASURE_FRAMES;
+    if (!measured && !late) return false;
+    this.results[this.index] = summarize(this.#samples);
+    // 締め切りを過ぎたら、残りは測らなかったことにして結果を出す
+    if (late || this.index === this.count - 1) {
+      this.done = true;
+      return false;
+    }
+    this.index++;
+    this.#enter(now);
+    return true;
+  }
+
+  /** 終わるまでの秒数の見込み。 */
+  remaining(now: number) {
+    return Math.max(0, Math.min(this.deadline - now, (this.count - this.index) * this.most));
+  }
+}
+
+export interface Report {
+  taken: string;
+  screen: string;
+  renderer: string;
+  startLevel: number;
+  startup: { total: number; parts: [string, number][] };
+  seconds: number;
+  results: (Measured | null)[];
+  notes: string[];
+}
+
+export const MISS = "×";
+
+/** 結果の表の1行。列は、場面、目標、fps、遅いほうの1コマ(ms)、描く回数、三角形(万)、画質。 */
+export function rowsOf(scenes: Scene[], results: (Measured | null)[]) {
+  return scenes.map((scene, i) => {
+    const result = results[i];
+    const target = String(scene.heavy ? TARGETS.heavyFps : TARGETS.fps);
+    if (!result) return [scene.name, target, "未測定", "-", "-", "-", "-"];
+    const { fps, slow, calls, triangles, level } = result;
+    return [scene.name, target, `${missesFps(scene, fps) ? MISS : ""}${fps.toFixed(0)}`, slow.toFixed(0), calls.toFixed(0),
+      (triangles / 10_000).toFixed(0), String(level)];
+  });
+}
+
+export const COLUMNS = ["場面", "目標", "fps", "遅ms", "描く", "三角万", "画質"];
+
+/** 内訳の表の1行。 */
+export function whyRowsOf(scenes: Scene[], results: (Measured | null)[]) {
+  return scenes.map(({ name }, i) => {
+    const result = results[i];
+    if (!result) return [name, "未測定", "-", "-", "-", "-", "-"];
+    const { fps, calls, spent: { steps, prepare, draw } } = result;
+    const rest = Math.max(0, 1000 / fps - steps - prepare - draw);
+    return [name, fps.toFixed(0), ...[steps, prepare, draw, rest].map((ms) => ms.toFixed(1)), calls.toFixed(0)];
+  });
+}
+
+export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms", "残りms", "描く"];
+
+/** 測り方。場面の組と、結果の表の形。 */
+export const PLANS = {
+  on: { scenes: SCENES, columns: COLUMNS, rowsOf },
+  why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf },
+};
+export type Plan = (typeof PLANS)[keyof typeof PLANS];
+
+export function headOf({ taken, screen, renderer, startLevel, startup, seconds }: Report) {
+  const { total, parts } = startup;
+  return [
+    `ちいかわタウン 速さの測定 ${taken}`,
+    `画面${screen} ${renderer} 開始の画質${startLevel} 所要${seconds.toFixed(0)}秒`,
+    `起動 ${missesStartup(total) ? MISS : ""}${total.toFixed(1)}秒（目標${TARGETS.startup}秒）`,
+    parts.map(([name, part]) => `${name}${part.toFixed(1)}`).join(" "),
+    `${MISS}は目標未達 遅ms＝遅いほうの1コマ 画質は0が最良`,
+  ];
+}
+
+export const textOf = ({ scenes, columns, rowsOf }: Plan, report: Report) =>
+  [...headOf(report), ...report.notes, columns.join("\t"), ...rowsOf(scenes, report.results).map((row) => row.join("\t"))].join("\n");
+
+// 画面の大きさを決める値。ブラウザの帯を除いた縦長の画面（390×664）に、縮めずに収まるようにする
+export const ROW_PIXELS = 17;
+export const HEAD_PIXELS = 130;
+export const FOOT_PIXELS = 70;
+
+/** 測る間だけ使う、進み具合の入れ物。seed だけを持って始まり、ページを閉じると消える。 */
+export function memoryStorage(seed: Record<string, string | null> = {}): Storage {
+  const data = new Map(Object.entries(seed).filter(([, value]) => value !== null));
+  return {
+    get length() { return data.size; },
+    key: (i) => [...data.keys()][i] ?? null,
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, String(value)),
+    removeItem: (key) => void data.delete(key),
+    clear: () => data.clear(),
+  };
+}

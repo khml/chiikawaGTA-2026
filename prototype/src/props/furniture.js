@@ -7,6 +7,29 @@ import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "./shapes.js";
 const FLAT = Math.PI / 2;
 
 const SHAPES = {
+  "nook-cushion"(s) {
+    s.add(ball, "#e99aae", [0, 0.1, 0], { scale: [0.46, 0.11, 0.46] });
+    s.add(ball, "#c9b4e8", [0, 0.27, 0.02], { scale: [0.3, 0.18, 0.24] });
+    s.add(ball, "#c9b4e8", [-0.14, 0.36, -0.14], { scale: [0.17, 0.16, 0.15] });
+    for (const x of [-0.23, -0.05]) s.add(rod(0, 0.06, 0.1, 4), "#c9b4e8", [x, 0.52, -0.14]);
+    for (const x of [-0.19, -0.09]) s.add(box(0.05, 0.012, 0.012), "#4b3426", [x, 0.37, -0.29]);
+    s.add(ball, "#a98fd0", [0.26, 0.25, -0.1], { scale: [0.07, 0.07, 0.18], rotate: [0, -0.8, 0] });
+  },
+  "nook-lantern"(s) {
+    s.add(rod(0.2, 0.24, 0.07, 12), "#8d8a84", [0, 0.035, 0]);
+    s.add(rod(0.05, 0.05, 0.7, 8), DARK_WOOD, [0, 0.4, 0]);
+    s.add(box(0.34, 0.3, 0.34), "#ffe6a3", [0, 0.9, 0]);
+    for (const x of [-0.17, 0.17]) for (const z of [-0.17, 0.17]) s.add(box(0.05, 0.32, 0.05), WOOD, [x, 0.9, z]);
+    s.add(rod(0, 0.32, 0.18, 4), "#5f9f8f", [0, 1.15, 0], { rotate: [0, Math.PI / 4, 0] });
+  },
+  "nook-birdhouse"(s) {
+    s.add(rod(0.22, 0.26, 0.06, 12), DARK_WOOD, [0, 0.03, 0]);
+    s.add(rod(0.04, 0.04, 0.75, 8), WOOD, [0, 0.42, 0]);
+    s.add(box(0.42, 0.34, 0.36), CREAM, [0, 0.93, 0]);
+    for (const side of [-1, 1]) s.add(box(0.34, 0.05, 0.46), "#e2766a", [side * 0.13, 1.19, 0], { rotate: [0, 0, -side * 0.65] });
+    s.add(ball, "#4b3426", [0, 0.95, -0.18], { scale: [0.08, 0.08, 0.02] });
+    s.add(ball, "#8fc3e6", [0.14, 0.8, -0.23], { scale: [0.08, 0.07, 0.08] });
+  },
   vase(s) {
     s.add(rod(0.3, 0.3, 0.05, 16), WOOD, [0, 0.3, 0]);
     for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.29, 6), DARK_WOOD, [x, 0.145, z]);
@@ -102,6 +125,28 @@ const SHAPES = {
       s.add(bead, CREAM, [x, y - 0.08, -0.1], { scale: [0.045, 0.03, 0.03] });
     }
   },
+  // 星の形の灯りをのせた台
+  starlamp(s) {
+    s.add(rod(0.26, 0.3, 0.08, 16), DARK_WOOD, [0, 0.04, 0]);
+    s.add(rod(0.04, 0.05, 0.7, 8), WOOD, [0, 0.43, 0]);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      s.add(rod(0, 0.1, 0.26, 4), "#ffe27a", [-Math.sin(a) * 0.19, 0.95 + Math.cos(a) * 0.19, 0], { rotate: [0, 0, a] });
+    }
+    s.add(ball, "#fff4b8", [0, 0.95, 0], { scale: [0.14, 0.14, 0.09] });
+  },
+  miniwheel(s) {
+    s.add(box(0.7, 0.1, 0.36, 0.02), DARK_WOOD, [0, 0.05, 0]);
+    s.add(box(0.56, 0.03, 0.24, 0.01), "#9fd8e6", [0, 0.11, 0]);
+    for (const z of [-0.14, 0.14]) s.add(box(0.07, 0.56, 0.05, 0.01), WOOD, [0, 0.36, z]);
+    s.add(new THREE.TorusGeometry(0.34, 0.035, 6, 18), DARK_WOOD, [0, 0.6, 0]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      s.add(box(0.14, 0.04, 0.2, 0.01), WOOD, [Math.cos(a) * 0.34, 0.6 + Math.sin(a) * 0.34, 0], { rotate: [0, 0, a] });
+    }
+    for (let i = 0; i < 2; i++) s.add(box(0.66, 0.045, 0.05, 0.01), WOOD, [0, 0.6, 0], { rotate: [0, 0, (i * Math.PI) / 2] });
+    s.add(rod(0.05, 0.05, 0.34, 8), DARK_WOOD, [0, 0.6, 0], { rotate: [FLAT, 0, 0] });
+  },
   blockTower(s) {
     for (const [x, y, color, turn] of /** @type {const} */ ([
       [-0.18, 0.16, "#8fc3e6", 0.1], [0.18, 0.16, "#f3a6b4", -0.15], [0, 0.48, "#f5cd6b", 0.3], [0, 0.8, "#8fbf66", -0.2],
@@ -160,6 +205,15 @@ const SHAPES = {
     s.add(rod(0.23, 0.23, 0.02, 20), CREAM, [0, 0.715, 0]);
     s.add(box(0.05, 0.02, 0.18, 0.008), "#d9675c", [0, 0.73, -0.08]);
     s.add(box(0.05, 0.02, 0.18, 0.008), "#4f86c6", [0, 0.73, 0.08]);
+  },
+  marutaSign(s) {
+    s.add(box(PAINTING_WIDTH, 0.46, 0.05, 0.02), DARK_WOOD);
+    s.add(box(PAINTING_WIDTH - 0.1, 0.36, 0.05, 0.01), "#fbf0cf", [0, 0, -0.012]);
+    // 丸太と、湯気の立つおわん
+    s.add(rod(0.06, 0.06, 0.34, 10), "#a8774e", [0.12, -0.08, -0.04], { rotate: [0, 0, FLAT] });
+    s.add(ball, "#d9675c", [-0.16, -0.05, -0.04], { scale: [0.11, 0.08, 0.03] });
+    for (const x of [-0.2, -0.12]) s.add(ball, "#c58f5e", [x, 0.08, -0.04], { scale: [0.018, 0.05, 0.015] });
+    for (const x of [-0.3, 0.3]) s.add(rod(0.008, 0.008, 0.2, 4), DARK_WOOD, [x, 0.3, 0]);
   },
   // 丘と太陽の絵
   painting(s) {

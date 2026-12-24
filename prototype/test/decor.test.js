@@ -31,10 +31,10 @@ test("置ける所は、真ん中に1つ、床に5つ、壁に2つの、合わ�
   for (const { id } of SPOTS) assert.ok(choicesFor(id, ALL).length > 0, id);
 });
 
-test("値段の付いた家具はおみせの8点とおもちゃ屋の3点で、100円から1500円。ほかに、お礼でもらう物が13点ある", () => {
+test("値段の付いた家具はおみせの8点とおもちゃ屋の3点で、100円から1500円。ほかに、お礼でもらう物が18点ある", () => {
   const prices = FURNITURE.filter(({ price }) => price).map(({ price }) => price);
   assert.deepEqual([prices.length, Math.min(...prices), Math.max(...prices)], [11, 100, 1500]);
-  assert.equal(FURNITURE.length, 24);
+  assert.equal(FURNITURE.length, 30);
 });
 
 test("どの組み合わせで床に置いても、部屋の歩ける所のどこからでも扉に着ける", () => {

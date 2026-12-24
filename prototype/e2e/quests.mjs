@@ -5,14 +5,17 @@ import { createPilot } from "./pilot.mjs";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // これより遠い場所へは、歩かずに車で向かう
 const WALK_LIMIT = 25;
+// 朝の始まり。住人が持ち場にいる時間を、長く取れる
+const MORNING = 430;
 
 export default async function (tools) {
   const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
-  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from)
-    .map(({title,from,start,reward,seconds,stages})=>({i,title,from,start,reward,seconds,play:stages.some(s=>s.play)})))`);
-  check("住人の依頼が9つある", quests.length === 9, quests.map((q) => q.title).join());
+  // 番人と花育ての4つは mountain-life、里の住人の4つは village-life で確かめる
+  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from&&!['hutkeeper','grower','miller','shipwright'].includes(m.from))
+    .map(({title,from,start,reward,seconds,stages,ask,thanks})=>({i,title,from,start,reward,seconds,ask,thanks,play:stages.some(s=>s.play)})))`);
+  check("住人の依頼が12ある", quests.length === 12, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
@@ -79,11 +82,19 @@ export default async function (tools) {
     await pilot.release();
   }
 
-  for (const [n, { i, title, from, start, reward, seconds, play }] of quests.entries()) {
+  for (const [n, { i, title, from, start, reward, seconds, play, ask: words, thanks }] of quests.entries()) {
     // 討伐は、回って終える依頼ではないので hunt.mjs で確かめる
     if (play) continue;
     const voice = RESIDENT_VOICES[from];
     if (await driving()) await getOut();
+    // 続けて行ううちに昼や夜になると、住人は持ち場を離れる
+    await ev(`game.clock.set(${MORNING})`);
+    for (let i = 0; i < 30; i++) {
+      const now = await ev(`game.features.get('routine').stateOf(${JSON.stringify(from)})`);
+      // 山の住人は予定を持たず、いつも持ち場にいる
+      if (!now || (!now.walking && !now.asleep && gap(now, start) < 4)) break;
+      await adv(2);
+    }
     // 2つの依頼を順に渡す住人がいるので、2つ目は1つ目を終えた状態にして始める
     const nth = quests.slice(0, n).filter((q) => q.from === from).length;
     await ev(`(()=>{const c=game.characters[game.active];c.position.set(${start.x},0,${start.z + 4})})()`);
@@ -97,7 +108,7 @@ export default async function (tools) {
     await take(from);
     const began = await toast();
     check(`「${title}」が${voice.name}の前で始まり、一言話す`,
-      (await ev("game.board.mission.title")) === title && began.includes(voice.ask), `${i} ${began}`);
+      (await ev("game.board.mission.title")) === title && began.includes(words ?? voice.ask), `${i} ${began}`);
     await shot(`${n}start`);
     if (!n) await quitAndRetake(start, ask, from);
     const money = await ev("game.board.money");
@@ -109,7 +120,7 @@ export default async function (tools) {
     const ended = await toast();
     const earned = (await ev("game.board.money")) - money;
     check(`「${title}」を終えると報酬がもらえ、${voice.name}がお礼を言う`,
-      earned >= reward && ended.includes(voice.thanks), `${earned} ${ended}`);
+      earned >= reward && ended.includes(thanks ?? voice.thanks), `${earned} ${ended}`);
     if (seconds) {
       const spare = (earned - reward) / 2;
       check(`「${title}」は、制限時間の3割以上を残して終えられる`, spare >= seconds * 0.3, `残り約${spare}秒 / ${seconds}秒`);

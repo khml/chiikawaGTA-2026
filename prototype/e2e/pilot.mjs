@@ -205,8 +205,12 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     return on ? down("Space", " ") : up("Space", " ");
   }
 
+  // ジャンプ台は物理だけが知っていて、障害物の一覧にない。知らずに横から当たると、進めずに往復し続ける。
+  // 斜めを向いて置いてあるので、長さに沿って並べた円で表す
+  const RAMPS = `(game.features.get('loose')?.ramps??[]).flatMap(({x,z,heading,width,length})=>[-1,0,1].map(k=>(
+    {x:x+Math.sin(heading)*k*length/3,z:z+Math.cos(heading)*k*length/3,r:width/2})))`;
   const map = (moving, swim) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
-    obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),
+    obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),...${RAMPS},
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
       ...(${moving}?[...game.traffic.circles,...(walking?game.villagers.circles:[])]:[])],
     lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])}})()`);

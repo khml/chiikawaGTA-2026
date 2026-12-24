@@ -1,4 +1,5 @@
 // 虫とり。網を持っていると草木のそばに虫が現れ、近くにいる間だけジャンプのボタンが「網をふる」になる。
+import { groundAt } from "../terrain.ts";
 import * as THREE from "three";
 import { Bugs } from "../bug-catching.ts";
 import { WALK_SPEED } from "../character.js";
@@ -61,7 +62,7 @@ export function create(town) {
     bugs.bugs.forEach((bug, i) => {
       const { group, model, ring, height } = viewOf(bug);
       const fled = bug.fled !== null;
-      group.position.set(bug.x, 0, bug.z);
+      group.position.set(bug.x, groundAt(bug.x, bug.z), bug.z);
       model.position.set(0.08 * Math.sin(time * 1.7 + i * 2), height + 0.06 * Math.sin(time * 4 + i) + (fled ? bug.fled * 1.4 : 0), 0.08 * Math.cos(time * 1.3 + i));
       model.rotation.y = fled ? bug.heading : Math.sin(time * 0.7 + i * 3) * 2;
       ring.visible = !fled;

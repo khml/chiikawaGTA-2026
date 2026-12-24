@@ -27,9 +27,17 @@ function accept(board, from) {
   return board.update(0.1, nowhere);
 }
 
+/** 舟で目印を順に回る。進み方にかかる時間は village-life.test.js で確かめる。 */
+function sail(board) {
+  let event;
+  for (let i = 0; i < 10 && board.active; i++) event = board.update(0.1, { ...onFoot(board.targets[0]), aboard: true });
+  return event;
+}
+
 /** 住人から受けて、targets を order の順に回る。 */
 function play(area, mission, order = (list) => list) {
   const board = new MissionBoard(area.missions);
+  if (mission.nightOnly) board.setNight(true);
   // その住人の依頼が順番の後ろなら、その番から始める
   const offer = board.offers.get(mission.from);
   offer.turn = offer.list.indexOf(mission);
@@ -46,6 +54,7 @@ function finishStages(board, mission, order = (list) => list) {
   for (const stage of mission.stages) {
     if (board.play?.foes) event = fight(board, onFoot(mission.start)).event;
     // 印の前で待つ遊びは、得意でない子でも足りる時間だけ立つ
+    else if (stage.afloat) event = sail(board);
     else if (stage.play) for (const target of order(stage.targets)) event = board.update(10, onFoot(target));
     else for (const target of order(stage.targets)) event = board.update(0.1, onFoot(target));
   }
@@ -56,11 +65,13 @@ function finishStages(board, mission, order = (list) => list) {
 const permutations = (list) => (list.length < 2 ? [list]
   : list.flatMap((head, i) => permutations(list.filter((_, k) => k !== i)).map((rest) => [head, ...rest])));
 
-test("4人それぞれに依頼があり、料理番と探検家と本屋は、はじめから2つを渡す", () => {
+test("持ち場の住人それぞれに依頼があり、料理番と探検家と本屋と鐘守りは、はじめから2つを渡す", () => {
   const given = questsOf(createWorld(registered)).map(({ mission }) => `${mission.from}:${mission.title}`);
   assert.deepEqual(given.sort(), [
-    "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
-    "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐", "gourmet:おいしい物の届け物",
+    "bellkeeper:山の風鈴", "bellkeeper:鐘守りの山だより", "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
+    "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐",
+    "gourmet:おいしい物の届け物", "grower:夜の星さがし", "grower:花の種まき", "hutkeeper:迷子の羊さがし", "hutkeeper:頂上への荷物運び", "innkeeper:飛んだまくらカバー",
+    "miller:水車の歯車さがし", "miller:粉ぶくろの川の便", "shipwright:夜の川の見回り", "shipwright:流された帽子",
   ]);
 });
 
@@ -89,7 +100,8 @@ for (const [name, areas] of worlds) {
 test("旗めぐりは、5つの旗をどの順に回っても終えられ、時間制限がない", () => {
   const { area, mission } = questsOf(createWorld(registered)).find(({ mission: m }) => m.title.includes("旗めぐり"));
   const [{ targets }] = mission.stages;
-  assert.equal(targets.length, registered.length);
+  // 先につないだ山は、回る先に足さない
+  assert.equal(targets.length, registered.filter(({ beyond }) => !beyond).length);
   const orders = permutations(targets);
   assert.equal(orders.length, 120);
   for (const order of orders) assert.equal(play(area, mission, () => order).event.earned, mission.reward);
@@ -114,6 +126,7 @@ test("住人の依頼は、エリアの依頼の順番を進めず、いつで�
 test("始めと終わりの知らせに、依頼した住人が付く", () => {
   for (const { area, mission } of questsOf(createWorld(registered))) {
     const board = new MissionBoard(area.missions.filter((m) => !m.from || m.title === mission.title));
+    if (mission.nightOnly) board.setNight(true);
     assert.equal(accept(board, mission.from).from, mission.from);
     const { event } = finishStages(board, mission);
     assert.equal(event.from, mission.from);

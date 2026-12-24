@@ -1,4 +1,6 @@
 // 押す、積む、崩すができる物の、種類と置き場所。町の当たり判定には入れず、physics.ts が動かす。
+import { RESERVED as MOUNTAIN } from "./areas/mountain/reserved.js";
+import { groundAt } from "./terrain.ts";
 import type { RigidBody } from "@dimforge/rapier3d-compat";
 import type { Object3D } from "three";
 import type { Point } from "./movement.ts";
@@ -49,7 +51,12 @@ export const LOOSE_PLACES: Record<string, Place[]> = {
 
 /** 車で跳べる坂。x と z は坂の真ん中で、heading の向きへ上る。 */
 export const RAMP = { width: 2.6, length: 2.8, height: 0.75 };
-export const RAMP_PLACES: Record<string, (Point & { heading: number })[]> = {
+// 山の台は、空けてある丸い場所に収まる大きさ。下り坂にあるので、高くすると車が宙で回って着地できない。
+// 向きは、途中を通るそりのコースの下る向き
+const SLED_RAMP = { width: 1.9, length: 2.2, height: 0.45 };
+const SLED_RAMP_HEADINGS = [0, 0.42, -0.46];
+export const RAMP_PLACES: Record<string, (Point & { heading: number; width?: number; length?: number; height?: number })[]> = {
+  mountain: MOUNTAIN.sledJumps.map(({ x, z }, i) => ({ x, z, heading: SLED_RAMP_HEADINGS[i], ...SLED_RAMP })),
   beach: [{ x: -4.5, z: -1, heading: (Math.PI * 3) / 4 }],
   festival: [{ x: -4, z: 13, heading: Math.PI / 4 }],
   field: [{ x: -23.5, z: -7, heading: 0 }, { x: 24, z: -4.5, heading: 0 }],
@@ -58,10 +65,10 @@ export const RAMP_PLACES: Record<string, (Point & { heading: number })[]> = {
 export const RAMP_RUN = { length: 8, half: 1.25 };
 
 /** エリアに置く坂を、世界の座標で返す。x と z は、上り口の真ん中になる。 */
-export const rampsIn = ({ id, center }: AreaSpot): Ramp[] => (RAMP_PLACES[id] ?? []).map(({ x, z, heading }) => ({
-  ...RAMP, heading,
-  x: center.x + x - (Math.sin(heading) * RAMP.length) / 2, z: center.z + z - (Math.cos(heading) * RAMP.length) / 2,
-}));
+export const rampsIn = ({ id, center }: AreaSpot): Ramp[] => (RAMP_PLACES[id] ?? []).map(({ x, z, heading, ...size }) => {
+  const ramp = { ...RAMP, ...size };
+  return { ...ramp, heading, x: center.x + x - (Math.sin(heading) * ramp.length) / 2, z: center.z + z - (Math.cos(heading) * ramp.length) / 2 };
+});
 
 /** 坂の上なら、その場所の高さ。外は0。 */
 export function rampHeight(ramps: Ramp[], p: Point) {
@@ -79,7 +86,7 @@ export const SET_RADIUS = 1.5;
 /** エリアに置く物を、世界の座標で返す。 */
 export function looseIn({ id, center }: AreaSpot): Home[] {
   return (LOOSE_PLACES[id] ?? []).flatMap(({ set, x, z, turn = 0 }) => SETS[set].map((item) => ({
-    kind: item.kind, y: item.y, turn,
+    kind: item.kind, y: groundAt(center.x + x, center.z + z) + item.y, turn,
     x: center.x + x + item.x * Math.cos(turn) + item.z * Math.sin(turn),
     z: center.z + z - item.x * Math.sin(turn) + item.z * Math.cos(turn),
   })));

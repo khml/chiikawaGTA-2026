@@ -34,6 +34,13 @@ const LOOKS = {
   pajama: { data: villagerPajama },
   bookseller: { data: villagerBookseller, bubbleHeight: 1.5, voice: RESIDENT_VOICES.bookseller },
   plain: { data: villagerPlain },
+  // 形は歩く住人と同じで、帽子の色で見分ける
+  innkeeper: { data: villagerEars, voice: RESIDENT_VOICES.innkeeper, hat: "#5d8fd6" },
+  bellkeeper: { data: villagerPlain, voice: RESIDENT_VOICES.bellkeeper, hat: "#e0604c" },
+  hutkeeper: { data: villagerHorn, voice: RESIDENT_VOICES.hutkeeper, hat: "#4f8a5c" },
+  grower: { data: villagerPlain, voice: RESIDENT_VOICES.grower, hat: "#f28cb1" },
+  miller: { data: villagerPlain, voice: RESIDENT_VOICES.miller, hat: "#f1ead8" },
+  shipwright: { data: villagerHorn, voice: RESIDENT_VOICES.shipwright, hat: "#2f6f86" },
 };
 
 export const VILLAGERS = VILLAGER_LOOKS.map((name) => LOOKS[name]);

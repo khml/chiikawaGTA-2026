@@ -214,6 +214,17 @@ test("戻す車線に空きがない間は、借りた車が残り、空けば�
   assert.deepEqual(all.cars, []);
 });
 
+test("バスがいる所へは、借りた車を戻さない", () => {
+  const all = lendingOf(town());
+  const [place] = all.towns;
+  borrow(all, place);
+  const vehicles = place.traffic.lanes.map((lane) => ({ ...lane.points[Math.floor(lane.points.length / 2)], r: 3 }));
+  all.lending.update(DT, { player: FAR, driving: false, visitor: null, vehicles });
+  assert.deepEqual(all.cars, [all.spare]);
+  all.lending.update(DT, { player: FAR, driving: false, visitor: null });
+  assert.deepEqual(all.cars, []);
+});
+
 test("戻す車線に空きがないまま次の車を借りても、前の車はあとで町へ戻る", () => {
   const all = lendingOf(town());
   const [place] = all.towns;

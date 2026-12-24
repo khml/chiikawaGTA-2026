@@ -36,14 +36,11 @@ export function create(town) {
   const footprints = createFootprints(town.scene);
   const tracks = createTracks(town.scene);
   const roofMap = new RoofMap(town.views);
-  const bury = createBurial(town.views.map(({ detail }) => detail));
-  const paint = createPainter(town.views.flatMap(({ detail, far }) => [detail, far]));
-  const decorated = town.views.filter(({ area }) => !UNDECORATED.has(area.id));
-  const puddles = decorated.map(({ area, detail }) => createPuddles(area.local, detail));
-  const scatters = decorated.map(({ area, detail }) => createScatter(area.local, detail));
-  const lights = decorated.flatMap(({ area, detail }) => area.local.plants
-    .filter(({ kind }) => kind === "tree")
-    .map(({ id }) => hangLights(detail.userData.plants.get(id).mesh)));
+  const bury = createBurial([]);
+  const paint = createPainter([]);
+  const puddles = [];
+  const scatters = [];
+  const lights = [];
   const people = town.views.flatMap(({ villagers, people }) => people.map((view, i) => {
     const umbrella = createUmbrella(i, view.bubble.sprite.position.y);
     view.object.add(umbrella);
@@ -88,6 +85,9 @@ export function create(town) {
     if (key === painted) return;
     painted = key;
     paint(season(), step / COVER_STEPS);
+    decorate();
+  }
+  function decorate() {
     scatters.forEach((scatter) => scatter(season()));
     lights.forEach((mesh) => (mesh.visible = season() === "winter"));
   }
@@ -109,10 +109,25 @@ export function create(town) {
   }
 
   let time = 0;
+  for (const view of town.views) {
+    view.whenBuilt(({ area, detail, far }) => {
+      bury.add(detail);
+      // 飾りは元の色のまま見せるので、足す前に塗る
+      paint.add(detail);
+      paint.add(far);
+      if (UNDECORATED.has(area.id)) return;
+      puddles.push(createPuddles(area.local, detail, area.center));
+      scatters.push(createScatter(area.local, detail, area.center));
+      for (const { kind, id } of area.local.plants) if (kind === "tree") lights.push(hangLights(detail.userData.plants.get(id).mesh));
+      decorate();
+    });
+  }
   dress();
 
   return {
     id: "weather",
+    /** 空から降っている粒。速さを測る道具が、粒のあるなしを比べるのに使う。 */
+    drops: [rain.mesh, snow.mesh],
     get weather() { return cycle.weather; },
     get season() { return season(); },
     /** 天気をすぐに決めて、そのままにする。null で、ひとりでに変わる状態へ戻す。確認にも使う。 */

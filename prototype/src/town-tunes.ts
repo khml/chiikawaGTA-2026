@@ -89,15 +89,41 @@ export const SONGS: Record<string, Song> = {
     beat: "x.o.x.oo",
     voices: { melody: "pluck", bass: "plump", chord: "soft" },
   },
+  mountain: {
+    mode: "mixolydian", tonic: 62, bpm: 100, slots: 6, swing: 0.18, low: { bass: -14, chord: -7 },
+    chords: "0063046003640630",
+    bars: [
+      "0-2-4-", "7---4-", "6-8-6-", "4---2-", "0-2-4-", "5-7-9-", "8-6-4-", "4---..",
+      "7-7-9-", "a---7-", "9-7-5-", "7---4-", "6-4-6-", "8-6-4-", "2-4-2-", "0---2-",
+    ],
+    bass: [[0, 3, 0], [3, 3, 4]],
+    chord: [2, 4].flatMap((slot) => [0, 2, 4].map((up) => [slot, 0.9, up])),
+    beat: "x.oxo.",
+    voices: { melody: "alp", bass: "round", chord: "soft" },
+  },
+  village: {
+    mode: "major", tonic: 67, bpm: 112, slots: 6, swing: 0, low: { bass: -14, chord: -7 },
+    chords: "0340530403405430",
+    bars: [
+      "2-4-7-", "6-4---", "5-3-5-", "4---2-", "0-2-4-", "5-7-5-", "6-4-2-", "1---4-",
+      "2-4-7-", "9-7-4-", "7-5-3-", "4---6-", "7-9-7-", "5-7-4-", "3-1-3-", "0---..",
+    ],
+    bass: [[0, 2, 0], [3, 2, 4]],
+    chord: [2, 5].flatMap((slot) => [0, 2, 4].map((up) => [slot, 0.9, up])),
+    beat: "x.ox.o",
+    voices: { melody: "koto", bass: "plump", chord: "drop" },
+  },
 };
 
 // 効果音（sounds.ts）が埋もれないよう、どの音も効果音より小さくする
 const VOICES: Record<string, Voice> = {
+  alp: { wave: "triangle", volume: 0.052, attack: 0.04, sustain: 0.65, release: 0.11 },
   flute: { wave: "triangle", volume: 0.058, attack: 0.02, sustain: 0.55, release: 0.06 },
   wave: { wave: "sine", volume: 0.055, attack: 0.07, sustain: 0.7, release: 0.12 },
   reed: { wave: "square", volume: 0.024, attack: 0.01, sustain: 0.5, release: 0.04 },
   hollow: { wave: "triangle", volume: 0.055, attack: 0.09, sustain: 0.6, release: 0.2 },
   pluck: { wave: "sawtooth", volume: 0.04, attack: 0.005, sustain: 0.3, release: 0.03 },
+  koto: { wave: "triangle", volume: 0.055, attack: 0.006, sustain: 0.38, release: 0.09 },
   round: { wave: "sine", volume: 0.055, attack: 0.02, sustain: 0.4, release: 0.05 },
   plump: { wave: "triangle", volume: 0.045, attack: 0.01, sustain: 0.25, release: 0.03 },
   drone: { wave: "sine", volume: 0.045, attack: 0.25, sustain: 0.6, release: 0.3 },

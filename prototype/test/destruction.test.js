@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
+import { distanceToLine } from "../src/layout.js";
 import * as AREAS from "../src/areas/index.js";
 import { Destruction, FRAGILITY, PLANT_FRAGILITY } from "../src/destruction.ts";
 import { HALF_SIZE, outward } from "../src/layout.js";
@@ -366,7 +367,10 @@ test("壊せる物をいくら壊しても、ターボの車はエリアの外�
         const [dx, dz] = [Math.abs(car.x - center.x), Math.abs(car.z - center.z)];
         const inside = (dx ** 4 + dz ** 4) ** 0.25 < half - 1.5
           // 通路の先は隣のエリアで、そこも茂みに囲まれている
-          || passages.some((line) => line.some((p) => Math.hypot(p.x - car.x, p.z - car.z) < 6))
+          // 両脇の茂みは、通路の中心から7m
+          || passages.some((line) => distanceToLine(car, line) < 6.5)
+          // 船着き場の出入り口は、桟橋の手前まで入れる
+          || world.landings.some(({ from }) => Math.hypot(car.x - from.x, car.z - from.z) < 5)
           || world.areas.some((a) => a.center !== center && world.areaAt(car) === a);
         assert.ok(inside, `${name} ${i} (${car.x}, ${car.z})`);
       }
@@ -391,7 +395,7 @@ test("壊れた物のあった場所は、車もキャラも通れる", () => {
 test("壊れた物を抜ける道は、仲間の散歩の道に選べる", () => {
   const { destruction } = everything();
   const bush = { id: "t:p0", kind: "bush", x: 10, z: 10, r: 1 };
-  const open = { distanceToRoad: () => 100 };
+  const open = { roadGap: () => 100 };
   const canWalk = () => isOpenPath(open, { x: 7, z: 10 }, { x: 13, z: 10 }, destruction.standing([bush]));
   assert.equal(canWalk(), false);
   destruction.apply([{ target: bush, broke: true }], [bush]);

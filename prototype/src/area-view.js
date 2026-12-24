@@ -2,10 +2,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { TrafficView } from "./car.js";
+import { Clusters } from "./cluster.js";
 import { NearbyDetail } from "./coarse.js";
+import { Herd } from "./herd.js";
+import { finish } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
-import { mixedGround } from "./snowy-ground.js";
+import { drape, raise, terrainSurface } from "./props/terrain.js";
+import { mixedGround, slopeGround, snowLead } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
 import { VillagerView } from "./villager-view.js";
@@ -13,33 +17,43 @@ import { residentsIn, Villagers } from "./villagers.ts";
 
 const TRAFFIC_COLORS = ["#9fd3b0", "#f6b98a", "#c3aee6", "#fbf6ea"];
 
+// 坂に沿わせた地面は三角形が多いので、遠くから見る分は粗く割る
+const FAR_DRAPE = { cell: 1.5, lift: 0.15 };
+// 初めて描く物には、描く準備がいる。まとめて見せると、遠くの景色が増えたコマだけ止まって見える
+const SHOWN_AT_ONCE = 4;
+
 /** 地面の色を1つの形にまとめる。どのエリアの地面も常に描くので、描く回数を減らす。 */
-function mergeGround(group) {
-  const parts = group.children.filter((o) => o.userData.ground);
+function* mergeGround(parts, heightAt, options) {
   if (!parts.length) return new THREE.Group();
-  const geometries = parts.map((mesh) => {
-    group.remove(mesh);
-    const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const geometries = [];
+  for (const mesh of parts) {
+    let geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
     geometry.deleteAttribute("uv");
     geometry.translate(0, mesh.position.y, 0);
+    if (heightAt) {
+      geometry = drape(geometry, heightAt, options);
+      yield;
+    }
     const snow = new Float32Array(geometry.attributes.position.count).fill(mesh.userData.snow);
-    return geometry.setAttribute("color", evenColor(geometry.attributes.position.count, mesh.material.color)).setAttribute("snow", new THREE.BufferAttribute(snow, 1));
-  });
-  const ground = new THREE.Mesh(mergeGeometries(geometries), mixedGround());
+    geometries.push(geometry.setAttribute("color", evenColor(geometry.attributes.position.count, mesh.material.color)).setAttribute("snow", new THREE.BufferAttribute(snow, 1)));
+  }
+  yield;
+  const merged = mergeGeometries(geometries);
+  if (heightAt) merged.setAttribute("lead", snowLead(merged.attributes.position));
+  const ground = new THREE.Mesh(merged, heightAt ? slopeGround() : mixedGround());
   ground.receiveShadow = true;
   return ground;
 }
 
 /** 通路の先に見える、輪郭線も影もない簡略な景色。 */
-function simplify(tall) {
-  const far = new THREE.Group();
+function simplify(tall, far) {
   const blob = new THREE.IcosahedronGeometry(1, 1);
   const pose = new THREE.Object3D();
   for (const kind of new Set(tall.map((o) => o.userData.leaf?.kind).filter(Boolean))) {
     const plants = tall.filter((o) => o.userData.leaf?.kind === kind);
     const mesh = new THREE.InstancedMesh(blob, toon(plants[0].userData.leaf.color), plants.length);
     plants.forEach(({ position, scale: { x: size } }, i) => {
-      pose.position.set(position.x, kind === "bush" ? size * 0.5 : size * 2.1, position.z);
+      pose.position.set(position.x, position.y + (kind === "bush" ? size * 0.5 : size * 2.1), position.z);
       pose.scale.set(size, size * 0.8, size);
       pose.updateMatrix();
       mesh.setMatrixAt(i, pose.matrix);
@@ -53,7 +67,6 @@ function simplify(tall) {
     copy.scale.copy(mesh.scale);
     far.add(copy);
   }
-  return far;
 }
 
 /** 隠れている間は、中の物の位置を計算し直さない。描かなくても、町じゅうの分が毎コマかかる。 */
@@ -63,20 +76,17 @@ class Sleeper extends THREE.Group {
   }
 }
 
+/** 動く物はすぐに、景色はあとから作る。まだ無い景色に触ると、その場で残りを作る。 */
 export class AreaView {
   constructor(area, models, looks, scene) {
     this.area = area;
-    const { center: { x, z }, local } = area;
-    this.detail = new Sleeper();
-    this.occluders = area.build(local, this.detail);
-    this.far = simplify(this.occluders);
-    const ground = mergeGround(this.detail);
-    for (const group of [this.detail, this.far, ground]) {
+    this.parts = { detail: new Sleeper(), far: new THREE.Group(), ground: null, occluders: [], nearby: null, herd: null, clusters: null };
+    const { center: { x, z } } = area;
+    for (const group of [this.parts.detail, this.parts.far]) {
       group.position.set(x, 0, z);
+      group.visible = false;
       scene.add(group);
     }
-
-    this.nearby = new NearbyDetail(this.detail);
 
     this.traffic = new Traffic(area, area.traffic);
     this.villagers = new Villagers(area.circuits, area.villagers, residentsIn(area));
@@ -87,19 +97,137 @@ export class AreaView {
       new VillagerView(state, models[looks[i]], i, area.lines));
     this.movers = new Sleeper();
     this.movers.add(...[...this.cars, ...this.people].map((view) => view.object));
+    this.movers.visible = false;
     scene.add(this.movers);
-    this.awake = true;
+
+    /** 景色の部品がそろった。 */
+    this.built = false;
+    this.waiting = [];
+    this.work = this.assemble(scene);
+  }
+
+  *assemble(scene) {
+    const { area, parts } = this;
+    const { detail, far } = parts;
+    const { center: { x, z }, local } = area;
+    const { heightAt } = local;
+    parts.occluders = area.build.steps ? yield* area.build.steps(local, detail) : area.build(local, detail);
+    yield;
+    if (heightAt) raise(detail, heightAt);
+    simplify(parts.occluders, far);
+    const grounds = /** @type {THREE.Mesh[]} */ (detail.children.filter((o) => o.userData.ground));
+    detail.remove(...grounds);
+    // 平らなエリアの地面は常に描く。坂のあるエリアは、近くと遠くで地面も切り替える
+    /** @type {THREE.Object3D} */
+    let ground = new THREE.Group();
+    if (!heightAt) ground = yield* mergeGround(grounds);
+    else {
+      // mergeGround は渡した形を直接動かすので、先に作る遠景には写しを渡す
+      far.add(yield* mergeGround(grounds.map((mesh) => Object.assign(mesh.clone(), { geometry: mesh.geometry.clone() })), heightAt, FAR_DRAPE));
+      yield;
+      detail.add(yield* mergeGround(grounds, heightAt));
+      yield;
+      // 遠くから見ても坂の形が分かるように、簡略な景色にも同じ面を置く
+      detail.add(yield* terrainSurface.steps(local));
+      // 遠くからは形が分かればよいので、粗い1つの面にする
+      far.add(yield* terrainSurface.steps(local, { cell: 3, chunk: Infinity }));
+    }
+    yield;
+    ground.position.set(x, 0, z);
+    parts.ground = ground;
+    parts.nearby = new NearbyDetail(detail);
+    // detail の中へは入れない。季節の色や輪郭線をまとめて書き換える側が、元の物と二重に扱ってしまう
+    parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
+    parts.clusters = new Clusters(detail, parts.nearby);
+    for (const { object } of [parts.herd, parts.clusters]) {
+      object.visible = this.awake;
+      scene.add(object);
+    }
+    this.built = true;
+    if (this.depth !== undefined) detail.userData.night?.(this.depth);
+    yield;
+
+    // 季節の色を塗る前に見せると、色の変わる所が見えるので、見せるのは手を加え終えてからにする
+    for (const use of this.waiting.splice(0)) {
+      use(this);
+      yield;
+    }
+    scene.add(ground);
+    const unseen = far.children.filter((o) => o.visible);
+    for (const o of unseen) o.visible = false;
+    far.visible = !this.awake;
+    while (unseen.length) {
+      for (const o of unseen.splice(0, SHOWN_AT_ONCE)) o.visible = true;
+      yield;
+    }
+  }
+
+  /** 景色を少し作り進める。残りがあれば true。 */
+  advance() {
+    return !this.work.next().done;
+  }
+
+  finish() {
+    finish(this.work);
+  }
+
+  /** 景色がそろったら use に渡す。景色に手を加える遊びが、まだ要らない景色を作らせないで済む。 */
+  whenBuilt(use) {
+    if (this.built) use(this);
+    else this.waiting.push(use);
+  }
+
+  partOf(name) {
+    if (!this.built) this.finish();
+    return this.parts[name];
+  }
+
+  get detail() {
+    return this.partOf("detail");
+  }
+
+  get far() {
+    return this.partOf("far");
+  }
+
+  get ground() {
+    return this.partOf("ground");
+  }
+
+  get occluders() {
+    return this.partOf("occluders");
+  }
+
+  get nearby() {
+    return this.partOf("nearby");
+  }
+
+  /** まとめて描く植物。 */
+  get herd() {
+    return this.partOf("herd");
+  }
+
+  /** 区画ごとにまとめて描く、建物と窓。 */
+  get clusters() {
+    return this.partOf("clusters");
+  }
+
+  get awake() {
+    return this.parts.detail.visible;
   }
 
   set awake(awake) {
-    this.detail.visible = this.movers.visible = awake;
-    this.far.visible = !awake;
+    if (awake) this.finish();
+    this.parts.detail.visible = this.movers.visible = awake;
+    this.parts.far.visible = this.built && !awake;
+    if (this.built) this.parts.herd.object.visible = this.parts.clusters.object.visible = awake;
   }
 
   /** エリアは、build で scene.userData.night に夜の飾り方を入れておける。amount は夜の深さ（0〜1）。 */
   setNight(amount) {
     this.night = amount >= 0.5;
-    this.detail.userData.night?.(amount);
+    this.depth = amount;
+    if (this.built) this.parts.detail.userData.night?.(amount);
   }
 
   /** drivers はプレイヤーが乗れる車、player は操作中のキャラの位置、visitor は住人が話しかける相手。 */

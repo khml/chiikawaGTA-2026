@@ -9,6 +9,8 @@ export const REWARDS = [
   { count: 10, gift: "fishtank" },
   { count: 20, gift: "bugcage" },
   { count: 30, gift: "shellshelf" },
+  { count: 40, gift: "starlamp" },
+  { count: 50, gift: "miniwheel" },
 ];
 
 export class FieldGuide {

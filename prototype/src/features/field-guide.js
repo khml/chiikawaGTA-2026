@@ -16,6 +16,10 @@ const STYLE = `
 #field-guide li { padding: 4px; border: 1px solid #e4e4e4; border-radius: 8px; text-align: center; font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
 #field-guide svg { display: block; width: 100%; max-width: 64px; margin: 0 auto; }
 #field-guide .unknown svg { filter: brightness(0); opacity: .28; }
+#field-guide .tabs { display: flex; gap: 8px; margin: 4px 0 8px; }
+#field-guide .tabs button { flex: 1; }
+#field-guide ul.nooks { grid-template-columns: 1fr; }
+#field-guide ul.nooks li { padding: 6px 8px; text-align: left; font-size: 14px; }
 `;
 
 export function create(town) {
@@ -25,12 +29,29 @@ export function create(town) {
   let quiet = 0;
   element("style", STYLE, document.head);
   const sheet = createSheet({ id: "field-guide", title: "図鑑" });
+  // 「☰」の一覧はいっぱいなので、場所の一覧は図鑑の中で切り替える
+  const PAGES = [["creatures", "いきもの"], ["nooks", "ひみつの場所"]];
+  let page = "creatures";
+
+  function renderTabs() {
+    const tabs = element("div", "", sheet.body, { className: "tabs" });
+    for (const [id, label] of PAGES) {
+      const button = element("button", label, tabs, { type: "button" });
+      button.setAttribute("aria-pressed", String(page === id));
+      button.addEventListener("click", () => {
+        page = id;
+        render();
+      });
+    }
+  }
 
   function render() {
     const next = guide.nextReward;
     sheet.body.replaceChildren();
+    renderTabs();
+    if (page === "nooks") return town.features.get("nooks").render(sheet.body);
     element("p", next ? `${guide.size} / ${CREATURES.length}種類（${next.count}種類でお礼）` : `${guide.size} / ${CREATURES.length}種類。ぜんぶそろった！`, sheet.body);
-    element("p", "お店の竿と網で、つかまえられるよ", sheet.body);
+    element("p", "お店の竿と網で、つかまえられるよ。舟を止めても釣れるよ", sheet.body);
     for (const [kind, name] of Object.entries(KINDS)) {
       element("h3", name, sheet.body);
       const list = element("ul", "", sheet.body);

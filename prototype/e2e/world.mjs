@@ -1,7 +1,11 @@
 // エリアの行き来。車、徒歩、仲間連れのそれぞれで、草原から出て戻る。相手のエリアは #to= で受け取る。
-import { SIDES } from "../src/layout.js";
+import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.js";
 
-const FAR = 62;
+// 草原の広さが変わっても確かめられるよう、草原の端からの距離で決める
+const INSIDE = TOWN_HALF - 7;
+const HOME = TOWN_HALF - 6;
+const HALFWAY = TOWN_HALF + PASSAGE_LENGTH / 2;
+const FAR = TOWN_HALF + PASSAGE_LENGTH + 12;
 
 export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   const { id, name, side } = await ev("(()=>{const to=new URLSearchParams(location.hash.slice(1)).get('to');const {id,name,side}=game.areas.find(a=>a.id===to);return {id,name,side}})()");
@@ -29,7 +33,7 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
 
   await ev(calm);
   const { x, z, at } = SIDES[side];
-  const start = { x: x * 23 + Math.abs(z) * at, z: z * 23 + Math.abs(x) * at };
+  const start = { x: x * INSIDE + Math.abs(z) * at, z: z * INSIDE + Math.abs(x) * at };
 
   for (const party of [false, true]) {
     // 走り抜けた先で始まった依頼は、エリアを出ても続くので、案内が混ざらないようにやめておく
@@ -38,11 +42,12 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     await ev(`(()=>{if(game.together!==${party})document.getElementById('gather').click();
       game.characters.forEach((c,i)=>c.position.set(${start.x}+(i?${Math.abs(z)}*(i-2)*1:0),0,${start.z}+(i?${Math.abs(x)}*(i-2)*1:0)));game.view.target=null})()`);
     check(`${name}へ${label}行ける`, (await travel(side, FAR, 1, false)) && (await here()) === id, await here());
-    await ok(`${name}に着いたことを知らせる（${label}）`, `document.getElementById('toast').textContent.includes('${name}')`);
+    // お祭りを開いている広場では、着いた知らせのすぐあとに、お祭りの案内に替わる
+    await ok(`${name}に着いたことを知らせる（${label}）`, `['${name}に着いた','を開いているよ'].some(t=>document.getElementById('toast').textContent.includes(t))`);
     await ok(`${name}の依頼を案内する（${label}）`, `document.getElementById('mission-title').textContent.includes(game.areas.find(a=>a.id==='${id}').missions[0].title)`);
     if (party) await ok(`${name}に仲間もそろっている`, `game.characters.every(c=>c.position.distanceTo(game.characters[game.active].position)<6)`);
     else await shot(`${id}-walk`);
-    check(`${name}から${label}戻れる`, (await travel(side, 24, -1, false)) && (await here()) === "meadow", await here());
+    check(`${name}から${label}戻れる`, (await travel(side, HOME, -1, false)) && (await here()) === "meadow", await here());
   }
 
   await ev(`(()=>{game.together&&document.getElementById('gather').click();
@@ -52,11 +57,11 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   await tap("KeyE", "e");
   await adv(0.8);
   await ok(`${name}へ行く車に乗れる`, "game.driving===0");
-  const there = await travel(side, 40, 1, true);
+  const there = await travel(side, HALFWAY, 1, true);
   await shot(`${id}-passage`);
   check(`${name}へ車で行ける`, there && (await travel(side, FAR, 1, true)) && (await here()) === id, await here());
   await ev(`Object.assign(game.cars[0].state,{heading:${Math.atan2(-x, -z)},speed:0,steer:0})`);
-  check(`${name}から車で戻れる`, (await travel(side, 24, -1, true)) && (await here()) === "meadow", await here());
+  check(`${name}から車で戻れる`, (await travel(side, HOME, -1, true)) && (await here()) === "meadow", await here());
   await down("Space", " ");
   await adv(1.5);
   await up("Space", " ");

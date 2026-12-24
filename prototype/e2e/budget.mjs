@@ -4,6 +4,8 @@ import { LEVELS } from "../src/quality.ts";
 // エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
 export const BASELINE = 745_774;
 export const GROWTH = 1.2;
+// 大きな森の夜だけは、受け入れ基準（0057）がほかより低い上限を決めている
+const FOREST_NIGHT_GROWTH = 1.1;
 /** 描く三角形がいちばん多い服。 */
 const HEAVIEST = "pajama";
 const PC_DISTANCES = [7];
@@ -38,7 +40,8 @@ export default async function ({ adv, check, draw, ev, phone, shot, together }) 
         }
         const ratio = total / views.length / BASELINE;
         const where = phone ? `${phone.join("x")}、距離${distance}の` : "";
-        check(`${where}${time}の${name}で描く三角形が、元の草原の${GROWTH}倍以下（${ratio.toFixed(2)}倍、描画${calls}回）`, ratio <= GROWTH);
+        const growth = id === "forest" && clock ? FOREST_NIGHT_GROWTH : GROWTH;
+        check(`${where}${time}の${name}で描く三角形が、元の草原の${growth}倍以下（${ratio.toFixed(2)}倍、描画${calls}回）`, ratio <= growth);
         console.log(`  ${where}${time}の${name}: ${ratio.toFixed(2)}倍、描画は最大${calls}回`);
       }
     }

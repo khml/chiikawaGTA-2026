@@ -2,8 +2,10 @@
 import * as THREE from "three";
 import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.ts";
+import { ORIGINAL_LAYER, SHADOW_LAYER } from "./herd.js";
 import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
 import { SKY } from "./style.js";
+import { clearHeight, isHilly } from "./terrain.ts";
 
 const FIELD_OF_VIEW = 50;
 // 縦長の画面でも、この幅だけは左右が見えるようにする
@@ -36,6 +38,7 @@ export async function createScene({ forceWebGL = false } = {}) {
   sun.shadow.normalBias = 0.05;
   sun.shadow.filterNode = softShadow;
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 40 });
+  sun.shadow.camera.layers.enable(SHADOW_LAYER);
   scene.add(sun, sun.target);
 
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 220);
@@ -99,10 +102,13 @@ export function placeCamera(camera, view, focus, distance, dt) {
     Math.sin(view.pitch),
     Math.cos(view.yaw) * Math.cos(view.pitch),
   ).multiplyScalar(distance).add(view.target);
+  if (isHilly()) camera.position.y = clearHeight(camera.position, view.target);
   camera.lookAt(view.target);
 }
 
 const raycaster = new THREE.Raycaster();
+// まとめて描いている植物も、視線をさえぎる
+raycaster.layers.enable(ORIGINAL_LAYER);
 const near = new THREE.Vector3();
 
 /** カメラを寄せると壁際で画面がキャラで埋まるため、遮る物の方を透かす。 */

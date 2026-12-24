@@ -1,8 +1,9 @@
 // 天気と季節の見た目の部品。三角形を増やさないよう、色の塗り替えと、同じ形のまとめ描きで表す。
 import * as THREE from "three";
-import { coarseOf } from "../coarse.js";
-import { ROAD_WIDTH } from "../layout.js";
+import { whenCoarse } from "../coarse.js";
+import { roadHalfOf } from "../layout.js";
 import { addInk, Sculpture, toon } from "../style.js";
+import { groundAt, isHilly, slopeAt } from "../terrain.ts";
 import { dropAt } from "../weather.ts";
 
 // 木と茂みと遠くの森の色（props/plants.js, area-view.js, props/backdrop.js）を、季節の色へ読み替える
@@ -18,7 +19,11 @@ const FOLIAGE = {
   "#8bb092": { spring: "#95ba92", summer: "#78a780", autumn: "#bfa262", winter: "#96aba6" },
 };
 const SNOW = new THREE.Color("#f7fbff");
-const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({ from: new THREE.Color(hex), seasons }));
+// 起動のたびに何万もの点を塗るので、色の名前は先に読み解いておく
+const palette = Object.entries(FOLIAGE).map(([hex, seasons]) => ({
+  from: new THREE.Color(hex),
+  seasons: Object.fromEntries(Object.entries(seasons).map(([season, name]) => [season, new THREE.Color(name)])),
+}));
 // 地面の草の株（props/ground.js）
 const TUFT = new THREE.Color("#7d9f5c");
 // これより低い面は、道や敷物なので雪を載せない
@@ -32,7 +37,29 @@ export function createPainter(groups) {
   const flats = [];
   const tufts = [];
   const seen = new Set();
-  const point = new THREE.Vector3();
+  /** いまの季節と積もり方。あとからできた粗い形も、同じ色に塗る。 */
+  let now;
+  function recolor({ color, base, leaves, tops }, { season, cover }) {
+    const { array } = color;
+    array.set(base);
+    for (const { from, to, seasons } of leaves) {
+      const { r, g, b } = seasons[season];
+      for (let at = from; at < to; at += 3) {
+        array[at] = r;
+        array[at + 1] = g;
+        array[at + 2] = b;
+      }
+    }
+    const thick = cover * 0.92;
+    if (thick) {
+      for (const at of tops) {
+        array[at] += (SNOW.r - array[at]) * thick;
+        array[at + 1] += (SNOW.g - array[at + 1]) * thick;
+        array[at + 2] += (SNOW.b - array[at + 2]) * thick;
+      }
+    }
+    color.needsUpdate = true;
+  }
   function collect(geometry, matrixWorld) {
     const { color, normal, position } = geometry.attributes;
     if (!color || !normal || seen.has(geometry)) return;
@@ -41,18 +68,23 @@ export function createPainter(groups) {
     const leaves = [];
     const tops = [];
     let leaf;
+    const m = matrixWorld.elements;
     for (let i = 0; i < color.count; i++) {
       const at = i * 3;
       // 部品ごとに同じ色が続くので、色が変わった所でだけ探す
       if (!i || base[at] !== base[at - 3] || base[at + 1] !== base[at - 2] || base[at + 2] !== base[at - 1]) {
         leaf = palette.find(({ from }) => sameColor(from, base[at], base[at + 1], base[at + 2]));
+        if (leaf) leaves.push({ from: at, to: at, seasons: leaf.seasons });
       }
-      if (leaf) leaves.push([i, leaf.seasons]);
-      if (normal.getY(i) > 0.55 && point.fromBufferAttribute(position, i).applyMatrix4(matrixWorld).y > SNOW_HEIGHT) tops.push(i);
+      if (leaf) leaves.at(-1).to = at + 3;
+      if (normal.getY(i) > 0.55 && m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13] > SNOW_HEIGHT) tops.push(at);
     }
-    if (leaves.length || tops.length) targets.push({ color, base, leaves, tops });
+    if (!leaves.length && !tops.length) return;
+    const target = { color, base, leaves, tops };
+    targets.push(target);
+    if (now) recolor(target, now);
   }
-  for (const group of groups) {
+  function add(group) {
     group.updateMatrixWorld(true);
     group.traverse((mesh) => {
       // 遠くの木と茂みの簡略な形
@@ -64,29 +96,35 @@ export function createPainter(groups) {
       }
       if (!mesh.geometry || !mesh.material.vertexColors) return;
       // 遠くで差し替わる粗い形も塗らないと、離れた所だけ季節が変わらない
-      for (const geometry of [mesh.geometry, coarseOf(mesh.geometry)]) if (geometry) collect(geometry, mesh.matrixWorld);
+      collect(mesh.geometry, mesh.matrixWorld);
+      whenCoarse(mesh.geometry, (coarse) => collect(coarse, mesh.matrixWorld));
     });
   }
-  const tone = new THREE.Color();
-  return (season, cover) => {
-    for (const { color, base, leaves, tops } of targets) {
-      color.array.set(base);
-      for (const [i, seasons] of leaves) {
-        tone.set(seasons[season]);
-        color.setXYZ(i, tone.r, tone.g, tone.b);
-      }
-      for (const i of tops) {
-        tone.fromArray(color.array, i * 3).lerp(SNOW, cover * 0.92);
-        color.setXYZ(i, tone.r, tone.g, tone.b);
-      }
-      color.needsUpdate = true;
-    }
-    for (const material of tufts) material.color.copy(TUFT).lerp(SNOW, cover * 0.6);
-    for (const { material, seasons } of flats) material.color.set(seasons[season]).lerp(SNOW, cover * 0.45);
-  };
+  const tintTuft = (material) => material.color.copy(TUFT).lerp(SNOW, now.cover * 0.6);
+  const tintFlat = ({ material, seasons }) => material.color.set(seasons[now.season]).lerp(SNOW, now.cover * 0.45);
+  groups.forEach(add);
+  return Object.assign((season, cover) => {
+    now = { season, cover };
+    for (const target of targets) recolor(target, now);
+    tufts.forEach(tintTuft);
+    flats.forEach(tintFlat);
+  }, {
+    /** あとからできた景色を、いまの季節と積もり方に塗る。 */
+    add(group) {
+      const [tuft, flat] = [tufts.length, flats.length];
+      add(group);
+      if (!now) return;
+      tufts.slice(tuft).forEach(tintTuft);
+      flats.slice(flat).forEach(tintFlat);
+    },
+  });
 }
 
 const pose = new THREE.Object3D();
+const UP = new THREE.Vector3(0, 1, 0);
+const normal = new THREE.Vector3();
+const lean = new THREE.Quaternion();
+const TOWN_CENTER = { x: 0, z: 0 };
 
 function instances(geometry, material, count) {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -94,9 +132,16 @@ function instances(geometry, material, count) {
   return mesh;
 }
 
-function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1 } = {}) {
+/** 地面から y だけ上に、坂に沿わせて置く。origin は、x と z の原点の、町の座標での位置。 */
+function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1, origin = TOWN_CENTER } = {}) {
   pose.position.set(x, y, z);
   pose.rotation.set(0, turn, 0);
+  if (isHilly()) {
+    const at = { x: x + origin.x, z: z + origin.z };
+    const slope = slopeAt(at.x, at.z);
+    pose.position.y += groundAt(at.x, at.z);
+    pose.quaternion.premultiply(lean.setFromUnitVectors(UP, normal.set(-slope.x, 1, -slope.z).normalize()));
+  }
   pose.scale.set(scale, scale, scale * stretch);
   pose.updateMatrix();
   mesh.setMatrixAt(i, pose.matrix);
@@ -104,7 +149,7 @@ function put(mesh, i, x, y, z, { turn = 0, scale = 1, stretch = 1 } = {}) {
 
 const flatDisc = (radius, sides) => new THREE.CircleGeometry(radius, sides).rotateX(-Math.PI / 2);
 
-/** 雨粒や雪。update に渡した視点のまわりにだけ降らせる。 */
+/** 雨粒や雪。update に渡した視点のまわりにだけ、地面の高さから上に降らせる。 */
 export function createFalling(scene, { width, height, turn = 0, color, opacity = 1, fall }, capacity) {
   const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
   const mesh = instances(new THREE.PlaneGeometry(width, height).rotateZ(turn), material, capacity);
@@ -121,7 +166,7 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
       const center = { x: camera.position.x + ahead.x * 7, z: camera.position.z + ahead.z * 7 };
       for (let i = 0; i < mesh.count; i++) {
         const { x, y, z } = dropAt(i, time, center, fall);
-        pose.position.set(x, y, z);
+        pose.position.set(x, y + groundAt(x, z), z);
         pose.quaternion.copy(camera.quaternion);
         // 目の前を通る粒は、画面をふさぐほど大きく映るので消す
         pose.scale.setScalar(camera.position.distanceToSquared(pose.position) < 14 ? 0 : 1);
@@ -133,13 +178,14 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
   };
 }
 
-/** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。 */
-export function createPuddles(area, group) {
-  const spots = area.roads.flatMap(({ points }, r) => [0.3, 0.72].map((at, i) => {
+/** 道のわきの水たまり。amount は0〜1で、乾くにつれて小さくなる。origin はエリアの中心。 */
+export function createPuddles(area, group, origin) {
+  const spots = area.roads.flatMap((road, r) => [0.3, 0.72].map((at, i) => {
+    const { points } = road;
     const k = Math.floor(points.length * at);
     const [a, b] = [points[k], points[k + 1]];
     const length = Math.hypot(b.x - a.x, b.z - a.z);
-    const side = ((r + i) % 2 ? 1 : -1) * ROAD_WIDTH * 0.3;
+    const side = ((r + i) % 2 ? 1 : -1) * roadHalfOf(road) * 0.6;
     return { x: a.x + ((b.z - a.z) / length) * side, z: a.z - ((b.x - a.x) / length) * side, turn: Math.atan2(b.x - a.x, b.z - a.z), size: 0.5 + ((r * 3 + i) % 3) * 0.14 };
   }));
   const mesh = instances(flatDisc(1, 10), new THREE.MeshBasicMaterial({ color: "#a5cbdc" }), spots.length);
@@ -150,7 +196,7 @@ export function createPuddles(area, group) {
     mesh.visible = amount > 0.05;
     if (!mesh.visible || Math.abs(amount - shown) < 0.02) return;
     shown = amount;
-    spots.forEach(({ x, z, turn, size }, i) => put(mesh, i, x, 0.027, z, { turn, scale: size * amount, stretch: 1.6 }));
+    spots.forEach(({ x, z, turn, size }, i) => put(mesh, i, x, 0.027, z, { turn, scale: size * amount, stretch: 1.6, origin }));
     mesh.instanceMatrix.needsUpdate = true;
   };
 }
@@ -228,10 +274,12 @@ export function createTracks(scene, capacity = 240) {
 
 /** 小さな花を、積もるにつれて雪に埋める。 */
 export function createBurial(groups) {
-  const beds = groups.flatMap((group) => group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
-  return (cover) => {
+  const beds = [];
+  const add = (group) => beds.push(...group.children.filter((o) => o.userData.flowers).map((mesh) => ({ mesh, all: mesh.count })));
+  groups.forEach(add);
+  return Object.assign((cover) => {
     for (const { mesh, all } of beds) mesh.count = Math.round(all * (1 - cover));
-  };
+  }, { add });
 }
 
 const UMBRELLAS = ["#8fc3e6", "#f7a8b8", "#f9d977", "#b9d99a"];
@@ -275,19 +323,19 @@ export function hangLights(tree) {
 }
 let lights;
 
-/** 木の根元に散る、春の花と秋の落ち葉。area と group はエリアの座標。 */
-export function createScatter(area, group) {
+/** 木の根元に散る、春の花と秋の落ち葉。area と group はエリアの座標で、origin はその中心。 */
+export function createScatter(area, group, origin) {
   const spots = area.plants.filter(({ kind }) => kind === "tree").flatMap(({ x, z, r }, t) =>
     Array.from({ length: 7 }, (_, i) => {
       const a = i * 2.39996 + t;
       const reach = r * 0.7 + 0.25 + (i % 3) * 0.32;
       return { x: x + Math.cos(a) * reach, z: z + Math.sin(a) * reach, turn: a * 3, i };
-    })).filter((p) => area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.15);
+    })).filter((p) => area.roadGap(p) > 0.15);
   const make = (geometry, colors, y, scale) => {
     const mesh = instances(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), spots.length);
     const color = new THREE.Color();
     spots.forEach(({ x, z, turn, i }, k) => {
-      put(mesh, k, x, y, z, { turn, scale: scale + (i % 3) * scale * 0.2 });
+      put(mesh, k, x, y, z, { turn, scale: scale + (i % 3) * scale * 0.2, origin });
       mesh.setColorAt(k, color.set(colors[i % colors.length]));
     });
     mesh.visible = false;

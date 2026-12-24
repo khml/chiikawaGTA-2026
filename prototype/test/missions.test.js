@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createWorld } from "../src/world.js";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { HALF_SIZE } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
@@ -76,7 +75,7 @@ test("目的地はすべて、障害物に邪魔されず行ける場所にあ�
     const spots = [{ ...start, radius: CAR_RADIUS }, ...stages.flatMap((s) =>
       s.targets.map((t) => ({ ...t, radius: s.onFoot ? BODY_RADIUS : CAR_RADIUS })))];
     for (const spot of spots) {
-      const p = resolvePosition(spot, obstacles, HALF_SIZE, spot.radius);
+      const p = resolvePosition(spot, obstacles, meadow.half, spot.radius);
       assert.ok(Math.hypot(p.x - spot.x, p.z - spot.z) < 1e-9, `${title} (${spot.x}, ${spot.z})`);
     }
   }
@@ -88,9 +87,10 @@ test("一番きつい制限時間でも、道なりに回って間に合う", ()
     let seconds = 0;
     for (const stage of mission.stages) {
       const left = [...stage.targets];
+      // 遊びのある依頼は、書いた順に折り返して回る
       while (left.length) {
         const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
-        left.sort((a, b) => cost(a) - cost(b));
+        if (!stage.play) left.sort((a, b) => cost(a) - cost(b));
         // 車は乗り降りと曲がり角、徒歩は方向転換を見込んだ控えめな平均の速さ
         seconds += cost(left[0]) / (stage.onFoot ? 1.5 : 4);
         here = left.shift();
@@ -167,4 +167,24 @@ test("受けている依頼は、途中で夜や朝になっても続く", () =>
   board.setNight(true);
   assert.ok(board.active);
   assert.equal(board.mission.title, "昼");
+});
+
+test("乗り物に乗せてもらっている間は、始まりの光を通っても依頼が始まらない", () => {
+  const board = new MissionBoard(MISSIONS);
+  board.update(0.1, away);
+  assert.equal(board.update(0.1, { ...at(board.mission.start), aboard: true }), null);
+  assert.ok(!board.active);
+});
+
+test("乗り物に乗せてもらっている間は、歩きの印も車の印も取れず、残り時間は減る", () => {
+  for (const [index, mission] of MISSIONS.entries()) {
+    const [stage] = mission.stages;
+    if (mission.from || mission.night || stage.play) continue;
+    const board = started(index);
+    const left = board.remaining.length;
+    for (const target of stage.targets) assert.equal(board.update(1, { ...at(target), aboard: true }), null, mission.title);
+    assert.equal(board.remaining.length, left, mission.title);
+    assert.ok(board.timeLeft < mission.seconds, mission.title);
+    assert.notEqual(board.update(1, at(stage.targets[0])), null, mission.title);
+  }
 });

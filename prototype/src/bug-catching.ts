@@ -1,12 +1,16 @@
 // 虫が出る場所、逃げ方、網が届く距離の決まり。描画は扱わない。
 import { availableAt, pickCreature } from "./creatures.ts";
-import { distanceToLine, ROAD_WIDTH } from "./layout.js";
+import { distanceToLine } from "./layout.js";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 interface Plant extends Point { kind: string; fence?: boolean; turn: number; solid: number }
 interface BugArea {
   id: string; plants: Plant[]; obstacles: Obstacle[]; circuits: { points: Point[] }[];
-  distanceToRoad(p: Point): number;
+  roadGap(p: Point): number;
+  /** 図鑑の場所の名前。省くと id。 */
+  bugPlace?: string;
+  /** 虫の出る所を絞る円。座標は center が原点。 */
+  center?: Point; bugWoods?: Circle;
 }
 /** fled は逃げ始めてからの秒数で、止まっていれば null。 */
 export interface Bug extends Point { id: string; fled: number | null; heading: number }
@@ -15,7 +19,7 @@ interface Now {
 }
 
 /** エリアごとに同時に出る数。大きな森は、描く量に余裕がない。 */
-export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1 };
+export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1, mountain: 2, village: 2 };
 export const NET_REACH = 1.25;
 export const SCARE_DISTANCE = 2.8;
 export const FLEE_SECONDS = 1.4;
@@ -24,7 +28,7 @@ const RESPAWN_SECONDS = 6;
 // 目の前に急に現れず、歩いて行ける遠さ
 const APPEAR = [4, 14];
 const FORGET = 22;
-const PLANT_KINDS = new Set(["tree", "bush", "wood", "stump"]);
+const PLANT_KINDS = new Set(["tree", "bush", "wood", "stump", "pine"]);
 const BESIDE = 0.35;
 
 const away = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,14 +37,16 @@ const inside = (p: Point, o: Obstacle, margin: number) => ("r" in o ? away(p, o)
 
 /** そのエリアで虫がとまれる、草木のそば。車道と住人の散歩道は避ける。 */
 export function bugSpots(area: BugArea): Point[] {
-  return area.plants.filter(({ kind, fence }) => !fence && PLANT_KINDS.has(kind)).flatMap((plant) => {
+  const { bugWoods, center } = area;
+  const inWoods = (p: Point) => !bugWoods || away(p, { x: center.x + bugWoods.x, z: center.z + bugWoods.z }) < bugWoods.r;
+  return area.plants.filter((plant) => !plant.fence && PLANT_KINDS.has(plant.kind) && inWoods(plant)).flatMap((plant) => {
     // 草木の周りを8方向に調べ、最初に空いている所を使う。向きの順は草木ごとにずらす
     const spots = Array.from({ length: 8 }, (_, i) => {
       const angle = plant.turn + (i * Math.PI) / 4;
       const out = plant.solid + BESIDE;
       return { x: plant.x + Math.sin(angle) * out, z: plant.z + Math.cos(angle) * out };
     });
-    const spot = spots.find((p) => area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.8
+    const spot = spots.find((p) => area.roadGap(p) > 0.8
       && area.circuits.every(({ points }) => distanceToLine(p, points) > 1.2)
       && !area.obstacles.some((o) => inside(p, o, 0.1)));
     return spot ? [spot] : [];
@@ -88,7 +94,7 @@ export class Bugs {
         event = "fled";
       }
     }
-    const awake = new Set(availableAt(area.id, night).map(({ id }) => id));
+    const awake = new Set(availableAt(area.bugPlace ?? area.id, night).map(({ id }) => id));
     const gone = (bug: Bug) => (bug.fled !== null ? bug.fled >= FLEE_SECONDS : away(bug, player) > FORGET || !awake.has(bug.id));
     for (const bug of this.bugs.filter(gone)) this.remove(bug, bug.fled === null ? 0 : RESPAWN_SECONDS);
 
@@ -105,7 +111,7 @@ export class Bugs {
     });
     if (!free.length) return;
     const spot = free[Math.floor(this.random() * free.length)];
-    const creature = pickCreature(this.area.id, night, found, this.random);
+    const creature = pickCreature(this.area.bugPlace ?? this.area.id, night, found, this.random);
     if (creature) this.bugs.push({ id: creature.id, x: spot.x, z: spot.z, fled: null, heading: 0 });
   }
 

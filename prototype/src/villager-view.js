@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
+import { applyPose, releasePose } from "./pose.js";
 import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { place, Sculpture } from "./style.js";
+import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
 
@@ -45,26 +48,49 @@ export function createBubble() {
   };
 }
 
+/** 同じ形の住人を見分けるための、つば付きの帽子。 */
+function createCap(color, height) {
+  const s = new Sculpture();
+  s.add(new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), color);
+  s.add(new THREE.CylinderGeometry(0.29, 0.29, 0.035, 18), color);
+  s.add(new THREE.SphereGeometry(0.055, 8, 6), "#fffaf0", [0, 0.21, 0]);
+  const group = new THREE.Group();
+  place(s.geometry(), group, { y: height });
+  return group;
+}
+
 /** 町の住人の見た目。動きは villagers.ts が決める。 */
 export class VillagerView {
-  constructor(state, { gltf, bubbleHeight = 1.42, voice }, index, lines) {
+  constructor(state, { gltf, bubbleHeight = 1.42, voice, hat }, index, lines) {
     this.lines = lines;
     this.voice = voice;
     this.state = state;
     this.index = index;
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
     this.object = this.character.object;
+    this.character.hideOffscreen();
     this.bubble = createBubble();
     this.bubble.sprite.position.y = bubbleHeight;
     this.object.add(this.bubble.sprite);
+    if (hat) this.object.add(createCap(hat, bubbleHeight - 0.34));
   }
 
   update(dt, night) {
-    const { x, z, heading, moving, scared, hurry, height, lift = 0 } = this.state;
-    this.object.position.set(x, lift + height, z);
+    const { x, z, heading, moving, scared, hurry, height, lift = 0, pace = VILLAGER_SPEED, asleep = false, pose, talking, greeting, cheer } = this.state;
+    // ほかの遊びが姿を隠すことがあるので、寝起きが替わったときだけ触る
+    if (asleep !== this.asleep) this.object.visible = !(this.asleep = asleep);
+    this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
-    this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : VILLAGER_SPEED) : 0;
+    this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
     this.character.animate(dt, moving);
+    this.posing(dt, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
+  }
+
+  /** 出かけた先でのしぐさ。自分で付けた姿だけを戻し、あいずの返しの姿には触らない。 */
+  posing(dt, pose) {
+    if (pose) applyPose(this.character, pose, (this.time = (this.time ?? 0) + dt));
+    else if (this.posed) releasePose(this.character);
+    this.posed = Boolean(pose);
   }
 }

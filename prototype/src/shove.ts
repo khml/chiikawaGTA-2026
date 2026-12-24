@@ -35,6 +35,8 @@ interface Town {
   walls: Obstacle[]; bounds: Bounds; others?: Obstacle[];
   roadGap?: (p: Point) => number;
   chase?: boolean;
+  /** ぶつけた側の車の重さ（car-types.ts の倍率）。 */
+  weight?: number;
 }
 
 /** 相手へ向かう速さがこれに満たない触れ方は、滑らせずに、触れている分だけ動かす。 */
@@ -138,7 +140,7 @@ function deflect(pose: PushedCar, mover: Pose & { speed: number }, walls: Obstac
 export function shove(
   { target, direction: n, speed, depth, point }: Omit<Contact, "impact">, mover: Partial<Pose> & { speed: number }, town: Town,
 ): { impact: number; keep?: number; circles?: Circle[] } {
-  const { walls, bounds, others = [], roadGap = () => 0, chase = true } = town;
+  const { walls, bounds, others = [], roadGap = () => 0, chase = true, weight = 1 } = town;
   const pose = poseOf(target.owner);
   const sliding = slidingSpeed(pose) > REST_SPEED;
   const f = forwardOf(pose.heading);
@@ -176,10 +178,10 @@ export function shove(
 
   let keep = 1;
   if (!sliding && strength >= MIN_IMPACT) {
-    const start = Math.sqrt(2 * PUSHED_CAR_FRICTION * slideDistance(strength));
+    const start = Math.sqrt(2 * PUSHED_CAR_FRICTION * slideDistance(strength) * weight);
     Object.assign(pose.push, { vx: n.x * start, vz: n.z * start, struck: chase, side: 0 });
     pose.push.spin = SPIN * start * (n.x * (point.z - pose.z) - n.z * (point.x - pose.x));
-    keep = 1 - HEAD_ON_SPEED_LOSS_RATIO * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
+    keep = 1 - (HEAD_ON_SPEED_LOSS_RATIO / weight) * Math.min(1, speed / Math.abs(mover.speed)) ** 2;
   } else if (sliding && impact > 0) {
     pose.push.vx += n.x * impact;
     pose.push.vz += n.z * impact;

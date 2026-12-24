@@ -139,12 +139,14 @@ function streetThings() {
 }
 
 /** scene に商店街を置き、キャラクターを隠したら半透明にする物を返す。 */
-export function buildShopping(scene) {
-  const buildings = STOREFRONTS.map((shop) => {
+export function* buildShopping(scene) {
+  const buildings = [];
+  for (const shop of STOREFRONTS) {
     const mesh = place(building(shop), scene, { x: shop.x, z: shop.z });
     mesh.add(litPane(windows()));
-    return mesh;
-  });
+    buildings.push(mesh);
+    yield;
+  }
   scene.add(signs());
   const street = new THREE.Mesh(streetThings(), toon({ vertexColors: true }));
   street.receiveShadow = true;

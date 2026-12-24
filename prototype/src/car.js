@@ -4,11 +4,15 @@ import { addInk, Sculpture, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CarDamage } from "./damage.ts";
 import { CAR_TYPES, plainStyle } from "./car-types.ts";
+import { BOULEVARD_BOOST } from "./tuning.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
+import { gradeAlong, groundAt } from "./terrain.ts";
 import { carCircles, collideCar, driveCar, forwardOf, leftOf, MAX_SPEED, ownedCircles } from "./vehicle.ts";
 
 const WHEEL_RADIUS = 0.27;
+// 車の中心から車軸まで
+const AXLE = 0.82;
 
 // 車から見た座席 [左, 前]。先頭が運転席。頭が大きいので、前は1人だけにしている
 // 先頭が運転席（右ハンドル）
@@ -187,7 +191,10 @@ export class TrafficView {
     const turn = Math.atan2(Math.sin(heading - this.object.rotation.y), Math.cos(heading - this.object.rotation.y));
     turnWheels(this.model, speed, Math.max(-0.5, Math.min(0.5, turn * 12)), dt);
     this.model.tail.emissiveIntensity = speed < 0.3 ? 2 : 0.25;
-    this.object.position.set(x, 0, z);
+    this.object.position.set(x, groundAt(x, z), z);
+    // 町の車は物理で動かさないので、坂に沿う傾きはここで付ける。向きを回してから前後に傾ける
+    this.object.rotation.order = "YXZ";
+    this.object.rotation.x = -Math.atan(gradeAlong(x, z, Math.sin(heading), Math.cos(heading), AXLE));
     this.object.rotation.y = heading;
   }
 }
@@ -203,6 +210,10 @@ export class Car {
     this.roofed = roofed;
     /** @type {number | undefined} ターボなどで変えた最高速。undefined なら MAX_SPEED。 */
     this.topSpeed = undefined;
+    /** 速く走れる道にいる間の、最高速の倍率。town/driving.js が決める。 */
+    this.boost = 1;
+    /** 直前の運転で、速く走れる道の分だけ元の最高速を超えていた倍率。超えていなければ1。 */
+    this.overspeed = 1;
     /** @type {number | undefined} 路面の滑りにくさ。雨や雪の日に features/weather.js が下げる。 */
     this.grip = undefined;
     /** 組み立てた姿を比べるための控え。 */
@@ -210,7 +221,7 @@ export class Car {
     /** 種類ごとの性能。 */
     this.traits = CAR_TYPES.standard;
     /** 車体のずれと傾き。物理の計算（features/loose.js）が決め、向き（heading）は含まない。 */
-    this.shift = new THREE.Vector3();
+    this.shift = new THREE.Vector3(0, groundAt(x, z), 0);
     this.tilt = new THREE.Quaternion();
     /** 転がっている間と、ひっくり返っている間は true。運転できない。 */
     this.tumbling = false;
@@ -255,8 +266,11 @@ export class Car {
       return;
     }
     const { offroad, plow } = this.traits;
+    // 下の damage.apply の上限には倍率を掛けない。掛けると、大通りでの衝突だけ傷みが大きくなる
+    const top = Math.min((this.topSpeed ?? MAX_SPEED) * this.boost, BOULEVARD_BOOST.max);
+    this.overspeed = Math.max(1, Math.abs(this.state.speed) / (this.topSpeed ?? MAX_SPEED));
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
+      top * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
     // 壊れる速さは変えず、失う速さだけを種類で変える
     const plowed = fragilityOf && ((obstacle) => {
       const fragility = fragilityOf(obstacle);

@@ -1,5 +1,5 @@
 // 止まった町の車を代わってもらう、返すの決まりと、車を貸して道の脇で待つ住人の動き。描画は扱わない。
-import { pointOn, ROAD_WIDTH } from "./layout.js";
+import { pointOn } from "./layout.js";
 import type { CarDamage } from "./damage.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
@@ -12,7 +12,7 @@ import { isInPath, TALK_DISTANCE, VILLAGER_RADIUS } from "./villagers.ts";
 
 /** 停めてある車と同じ扱いの車。 */
 interface ParkedCar { state: CarState; damage?: CarDamage }
-interface RoadArea { distanceToRoad(p: Point): number }
+interface RoadArea { roadGap(p: Point): number }
 interface Town { area: RoadArea; traffic: Traffic }
 interface Offer { town: Town; car: TrafficCar }
 /** 町へ戻す車。source は、借りる前の町の車。 */
@@ -54,7 +54,7 @@ export function roadsideSpot(car: Pose, area: RoadArea, walls: Obstacle[], bound
     for (const turn of [0, 0.5, -0.5, 1, -1, Math.PI, Math.PI - 0.6, Math.PI + 0.6]) {
       const p = spot(reach, turn);
       const free = resolvePosition(p, walls, bounds, VILLAGER_RADIUS);
-      if (area.distanceToRoad(p) > ROAD_WIDTH / 2 + VILLAGER_RADIUS && between(free, p) < 0.01) return p;
+      if (area.roadGap(p) > VILLAGER_RADIUS && between(free, p) < 0.01) return p;
     }
   }
   return spot(2.2, 0);
@@ -102,6 +102,8 @@ export class Lending {
   /** 戻す車線の空きを待っている車。 */
   returning: Waiting[] = [];
   seen: Seen = () => false;
+  /** 走る乗り物の円。戻し先に選ぶと重なる。 */
+  vehicles: Circle[] = [];
 
   constructor(cars: ParkedCar[], spare: ParkedCar, towns: Town[], hooks: Hooks = {}) {
     this.cars = cars;
@@ -166,7 +168,7 @@ export class Lending {
 
   /** 町の車を、プレイヤーから離れた車線へ戻せたら true。 */
   place({ town: { traffic }, source }: Waiting, player: Point) {
-    const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles);
+    const circles = [...traffic.cars, ...this.cars.filter((c) => c !== this.spare).map((c) => c.state)].flatMap(carCircles).concat(this.vehicles);
     // Traffic.respawn は傷みを直すので使わない。持ち帰った傷みは、返したあとも残す
     const free = traffic.lanes.filter((lane) => {
       const p = pointOn(lane, lane.length / 2);
@@ -187,10 +189,11 @@ export class Lending {
    * visitor は住人に話しかけられる相手（車に乗っている間は null）。
    * seen は、その場所の車が画面に映るか。町の車の片付けと同じく、見えている所では車を消さず、出さない。
    */
-  update(dt: number, { player, driving, visitor, seen = () => false }: {
-    player: Point; driving: boolean; visitor: Point | null; seen?: Seen;
+  update(dt: number, { player, driving, visitor, seen = () => false, vehicles = [] }: {
+    player: Point; driving: boolean; visitor: Point | null; seen?: Seen; vehicles?: Circle[];
   }) {
     this.seen = seen;
+    this.vehicles = vehicles;
     this.returning = this.returning.filter((waiting) => !this.place(waiting, player));
     const { loan } = this;
     if (!loan) return;

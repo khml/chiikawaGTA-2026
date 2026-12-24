@@ -130,14 +130,14 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
       if (i % 3 == 1) await up(k);
       await adv(0.5);
       if (await ev(overlap)) bad++;
-      if (await ev("game.cars[0].circles.some(c=>Math.abs(c.x)>29.2||Math.abs(c.z)>29.2||!isFinite(c.x))")) lim++;
+      if (await ev("!game.cars[0].circles.every(c=>game.bounds.some(b=>c.x>=b.minX&&c.x<=b.maxX&&c.z>=b.minZ&&c.z<=b.maxZ))")) lim++;
     }
     await up("KeyW");
     await up(k);
   }
   await ok("36秒を最後まで運転していた", "game.driving===0");
   check(`36秒の乱暴な運転でめり込まない`, !bad, bad);
-  check("町の外へ出ない", !lim, lim);
+  check("町と、となりへの通路の外へ出ない", !lim, lim);
   // 壊れ方そのものは break で確かめる。ここでは、運転から当たり判定と知らせまでのつながりを見る
   // 手前にほかの物がない茂みを選ぶ。道の位置が変わっても成り立つよう、場所は決め打ちしない
   const rush = `(()=>{const c=game.cars[0];c.state={x:bush.x,z:bush.z-bush.r-2,heading:0,speed:6,steer:0};c.place();})()`;
