@@ -1,11 +1,13 @@
 // 水車の里。森の北の通路から入る。池の水が水路を東へ流れて水車を回し、東の端の道は川の船着き場へ続く。
+import { SIZES } from "../../area-sizes.ts";
+import { trialRoads } from "../trial-roads.ts";
 import type { Circle, Point } from "../../movement.ts";
 import { residents, riverMissions } from "./errands.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
 import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 
 const side = "north";
-const half = 30;
+const half = SIZES.village;
 // 森の北の出口の真北に通路を引く。通路の中心をいつもの場所にすると、森の北のきのこの家にかかる
 const passageShift = 7;
 const entry = outward(side, -21, passageShift);
@@ -22,16 +24,16 @@ const { roadside } = network;
 export const millPond = { x: -10.5, z: 1, rx: 3.6, rz: 3 };
 
 /** 池から東の川へ流れる水路。z はまっすぐで、道を渡る所と小さな橋の所は歩いて通れる。 */
-export const canal = { z: 1, from: -7.2, to: 31, half: 1, footbridge: 6, roadBridge: 17 };
+export const canal = { z: 1, from: -7.2, to: half + 1, half: 1, footbridge: 6, roadBridge: 17 };
 
 /** 水車。軸は南北で、南の町の入口から車輪の正面が見える。 */
 export const wheel = { x: -3, z: 1, radius: 1.9 };
 
 /** 東の端の、船着き場へ出る口。囲いの茂みをここだけ空ける（川の側の桟橋とつながる）。 */
-export const pierGate = { x: 30, z: 20, from: 16, to: 24 };
+export const pierGate = { x: half, z: half - 10, from: half - 14, to: half - 6 };
 
 /** 道から船着き場への小道。 */
-export const pierPath = [{ x: 17, z: 9 }, { x: 20, z: 17 }, { x: 25, z: 19.5 }, { x: pierGate.x, z: pierGate.z }];
+export const pierPath = [{ x: 17, z: 9 }, { x: 20, z: 17 }, { x: half - 5, z: half - 10.5 }, { x: pierGate.x, z: pierGate.z }];
 
 const WATER_R = 0.9;
 /** 端を含めて、間が空かないように円を並べる。 */
@@ -44,7 +46,7 @@ const stretch = (from: number, to: number): Circle[] => {
 export const water: Circle[] = [
   ...stretch(canal.from, canal.footbridge - 2.4),
   ...stretch(canal.footbridge + 2.4, canal.roadBridge - 3.9),
-  ...stretch(canal.roadBridge + 4.1, 28.5),
+  ...stretch(canal.roadBridge + 4.1, half - 1.5),
   ...[[-12, 0.2], [-9.4, 0.2], [-12, 1.9], [-9.4, 1.9], [-10.7, -0.2], [-10.7, 2.2]].map(([x, z]) => ({ x, z, r: 1.5 })),
 ];
 
@@ -104,21 +106,21 @@ const clear = [
 ];
 
 // 東の端の船着き場への口は、茂みを置かない。口の両脇は端まで茂みを足し、茂みの外側へ回り込めないようにする
-const gateSides = [[29.2, 14.4], [23.6, 25.6], [26.2, 25.8], [29, 25.8]]
+const gateSides = [[-0.8, -15.6], [-6.4, -4.4], [-3.8, -4.2], [-1, -4.2]].map(([x, z]) => [half + x, half + z])
   .map(([x, z]) => ({ kind: "bush", fence: true, x, z, r: 1.7, turn: x, solid: 1.6 }));
 const fences = [
   ...[...hedge(half), ...passageHedge(side, half).map((bush) => ({ ...bush, x: bush.x + passageShift }))]
-    .filter(({ x, z, solid }) => !(x > 22 && z + solid > pierGate.from && z - solid < pierGate.to)),
+    .filter(({ x, z, solid }) => !(x > half - 8 && z + solid > pierGate.from && z - solid < pierGate.to)),
   ...gateSides,
 ];
 const greenery = scatter({ ...network, half, circuits, landmarks }, [
   { kind: "tree", count: 30, r: 1, solid: 0.4 }, { kind: "bush", count: 16, r: 0.8 }, { kind: "rock", count: 8, r: 0.55 },
 ], clear);
 
-export const village = {
+export const village = trialRoads({
   id: "village", name: "水車の里", side, beyond: "forest", passageShift, entry: "entry", ...network, half,
   /** 囲いの外へ続けるために、わざと茂みを空けた所（中心が原点の丸）。 */
-  openings: [{ x: pierGate.x, z: pierGate.z, r: 8 }],
+  openings: [{ x: pierGate.x, z: pierGate.z, r: 9 }],
   doorstep: roadside("southeast", "entry", 0.6, -0.8),
   circuits, parking, ponds: [], landmarks, plants: [...fences, ...greenery],
   bugPlace: "riverside", adventures: riverMissions,
@@ -134,4 +136,4 @@ export const village = {
     c.fillRect(canal.from, canal.z - canal.half, half - canal.from, canal.half * 2);
     disc(millPond.x, millPond.z, millPond.rx, millPond.rz, "#8fd0e2");
   },
-};
+});

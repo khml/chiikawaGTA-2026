@@ -1,4 +1,5 @@
 // 水車の里の住人と、その依頼。舟を使う依頼は川の上の世界の座標を使うので、エリアの座標では書けない。
+import { byDistance } from "../../area-sizes.ts";
 import type { Mission, Play, Player } from "../../missions.ts";
 import type { Point } from "../../movement.ts";
 import { LANDINGS, nearestOnRiver, onRiver, riverFlows } from "../../river.ts";
@@ -28,6 +29,8 @@ export const HAT_FROM = alongOf("village") + 14;
 /** 橋の柱の手前で引っかかる。流れ続けると、海まで行って取れなくなる。 */
 export const HAT_STUCK = alongOf("bridge") - 9;
 const HAT_REACH = 2.4;
+/** 橋の手前へ流れ着いてからも、取りに行ける長さ。 */
+export const HAT_SECONDS = Math.max(100, Math.ceil((HAT_STUCK - HAT_FROM) / HAT_DRIFT / 5) * 5 + 20);
 
 const at = (along: number) => {
   const { x, z } = onRiver(along);
@@ -86,7 +89,7 @@ export function riverMissions(places: Placed[]): Mission[] {
   return [
     gears,
     {
-      ...miller, title: "粉ぶくろの川の便", reward: 340,
+      ...miller, title: "粉ぶくろの川の便", reward: byDistance(340, ["village", "forest", "meadow"]),
       ask: "森の橋まで、粉を届けてくれる？", thanks: "とどいた！ 舟の便は早いね",
       stages: [
         { text: "水車小屋のそばで、粉ぶくろを2つ積もう", short: "粉ぶくろ2つ", kind: "flour", onFoot: true, targets: SACKS.map(move) },
@@ -97,7 +100,7 @@ export function riverMissions(places: Placed[]): Mission[] {
       ],
     },
     {
-      ...shipwright, title: "流された帽子", reward: 170, seconds: 100, flat: true, estimate: 35,
+      ...shipwright, title: "流された帽子", reward: 170, seconds: HAT_SECONDS, flat: true, estimate: 35,
       ask: "帽子が川に流れちゃった！", thanks: "ぬれてるけど、ぶじだ。ありがとう！",
       stages: [{ text: "舟に乗って、流れる帽子に触れよう", short: "舟で帽子へ", afloat: true, targets: [], play: hatChase }],
     },

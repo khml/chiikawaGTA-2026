@@ -227,7 +227,7 @@ function hedgerow(plants, scene) {
 /** 水辺と広場の花の株の場所。道と橋の上には置かない。 */
 function bloomSpots(area) {
   const banks = Array.from({ length: 200 }, (_, i) => ({
-    x: canal.from + 1 + ((i * 0.618) % 1) * 33, z: canal.z + (i % 2 ? 1 : -1) * (1.35 + ((i * 7) % 5) * 0.2),
+    x: canal.from + 1 + ((i * 0.618) % 1) * (canal.to + 2), z: canal.z + (i % 2 ? 1 : -1) * (1.35 + ((i * 7) % 5) * 0.2),
   }));
   const shore = Array.from({ length: 90 }, (_, i) => {
     const a = i * 2.39996;
@@ -314,7 +314,7 @@ function fireflies(scene) {
   const material = new THREE.MeshBasicMaterial({ color: "#f4ff9a" });
   material.userData.glow = true;
   const home = Array.from({ length: 24 }, (_, i) => ({
-    x: i < 8 ? millPond.x + Math.cos(i * 2.4) * 4 : canal.from + 1 + ((i * 0.618) % 1) * 30,
+    x: i < 8 ? millPond.x + Math.cos(i * 2.4) * 4 : canal.from + 1 + ((i * 0.618) % 1) * (canal.to - 1),
     z: i < 8 ? millPond.z + Math.sin(i * 2.4) * 3 : canal.z + Math.sin(i * 1.7) * 2,
     y: 0.6 + (i % 5) * 0.22,
   }));
@@ -356,9 +356,9 @@ export function build(area, scene) {
   flat(ribbon(pierPath, 1.1, 0.14), "#e9d6ac", 0.011, scene, 0.6);
   const clearOfWater = (p) => Math.abs(p.z - canal.z) > canal.half + 0.4 || p.x < canal.from;
   const inPond = (p) => Math.hypot((p.x - millPond.x) / (millPond.rx + 0.5), (p.z - millPond.z) / (millPond.rz + 0.5)) < 1;
-  growGrass(area, scene, (p) => clearOfWater(p) && !inPond(p) && distanceToLine(p, pierPath) > 1.4, { reach: 30, tufts: 500, daisies: 90 });
+  growGrass(area, scene, (p) => clearOfWater(p) && !inPond(p) && distanceToLine(p, pierPath) > 1.4, { reach: area.half, tufts: 500, daisies: 90 });
   // 東の外は川が通るので、森を置かない
-  forest(area, scene, ({ x }) => x < 27);
+  forest(area, scene, ({ x }) => x < area.half - 3);
 
   const builders = { mill, well, cart, bench, scarecrow, sign: signpost };
   const marks = area.landmarks.filter(({ kind }) => kind !== "lantern").map((mark) => {
