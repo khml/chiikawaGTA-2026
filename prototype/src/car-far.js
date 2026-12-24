@@ -1,5 +1,6 @@
 // 遠くの車を、塗り、線、灯りを1つずつにまとめた形で描く。部品のままでは、1台に30回近くかかる。
 import * as THREE from "three";
+import { coarseOf, coarsePart } from "./coarse.js";
 import { DAMAGE_STAGES } from "./damage.ts";
 import { ORIGINAL_LAYER } from "./herd.js";
 import { InkMaterial } from "./materials.js";
@@ -65,7 +66,9 @@ function partsOf(car) {
   const [painted, lined, lit] = [[], [], []];
   object.traverse((part) => {
     if (!part.isMesh || !part.visible || part.material.side === THREE.BackSide || part.name === "pool" || part.userData.far) return;
-    const { geometry, material } = part;
+    const { material } = part;
+    // 25mより先では丸みの差は見えない。町じゅうの車が一度に映るので、細かいままだと三角形の1割を占める
+    const geometry = coarseOf(part.geometry) ?? coarsePart(part.geometry);
     const matrix = placeIn(object, part);
     if (material.userData.glow) return lit.push({ geometry, matrix, color: part.userData.lens ? tone.night : TAIL_LIGHT });
     const color = material.color.clone();
