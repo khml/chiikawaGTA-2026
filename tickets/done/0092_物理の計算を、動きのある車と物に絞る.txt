@@ -1,7 +1,7 @@
 ---
 id: "0092"
 title: "物理の計算を、動きのある車と物に絞る"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["performance", "physics"]
 depends_on: ["0043", "0077"]
@@ -59,24 +59,25 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
-## 受け入れ基準の証拠
+## 完了証跡 canonical-v1
 
-基準は4つともそろっている。前提の0043と0077が完了してから、このチケットを完了にする。
+基準は4つともそろっている。前提の0043と0077も完了した。
 
-- 確認した版: deb90d6（2026-12-24）。行番号もこの版のもの。測った版（2127255）と比べて、物理のファイル（car-body.ts、loose.js、physics.ts）に差はない
+- 確認した版: 406b4e0（2026-12-24）。行番号もこの版のもの。最初に確かめた版は deb90d6。測った版（2127255）と比べて、物理のファイル（car-body.ts、loose.js、physics.ts）に差はない
 - 計算（deb90d6）: `npm test`、1609件、不合格0、exit 0。型の検査0件
 - ブラウザ（efb6af9、試験用の仮想マシン）: car、tumble、slope、sled、loose、props、break、wreck、damage、scare、trafficの29本、760件、不合格0、exit 0
 - ブラウザ（ca19efe、同じ仮想マシン）: 休んでいる車の確認を足した car、31件、不合格0、exit 0。相手への反動を外すと、この確認が不合格になることも手元で確かめた
+- 物理のファイルはそのあと型の移行などで変わったので、406b4e0 で流し直した（手元）: 坂、そり、小物、壊す、大破、傷み、車、横転、押す物の762件、不合格0、exit 0
 - 測定: 仮想マシンでの値。実機でこのチケットだけの効き目は測っていない
 
 | 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
 | 1 直す前と後を0077のコマンドで比べた記録がある | `prototype/src/car-body.ts:107` | `prototype/test/measure.test.js:20` | `docs/measurements.md:115` | deb90d6 | pass。測り直した値で、草原・昼0.81倍、頂上・昼0.79倍、雨0.87倍、雪0.88倍。夜の草原と森は「変わらない」。重くなった項目0 |
 | 2 草原の昼で、物理の計算が3割以上減る | `prototype/src/car-body.ts:120` | `prototype/test/car-body.test.js:130` | `docs/measurements.md:79` | 9b3a69b | pass。0.282→0.114ms（6割減） |
-| 3 横転、坂、ジャンプ台、そり、押す、壊すが今までどおり | `prototype/src/physics.ts:244` | `prototype/e2e/tumble.mjs:30` | `prototype/README.md:381` | 2127255 | pass |
-| 4 休んでいる車に触れる、ぶつける、乗る | `prototype/src/features/loose.js:154` | `prototype/e2e/car.mjs:207` | `prototype/README.md:380` | ca19efe | pass |
+| 3 横転、坂、ジャンプ台、そり、押す、壊すが今までどおり | `prototype/src/physics.ts:244` | `prototype/e2e/tumble.mjs:30` | `prototype/README.md:385` | 2127255 | pass |
+| 4 休んでいる車に触れる、ぶつける、乗る | `prototype/src/features/loose.js:154` | `prototype/e2e/car.mjs:207` | `prototype/README.md:384` | ca19efe | pass |
 
 採らなかったもの: 物理エンジンのSIMD版。減るのは1刻みに多くて0.08msで、SIMDを使えない古い機器では動かない。
 
