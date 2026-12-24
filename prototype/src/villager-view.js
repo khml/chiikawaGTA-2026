@@ -7,6 +7,9 @@ import { place, Sculpture } from "./style.js";
 import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
+// 手足の動きは1人ずつ重い。遠くでは小さくしか見えないので、間を空けて、まとめて進める
+const DISTANT_METERS = 22;
+const DISTANT_SECONDS = 1 / 20;
 
 export function createBubble() {
   const canvas = document.createElement("canvas");
@@ -75,15 +78,21 @@ export class VillagerView {
     if (hat) this.object.add(createCap(hat, bubbleHeight - 0.34));
   }
 
-  update(dt, night) {
+  /** viewer は、見る人のいる所。遠ければ、手足の動きを粗くする。 */
+  update(dt, night, viewer) {
     const { x, z, heading, moving, scared, hurry, height, lift = 0, pace = VILLAGER_SPEED, asleep = false, pose, talking, greeting, cheer } = this.state;
     // ほかの遊びが姿を隠すことがあるので、寝起きが替わったときだけ触る
     if (asleep !== this.asleep) this.object.visible = !(this.asleep = asleep);
     this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
-    this.character.animate(dt, moving);
-    this.posing(dt, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
+    this.owed = (this.owed ?? 0) + dt;
+    const distant = viewer && Math.hypot(x - viewer.x, z - viewer.z) > DISTANT_METERS;
+    if (!distant || this.owed >= DISTANT_SECONDS - 1e-6) {
+      this.character.animate(this.owed, moving);
+      this.posing(this.owed, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
+      this.owed = 0;
+    }
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
   }
 

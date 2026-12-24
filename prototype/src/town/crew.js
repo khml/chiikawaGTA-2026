@@ -5,6 +5,8 @@ import { overhead } from "../flying.ts";
 import { Stroll } from "../party.ts";
 
 export const BOARD_DISTANCE = 1.1;
+// これより離れた車には、どこからも乗れない。車の長さの半分と BOARD_DISTANCE の和より大きくする
+const OUT_OF_REACH = 6;
 const PERSONAL_SPACE = 0.38;
 
 /** 立っているキャラがふさぐ所。 */
@@ -81,7 +83,9 @@ export class Crew {
   /** 乗れる近さにある、いちばん近い車。 */
   nearestCar() {
     const { position } = this.leader;
-    const [car] = this.cars.filter((c) => !c.damage.wrecked).sort((a, b) => a.distanceTo(position) - b.distanceTo(position));
+    // 毎刻み聞かれるので、遠い車は、当たりの円を作る前に外す
+    const close = this.cars.filter(({ damage, state: { x, z } }) => !damage.wrecked && Math.hypot(x - position.x, z - position.z) < OUT_OF_REACH);
+    const [car] = close.sort((a, b) => a.distanceTo(position) - b.distanceTo(position));
     return car && car.distanceTo(position) < BOARD_DISTANCE ? car : null;
   }
 
