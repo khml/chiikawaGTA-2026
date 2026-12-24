@@ -142,12 +142,17 @@ test("原因の表は、1コマの時間を、計算、支度、描く指示と�
   assert.equal(row.length, PLANS.why.columns.length);
 });
 
+test("足した効果は、同じ細かさのまま1つずつ足して、それぞれに掛かる時間を分けて見られる", () => {
+  const looks = SHARP_SCENES.filter(({ name, draws }) => name.startsWith("草原・夜") && draws.pixelRatio === 2).map(({ draws }) => draws);
+  assert.deepEqual(looks.map(({ shadows, glow }) => [shadows, glow]), [[false, false], [true, false], [true, true]]);
+});
+
 test("細かさを比べる組は、同じ場面を、画素の細かさだけを変えて並べ、3分以内に終わる", () => {
   for (const base of ["草原・昼", "草原・夜", "森・夜", "雨の日"]) {
     const group = SHARP_SCENES.filter(({ name }) => name.startsWith(base));
     const plain = group.filter(({ draws }) => !draws.shadows);
     assert.deepEqual(plain.map(({ draws }) => draws.pixelRatio), [1, 1.25, 1.5, 2]);
-    assert.ok(group.every(({ draws }) => !draws.glow));
+    assert.ok(plain.every(({ draws }) => !draws.glow));
     const { name, ...original } = SCENES.find((s) => s.name === base);
     for (const { name: _, draws, ...scene } of group) assert.deepEqual(scene, original);
   }

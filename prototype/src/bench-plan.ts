@@ -74,9 +74,13 @@ const sharpened = (name: string, looks: [string, Level][]): Scene[] => {
   return looks.map(([look, draws]) => ({ ...scene, name: `${name}・${look}`, draws }));
 };
 
-/** 絵の細かさをどこまで上げられるかを見る組。影は描く回数を増やすので、細かさとは分けて見る。 */
+const SHADOWED: [string, Level] = ["2倍と影", { pixelRatio: 2, shadows: true, glow: false }];
+const GLOWING: [string, Level] = ["2倍と影とにじみ", { pixelRatio: 2, shadows: true, glow: true }];
+
+/** 絵の細かさと、足した効果をどこまで使えるかを見る組。1つずつ足して、それぞれに掛かる時間を分けて見る。にじみは夜だけ働く。 */
 export const SHARP_SCENES: Scene[] = [
-  ...["草原・昼", "草原・夜"].flatMap((name) => sharpened(name, [...SHARP, ["2倍と影", { pixelRatio: 2, shadows: true, glow: false }]])),
+  ...sharpened("草原・昼", [...SHARP, SHADOWED]),
+  ...sharpened("草原・夜", [...SHARP, SHADOWED, GLOWING]),
   ...["森・夜", "雨の日"].flatMap((name) => sharpened(name, SHARP)),
 ];
 
