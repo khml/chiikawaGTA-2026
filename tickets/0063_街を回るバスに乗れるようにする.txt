@@ -39,10 +39,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 停留所で乗り、別の停留所で降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] バスが道をふさぎ続けず、ぶつかっても、また走り出すことを、計算のテストで確認できる
-- [ ] 降りたとき、物や海の中に出ない
-- [ ] 依頼の間に早送りできない
+- [x] 停留所で乗り、別の停留所で降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] バスが道をふさぎ続けず、ぶつかっても、また走り出すことを、計算のテストで確認できる
+- [x] 降りたとき、物や海の中に出ない
+- [x] 依頼の間に早送りできない
 
 ## 優先度
 
@@ -58,29 +58,22 @@ blocks: []
 
 未着手
 
-## 残っていること
+## 完了証跡 canonical-v1
 
-2026-12-24に、受け入れ基準を1ef7441のコード、試験、文書と照らし合わせた。基準2、3、4を示す文書の行がない。そのため、基準は`[x]`にせず、「完了証跡 canonical-v1」の節も書いていない。下の表は、確かめ直さずに使えるようにした下書きで、行番号は1ef7441のもの。
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`bus`
+- ブラウザ（1ccca4e）: `bus` 13/13、`bus-390x844` 13/13、失敗0
+- 基準2のぶつかったあとは`prototype/test/bus.test.js:108`で確かめる
+- 1ccca4eのあと、mainの取り込みで`prototype/`に0078の速さの改善が入った。このチケットのブラウザの確認は、9f17cf5では流し直していない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
 
-| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/features/bus.js:62` | `prototype/e2e/bus.mjs:60` | `docs/product/product-2.2.md:27` | 0ea23fc | そろっている |
-| 2 | `prototype/src/bus.ts:314` | `prototype/test/bus.test.js:99` | なし | 3000555 | 文書の行がない（ぶつかったあとの試験は`prototype/test/bus.test.js:108`） |
-| 3 | `prototype/src/bus.ts:350` | `prototype/test/bus.test.js:216` | なし | 3000555 | 文書の行がない |
-| 4 | `prototype/src/line-ride.js:92` | `prototype/e2e/bus.mjs:81` | なし | 0ea23fc | 文書の行がない |
+| 1 乗って別の停留所で降りられる | `prototype/src/features/bus.js:62` | `prototype/e2e/bus.mjs:60` | `prototype/README.md:503` | 1268a13 | pass |
+| 2 ふさぎ続けず、ぶつかっても走り出す | `prototype/src/bus.ts:314` | `prototype/test/bus.test.js:99` | `prototype/README.md:504` | 3000555 | pass |
+| 3 物や水の中に降りない | `prototype/src/bus.ts:350` | `prototype/test/bus.test.js:216` | `prototype/README.md:505` | 3000555 | pass |
+| 4 依頼の間は早送りできない | `prototype/src/line-ride.js:92` | `prototype/e2e/bus.mjs:81` | `prototype/README.md:506` | 1268a13 | pass |
 
-### 確かめた結果
+### 目標への貢献
 
-- 計算（1ef7441、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、128件、不合格0、exit 0。このチケットに使うのは`bus`
-- ブラウザ（d7fb381）: `bus` 13/13、`bus-390x844` 13/13
-- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの1ccca4eではその5本と関係する確認だけを流した。「同じ1つの版で全件合格」は満たしていない（0080の条件）
-
-### 足りないもの
-
-- バスは道をふさぎ続けず、ぶつかってもまた走り出す、という文書の行
-- 降りた先は物や池の中にならない、という文書の行
-- 依頼の間は早送りできない、という文書の行
-
-### 再開の条件
-
-- READMEにバスの節を足せば、完了証跡を書ける
+- `docs/product/product-2.2.md`の「バスに乗り、景色を眺めながら移動できる」を実現した。目標全体の完成は、別に判断する
