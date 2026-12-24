@@ -7,6 +7,7 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { water as waterSurface } from "../../water-surface.js";
 import { SEASONS } from "../../weather.ts";
@@ -217,12 +218,7 @@ function hedgerow(plants, scene) {
   s.add(leaf, BUSH_LEAF, [0, 0.35, 0], { scale: [0.85, 0.75, 0.85] });
   for (const [x, z] of [[0.6, 0.2], [-0.5, 0.45], [-0.15, -0.65]]) s.add(leaf, "#a3c384", [x, 0.25, z], { scale: [0.5, 0.45, 0.5] });
   s.add(leaf, "#b8d298", [0.1, 0.9, 0], { scale: [0.45, 0.35, 0.45] });
-  const geometry = s.geometry();
-  // 映らない区画は描かないように、4つに分ける
-  for (const [west, north] of [[true, true], [true, false], [false, true], [false, false]]) {
-    const group = plants.filter(({ x, z }) => (x < 0) === west && (z < 0) === north);
-    scatterInstances(geometry, group.map(({ x, z, r, turn }) => ({ x, z, turn, size: r })), scene);
-  }
+  keepStill(scatterInstances(s.geometry(), plants.map(({ x, z, r, turn }) => ({ x, z, turn, size: r })), scene));
 }
 
 /** 水辺と広場の花の株の場所。道と橋の上には置かない。 */

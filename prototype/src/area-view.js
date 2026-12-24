@@ -11,6 +11,7 @@ import { finish } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
 import { drape, raise, terrainSurface } from "./props/terrain.js";
+import { scatteredIn } from "./scattered.js";
 import { mixedGround, slopeGround, snowLead } from "./snowy-ground.js";
 import { evenColor, toon } from "./style.js";
 import { Traffic } from "./traffic.ts";
@@ -153,7 +154,7 @@ export class AreaView {
     parts.ground = ground;
     parts.nearby = new NearbyDetail(detail);
     // detail の中へは入れない。季節の色や輪郭線をまとめて書き換える側が、元の物と二重に扱ってしまう
-    parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh));
+    parts.herd = new Herd([...(detail.userData.plants?.values() ?? [])].map(({ mesh }) => mesh), scatteredIn(detail));
     parts.clusters = new Clusters(detail, parts.nearby);
     for (const { object } of [parts.herd, parts.clusters]) {
       object.visible = this.awake;
