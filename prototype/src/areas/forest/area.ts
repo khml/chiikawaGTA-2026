@@ -1,4 +1,6 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
+import { SIZES } from "../../area-sizes.ts";
+import { trialRoads } from "../trial-roads.ts";
 import type { Point } from "../../movement.ts";
 import type { Mission, MissionPoint, Play, Player } from "../../missions.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
@@ -6,6 +8,7 @@ import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.ts";
 import { scareHunt, treasureSpot } from "./scare.ts";
 
 const side = "west";
+const half = SIZES.forest;
 const entry = outward(side, -21);
 
 const network = createNetwork({
@@ -143,7 +146,7 @@ export const undergrowth = scatter(land, [
   { kind: "fern", count: 40, r: 0.55 }, { kind: "sprout", count: 26, r: 0.4 }, { kind: "flower", count: 36, r: 0.35 },
 ], [...clear, ...woods]);
 
-const plants = [...hedge(), ...passageHedge(side), ...woods];
+const plants = [...hedge(half), ...passageHedge(side, half), ...woods];
 
 const solids = [
   ...landmarks.filter((mark) => !("halfX" in mark)).map(({ x, z, r }) => ({ x, z, r })),
@@ -161,8 +164,8 @@ const residents = [{
 /** ラーメン屋のお手伝い。出前と同じ料理番に話しかけて選び、お客さんはカウンターの前に立つ。 */
 const kitchen = { who: "cook", dish: "ramen", guest: { x: ramen.x - 0.5, z: -3.3 } };
 
-export const forest = {
-  id: "forest", name: "大きな森", side, entry: "entry", ...network,
+export const forest = trialRoads({
+  id: "forest", name: "大きな森", side, entry: "entry", ...network, half,
   /** 北の水車の里への通路の出口。 */
   exits: { north: "north" },
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
@@ -174,4 +177,4 @@ export const forest = {
     "ラーメンのいいにおい…", "森の奥の大きな像、見た？", "こもれび、ぽかぽか",
   ],
   mapColor: "#aecb84",
-};
+});

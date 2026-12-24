@@ -1,5 +1,6 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
+import { seatsOf, SIZES } from "./area-sizes.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -34,9 +35,10 @@ type Place = Omit<Scene, "night">;
 const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}・昼` }, { ...place, name: `${place.name}・夜`, night: true, heavy: true }];
 
 const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
+const peak = seatsOf(SIZES).mountain;
 const MOUNTAIN: Place[] = [
-  { name: "頂上", area: "mountain", at: [0, -211], yaw: 3.14 },
-  { name: "望遠鏡", area: "mountain", at: [2.5, -211.8], yaw: 3.14, scope: true },
+  { name: "頂上", area: "mountain", at: [0, peak.z - 6], yaw: 3.14 },
+  { name: "望遠鏡", area: "mountain", at: [2.5, peak.z - 6.8], yaw: 3.14, scope: true },
 ];
 const OUTSIDE: Place[] = [
   { name: "住宅地・夜", area: "meadow", at: [34, -21], look: [16, -31] },
@@ -51,7 +53,7 @@ export const SCENES: Scene[] = [
   ...OUTSIDE.map((place): Scene => ({ ...place, night: true, heavy: true })),
   ...MOUNTAIN.flatMap(dayAndNight),
   // 3分に収めるため、ここは重い夜だけにする
-  { name: "ふもと・夜", area: "mountain", at: [0, -174], yaw: 0, night: true, heavy: true },
+  { name: "ふもと・夜", area: "mountain", at: [0, peak.z + 31], yaw: 0, night: true, heavy: true },
   { name: "水車の里・夜", area: "village", night: true, heavy: true },
   { name: "運転中", area: "meadow", driving: true, heavy: true },
   { name: "雨の日", area: "meadow", sky: "rain" },

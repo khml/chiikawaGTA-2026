@@ -385,7 +385,7 @@ function concertStage(mark, scene) {
 }
 
 function layGround(area, scene) {
-  patches(["#c3da98", "#dbe9b6"], scene);
+  patches(["#c3da98", "#dbe9b6"], scene, area.half - 3);
   flat(new THREE.CircleGeometry(plaza.r + 0.3, 48).rotateX(-Math.PI / 2).translate(plaza.x, 0, plaza.z), "#e9bf95", 0.005, scene);
   // 広場は2色の放射模様
   for (let i = 0; i < 16; i++) {
@@ -415,7 +415,7 @@ function gateArch(scene) {
 export const build = inSteps(function* (area, scene) {
   layGround(area, scene);
   yield;
-  growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5);
+  growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5, { reach: area.half + 3 });
   yield;
   forest(area, scene);
   yield;

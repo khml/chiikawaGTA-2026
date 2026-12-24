@@ -1,4 +1,6 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
+import { SIZES } from "../../area-sizes.ts";
+import { trialRoads } from "../trial-roads.ts";
 import type { Mission } from "../../missions.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
@@ -9,6 +11,7 @@ import { treasureHunt } from "./treasure.ts";
 import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "south";
+const half = SIZES.beach;
 const entry = outward(side, -21);
 
 const network = createNetwork({
@@ -27,6 +30,12 @@ const pier = { x: 10, half: 1.5, from: 15, to: 25 };
 export const LADDER_HALF = 0.8;
 /** 泳げる範囲の端。浮きの付いたロープを張る。両わきは、囲いの茂みのすき間から裏へ回れない位置にする。 */
 export const rope = { x: 25.6, z: 28.2 };
+/**
+ * 泳げる範囲の外をふさぐ帯の厚みと、その外側の端。海の全部を1つの四角でふさぐと、海辺を広げたときに、
+ * 近くの物だけを調べる当たりの計算（near-walls.ts）が届く広さを超える。
+ */
+const SEA_WALL = 4.4;
+const seaWall = { x: Math.min(half, rope.x + SEA_WALL), z: Math.min(half, rope.z + SEA_WALL) };
 /** 沖の小島。海の家で浮き輪を借りてすぐ渡れるよう、桟橋の東側に置く。 */
 export const islet = { x: 19.5, z: 24.8, rx: 4, rz: 2.4 };
 const isletPlants = [
@@ -40,7 +49,7 @@ export const digSpots = [
 ];
 
 /** 通路の途中の小川と、そこに渡した橋。 */
-const bridge = { x: entry.x, z: -40, half: 4.8, length: 9 };
+const bridge = { x: entry.x, z: -(half + 10), half: 4.8, length: 9 };
 
 const circuits = createCircuits([
   { x: 9.6, z: -7.4, rx: 4.4, rz: 3.6 }, { x: -11, z: -7.2, rx: 4.4, rz: 3.6 }, { x: -11.5, z: 10.6, rx: 5, rz: 1.8 },
@@ -130,18 +139,19 @@ const palms = scatter(land, [
 
 const plants = [
   // 海の側は、茂みの代わりに波打ち際で止める
-  ...hedge().filter(({ x, z }) => z < shoreAt(x) + 1),
-  ...passageHedge(side).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
+  ...hedge(half).filter(({ x, z }) => z < shoreAt(x) + 1),
+  ...passageHedge(side, half).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
   ...inland, ...palms, ...isletPlants,
 ];
 
 const solids = [
   ...solidsOf(landmarks),
   // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.ts）
-  ...([["shore", 0], ["deep", WADE_WIDTH]] as const).flatMap(([water, out]) => across(61, 30)
+  ...([["shore", 0], ["deep", WADE_WIDTH]] as const).flatMap(([water, out]) => across(half * 2 + 1, half)
     .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
-  { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },
-  ...[[-30, -rope.x], [rope.x, 30]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 30 })),
+  { minX: -seaWall.x, maxX: seaWall.x, minZ: rope.z, maxZ: seaWall.z },
+  ...[[-seaWall.x, -rope.x], [rope.x, seaWall.x]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: seaWall.z })),
+  ...(half > seaWall.x ? [[-half, -seaWall.x], [seaWall.x, half]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 17 + SEA_WALL })) : []),
   ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({
     x: pier.x + edge * (pier.half + 0.2), z: (pier.from + pier.to) / 2 + d, r: 0.3,
   })).filter(({ x, z }) => z > shoreAt(x) - 0.6)),
@@ -157,8 +167,8 @@ const rental = {
   x: seahouse.x + Math.sin(seahouse.face) * (seahouse.r + 0.6), z: seahouse.z + Math.cos(seahouse.face) * (seahouse.r + 0.6),
 };
 
-export const beach = {
-  id: "beach", name: "海辺", side, entry: "entry", ...network,
+export const beach = trialRoads({
+  id: "beach", name: "海辺", side, entry: "entry", ...network, half,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "northeast", 0.55, 0.8),
   errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 150, reward: 330 },
@@ -171,8 +181,8 @@ export const beach = {
   paintMap(c: CanvasRenderingContext2D, disc: (...args: any[]) => void) {
     const strip = (from, to, color) => {
       c.beginPath();
-      across(41, 30).forEach((x) => c.lineTo(x, from(x)));
-      across(41, 30).reverse().forEach((x) => c.lineTo(x, to(x)));
+      across(41, half).forEach((x) => c.lineTo(x, from(x)));
+      across(41, half).reverse().forEach((x) => c.lineTo(x, to(x)));
       c.fillStyle = color;
       c.fill();
     };
@@ -184,4 +194,4 @@ export const beach = {
     c.fillStyle = "#8fd0e2";
     c.fillRect(bridge.x - 9, bridge.z - 3.2, 18, 6.4);
   },
-};
+});

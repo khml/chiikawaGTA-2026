@@ -21,8 +21,8 @@ const HAY = "#e8d27a";
 const PULLED = ["#a9bf58", "#c3cc66", "#8fae4c", "#e3cf78"];
 
 function layGround(area, scene) {
-  flat(puddle({ x: 0, z: 0, rx: 45, rz: 45 }, 0.02), "#d2df8e", 0.0025, scene);
-  patches(["#c6d97c", "#dfe79a"], scene);
+  flat(puddle({ x: 0, z: 0, rx: area.half + 15, rz: area.half + 15 }, 0.02), "#d2df8e", 0.0025, scene);
+  patches(["#c6d97c", "#dfe79a"], scene, area.half - 3);
   const { halfX, halfZ } = field;
   const corner = 3;
   const shape = new THREE.Shape()
@@ -85,7 +85,7 @@ function* meadowGrass(area, scene) {
   for (let i = 0; i < 7000 && poses.length < 3000; i++) {
     if (i % 1500 === 1499) yield;
     const a = i * 2.39996;
-    const r = 36 * Math.sqrt((i + 0.5) / 7000);
+    const r = (area.half + 6) * Math.sqrt((i + 0.5) / 7000);
     const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
     // まんべんなく生やさず、かたまりを作って道のような抜けを残す
     if (Math.sin(p.x * 0.55) + Math.sin(p.z * 0.47 + p.x * 0.2) < -0.6 || !open(p)) continue;
@@ -376,7 +376,7 @@ export const build = inSteps(function* (area, scene) {
   yield;
   scraps(scene);
   yield;
-  growGrass(area, scene, (p) => Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55);
+  growGrass(area, scene, (p) => Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55, { reach: area.half + 3 });
   yield;
   const wind = yield* meadowGrass(area, scene);
   yield;
