@@ -70,7 +70,7 @@ blocks: []
 | 2 | `prototype/src/areas/meadow/outskirts.js:21` | `prototype/test/areas.test.js:44`、`prototype/test/areas.test.js:77`、`prototype/test/wide-town.test.js:144` | `prototype/README.md:279` | 617945c、2068125 | 3つそろう |
 | 3 | `prototype/src/car-types.ts:28` | `prototype/test/car-types.test.js:189`、`prototype/test/missions.test.js:84`、`prototype/e2e/errand.mjs:51` | `prototype/README.md:385` | 2068125 | 時間内に間に合うことは計算の見積もりで確かめ、errand-* は全件の後半で合格。お花のお届けなど、通しで遊んでいない依頼がある。3つそろうが、実際に遊んだ確認ではない |
 | 4 | `prototype/src/features/town-works.js:19` | `prototype/e2e/works.mjs:140`、`prototype/test/shop.test.js:68`、`prototype/test/shop.test.js:209` | `prototype/README.md:345` | 2068125 | 育てた町は works の確認が開き直して確かめる（全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない））。3つそろう |
-| 5 | `prototype/src/bench-plan.ts:39` | `prototype/test/bench.test.js:26` | `docs/measurements.md:25` | なし | d7fb381で、住宅地・夜35、大通り・夜37、商店街・夜34、公園35（昼夜）fps。外側の昼（公園以外）、水辺、畑は測っていない |
+| 5 | `prototype/src/bench-plan.ts:65` | `prototype/test/bench.test.js:35` | `docs/measurements.md:25` | なし | d7fb381で、住宅地・夜35、大通り・夜37、商店街・夜34、公園35（昼夜）fps。外側の昼（公園以外）、水辺、畑は`#bench=wide`（2840280）で測れるようにした。実機の値は待っている |
 
 ### 確かめた結果
 
@@ -82,7 +82,7 @@ blocks: []
 ### 足りないもの
 
 - 基準1: 写真
-- 基準5: 今の版の外側の昼と水辺、畑の実機の値
+- 基準5: 今の版の外側の昼と水辺、畑の実機の値（利用者のスマートフォンで `#bench=wide` を開く）
 
 ### 再開の条件
 

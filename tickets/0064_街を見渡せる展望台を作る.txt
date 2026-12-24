@@ -65,7 +65,7 @@ blocks: []
 | ---: | --- | --- | --- | --- | --- |
 | 1 | `prototype/src/features/tower.js:23` | `prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:89`、`prototype/e2e/tower.mjs:102`、`prototype/e2e/tower.mjs:109` | `docs/product/product-2.2.md:28` | 39f7449 | tower は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。3つそろう |
 | 2 | `prototype/src/areas/meadow/tower.ts:5` | `prototype/e2e/tower.mjs:59` | `docs/product/product-2.2.md:28` | 39f7449 | 昼と夜の写真で確かめた（`docs/looks.md:43`、b7c3c46、2026-12-24）。そろう |
-| 3 | `prototype/src/features/tower.js:23` | なし | `docs/product/product-2.1.md:26` | なし | 展望台の上の実機の値はない。測定の「望遠鏡」は山の頂上の場面で、展望台ではない |
+| 3 | `prototype/src/bench-plan.ts:65` | `prototype/test/bench.test.js:35` | `docs/product/product-2.1.md:26` | なし | 展望台の上は`#bench=wide`（2840280）で測れるようにした。実機の値は待っている |
 | 4 | `prototype/src/features/tower.js:122` | `prototype/test/tower.test.js:33`、`prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:124` | `prototype/README.md:365` | 39f7449、e6d05d7 | 3つそろう |
 
 ### 確かめた結果
@@ -77,7 +77,7 @@ blocks: []
 ### 足りないもの
 
 - 基準2: 写真
-- 基準3: 展望台の上の実機の値
+- 基準3: 展望台の上の実機の値（利用者のスマートフォンで `#bench=wide` を開く）
 
 ### 再開の条件
 
