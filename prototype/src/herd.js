@@ -135,6 +135,8 @@ export function createGathering(camera, sun) {
       sun.target.updateMatrixWorld();
       sun.shadow.updateMatrices(sun);
     }
-    for (const { herd } of views) herd.gather(frustum, shaded ? sun.shadow.getFrustum() : null);
+    const shade = shaded ? sun.shadow.getFrustum() : null;
+    for (const { herd } of views) herd.gather(frustum, shade);
+    return { view: frustum, shade };
   };
 }

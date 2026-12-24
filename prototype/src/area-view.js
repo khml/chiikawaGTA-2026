@@ -86,18 +86,11 @@ function* simplify(tall, far) {
   }
 }
 
-/** 隠れている間は、中の物の位置を計算し直さない。描かなくても、町じゅうの分が毎コマかかる。 */
-class Sleeper extends THREE.Group {
-  updateMatrixWorld(force) {
-    if (this.visible || force) super.updateMatrixWorld(force);
-  }
-}
-
 /** 動く物はすぐに、景色はあとから作る。まだ無い景色に触ると、その場で残りを作る。 */
 export class AreaView {
   constructor(area, models, looks, scene) {
     this.area = area;
-    this.parts = { detail: new Sleeper(), far: new THREE.Group(), ground: null, occluders: [], nearby: null, herd: null, clusters: null };
+    this.parts = { detail: new THREE.Group(), far: new THREE.Group(), ground: null, occluders: [], nearby: null, herd: null, clusters: null };
     const { center: { x, z } } = area;
     for (const group of [this.parts.detail, this.parts.far]) {
       group.position.set(x, 0, z);
@@ -112,7 +105,7 @@ export class AreaView {
     this.damageLooks = this.cars.map(({ model }) => new DamageLook(model));
     this.people = this.villagers.list.map((state, i) =>
       new VillagerView(state, models[looks[i]], i, area.lines));
-    this.movers = new Sleeper();
+    this.movers = new THREE.Group();
     this.movers.add(...[...this.cars, ...this.people].map((view) => view.object));
     this.movers.visible = false;
     scene.add(this.movers);
