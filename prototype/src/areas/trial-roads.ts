@@ -31,9 +31,6 @@ const PLANS: Partial<Record<TownId, (r: number, entry: Point, nodes: Record<stri
     nodes: { ...corners(r), gate: [entry.x, r + 1], top: [north.x, -r] }, exits: { north: "top" },
     links: [...round("gate", "sw", "nw", "top", "ne", "se", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
   }),
-  festival: (r, entry) => ({
-    nodes: { ...corners(r), gate: [-r, entry.z] }, links: [...round("gate", "nw", "ne", "se", "sw", "gate"), ["gate", "entry", 0]],
-  }),
   // 東は水路が川へ抜けるので、南の入口から西を回って北の道へ戻す
   village: (r, entry, { north }) => ({
     nodes: { ...pick(corners(r), "nw", "sw"), gate: [entry.x, r], top: [north.x, -r] },

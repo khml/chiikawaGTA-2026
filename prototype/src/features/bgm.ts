@@ -36,7 +36,8 @@ export function create(town) {
         chimera: Boolean(play?.foes?.some(({ look }) => look === "chimera")), scare: Boolean(play?.guards),
       });
       // 「音を消す」の間は、聞こえない音を作らない
-      const heard = on && town.audio.on;
+      // 回転木馬の曲と重ならないようにする
+      const heard = on && town.audio.on && !town.features.get("carousel")?.sounding;
       player.step(heard ? id : null, heard && id ? CHANGE : CUT);
     },
     /** 1周を書き出して、振幅の最大を返す。画面なしの確認で、音割れがないかを調べる。 */

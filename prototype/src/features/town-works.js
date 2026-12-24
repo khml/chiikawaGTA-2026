@@ -1,8 +1,7 @@
 // 町づくり。草原の箱にお金を入れると町に物が建ち、そばで眺めたり乗ったりできる。
 import { TIP } from "../areas/beach/cape.ts";
-import { WHEEL_SPEED } from "../areas/festival/view.js";
-import { ferris } from "../areas/festival/area.ts";
 import { openDrawer } from "../drawer.ts";
+import { rideWheel } from "./ferris-ride.js";
 import { createBox, SHAPES } from "../props/town-works.js";
 import { HOME, WIDE_HOME } from "../rooms.ts";
 import { createSheet, element } from "../sheet.js";
@@ -102,21 +101,7 @@ export function create(town) {
 
   /** 乗り物と眺める所。focus() は、いま映す場所。 */
   const RIDES = {
-    wheel() {
-      const view = town.views.find(({ area }) => area.id === "festival");
-      const { x, z } = centerOf("festival");
-      const angleOf = (i) => (view.time ?? 0) * WHEEL_SPEED + (i / ferris.gondolas) * Math.PI * 2;
-      // いちばん下にいるゴンドラに乗る
-      const [seat] = Array.from({ length: ferris.gondolas }, (_, i) => i).sort((a, b) => Math.cos(angleOf(a)) - Math.cos(angleOf(b)));
-      const from = angleOf(seat);
-      return {
-        yaw: -Math.PI / 2, pitch: 0.1, distance: 9,
-        focus: () => ({
-          x: x + ferris.x, y: ferris.hub + Math.cos(angleOf(seat)) * ferris.radius - 0.8, z: z + ferris.z + Math.sin(angleOf(seat)) * ferris.radius,
-        }),
-        over: () => angleOf(seat) - from >= Math.PI * 2,
-      };
-    },
+    wheel: () => rideWheel(town, worldOf(workOf("wheel"))),
     lighthouse() {
       const { x, z } = worldOf(workOf("lighthouse"));
       const tip = worldOf({ area: "beach", at: TIP });
@@ -127,13 +112,16 @@ export function create(town) {
 
   function board(id) {
     if (town.occupied) return town.say("いまは乗れないよ");
-    ride = { ...RIDES[id](), back: { yaw: town.view.yaw, pitch: town.view.pitch } };
+    const next = RIDES[id]();
+    if (!next) return;
+    ride = Object.assign(next, { back: { yaw: town.view.yaw, pitch: town.view.pitch } });
     Object.assign(town.view, { yaw: ride.yaw, pitch: ride.pitch });
   }
 
   function getDown() {
     if (!ride) return;
     Object.assign(town.view, ride.back);
+    ride.leave?.();
     ride = null;
   }
 
@@ -162,6 +150,9 @@ export function create(town) {
     get solids() { return solids; },
     get busy() { return ride && { label: "おりる", use: getDown }; },
     get shot() { return ride && { focus: ride.focus(), distance: ride.distance }; },
+    get aboard() { return Boolean(ride?.seated); },
+    /** 開き直すと地上から始まるので、ゴンドラに乗っている間に残す場所は乗り場にする。 */
+    get ground() { return ride?.ground ?? null; },
     get state() { return state; },
     /** 建った物の形。画面の確認で、描く量を測る。 */
     get shapes() { return shapes; },
@@ -184,6 +175,7 @@ export function create(town) {
       if (!paused) {
         time += dt;
         boost = Math.max(0, boost - dt);
+        if (!indoors) ride?.step?.(dt);
         if (ride?.over()) getDown();
       }
       const { x, z } = town.leader.position;
@@ -192,8 +184,8 @@ export function create(town) {
         shape.group.visible = Math.hypot(position.x - x, position.z - z) < (SHOWN[id] ?? SHOWN.default);
         if (shape.group.visible) shape.tick?.(time, Math.min(1, boost), town.night);
       }
-      // 乗っている間は姿を見せない。町のふだんの処理が次の回に戻す
-      if (ride && !indoors) for (const c of town.together ? town.characters : [town.leader]) c.object.visible = false;
+      // とうだいから眺める間は姿を見せない。町のふだんの処理が次の回に戻す
+      if (ride && !ride.seated && !indoors) for (const c of town.together ? town.characters : [town.leader]) c.object.visible = false;
     },
   };
 }

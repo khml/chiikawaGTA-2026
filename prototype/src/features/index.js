@@ -6,6 +6,7 @@ import { create as bookshop } from "./bookshop.js";
 import { create as boulevard } from "./boulevard.js";
 import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
+import { create as carousel } from "./carousel.js";
 import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
 import { create as fishing } from "./fishing.js";
@@ -52,6 +53,7 @@ export const FEATURES = [
   friends,
   stories,
   works,
+  carousel,
   garage,
   loose,
   // 車が跳んだかは、物理の車を進めたあとに調べる

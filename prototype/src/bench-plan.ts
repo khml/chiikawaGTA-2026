@@ -1,6 +1,6 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
-import { seatsOf, SIZES } from "./area-sizes.ts";
+import { seatsOf, SIZES, type TownId } from "./area-sizes.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -73,7 +73,7 @@ export const WIDE_SCENES: Scene[] = [
 ];
 
 /** 町の中心からの位置で書いた場所を、世界の座標にする。 */
-const inTown = (area: "beach", places: (Place & { at: number[]; look: number[] })[]) => {
+const inTown = (area: TownId, places: (Place & { at: number[]; look: number[] })[]) => {
   const { x, z } = seatsOf(SIZES)[area];
   return places.map((place) => ({ ...place, area, at: [x + place.at[0], z + place.at[1]], look: [x + place.look[0], z + place.look[1]] }));
 };
@@ -84,6 +84,12 @@ export const BEACH_SCENES: Scene[] = inTown("beach", [
   { name: "岬の先", area: "beach", at: [-43.5, 36], look: [0, 14] },
   { name: "東の浜", area: "beach", at: [40, 0], look: [52, 16] },
   { name: "北の林", area: "beach", at: [-20, -34], look: [-50, -50] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げたお祭り広場の組。 */
+export const FESTIVAL_SCENES: Scene[] = inTown("festival", [
+  { name: "回転木馬", area: "festival", at: [21, -7], look: [29, -12] },
+  { name: "遊歩道", area: "festival", at: [-31, -24], look: [-37, 1] },
 ]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
@@ -295,6 +301,7 @@ export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   beach: { scenes: BEACH_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  festival: { scenes: FESTIVAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };
