@@ -47,7 +47,7 @@ const SEED = `(() => {
   localStorage.clear();
   const put = (key, value) => localStorage.setItem(key, JSON.stringify(value));
   put("chiikawa-town", { money: 1234, owned: ["rod"], done: {}, rank: 0 });
-  put("chiikawa-town:quality", { level: 2, coarse: true, rule: 2, at: Date.now() });
+  put("chiikawa-town:quality", { level: 2, coarse: true, rule: 3, at: Date.now() });
   put("chiikawa-town:weather", { season: "autumn" });
   put("chiikawa-town:resume", { id: "x", title: "途中の依頼", area: "meadow" });
   localStorage.setItem("chiikawa-town-sound", "off");
@@ -142,7 +142,8 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
     const timeOf = (name, column) => Number(rows.find(([first]) => first === name)?.[rows[0].indexOf(column)]);
     check("すべての場面が表に並び、計算を抜いた場面は計算の時間がほぼ0になる",
       measured.length === WHY_SCENES.length && timeOf("草原・昼", "計算ms") > 0 && timeOf("草原・昼", "描くms") > 0
-        && timeOf("草原・昼・計算なし", "計算ms") < 0.2, JSON.stringify(rows));
+        // 混んだ機械では、何もしない呼び出しにも0.2msほどかかる
+        && timeOf("草原・昼・計算なし", "計算ms") < timeOf("草原・昼", "計算ms") / 4, JSON.stringify(rows));
 
     await cmd("Page.navigate", { url: `${url}seed` });
     await until("location.pathname === '/seed'", 10);
