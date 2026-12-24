@@ -79,12 +79,12 @@ const FINISH_TRANSITIONS = `document.getAnimations()
   .filter((animation) => Number.isFinite(animation.effect.getComputedTiming().endTime))
   .forEach((animation) => animation.finish())`;
 
-/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。 */
-export async function runSuite(suite, { page, shots, phone }) {
+/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。profile を渡すと、遊んだ記録をそのフォルダーに残す。 */
+export async function runSuite(suite, { page, shots, phone, profile: kept }) {
   if (shots) mkdirSync(shots, { recursive: true });
   const release = await takeSlot();
   const start = Date.now();
-  const profile = mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
+  const profile = kept ?? mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
   const chrome = spawn(findChrome(), [
     "--remote-debugging-port=0",
     "--no-sandbox",
@@ -225,7 +225,7 @@ export async function runSuite(suite, { page, shots, phone }) {
     chrome.kill();
     await closed;
     release();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (!kept) rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   return { results, seconds: Math.round((Date.now() - start) / 1000) };
 }

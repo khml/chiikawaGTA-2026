@@ -1,7 +1,7 @@
 ---
 id: "0056"
 title: "初めて開いた人が、遊びながら操作を覚えられるようにする"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["guide", "mobile"]
 depends_on: []
@@ -54,7 +54,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
 ## 完了証跡 canonical-v1
 
