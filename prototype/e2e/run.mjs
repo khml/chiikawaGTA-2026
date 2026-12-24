@@ -91,6 +91,7 @@ export const SUITES = [
   { name: "camera" },
   ...[PHONES[0], PHONES[2]].map((phone) => ({ name: `one-hand-${phone.join("x")}`, file: "one-hand", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["sled", phone?.join("x")].filter(Boolean).join("-"), file: "sled", phone, hash: "#area=mountain" })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["cape-beach", phone?.join("x")].filter(Boolean).join("-"), file: "cape", phone, hash: "#area=beach" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["field-play", phone?.join("x")].filter(Boolean).join("-"), file: "field-play", phone, hash: "#area=field" })),
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
@@ -157,6 +158,7 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["talents", phone?.join("x")].filter(Boolean).join("-"), file: "talents", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["storefronts", phone?.join("x")].filter(Boolean).join("-"), file: "storefronts", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["bus", phone?.join("x")].filter(Boolean).join("-"), file: "bus", phone })),
+  ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({ name: ["park", phone?.join("x")].filter(Boolean).join("-"), file: "park", phone, hash: "#area=festival" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["season-festival", phone?.join("x")].filter(Boolean).join("-"), file: "season-festival", phone, hash: "#area=festival" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["boulevard", phone?.join("x")].filter(Boolean).join("-"), file: "boulevard", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["garage", phone?.join("x")].filter(Boolean).join("-"), file: "garage", phone })),

@@ -6,6 +6,7 @@ import { create as bookshop } from "./bookshop.js";
 import { create as boulevard } from "./boulevard.js";
 import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
+import { create as carousel } from "./carousel.js";
 import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
 import { create as fieldPlay } from "./field-play.js";
@@ -21,6 +22,8 @@ import { create as routine } from "./routine.js";
 import { create as save } from "./save.js";
 import { create as seasonFestival } from "./season-festival.js";
 import { create as sled } from "./sled.js";
+import { create as snackBar } from "./snack-bar.js";
+import { create as tidepool } from "./tidepool.js";
 import { create as loose } from "./loose.js";
 import { create as mountain, createSettle as mountainSettle } from "./mountain.js";
 import { create as mountainLife } from "./mountain-life.js";
@@ -51,6 +54,7 @@ export const FEATURES = [
   friends,
   stories,
   works,
+  carousel,
   garage,
   loose,
   // 車が跳んだかは、物理の車を進めたあとに調べる
@@ -66,6 +70,8 @@ export const FEATURES = [
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,
   fieldGuide,
+  tidepool,
+  snackBar,
   nooks,
   fishing,
   bugs,
