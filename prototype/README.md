@@ -208,6 +208,50 @@ URLに `#bench=on` を付けて開くと、操作しなくても24の場面を�
 - 光のにじみは `src/drawing.js` にある。素材に `userData.glow = true` を付けた、半透明でない物がにじむ。
 - 影の縁のぼかしは `src/materials.js` の `softShadow`、水面は `src/water-surface.js` にある。水面は、どの段階でも描く。
 
+## 手元で重さを測る
+
+前の版より重くなったかを、スマートフォンに近い条件で測って比べる。比べる版は、`npm run build` でできた `dist/site` を別の場所に取っておくか、下の手順でVMに作る。
+
+```sh
+npm run measure -- --base <比べる版の dist/site>          # 起動と、全場面
+npm run measure -- --base <…> --boot                      # 起動だけ
+npm run measure -- --base <…> --only '海辺|運転' --times 3  # 場面と回数を選ぶ
+npm run measure -- --base <1ef7441 の dist/site> --phone  # 実機でのコマ数の見込みも出す
+```
+
+- 測る物は、起動の時間（取り寄せと組み立ての内訳つき）、町の計算1刻みの時間、描く指示1コマの時間、描く回数、三角形の数。場面は、実機の測定（`#bench=on`）と同じ `src/bench-plan.ts` の一覧を使う。
+- 2つの版を交互に開き、続けて測った2つの差で比べる。「重くなった」は、時間なら中央値で1割以上、描く回数と三角形なら5%以上増え、8割以上の回で同じ向きに増えたとき（`measure/judge.ts`）。
+- 結果は表で出し、測った値はすべて `measure-results/` に残す。終了コードは、重くなった物がなければ0、あれば1、測れなかった物、途中の混雑、ほかのVMに0.2コア分を超えてCPUを奪われたことがあれば2。2のときの時間は使わず、測り直す。描く回数と三角形は使える。
+- 負荷平均がCPUの数の半分を超えていると始めない。混んだ機械では、空いたVMで測る。
+
+```sh
+export MEASURE_VM=<remote>:<VM名> MEASURE_PROJECT=<project>
+measure/send.sh <比べるcommit> base-1   # VMの /root/w/base-1 に置いてビルドする。同じ名前は使えない
+measure/send.sh <いまのcommit> now-1
+incus exec "$MEASURE_VM" --project "$MEASURE_PROJECT" -- bash -c 'cd /root/w/now-1/prototype && npm run measure -- --base /root/w/base-1/prototype/dist/site'
+```
+
+VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/deps/node_modules`）。
+
+### 実機の値とのつなぎ方
+
+- 同じ版を、実機とVMの両方で `#bench=why` を開いて比べると、計算はVMの約1.5倍、描く指示は約0.7倍かかっていた。向きまで違うので、1つの倍率では合わせられない。
+- そこで `--phone` は、手元の時間を実機の時間に直さず、2つの版の比だけを使う。計算と描く指示の比を、実機で測った値（`measure/phone.ts`）に分けて掛け、1コマの長さとコマ数を見込む。1コマが延びると進める刻みも増えるので、計算が2割減れば、コマ数は2割より大きく増える。
+- 比べる版は、実機で測った版（`measure/phone.ts` の `VERSION`）にする。新しく実機で `#bench=why` を測ったら、版と値を一緒に書き替える。
+- 計算の刻みの長さを変えた効き目は、見込みに入らない。
+- 起動の間だけは、Chrome の機能で処理を1.2倍遅くする。実機の起動が3.0秒だった版で、近い秒数になるように決めた。場面の時間は比だけを使うので、遅くしない。
+- 時間は、静かなVMでも5〜10%ほど揺れる。1割前後の差は、回数を増やして（`--times 9`）確かめる。
+
+### 手元では分からないこと
+
+- 画面を塗る重さ、影や光の重さ、実機の1秒のコマ数。GPUのない機械では実機とまったく違う値になるので、描く命令は数えるだけにして、実際には描かない。
+- 描き方の準備（シェーダーの組み立て）にかかる時間。
+- 発熱や電池の節約で遅くなること、メモリーの不足。
+- ときどきだけ起きる引っかかり。1コマの時間は、いちばん邪魔の入らなかった区切りの値なので、まれな遅れは出ない。
+- 機種ごとの差。
+
+これらは、節目に実機で `#meter=on` を開いて確かめる。
+
 ## 広げた草原を試す
 
 草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
