@@ -118,7 +118,7 @@ function outing(held, seconds, { trailing = { on: true }, companions = 3 } = {})
   };
   const around = { sea: {}, world: {}, movers: () => [], wallsFor: () => [], obstaclesNear: () => [] };
   const view = { yaw: 0, sinceDrag: 10, distance: 5 };
-  const { stepOnFoot } = createWalking({ crew, around, screens: {}, features: {}, flight: {}, shop: { effect: { speed: 1 } }, view, held, canFly: () => false, trailing });
+  const { stepOnFoot } = createWalking({ crew, around, screens: {}, features: { get: () => undefined }, flight: {}, shop: { effect: { speed: 1 } }, view, held, canFly: () => false, trailing });
   for (let t = 0; t < seconds; t += DT) stepOnFoot(DT);
   return { leader, view, companions: crew.companions };
 }

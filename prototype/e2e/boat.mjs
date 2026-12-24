@@ -5,7 +5,7 @@ import { createRower } from "./rower.mjs";
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, up }) {
+export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   const { hold, steer } = createRower({ cmd, down, phone, up });
   const boat = "game.features.get('boat')";
@@ -98,4 +98,23 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     `!${boat}.riding&&game.characters.every(c=>Math.hypot(c.position.x-(${bridge.from.x}),c.position.z-${bridge.from.z})<9&&c.position.x>-60)`);
   const wasX = await ev(`${me}.x`);
   check("降りたあと、歩いて町へ戻れる", await pilot.go({ x: -52, z: 2 }, { reach: 2, seconds: 40 }), `${wasX}`);
+
+  await stand("bridge");
+  await board();
+  await adv(1);
+  await row(onRiver(nearestOnRiver({ x: -70, z: 1 }).along - 14), `${boat}.boat.z<-8`, 30);
+  await hold("");
+  await ok("川の途中で舟に乗っている", `${boat}.riding&&!${shown}.includes('舟を返す')`);
+  await reload();
+  await adv(1);
+  const landed = await ev(`({x:${me}.x,y:${me}.y,z:${me}.z,riding:${boat}.riding,
+    inside:game.bounds.some(b=>${me}.x>b.minX&&${me}.x<b.maxX&&${me}.z>b.minZ&&${me}.z<b.maxZ)})`);
+  check("舟に乗ったまま開き直すと、舟を降りて陸にいる",
+    !landed.riding && landed.inside && landed.y < 0.3 && nearestOnRiver(landed).gap >= 0, JSON.stringify(landed));
+  const { from } = landing("bridge");
+  check("開き直したあと、歩いて船着き場へ行ける", await pilot.go(from, { reach: 1, seconds: 120 }), JSON.stringify(landed));
+  await adv(0.5);
+  await board();
+  await adv(1);
+  await ok("開き直したあと、また舟を借りられる", `${boat}.riding`);
 }

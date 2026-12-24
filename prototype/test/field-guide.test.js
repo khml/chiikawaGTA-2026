@@ -50,7 +50,7 @@ test("10種類ごとに50種類まで、まだ持っていない家具がお礼�
 
 test("30種類だったころの記録は数がそのまま残り、受け取ったお礼は取り消さず二重にも渡さない", () => {
   // 山の生き物を足す前の30種類
-  const later = ["tarn", "mountain", "river", "riverside"];
+  const later = ["tarn", "mountain", "river", "riverside", "tidepool"];
   const before = CREATURES.filter(({ place }) => !later.includes(place));
   assert.equal(before.length, 30);
   const storage = memory();
@@ -65,7 +65,7 @@ test("30種類だったころの記録は数がそのまま残り、受け取っ
 });
 
 test("40種類そろえた記録は数がそのまま残り、川の生き物を足して50種類になると、次のお礼だけをもらう", () => {
-  const before = CREATURES.filter(({ place }) => place !== "river" && place !== "riverside");
+  const before = CREATURES.filter(({ place }) => !["river", "riverside", "tidepool"].includes(place));
   assert.equal(before.length, 40);
   const storage = memory();
   storage.setItem("chiikawa-town:field-guide", JSON.stringify({ found: Object.fromEntries(before.map(({ id }, i) => [id, i + 1])) }));
@@ -76,6 +76,26 @@ test("40種類そろえた記録は数がそのまま残り、川の生き物を
   assert.equal(guide.nextReward.count, 50);
   for (const { id } of CREATURES) guide.add(id);
   assert.deepEqual(guide.dueRewards(owned).map(({ gift }) => gift), ["miniwheel"]);
+});
+
+test("50種類そろえた記録は数がそのまま残り、磯の生き物を足しても、お礼は二重に渡さない", () => {
+  const before = CREATURES.filter(({ place }) => place !== "tidepool");
+  assert.equal(before.length, 50);
+  const storage = memory();
+  storage.setItem("chiikawa-town:field-guide", JSON.stringify({ found: Object.fromEntries(before.map(({ id }, i) => [id, i + 1])) }));
+  const guide = open(storage);
+  assert.deepEqual(before.map(({ id }) => guide.countOf(id)), before.map((_, i) => i + 1));
+  const owned = new Set(REWARDS.map(({ gift }) => gift));
+  for (const { id } of CREATURES) guide.add(id);
+  assert.deepEqual([guide.size, guide.dueRewards(owned), guide.nextReward], [56, [], null]);
+});
+
+test("潮だまりで見つけた生き物は、開き直しても図鑑に残る", () => {
+  const storage = memory();
+  const tide = CREATURES.filter(({ place }) => place === "tidepool");
+  for (const { id } of tide) open(storage).add(id);
+  assert.equal(open(storage).size, tide.length);
+  assert.ok(tide.length >= 4);
 });
 
 test("お礼の家具は、お店では買えず、受け取ると開き直しても持っている", () => {
