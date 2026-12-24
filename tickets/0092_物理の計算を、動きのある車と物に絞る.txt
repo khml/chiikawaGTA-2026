@@ -73,7 +73,7 @@ blocks: []
 
 | 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 直す前と後を0077のコマンドで比べた記録がある | `prototype/src/car-body.ts:107` | `prototype/test/measure.test.js:20` | `docs/measurements.md:83` | deb90d6 | pass。町の計算の全体は、草原・昼で0.88倍、重くなった項目0 |
+| 1 直す前と後を0077のコマンドで比べた記録がある | `prototype/src/car-body.ts:107` | `prototype/test/measure.test.js:20` | `docs/measurements.md:115` | deb90d6 | pass。測り直した値で、草原・昼0.81倍、頂上・昼0.79倍、雨0.87倍、雪0.88倍。夜の草原と森は「変わらない」。重くなった項目0 |
 | 2 草原の昼で、物理の計算が3割以上減る | `prototype/src/car-body.ts:120` | `prototype/test/car-body.test.js:130` | `docs/measurements.md:79` | 9b3a69b | pass。0.282→0.114ms（6割減） |
 | 3 横転、坂、ジャンプ台、そり、押す、壊すが今までどおり | `prototype/src/physics.ts:244` | `prototype/e2e/tumble.mjs:30` | `prototype/README.md:381` | 2127255 | pass |
 | 4 休んでいる車に触れる、ぶつける、乗る | `prototype/src/features/loose.js:154` | `prototype/e2e/car.mjs:207` | `prototype/README.md:380` | ca19efe | pass |
