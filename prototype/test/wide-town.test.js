@@ -23,10 +23,10 @@ const near = (actual, expected, label) => {
   actual.forEach((p, i) => assert.ok(Math.hypot(p.x - expected[i].x, p.z - expected[i].z) < 1e-9, `${label} ${i}`));
 };
 
-test("草原は120m四方で、草原に接するエリアは広さの表のとおり", () => {
+test("草原は120m四方で、ほかの町は広さの表のとおり", () => {
   assert.equal(AREAS.meadow.half, TOWN_HALF);
   assert.equal(TOWN_HALF, 60);
-  for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), SIZES[area.id], area.id);
+  for (const area of registered) assert.equal(halfOf(area), SIZES[area.id], area.id);
 });
 
 const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
