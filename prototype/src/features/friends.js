@@ -254,9 +254,10 @@ export function create(town) {
       return;
     }
     const free = town.characters.filter((c) => c !== town.leader && !c.riding && c.object.visible && !c.swimming && !actOf(c));
-    const walls = openWater(town.obstacles(), "wade");
+    // 仲間が動き出すときにしか使わないので、そのときだけ集める
+    let walls = null;
     pastimes = pastime.update(dt, free.map((c) => ({ id: c, x: c.position.x, z: c.position.z })), {
-      isClear, canWalk: (from, to) => town.world.canWalk(from, to, walls),
+      isClear, canWalk: (from, to) => town.world.canWalk(from, to, (walls ??= openWater(town.obstacles(), "wade"))),
     });
   }
 

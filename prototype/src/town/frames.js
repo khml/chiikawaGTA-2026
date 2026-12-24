@@ -119,7 +119,10 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     stop: () => renderer.setAnimationLoop(null),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {
-      for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS);
+      for (let t = 0; t < seconds; t += TICK_SECONDS) {
+        if (t + TICK_SECONDS >= seconds) features.hurry();
+        step(TICK_SECONDS);
+      }
       between.forget();
     },
   };

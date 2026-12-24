@@ -10,6 +10,8 @@ import { forwardOf, leftOf } from "../vehicle.ts";
 // 停留所の印の上に立っていなくても、長いすや標識のそばなら乗れる
 const REACH = 2.4;
 const LOOK_DISTANCE = 7.5;
+// これより遠いバスは小さく、飛び飛びに進んでも分からない
+const CLOSE_METERS = 45;
 
 export function create(town) {
   const area = town.areas[0];
@@ -78,6 +80,10 @@ export function create(town) {
   return {
     id: "bus",
     bus,
+    get every() {
+      const { x, z } = bus.pose();
+      return ride.riding() || Math.hypot(x - town.leader.position.x, z - town.leader.position.z) < CLOSE_METERS ? 0 : 1 / 15;
+    },
     get riding() { return ride.riding(); },
     get aboard() { return ride.riding(); },
     get open() { return ride.open; },

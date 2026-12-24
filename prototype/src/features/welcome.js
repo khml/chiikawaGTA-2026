@@ -149,6 +149,7 @@ export function create(town) {
 
   return {
     id: "welcome",
+    every: 1 / 15,
     welcome,
     step(dt, { paused }) {
       watch();
