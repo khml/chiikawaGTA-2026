@@ -64,7 +64,7 @@ blocks: []
 | 基準 | 実装 | テスト | 文書 | commit | 状況 |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | `prototype/src/features/tower.js:23` | `prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:89`、`prototype/e2e/tower.mjs:102`、`prototype/e2e/tower.mjs:109` | `docs/product/product-2.2.md:28` | 39f7449 | tower は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。3つそろう |
-| 2 | `prototype/src/areas/meadow/tower.ts:5` | `prototype/e2e/tower.mjs:59` | `docs/product/product-2.2.md:28` | 39f7449 | 昼と夜の写真で、端ととなりのエリアが見えることを確かめていない |
+| 2 | `prototype/src/areas/meadow/tower.ts:5` | `prototype/e2e/tower.mjs:59` | `docs/product/product-2.2.md:28` | 39f7449 | 昼と夜の写真で確かめた（`docs/looks.md:43`、b7c3c46、2026-12-24）。そろう |
 | 3 | `prototype/src/features/tower.js:23` | なし | `docs/product/product-2.1.md:26` | なし | 展望台の上の実機の値はない。測定の「望遠鏡」は山の頂上の場面で、展望台ではない |
 | 4 | `prototype/src/features/tower.js:122` | `prototype/test/tower.test.js:33`、`prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:124` | `prototype/README.md:365` | 39f7449、e6d05d7 | 3つそろう |
 
@@ -81,5 +81,5 @@ blocks: []
 
 ### 再開の条件
 
-- 写真を撮って見る: 展望台の上から4方向を、昼と夜に、390×844（8枚）
+- 写真を撮って見る: 展望台の上から4方向を、昼と夜に、390×844（8枚）（2026-12-24に済み。`docs/looks.md`）
 - 数字を測る: 展望台の上の場面を測る手段を作り、利用者のスマートフォンで測る

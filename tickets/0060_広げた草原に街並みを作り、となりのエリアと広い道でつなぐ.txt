@@ -66,7 +66,7 @@ blocks: []
 
 | 基準 | 実装 | テスト | 文書 | commit | 状況 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/areas/meadow/outskirts.js:45` | `prototype/test/wide-town.test.js:165`、`prototype/test/wide-town.test.js:176` | `docs/product/product-2.2.md:19` | 617945c、c0993c1 | 昼と夜の写真で見分ける確認がない |
+| 1 | `prototype/src/areas/meadow/outskirts.js:45` | `prototype/test/wide-town.test.js:165`、`prototype/test/wide-town.test.js:176` | `docs/product/product-2.2.md:19` | 617945c、c0993c1 | 昼と夜の写真で確かめた（`docs/looks.md:41`、b7c3c46、2026-12-24）。6つの地区とも見分けられる。そろう |
 | 2 | `prototype/src/areas/meadow/outskirts.js:21` | `prototype/test/areas.test.js:44`、`prototype/test/areas.test.js:77`、`prototype/test/wide-town.test.js:144` | `prototype/README.md:279` | 617945c、2068125 | 3つそろう |
 | 3 | `prototype/src/car-types.ts:28` | `prototype/test/car-types.test.js:189`、`prototype/test/missions.test.js:84`、`prototype/e2e/errand.mjs:51` | `prototype/README.md:385` | 2068125 | 時間内に間に合うことは計算の見積もりで確かめ、errand-* は全件の後半で合格。お花のお届けなど、通しで遊んでいない依頼がある。3つそろうが、実際に遊んだ確認ではない |
 | 4 | `prototype/src/features/town-works.js:19` | `prototype/e2e/works.mjs:140`、`prototype/test/shop.test.js:68`、`prototype/test/shop.test.js:209` | `prototype/README.md:345` | 2068125 | 育てた町は works の確認が開き直して確かめる（全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない））。3つそろう |
@@ -86,5 +86,5 @@ blocks: []
 
 ### 再開の条件
 
-- 写真を撮って見る: 住宅地、公園、水辺、畑の昼と夜（8枚、390×844）
+- 写真を撮って見る: 住宅地、公園、水辺、畑の昼と夜（8枚、390×844）（2026-12-24に済み。`docs/looks.md`）
 - 数字を測る: 今の版の外側の昼と、水辺、畑を、利用者のスマートフォンで測る
