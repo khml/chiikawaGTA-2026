@@ -1,6 +1,7 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
 import { seatsOf, SIZES, type TownId } from "./area-sizes.ts";
+import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -35,7 +36,7 @@ type Place = Omit<Scene, "night">;
 const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}・昼` }, { ...place, name: `${place.name}・夜`, night: true, heavy: true }];
 
 const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
-const peak = seatsOf(SIZES).mountain;
+const { mountain: peak } = seatsOf(SIZES);
 const MOUNTAIN: Place[] = [
   { name: "頂上", area: "mountain", at: [0, peak.z - 6], yaw: 3.14 },
   { name: "望遠鏡", area: "mountain", at: [2.5, peak.z - 6.8], yaw: 3.14, scope: true },
@@ -61,7 +62,7 @@ export const SCENES: Scene[] = [
 ];
 
 /**
- * 草原の外側と、街を見渡す展望台の組。
+ * 草原の外側と、街を見渡す展望台と、広げた森の奥の組。
  * SCENES に足すと1場面が短くなって値がぶれるので、分けて測る。
  */
 export const WIDE_SCENES: Scene[] = [
@@ -97,6 +98,12 @@ export const FIELD_SCENES: Scene[] = inTown("field", [
   { name: "牧場", area: "field", at: [24, 4], look: [34, 0] },
   { name: "迷路", area: "field", at: [6, 23], look: [20, 32] },
   { name: "西の外側", area: "field", at: [-30, -12], look: [-38, 14] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げた森の組。 */
+export const FOREST_SCENES: Scene[] = inTown("forest", [
+  { name: "きのこの谷", area: "forest", at: [VALLEY.x + 8, VALLEY.z - 8], look: [VALLEY.x, VALLEY.z] },
+  { name: "森の泉", area: "forest", at: [SPRING.x - 8, SPRING.z], look: [SPRING.x, SPRING.z] },
 ]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
@@ -310,6 +317,7 @@ export const PLANS = {
   beach: { scenes: BEACH_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   festival: { scenes: FESTIVAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   field: { scenes: FIELD_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  forest: { scenes: FOREST_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

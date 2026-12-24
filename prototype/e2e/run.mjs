@@ -95,6 +95,7 @@ export const SUITES = [
   ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({ name: ["cape-beach", phone?.join("x")].filter(Boolean).join("-"), file: "cape", phone, hash: "#area=beach" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["field-play", phone?.join("x")].filter(Boolean).join("-"), file: "field-play", phone, hash: "#area=field" })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["treehouse", phone?.join("x")].filter(Boolean).join("-"), file: "treehouse", phone })),
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
   { name: "borrow" },
