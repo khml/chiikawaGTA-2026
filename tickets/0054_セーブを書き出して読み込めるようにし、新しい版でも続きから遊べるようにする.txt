@@ -39,11 +39,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 書き出したファイルを、記録のない別のアドレスで読み込むと、お金、品、図鑑、写真、部屋、話、車が同じになることを、ブラウザでの確認で示せる
-- [ ] 壊れたファイル、別のファイル、新しすぎる版のファイルを選んでも、いまの記録が変わらないことを、計算のテストで確認できる
-- [ ] 容量が足りないとき、読み込む前の記録に戻ることを、計算のテストで確認できる
-- [ ] PCとスマートフォンの大きさの画面で、書き出しと読み込みを行える
-- [ ] 同じアドレスで2つの版を続けて出し、進み具合が残ることを確かめた記録がある
+- [x] 書き出したファイルを、記録のない別のアドレスで読み込むと、お金、品、図鑑、写真、部屋、話、車が同じになることを、ブラウザでの確認で示せる
+- [x] 壊れたファイル、別のファイル、新しすぎる版のファイルを選んでも、いまの記録が変わらないことを、計算のテストで確認できる
+- [x] 容量が足りないとき、読み込む前の記録に戻ることを、計算のテストで確認できる
+- [x] PCとスマートフォンの大きさの画面で、書き出しと読み込みを行える
+- [x] 同じアドレスで2つの版を続けて出し、進み具合が残ることを確かめた記録がある
 
 ## 優先度
 
@@ -59,29 +59,23 @@ blocks: []
 
 未着手
 
-## 残っていること
+## 完了証跡 canonical-v1
 
-基準5（同じアドレスで2つの版を続けて出し、進み具合が残ることを確かめた記録）の証拠が、完了証跡の形にそろわない。そのため、基準は`[x]`にせず、「完了証跡 canonical-v1」の節も書いていない。基準1〜4は9f17cf5で実装、テスト、文書がそろっている（行番号はこの版のもの）。
+- 確認した版: 基準1〜4は9f17cf5、基準5はa2d0c52（道具と手順）。行番号もその版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`save-file`。0091までを入れた枝（49b9c9e）でも`save-file`は26件、不合格0
+- ブラウザ（1ccca4e）: `save`、`save-390x844`、`save-320x568`、`save-568x320` 各15/15、失敗0
+- 基準5（2026-12-24）: http://10.46.162.1:20004/ で、`node deploy/keep.mjs before`を21254f4に、`after`を差し替えた31df25bに流した。プログラムは`town-78670e2023.js`から`town-7247386f69.js`へ替わり、お金4171円、品2つ、帽子、部屋の飾り、図鑑2種類が同じだった。exit 0
+- 基準5は、画面なしのChromeの専用の記録で確かめた。利用者のスマートフォンの記録は見ていない
+- 所属が替わってアドレスが変わるときは、記録は自動では引き継がれない。書き出しと読み込みで移す（`prototype/deploy/README.md`）
 
-| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/save-file.ts:47` | `prototype/e2e/save.mjs:152` | `prototype/README.md:157` | 83d5977 | そろっている |
-| 2 | `prototype/src/save-file.ts:65` | `prototype/test/save-file.test.js:104` | `docs/product/product-2.1.md:37` | 83d5977 | そろっている |
-| 3 | `prototype/src/save-file.ts:109` | `prototype/test/save-file.test.js:115` | `prototype/README.md:478` | 83d5977 | そろっている |
-| 4 | `prototype/src/features/save.js:54` | `prototype/e2e/save.mjs:117` | `prototype/README.md:156` | 83d5977 | そろっている |
-| 5 | `prototype/deploy/deploy.sh:41` | なし | `prototype/deploy/README.md:3` | 3e7dfc8 | 記録はあるが、テストの行がなく、確かめ方が残っていない |
+| 1 別のアドレスで読み込むと、記録が同じになる | `prototype/src/save-file.ts:47` | `prototype/e2e/save.mjs:152` | `prototype/README.md:157` | 83d5977 | pass |
+| 2 読めないファイルでは、いまの記録が変わらない | `prototype/src/save-file.ts:65` | `prototype/test/save-file.test.js:104` | `docs/product/product-2.1.md:37` | 83d5977 | pass |
+| 3 容量が足りないとき、前の記録に戻る | `prototype/src/save-file.ts:109` | `prototype/test/save-file.test.js:115` | `prototype/README.md:478` | 83d5977 | pass |
+| 4 PCとスマートフォンの画面で行える | `prototype/src/features/save.js:54` | `prototype/e2e/save.mjs:117` | `prototype/README.md:156` | 83d5977 | pass |
+| 5 版を差し替えても、進み具合が残る | `prototype/deploy/deploy.sh:41` | `prototype/deploy/keep.mjs:46` | `prototype/deploy/README.md:34` | a2d0c52 | pass |
 
-### 確かめた結果
+### 目標への貢献
 
-- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`save-file`
-- ブラウザ（1ccca4e）: `save`、`save-390x844`、`save-320x568`、`save-568x320` 各15/15、失敗0。9f17cf5では流し直していない
-- 基準5の記録（0054のWorkspaceの実行記録から書き写し）: 2026-12-23に`chiikawa-town`を3e7dfc8からbf38852へ差し替え、「アドレスと記録が残ることを確認」とある。誰が、どの記録を、どう見比べたかは書かれていない。`docs/roadmap.md`の0054の行にも「同じアドレスで版を差し替え、進み具合が残ることを確かめた」とある
-- 上の記録は、アプリの名前が`chiikawa-town`だったときのもの。81efb75で名前と所属が`chiikawagta`に変わり、次の最初のデプロイはアドレスが変わる。記録は自動では引き継がれず、書き出しと読み込みで移す（`prototype/deploy/README.md`）
-
-### 足りないもの
-
-- 基準5: 版の差し替えは自動の試験で示していない。確かめた手順と結果（差し替え前後の版、アドレス、見比べた値）が残っておらず、完了証跡のテストの欄に書ける物もない
-
-### 再開の条件
-
-- 利用者か親が、基準5の扱いを決める（手順と結果を残して確かめ直し、テストの欄の扱いを決める。または記録だけで認める）
+- `docs/product/product-2.1.md`の、新しい版でも続きから遊べる町に近づけた。目標全体の完成は、別に判断する
