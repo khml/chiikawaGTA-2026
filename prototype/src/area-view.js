@@ -7,6 +7,7 @@ import { Clusters } from "./cluster.js";
 import { coarseOf, NearbyDetail } from "./coarse.js";
 import { thinned } from "./distant.js";
 import { Herd } from "./herd.js";
+import { buildTownNooks } from "./nook-views.js";
 import { finish } from "./piecemeal.ts";
 import { DamageLook } from "./props/car-damage.js";
 import { createHeadlights } from "./props/night.js";
@@ -127,6 +128,7 @@ export class AreaView {
     const { center: { x, z }, local } = area;
     const { heightAt } = local;
     parts.occluders = area.build.steps ? yield* area.build.steps(local, detail) : area.build(local, detail);
+    buildTownNooks(area.id, detail);
     yield;
     if (heightAt) raise(detail, heightAt);
     yield* simplify(parts.occluders, far);

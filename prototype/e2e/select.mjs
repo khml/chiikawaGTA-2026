@@ -130,6 +130,7 @@ const RULES = [
   [/^prototype\/src\/(missions|resume|features\/resume)\.[jt]s$/, ["resume"]],
   [/^prototype\/src\/areas\/meadow\/outskirts(-view)?\.[jt]s$/, ["wide"]],
   [/^prototype\/src\/(nook-book\.ts|features\/nooks\.js|areas\/meadow\/nooks(-view)?\.[jt]s|follow\.js)$/, ["nooks", "wide"]],
+  [/^prototype\/src\/(nook-(towns|types)\.ts|nook-views\.js|props\/nook-kit\.js|areas\/(beach|festival|field|forest|village)\/nooks(-view)?\.[jt]s)$/, ["nooks"]],
   [/^prototype\/src\/(features\/storefronts|areas\/meadow\/shopping(-view)?|shop|shop-panel|rooms|props\/room-things)\.[jt]s$/, ["storefronts"]],
   [/^prototype\/src\/(signals|crossing|features\/boulevard|areas\/meadow\/(boulevard-view|time-trial))\.[jt]s$/, ["boulevard", "traffic", "bus"]],
   [/^prototype\/src\/(traffic|bus|tuning|car|vehicle|town\/driving|areas\/meadow\/outskirts(-view)?)\.[jt]s$/, ["boulevard"]],

@@ -1,25 +1,8 @@
 // 路地の塀と、隠れた場所の目印の見た目。配置は nooks.ts が決める。生き物も物も独自の意匠。
-import * as THREE from "three";
-import { flat, puddle } from "../../props/ground.js";
+import { around, ball, block, cone, placeNooks, pole } from "../../props/nook-kit.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { place, Sculpture } from "../../style.js";
 import { NOOKS, WALL_HEIGHT, WALLS } from "./nooks.ts";
-
-const cube = new THREE.BoxGeometry(1, 1, 1);
-const puff = new THREE.IcosahedronGeometry(1, 1);
-const post = new THREE.CylinderGeometry(1, 1, 1, 8);
-const spike = new THREE.ConeGeometry(1, 1, 6);
-
-const block = (s, color, size, at, rotate) => s.add(cube, color, at, { scale: size, rotate });
-const ball = (s, color, size, at, rotate) => s.add(puff, color, at, { scale: size, rotate });
-const pole = (s, color, r, height, at, rotate) => s.add(post, color, at, { scale: [r, height, r], rotate });
-const cone = (s, color, r, height, at, rotate) => s.add(spike, color, at, { scale: [r, height, r], rotate });
-const around = (count, r, each) => {
-  for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2;
-    each(Math.cos(a) * r, Math.sin(a) * r, i);
-  }
-};
 
 /** 塀の1区切り。along は長い向きの長さ、thick は厚み。長い向きを X にして作る。 */
 const WALL_SHAPES = {
@@ -168,12 +151,6 @@ export function buildNooks(scene) {
     mesh.castShadow = false;
     return mesh;
   });
-  for (const { id, x, z } of NOOKS) {
-    const s = new Sculpture();
-    DECOR[id](s);
-    place(s.geometry(), scene, { x, z, ink: "" }).castShadow = false;
-    // 目印の地面。近くまで来たことが分かるようにする
-    flat(puddle({ x, z, rx: 1.1, rz: 1.1 }, 0.12, x), "#e4d8ae", 0.0124, scene, 0.6);
-  }
+  placeNooks(scene, NOOKS, DECOR);
   return walls;
 }
