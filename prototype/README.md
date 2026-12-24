@@ -65,7 +65,7 @@
 
 - 通路とつながる分かれ目 `entry` は `outward(side, -21)` に置く。草原の出口と線がそろい、通路がまっすぐになる。
 - `plants` には `hedge()` と `passageHedge(side)` を必ず入れる。外すと、囲いの外へ出られる。
-- エリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
+- 新しいエリアは60m四方。変えるときは、エリアの定義に `half`（半分の幅、m）を書き、同じ値を `hedge(half)`、`passageHedge(side, half)`、`scatter` に渡す物にも入れる。中心どうしの間隔は、通路の長さ（20m）を保つように決まる。中の座標は、中心が原点のまま。
 - 地面に高さを付けるエリアは、定義に `heightAt(x, z)`（中心が原点の座標で、高さをmで返す）を書く。書かなければ平ら。高さは0以上で、端と通路の口は0にする。1回の描画で何万回も呼ぶので、配列や物を作らない。中心のエリア（草原）には付けない（室内が原点の近くの座標を使うため）。
 - エリアの先にエリアをつなぐときは、定義に `beyond`（つなぎ元の id）を書く。`side` はつなぎ元から見た方角になり、つなぎ元は `exits: { <方角>: "<分かれ目>" }` を持つ。つなぎ元を外すと草原につながり、同じ方角が埋まっていれば入らない。回る先を省いた依頼は、`beyond` のあるエリアを含めない。
 - 山（`src/areas/mountain`、野原の北）の地形は `hills.ts`。どこも車の上れる傾きより緩くしてある。そりと山の住人の遊びのために空けた場所は `reserved.ts` にあり、草木と固い物は置かない（`area.test.js` が確かめる）。
@@ -285,7 +285,11 @@ VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/dep
 
 ## 広げた草原を試す
 
-草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.ts` の `TOWN_HALF`、ほかのエリアは `area.ts` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.ts`、外側の道と建物は `src/areas/meadow/outskirts.ts` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.ts` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.ts` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.ts` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
+町ごとの半分の幅は `src/area-sizes.ts` の `SIZES` にある（いまは草原60、山45、ほかの5つは30）。**町を1つ広げるときは、`SIZES` のその町の値を `GOAL` の値に変える。** となりの町の位置、川、船着き場、囲い、町をまたぐ依頼の時間は、この値から決まるので、ほかは変えなくてよい。広げる順番は自由だが、里は森より後にする（川の通る幅が残らない）。`BASE` は依頼の時間の基準なので変えない。どの順番でも川が町に入らないことは `test/river-course.test.js` が確かめる。
+
+全部の町を目指す広さ（`GOAL`）にした試す版は、`WIDE_TOWNS=1 npm run build` で作る。`npm test` と `npm run test:browser -- wide-river` も、同じ印を付けて走らせる。まだ中身を作っていない所には、仮の外周の道と木立が入る（`src/areas/trial-roads.ts`）。町の中身を作ったら、その町の行を消す。
+
+草原の真ん中の60mは `src/areas/meadow/area.ts`、外側の道と建物は `src/areas/meadow/outskirts.ts` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、商店街、大通り、バス停、展望台、路地の場所は `outskirts.ts` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.ts` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.ts` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
 
 建物と草木は、道、通路、依頼の場所、住人の散歩道をふさがない。
 

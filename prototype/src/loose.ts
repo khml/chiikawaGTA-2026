@@ -46,7 +46,7 @@ export const LOOSE_PLACES: Record<string, Place[]> = {
   beach: [{ set: "ball", x: -9, z: -0.5 }, { set: "barrels", x: 19, z: -19.5, turn: 0.4 }],
   festival: [{ set: "crates", x: 21, z: -17, turn: 2.4 }, { set: "barrels", x: -19.5, z: -19.5, turn: 0.8 }],
   field: [{ set: "bales", x: 11, z: 22, turn: 0.3 }, { set: "crates", x: -22, z: 14.5, turn: 1.9 }],
-  forest: [{ set: "bales", x: -13.5, z: 22.5 }, { set: "barrels", x: 9, z: -23 }],
+  forest: [{ set: "bales", x: -13.5, z: 22.5 }, { set: "barrels", x: 17, z: -22 }],
 };
 
 /** 車で跳べる坂。x と z は坂の真ん中で、heading の向きへ上る。 */
