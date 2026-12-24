@@ -223,8 +223,11 @@
   #guide { pointer-events: none; }
   /* 歩きでは1行目を移動、残りを視点の説明にして、2行に収める */
   #guide span:first-child { flex-basis: 100%; }
-  body.touch #guide-all { z-index: 2; display: block; }
+  /* 切り替えを文の横に置く。下に置くと、低い画面でキャラや車に重なる */
+  body.touch #guide-all { z-index: 2; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; }
+  #guide-all p { grid-column: 1; }
   #guide-all p { margin: 0; }
+  #guide-all button { grid-area: 1 / 2 / span 2; min-height: 40px; margin: -7px -4px -7px 0; max-width: 84px; padding: 0 6px; font-size: 12px; pointer-events: auto; }
   #guide-all b, #guide-all span { display: inline-block; margin: 0 4px; }
   body.touch.reviewing #mission { visibility: hidden; }
   /* 色を付けるのは中の帯だけ。指で押せる40pxを保ちながら、景色を覆う広さを減らす */
@@ -329,6 +332,8 @@
     #guide { top: calc(var(--t) + 158px); }
   }
   @media (orientation: landscape) and (max-height: 360px) {
+    /* 顔のボタンと「☰」の間いっぱいに広げる。狭いと行が増えて、キャラや車に届く */
+    body.touch #guide-all { left: calc(var(--l) + 54px); right: calc(var(--r) + 124px); width: auto; max-width: none; transform: none; justify-content: center; }
     /* 12項目の3段が、右の行動ボタンと左下のスティックの上にちょうど収まる。列や余白を変えると重なる */
     body.touch #menu { grid-template-columns: repeat(4, 1fr); top: 46px; padding: 4px; gap: 2px; }
     body.touch #menu button { min-width: 0; min-height: 40px; height: 40px; padding: 0 6px; font-size: 13px; }

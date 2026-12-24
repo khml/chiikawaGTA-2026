@@ -23,7 +23,8 @@ const CIRCLE_OFFSET = 0.55;
 const CONTACT_MARGIN = 0.15;
 
 export interface Pose extends Point { heading: number }
-export interface DriveInput extends MoveInput { brake?: boolean; steer?: number }
+/** pace は、アクセルで出す速さの、最高速に対する割合。省くと最高速まで出す。 */
+export interface DriveInput extends MoveInput { brake?: boolean; steer?: number; pace?: number }
 /** 車の種類ごとの、走り方の倍率。 */
 export interface Traits { accel?: number; turn?: number; grip?: number }
 /** 車が当たった相手1つ分。 */
@@ -63,13 +64,13 @@ export function carCircles({ x, z, heading }: Pose): Circle[] {
   }));
 }
 
-function nextSpeed(speed: number, { forward, back, brake }: DriveInput, dt: number, topSpeed: number,
+function nextSpeed(speed: number, { forward, back, brake, pace = 1 }: DriveInput, dt: number, topSpeed: number,
   { accel = 1, grip = 1 }: Traits, road: number) {
   if (brake) return approach(speed, 0, HANDBRAKE * grip * road * dt);
   const throttle = (forward ? 1 : 0) - (back ? 1 : 0);
   if (!throttle) return approach(speed, 0, DRAG * road * dt);
   if (speed * throttle < 0) return approach(speed, 0, BRAKE * grip * road * dt);
-  return approach(speed, throttle > 0 ? topSpeed : -MAX_REVERSE, ACCELERATION * accel * dt);
+  return approach(speed, throttle > 0 ? topSpeed * pace : -MAX_REVERSE, ACCELERATION * accel * dt);
 }
 
 /**

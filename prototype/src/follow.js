@@ -23,7 +23,8 @@ export function followSlots(leader, obstacles, bounds) {
   return spots.map((spot) => resolvePosition(spot, obstacles, bounds));
 }
 
-export function followDirection(follower, slot) {
+/** pace は、前を行くキャラの速さ。走り続けて速くなったときに、置いていかれないようにする。 */
+export function followDirection(follower, slot, pace = 0) {
   const dx = slot.x - follower.position.x;
   const dz = slot.z - follower.position.z;
   const distance = Math.hypot(dx, dz);
@@ -37,6 +38,6 @@ export function followDirection(follower, slot) {
   follower.following = distance > (follower.following ? FOLLOW_STOP : FOLLOW_START);
   return {
     direction: follower.following ? { x: dx / distance, z: dz / distance } : { x: 0, z: 0 },
-    speed: distance > FOLLOW_RUN ? RUN_SPEED * 1.1 : WALK_SPEED * 1.1,
+    speed: distance > FOLLOW_RUN ? Math.max(RUN_SPEED, pace) * 1.1 : WALK_SPEED * 1.1,
   };
 }

@@ -2,13 +2,9 @@
 import { CAST } from "../cast.js";
 import { exitSpots } from "../exit.ts";
 import { overhead } from "../flying.ts";
-import { Stroll } from "../party.ts";
+import { circleOf, PERSONAL_SPACE, Stroll } from "../party.ts";
 import { boardable } from "../vehicle.ts";
 
-const PERSONAL_SPACE = 0.38;
-
-/** 立っているキャラがふさぐ所。 */
-export const circleOf = ({ position }) => ({ x: position.x, z: position.z, r: PERSONAL_SPACE });
 
 export class Crew {
   /**
