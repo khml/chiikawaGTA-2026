@@ -15,8 +15,8 @@ import { SCENES } from "../src/bench-plan.ts";
 import { forecast, PHONE, VERSION } from "./phone.ts";
 
 const SCREEN = [402, 690];
-/** 手元の処理を遅くする倍率。決め方は README の「手元で重さを測る」。 */
-const RATE = 4;
+/** 起動の間だけ、手元の処理を遅くする倍率。決め方は README の「手元で重さを測る」。 */
+const RATE = 1.2;
 const BYTES_PER_SECOND = 10_000_000 / 8;
 const DELAY_MILLISECONDS = 40;
 // 実機で落ち着いた段階。固定しないと、混んだときに影や雨の粒が減り、軽くなったように見える
@@ -24,10 +24,10 @@ const QUALITY = 3;
 // 町を描いたコマと、起動の途中で顔の絵などを描いただけのコマを分ける数
 const TOWN_DRAWS = 100;
 const START_SECONDS = 90;
-const CHUNKS = 5;
-// これを超えて奪われたVMでは、同じ版の起動が毎回数秒ずつ揺れた
+const CHUNKS = 40;
+// これを超えて奪われたVMでは、同じ版どうしでも「軽くなった」と出た
 const MOST_STOLEN = 0.2;
-const CHUNK_FRAMES = 16;
+const CHUNK_FRAMES = 4;
 const TICKS = 2;
 // 1刻みに届かず、測る間に全部足しても届かない長さ
 const SLIGHT_MILLISECONDS = 0.001;
@@ -67,6 +67,11 @@ const PREPARE = `(() => {
 })()`;
 
 const busy = () => loadavg()[0] > cpus().length / 2;
+/** 測っている間は、この計測のChromeだけで負荷がCPUの数の4分の3になるので、始める前と同じ線では必ず引っかかる。 */
+const overloaded = () => loadavg()[0] > cpus().length * 1.25;
+
+/** 遅いほうの区切りは、割り込まれた分を含む。いちばん速い1つだけだと、たまたま仕事の少ない区切りで決まる。 */
+const undisturbed = (times) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 5)];
 
 /** VMが、ほかのVMにCPUを譲って止まっていた秒数の合計。負荷平均には出ないが、測る時間はその分延びる。 */
 function stolenSeconds() {
@@ -173,8 +178,7 @@ async function look(browser, scene) {
     await tap("KeyE", "e");
     await adv(0.5);
   }
-  // ほかの処理に割り込まれた区切りを捨てる。遅れは足される向きにしか出ない
-  return { [`${scene.name} 計算`]: Math.min(...ticks), [`${scene.name} 描く指示`]: Math.min(...draws), [`${scene.name} 描く回数`]: calls, [`${scene.name} 三角形`]: triangles };
+  return { [`${scene.name} 計算`]: undisturbed(ticks), [`${scene.name} 描く指示`]: undisturbed(draws), [`${scene.name} 描く回数`]: calls, [`${scene.name} 三角形`]: triangles };
 }
 
 async function measure(url, scenes) {
@@ -213,7 +217,7 @@ async function main() {
       taken[side].push(values);
       errors.push(...failed.map(({ name, detail }) => `${side ? "いまの版" : "比べる版"} ${pair + 1}回目: ${name} ${detail}`));
     }
-    crowded ||= busy();
+    crowded ||= overloaded();
     console.log(`${pair + 1}/${options.times} 起動 ${taken.map((side) => show("起動", side.at(-1)["起動"] ?? NaN)).join(" → ")}`);
   }
   versions.forEach(({ close }) => close());
@@ -235,7 +239,7 @@ async function main() {
     }
   }
   const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
-  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、処理の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);
+  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、起動の間の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);
   errors.forEach((error) => console.log(error));
   if (crowded) console.log("途中で負荷が高くなったので、測り直してください");
   if (stolen > MOST_STOLEN) console.log("ほかのVMにCPUを奪われていて、時間は当てになりません。描く回数と三角形だけを見てください");
@@ -244,7 +248,7 @@ async function main() {
   await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, taken, errors }, null, 1));
   console.log(file);
   if (count("重くなった")) process.exitCode = 1;
-  if (count("測れなかった") || errors.length || crowded) process.exitCode = 2;
+  if (count("測れなかった") || errors.length || crowded || stolen > MOST_STOLEN) process.exitCode = 2;
 }
 
 await main().catch((error) => {
