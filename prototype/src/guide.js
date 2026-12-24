@@ -6,7 +6,7 @@ export const TIP_SECONDS = 10;
 const DRAG_PIXELS = 24;
 
 export const TIPS = {
-  foot: { walk: "左のスティックで歩く。大きく倒すと走る", look: "画面をなぞると視点が回る", zoom: "2本指で近づける" },
+  foot: { walk: "左のスティックで歩く", look: "画面をなぞると視点が回る", zoom: "2本指で近づける" },
   car: { forward: "スティックを倒した方へ進む", back: "下でブレーキとバック" },
 };
 
@@ -58,7 +58,7 @@ export function createGuide(canvas, addItem, trailing) {
   }
   // 「☰」は、背の低い画面で項目がちょうど収まっている。1つでも足すと右のボタンに重なるので、ここに置く
   const camera = document.createElement("button");
-  const describe = () => (camera.textContent = `歩くと視点が付いてくる：${trailing.on ? "入" : "切"}`);
+  const describe = () => (camera.textContent = `視点が付いてくる：${trailing.on ? "入" : "切"}`);
   onPress(camera, () => {
     trailing.toggle();
     describe();
