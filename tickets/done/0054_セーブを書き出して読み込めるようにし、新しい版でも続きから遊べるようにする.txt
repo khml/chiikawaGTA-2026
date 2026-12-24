@@ -1,7 +1,7 @@
 ---
 id: "0054"
 title: "セーブを書き出して読み込めるようにし、新しい版でも続きから遊べるようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["save", "deploy"]
 depends_on: []
@@ -57,7 +57,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
 ## 完了証跡 canonical-v1
 

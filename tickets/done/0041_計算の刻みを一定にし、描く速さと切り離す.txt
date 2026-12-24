@@ -1,7 +1,7 @@
 ---
 id: "0041"
 title: "計算の刻みを一定にし、描く速さと切り離す"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["2.0", "技術刷新"]
 depends_on: []
@@ -43,7 +43,7 @@ blocks: []
 ---
 
 ## チケットステータス
-未着手
+完了
 
 ## 完了証跡 canonical-v1
 

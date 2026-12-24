@@ -1,7 +1,7 @@
 ---
 id: "0065"
 title: "地図で行き先を選ぶと、道案内が出るようにする"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["map", "mobile"]
 depends_on: []
@@ -55,7 +55,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
 ## 完了証跡 canonical-v1
 

@@ -1,7 +1,7 @@
 ---
 id: "0078"
 title: "スマートフォンで1回開くだけで、すべての場面の速さを測れるようにする"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["performance"]
 depends_on: []
@@ -57,7 +57,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
 ## 完了証跡 canonical-v1
 
