@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import {
-  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
+  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -171,6 +171,8 @@ for (const [id, scenes, places] of [
   ["beach", BEACH_SCENES, ["岬", "岬の先", "東の浜", "北の林"]],
   ["festival", FESTIVAL_SCENES, ["回転木馬", "遊歩道"]],
   ["field", FIELD_SCENES, ["牧場", "迷路", "西の外側"]],
+  ["forest", FOREST_SCENES, ["きのこの谷", "森の泉"]],
+  ["village", VILLAGE_SCENES, ["里の花畑", "里の茶畑"]],
 ]) {
   test(`広げた町の組 ${id} は、町の中の場所を昼と夜に回り、1枚の画面写真に収まり、今の場面は増えない`, () => {
     const { x, z, half } = seatsOf(SIZES)[id];

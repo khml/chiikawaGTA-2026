@@ -77,6 +77,20 @@ export function stopLines(line: Line, lanes: Segment[], names: string[]): { at: 
     .map((lane) => ({ lane, at: nearestOn(line, pointOn(lane, lane.length - lane.stop - NOSE)) }));
 }
 
+interface MovingTown { traffic: { circles: Circle[]; lightFor(lane: Segment): Light } }
+
+/**
+ * バスから見た、道の上の動く物。near は、いま動いている町。
+ * 遠い町の車、信号、草原のバスは止まったままなので、数に入れると、町を渡るバスがそこで行き詰まる。
+ */
+export function trafficNear<Town extends MovingTown>(near: Town[], meadow: Town, lines: { at: number; lane: Segment }[], otherBus: Circle[]) {
+  const awake = near.includes(meadow);
+  return {
+    cars: [...near.flatMap(({ traffic }) => traffic.circles), ...(awake ? otherBus : [])],
+    signals: awake ? lines.map(({ at, lane }) => ({ at, light: meadow.traffic.lightFor(lane) })) : [],
+  };
+}
+
 /** 線の上で、p に一番近い所の道のり。 */
 function nearestOn(line: Line, p: Point) {
   let best = 0;
@@ -119,8 +133,12 @@ export class Bus {
   private hold = 0;
   private backed = 0;
 
-  constructor(line: Line, stops: Stop[], start = 0) {
+  /** 空いた道を走る速さ。 */
+  private cruise: number;
+
+  constructor(line: Line, stops: Stop[], start = 0, cruise = BUS_SPEED) {
     this.line = line;
+    this.cruise = cruise;
     this.stops = stops;
     this.marks = stops.map((stop) => nearestOn(line, stop));
     this.distance = this.marks[start];
@@ -206,8 +224,8 @@ export class Bus {
     if (this.at === stop) return 0;
     const between = mod(stop - this.next, this.stops.length);
     // 停車のたびに、止まる分と走り出す分で余分にかかる
-    const braking = BUS_SPEED / ACCELERATION / 2 + BUS_SPEED / BRAKE / 2;
-    return (this.at === null ? 0 : this.dwell) + this.remaining(stop) / BUS_SPEED + between * (STOP_DWELL + braking) + braking;
+    const braking = this.cruise / ACCELERATION / 2 + this.cruise / BRAKE / 2;
+    return (this.at === null ? 0 : this.dwell) + this.remaining(stop) / this.cruise + between * (STOP_DWELL + braking) + braking;
   }
 
   /** ぶつけられたら、少し止まってから走り出す。 */
@@ -283,7 +301,7 @@ export class Bus {
     const clear = Math.min(ahead.clear, isRed || noRoom ? line.left : Infinity);
     const { cause } = ahead;
     const toStop = this.remaining(this.next);
-    const safe = Math.min(BUS_SPEED, Math.sqrt(2 * BRAKE * 0.7 * clear), Math.sqrt(2 * BRAKE * 0.7 * toStop) + 0.3);
+    const safe = Math.min(this.cruise, Math.sqrt(2 * BRAKE * 0.7 * clear), Math.sqrt(2 * BRAKE * 0.7 * toStop) + 0.3);
     this.speed = safe < this.speed ? Math.max(safe, this.speed - BRAKE * 2 * dt) : Math.min(safe, this.speed + ACCELERATION * dt);
     if (clear < 0.02) this.speed = 0;
     const step = this.speed * dt;

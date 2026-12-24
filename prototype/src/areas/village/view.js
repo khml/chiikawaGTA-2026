@@ -10,6 +10,7 @@ import { house, houseLights } from "../../props/things.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { water as waterSurface } from "../../water-surface.js";
 import { SEASONS } from "../../weather.ts";
+import { buildFarm } from "./farm-view.js";
 import { canal, fields, millPond, pierPath, wheel } from "./area.ts";
 
 const STONE = "#d6d3cb";
@@ -412,6 +413,7 @@ export function build(area, scene) {
   });
   const bloom = flowers(area, scene);
   const harvest = crops(scene);
+  const farm = buildFarm(scene, scatterInstances);
   let season = "spring";
   let dark = false;
   const showFlies = () => (fly.mesh.visible = dark && season !== "winter");
@@ -420,6 +422,7 @@ export function build(area, scene) {
     for (const mesh of decor) mesh.visible = mesh.userData.season === season;
     bloom(season);
     harvest(season);
+    farm.season(season);
     showFlies();
   };
   scene.userData.night = (amount) => {
@@ -434,7 +437,7 @@ export function build(area, scene) {
       tree: { shapes: [tree(0), tree(1)], leaf: TREE_LEAF[0], burst: TREE_LEAF[0] },
       bush: { shapes: [bush(0), bush(1)], leaf: BUSH_LEAF, burst: BUSH_LEAF },
     }),
-    ...marks, ...lanterns, bridges(area, scene), spin, frame,
+    ...marks, ...farm.solid, ...lanterns, bridges(area, scene), spin, frame,
   ];
 }
 
@@ -455,6 +458,10 @@ function marker(shape, radius = 0.55) {
 }
 
 export const markers = {
+  tealeaf: marker((s) => {
+    s.add(rod(0.24, 0.18, 0.2, 10), WOOD, [0, 0.12, 0]);
+    for (const [x, z] of [[0, 0.08], [0.1, -0.06], [-0.1, -0.05]]) s.add(puff, "#9ccc5e", [x, 0.3, z], { scale: [0.09, 0.2, 0.05], rotate: [z * 3, x * 9, -x * 4] });
+  }, 0.45),
   gear: marker((s) => {
     s.add(new THREE.TorusGeometry(0.22, 0.07, 6, 16), "#c9a25e", [0, 0.36, 0]);
     for (let i = 0; i < 8; i++) {

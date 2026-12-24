@@ -1,10 +1,10 @@
 // 大きな森。西にあり、奥に大きなスフィンクスの像がある。主役の遊びはかくれんぼ。
 import { SIZES } from "../../area-sizes.ts";
-import { trialRoads } from "../trial-roads.ts";
 import type { Point } from "../../movement.ts";
 import type { Mission, MissionPoint, Play, Player } from "../../missions.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
-import { hedge, missionSpots, passageHedge, scatter } from "../../scenery.ts";
+import { clearOf, hedge, missionSpots, passageHedge, type Plant, scatter } from "../../scenery.ts";
+import { deepNetwork, deepPlants, deepSolids, ENTRY, EXITS, LANDMARKS, parkingOf, signsOf, WALKS } from "./deep-plan.ts";
 import { scareHunt, treasureSpot } from "./scare.ts";
 
 const side = "west";
@@ -141,16 +141,25 @@ const woods = scatter(land, [
   { kind: "mossrock", count: 12, r: 0.7 }, { kind: "bush", count: 4, r: 0.9 },
 ], clear);
 
-/** ぶつからずに通り抜けられる、足元の草花。 */
-export const undergrowth = scatter(land, [
+const grass = scatter(land, [
   { kind: "fern", count: 40, r: 0.55 }, { kind: "sprout", count: 26, r: 0.4 }, { kind: "flower", count: 36, r: 0.35 },
 ], [...clear, ...woods]);
 
-const plants = [...hedge(half), ...passageHedge(side, half), ...woods];
+/** 広げる前からある、真ん中の60m四方。外側の物が、ここの物をふさがないことを確かめるのにも使う。 */
+export const heart = { ...network, circuits, landmarks, parking, missions };
+const wide = deepNetwork(network);
+const walks = [...circuits, ...WALKS];
+const signs = signsOf(wide, [...landmarks, ...missionSpots(missions).map((p) => ({ ...p, r: 1 }))]);
+/** 真ん中の草木のうち、外へ延ばした道にかからない物。散らし直すと、いまの木の場所が変わる。 */
+const offRoads = (list: Plant[]) => wide.roads.slice(network.roads.length).reduce((left, { points }) => clearOf(left, points), list);
+/** ぶつからずに通り抜けられる、足元の草花。 */
+export const undergrowth = offRoads(grass);
+const plants = [...hedge(half), ...passageHedge(side, half), ...offRoads(woods), ...deepPlants(wide, walks, signs)];
 
 const solids = [
   ...landmarks.filter((mark) => !("halfX" in mark)).map(({ x, z, r }) => ({ x, z, r })),
   ...[sphinx, ramen].map(({ x, z, halfX, halfZ }) => ({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ })),
+  ...LANDMARKS.map(({ x, z, r }) => ({ x, z, r })), ...deepSolids, ...signs.map(({ x, z, r }) => ({ x, z, r })),
 ];
 
 // 料理番はカウンターの中で踏み台に乗り、客の側（依頼の光の中）から話しかけられる距離を広げてある。
@@ -164,17 +173,17 @@ const residents = [{
 /** ラーメン屋のお手伝い。出前と同じ料理番に話しかけて選び、お客さんはカウンターの前に立つ。 */
 const kitchen = { who: "cook", dish: "ramen", guest: { x: ramen.x - 0.5, z: -3.3 } };
 
-export const forest = trialRoads({
-  id: "forest", name: "大きな森", side, entry: "entry", ...network, half,
+export const forest = {
+  id: "forest", name: "大きな森", side, entry: ENTRY, ...wide, half,
   /** 北の水車の里への通路の出口。 */
-  exits: { north: "north" },
+  exits: EXITS,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
   errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 95, reward: 250 },
-  circuits, parking, ponds: [], landmarks, plants, solids, residents, missions, kitchen, villagers: 5, traffic: 2,
+  circuits: walks, parking: [...parking, ...parkingOf(wide)], ponds: [], landmarks: [...landmarks, ...LANDMARKS], plants, signs, solids, residents, missions, kitchen, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",
     "ラーメンのいいにおい…", "森の奥の大きな像、見た？", "こもれび、ぽかぽか",
   ],
   mapColor: "#aecb84",
-});
+};

@@ -39,9 +39,9 @@ export function create(town) {
   /** 部屋、空、舞台、バスや舟の上は開き直した町で立てないので、その間は直前の場所を残す。 */
   function place() {
     // 展望台、回転木馬、観覧車の上は、開き直すと立てないので、扉や乗り場の前を残す
-    const below = ["tower", "carousel", "works"].map((id) => town.features.get(id)?.ground).find(Boolean);
+    const below = ["tower", "treehouse", "carousel", "works"].map((id) => town.features.get(id)?.ground).find(Boolean);
     if (below) spot = { x: below.x, z: below.z, car: null };
-    else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || ["bus", "boat", "ferry"].some((id) => town.features.get(id)?.riding))) {
+    else if (!spot || !(town.indoors.active || town.flight.flyer || town.concert || ["bus", "tour-bus", "boat", "ferry"].some((id) => town.features.get(id)?.riding))) {
       const { driving } = town;
       const { x, z } = driving ? driving.state : town.leader.position;
       spot = { x, z, car: driving ? { index: town.cars.indexOf(driving), x, z, heading: driving.state.heading } : null };

@@ -6,6 +6,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await ok("水車の里から始まる", "game.area.id==='village'");
   const { x, z } = await ev("game.area.center");
   const me = "game.characters[game.active].position";
+  // 町の南の端の先にある、森への通路
+  const gate = await ev("game.area.half") + 10;
   const calm = () => ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const place = async (px, pz) => {
     await ev(`${me}.set(${x + px},0,${z + pz});game.view.target=null`);
@@ -51,8 +53,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await adv(1);
   await ok("水車小屋から外へ出られる", "game.area.id==='village'");
 
-  await ev(`Object.assign(game.cars[0].state,{x:${x + 8},z:${z + 40},heading:Math.PI,speed:0,steer:0})`);
-  await place(9.4, 40);
+  await ev(`Object.assign(game.cars[0].state,{x:${x + 8},z:${z + gate},heading:Math.PI,speed:0,steer:0})`);
+  await place(9.4, gate);
   await pilot.use();
   await adv(1);
   await ok("通路で車に乗れる", "game.driving===0");
