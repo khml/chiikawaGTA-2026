@@ -59,25 +59,25 @@ blocks: []
 
 ## 残っていること
 
-2026-12-24に、版6d3da14で受け入れ基準と証拠を突き合わせた。行番号はこの版のもの。全部の基準の証拠はそろっていないので、基準の欄は変えていない。
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、4件のうち3件（基準2、3、4）。全部はそろっていないので、基準の欄は変えていない。
 
 | 基準 | 実装 | テスト | 文書 | commit | 状況 |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | `prototype/src/snowy-ground.js:59` | `prototype/e2e/weather.mjs:85` | `docs/product/product-2.1.md:27` | bd7d77b、4f44f27 | 今の版の写真を見ていない |
 | 2 | `prototype/src/snowy-ground.js:34` | `prototype/test/weather.test.js:55` | `prototype/README.md:28` | bd7d77b | 3つそろう |
-| 3 | `prototype/src/snowy-ground.js:26` | `prototype/test/weather.test.js:102` | `prototype/README.md:28` | なし | テストは昼夜の色が変わらないことまで。ほかの天気と季節の見た目が変わらないことは、写真で確かめていない |
-| 4 | `prototype/src/snowy-ground.js:65` | `prototype/e2e/weather.mjs:160` | `prototype/README.md:28` | 4c9cf25 | 1ccca4eの weather が合格。夜の雪は晴れより約4万少ない（Workspaceの記録） |
+| 3 | `prototype/src/snowy-ground.js:26` | `prototype/test/weather.test.js:68` | `prototype/README.md:29` | 1781a90 | 3つそろう。地面の色を変えるただ1つの量（積もった雪）が0のままであることを確かめる。画面の見た目は写真で比べていない |
+| 4 | `prototype/src/snowy-ground.js:65` | `prototype/e2e/weather.mjs:160` | `prototype/README.md:28` | 4c9cf25 | weather は全件の後半で合格（20/20、23/23）。夜の雪は晴れより約4万少ない（Workspaceの記録）。3つそろう |
 
 ### 確かめた結果
 
-- 計算（6d3da14、2026-12-24）: このチケットで使う `node --test` の`weather.test.js`は、不合格0、exit 0（14件のチケットで使う20ファイルをまとめて流し、243件、不合格0）
-- ブラウザ: 1ccca4eの流し直しで、weather は合格
-- 全件のブラウザの確認は、いま21254f4でVMに流している途中で、結果はここに入れていない。手元ではブラウザの確認を流していない
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: weather は全件の後半（21254f4、171本中169本合格。不合格はdailyの2本だけで、道具の日付が原因。b7c3c46で22/22）で合格
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
 
 ### 足りないもの
 
-- 基準1と3: 写真。基準3は、README の行が雪の地面の描き方の説明で、見た目が変わらないことを直接述べていない
+- 基準1: 写真
 
 ### 再開の条件
 
-- 写真を撮って見る: 5つのエリアの雪の日の昼と夜（10枚、390×844）。基準3は、晴れ、くもり、雨と、春、夏、秋の草原を、直す前の版と今の版で並べる。古い版の写真は枝の作業場所にあるが、見ていない
+- 写真を撮って見る: 5つのエリアの雪の日の昼と夜（10枚、390×844）。古い版の写真は枝の作業場所にあるが、見ていない

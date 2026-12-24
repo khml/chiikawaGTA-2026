@@ -65,6 +65,22 @@ test("雨で水たまりができ、雪は積もり、やんだあとは時間�
   }
 });
 
+test("晴れ、くもり、雨の日と、冬でない季節には、地面に雪が積もらない", () => {
+  for (const season of ["spring", "summer", "autumn", "winter"]) {
+    for (const weather of ["sunny", "cloudy", "rain"]) {
+      const cycle = new WeatherCycle(() => 0);
+      cycle.set(weather);
+      assert.equal(cycle.cover, 0, `${season} ${weather}を選んだ直後`);
+    }
+    if (season === "winter") continue;
+    const cycle = new WeatherCycle(() => 0);
+    for (let i = 0; i < 1200; i++) {
+      run(cycle, 1, season);
+      assert.equal(cycle.cover, 0, `${season} ${i}秒 ${cycle.weather}`);
+    }
+  }
+});
+
 test("天気を決めると、すぐその見た目になり、戻すまで変わらない", () => {
   const cycle = new WeatherCycle(() => 0);
   cycle.set("snow");

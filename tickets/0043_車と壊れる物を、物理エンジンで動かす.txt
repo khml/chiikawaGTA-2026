@@ -50,28 +50,29 @@ blocks: []
 
 ## 残っていること
 
-2026-12-24に、版6d3da14で受け入れ基準と証拠を突き合わせた。行番号はこの版のもの。全部の基準の証拠はそろっていないので、基準の欄は変えていない。
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、5件のうち3件（基準1、2、3）。全部はそろっていないので、基準の欄は変えていない。
 
 | 基準 | 実装 | テスト | 文書 | commit | 状況 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/car-body.ts:55` | `prototype/test/car-body.test.js:47`、`prototype/test/car-body.test.js:70`、`prototype/test/car-body.test.js:88`、`prototype/e2e/tumble.mjs:40`、`prototype/e2e/tumble.mjs:44` | `docs/product/product-2.0.md:26` | 58a6caf | 3つそろう |
+| 1 | `prototype/src/car-body.ts:59` | `prototype/test/car-body.test.js:47`、`prototype/test/car-body.test.js:70`、`prototype/test/car-body.test.js:88`、`prototype/e2e/tumble.mjs:40`、`prototype/e2e/tumble.mjs:44` | `docs/product/product-2.0.md:26` | 58a6caf | 3つそろう |
 | 2 | `prototype/src/loose.ts:18` | `prototype/test/loose.test.js:52`、`prototype/test/loose.test.js:113`、`prototype/e2e/loose.mjs:29` | `docs/product/product-2.0.md:27` | 3ee36eb | 3つそろう |
-| 3 | `prototype/src/car-body.ts:143` | `prototype/test/bounds-physics.test.js:18`、`prototype/test/sea-physics.test.js:47`、`prototype/test/sea-physics.test.js:57` | `prototype/README.md:480` | 9de3955 | 車が囲いと海へ出ないことは直接確かめている。文書の行は泳ぎの説明で、車と物を述べていない。物が海へ出ないことのテストは確かめられていない |
-| 4 | `prototype/src/car-types.ts:27` | `prototype/e2e/mission.mjs:78`、`prototype/e2e/mission.mjs:108`、`prototype/test/car-types.test.js:189` | `docs/product/product-2.0.md:32` | なし | mission の確認の結果は、こちらの記録では確かめられない（d7fb381の前半は別の担当の報告だけ）。すべての依頼を通す確認かも確かめていない |
+| 3 | `prototype/src/car-body.ts:166` | `prototype/test/bounds-physics.test.js:19`、`prototype/test/bounds-physics.test.js:47`、`prototype/test/sea-physics.test.js:47`、`prototype/test/sea-physics.test.js:57` | `prototype/README.md:374` | 9de3955、9bc8c3c | 3つそろう。小物は壁の上やすき間から歩ける範囲の外へ出ることがあり、その刻みで元の場所へ戻る。壊れた破片は「物」に含めていない |
+| 4 | `prototype/src/car-types.ts:27` | `prototype/e2e/mission.mjs:78`、`prototype/e2e/mission.mjs:108`、`prototype/test/car-types.test.js:189` | `docs/product/product-2.0.md:32` | なし | mission は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。通しで遊ぶのは、おにぎり配達、草むしり、大通りタイムトライアルの開始と時間切れ、errand-* の各エリアの配達。お花のお届けなど、車で行う依頼のすべてを通しで遊ぶ確認はない |
 | 5 | `prototype/e2e/loose.mjs:51` | `prototype/e2e/loose.mjs:52` | なし | なし | 記録: 2026-12-23の試作（node）で、1刻みの中央値0.12ミリ秒（車1台、箱40個、障害物600個）。今の版の実測値と文書の行がない |
 
 ### 確かめた結果
 
-- 計算（6d3da14、2026-12-24）: このチケットで使う `node --test` の`car-body.test.js`、`loose.test.js`、`bounds-physics.test.js`、`sea-physics.test.js`、`car-types.test.js`は、不合格0、exit 0（14件のチケットで使う20ファイルをまとめて流し、243件、不合格0）
-- ブラウザ: d7fb381の全件の後半と1ccca4eの流し直しで、tumble と loose は2つの画面の大きさで合格。logに中央値の数字は残っていない
-- 全件のブラウザの確認は、いま21254f4でVMに流している途中で、結果はここに入れていない。手元ではブラウザの確認を流していない
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: tumble と loose は全件の後半（21254f4、171本中169本合格。不合格はdailyの2本だけで、道具の日付が原因。b7c3c46で22/22）で2つの画面の大きさが合格。mission は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）
+- logに物理の計算時間の中央値の数字は残っていない
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
 
 ### 足りないもの
 
-- 基準3: 車と物を述べる文書。基準4: 依頼を最後まで遊んだ記録。基準5: 今の版の物理の計算時間と、それを書いた文書
+- 基準4: 車で行う依頼をすべて通しで遊ぶ確認
+- 基準5: 今の版の物理の計算時間と、それを書いた文書
 
 ### 再開の条件
 
-- 数字を測る: 物理の1刻みの時間を今の版で測る
-- 作る: 時間と、外へ出ないことを文書に書く。物が海へ出ないことのテストを確かめるか足す
-- 全件の確認の結果で、mission の合否を記録する
+- 作る: お花のお届けなど、通しで遊んでいない車の依頼の確認を足すか、利用者が遊んで確かめる
+- 数字を測る: 物理の1刻みの時間を今の版で測り、文書に書く

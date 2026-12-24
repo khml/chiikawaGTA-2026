@@ -129,11 +129,24 @@ describe("積んだ物", () => {
     assert.ok(top(things) > 1.4);
   });
 
-  it("歩ける範囲の外へ出た物は、すぐに戻る", () => {
+  it("囲いを越えた物は、元の場所へ消えずに、その場で内側へ跳ね返る", () => {
     const { things } = stacked();
-    things.list[0].body.setTranslation({ x: 40, y: 0.4, z: 0 }, true);
+    const [{ body }] = things.list;
+    const edge = BOUNDS[0].maxX;
+    body.setTranslation({ x: edge + 0.2, y: 0.4, z: 0 }, true);
+    body.setLinvel({ x: 9, y: 0, z: 2 }, true);
     things.update(TICK_SECONDS, { x: 0, z: 0 });
-    assert.ok(Math.abs(things.list[0].body.translation().x) < 2);
+    const [at, v] = [body.translation(), body.linvel()];
+    assert.ok(at.x < edge && at.x > edge - 1, `${at.x}`);
+    assert.ok(v.x < -1 && Math.abs(v.z - 2) < 1e-3, JSON.stringify(v));
+  });
+
+  it("地面の下へ落ちた物は、すぐに元の場所へ戻る", () => {
+    const { things } = stacked();
+    const [{ body, home }] = things.list;
+    body.setTranslation({ x: 3, y: -2, z: 0 }, true);
+    things.update(TICK_SECONDS, { x: 0, z: 0 });
+    assert.ok(Math.abs(body.translation().x - home.x) < 1e-3);
   });
 });
 

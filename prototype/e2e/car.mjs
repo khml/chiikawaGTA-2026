@@ -155,6 +155,58 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   await ok("離れて60秒たつと戻って知らせが届く", "seen.includes('restored '+bush.id)&&!game.destruction.isBroken(bush.id)");
   await tap("KeyE", "e");
   await adv(2);
+  // 止めてある車は、物理の計算を休む。休んでいても、触れた人や車には今までと同じに応える
+  const rest = roadside("E", "F", 0.5);
+  await ev(`window.parked=game.cars[1];window.body=game.features.get("loose").bodies.get(parked);
+    window.park=()=>{parked.damage.repair();Object.assign(parked.state,{x:${rest.x},z:${rest.z},heading:${rest.heading},speed:0});parked.place()};
+    window.pose=()=>{const {x,z,heading}=parked.state;return [x,z,heading,...parked.tilt.toArray()].map((n)=>n.toFixed(3)).join()};
+    game.characters.slice(1).forEach((c,i)=>c.position.set(${rest.x}+12+i,0,${rest.z}+8));park()`);
+  await tap("Digit1", "1");
+  const settled = async () => {
+    // 置き直した車は、次の刻みで目を覚ます
+    await adv(0.1);
+    for (let i = 0; i < 40 && !(await ev("body.resting")); i++) await adv(0.25);
+    return ev("body.resting");
+  };
+  check("止めておくと、休む", await settled());
+  await ev(`window.still=pose();game.characters[0].position.set(${rest.x},0,${rest.z}+4);
+    Object.assign(game.view,{yaw:0,pitch:.45,distance:7,target:null})`);
+  await down("KeyW");
+  await adv(4);
+  await up("KeyW");
+  const gap = await ev("parked.distanceTo(game.characters[0].position)");
+  check("休んでいる車へ歩くと、手前で止まる", gap > 0 && gap < 0.6, gap);
+  check("歩いて触れても、車は動かず休んだまま", await ev("body.resting&&pose()===still"));
+  await tap("KeyE", "e");
+  await adv(1);
+  await ok("休んでいる車に乗れる", "game.driving===1");
+  await down("KeyW");
+  await adv(1);
+  await up("KeyW");
+  await ok("乗ると、すぐに走り出す", `!body.resting&&Math.hypot(parked.state.x-${rest.x},parked.state.z-(${rest.z}))>1`);
+  await adv(2);
+  await tap("KeyE", "e");
+  await adv(2);
+  await ev("park()");
+  await settled();
+  await ev(`window.still=pose();window.woke=false;window.lean=0;game.cars[0].damage.repair();
+    Object.assign(game.cars[0].state,{x:${rest.x}-Math.sin(${rest.heading})*6,z:${rest.z}-Math.cos(${rest.heading})*6,heading:${rest.heading},speed:0});
+    game.cars[0].place();game.characters[0].position.set(game.cars[0].state.x,0,game.cars[0].state.z+1.6)`);
+  await adv(0.1);
+  await tap("KeyE", "e");
+  await adv(0.5);
+  await ok("ぶつける前は、相手が休んでいる", "game.driving===0&&body.resting&&pose()===still");
+  await ev("game.cars[0].state.speed=7");
+  await down("KeyW");
+  for (let i = 0; i < 30; i++) {
+    await adv(1 / 30);
+    await ev("woke||=!body.resting;lean=Math.max(lean,1-body.up)");
+  }
+  await up("KeyW");
+  const lean = await ev("lean");
+  check("車でぶつけると、休んでいた車が目を覚まして揺れる", (await ev("woke")) && lean > 0.0001, lean);
+  await adv(3);
+  check("揺れが収まると、傾かずにまた休む", (await settled()) && (await ev("body.up>.999")), await ev("body.up"));
   await ev("game.view.pitch=1.3;game.view.distance=30;game.characters[game.active].position.set(0,0,0)");
   await adv(1.5);
   await shot("6map");

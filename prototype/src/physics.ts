@@ -1,7 +1,7 @@
 // 物理エンジン（Rapier）の世界。描画を扱わないので、物の動きを描画なしで確かめられる。
 import type { Collider, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Circle, Obstacle, Point, Rect } from "./movement.ts";
+import { type Circle, type Obstacle, type Point, type Rect, resolvePosition } from "./movement.ts";
 import { groundAt, type Terrain } from "./terrain.ts";
 import { finely, TICK_SECONDS } from "./ticks.ts";
 
@@ -284,6 +284,25 @@ export class Physics {
   heldBack(key: unknown): Point | null {
     const { x, z, wanted } = this.people.get(key);
     return Math.hypot(wanted.x - x, wanted.z - z) > 1e-3 ? { x, z } : null;
+  }
+
+  /**
+   * 転がる物を囲いの中に留める。囲いは茂みが並ぶだけで、すき間は車が通れるほど広い。
+   * 物理の壁でふさがないのは、となりへの通路の口まで閉じないよう、通ってよい範囲を1か所で決めるため。
+   * bounce は、外へ向かう速さのうち、跳ね返す割合。
+   */
+  keepInside(body: RigidBody, radius: number, bounce = 0) {
+    const at = body.translation();
+    const { x, z } = resolvePosition(at, [], this.bounds, radius);
+    const [dx, dz] = [x - at.x, z - at.z];
+    const pushed = Math.hypot(dx, dz);
+    if (!pushed) return;
+    const v = body.linvel();
+    const outward = Math.min(0, (v.x * dx + v.z * dz) / pushed) * (1 + bounce);
+    // 戻した先の地面が高いと、埋まる
+    const climb = Math.max(0, groundAt(x, z) - groundAt(at.x, at.z));
+    body.setTranslation({ x, y: at.y + climb, z }, true);
+    body.setLinvel({ x: v.x - (outward * dx) / pushed, y: v.y, z: v.z - (outward * dz) / pushed }, true);
   }
 
   isInside({ x, y, z }: Point3) {
