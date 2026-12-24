@@ -5,8 +5,8 @@
 set -euo pipefail
 
 # 名前を変えるとアドレスが変わり、遊ぶ人の記録が引き継がれない
-APP=chiikawa-town
-PROJECT=etc
+APP=chiikawagta
+PROJECT=chiikawagta
 
 mode=replace
 case "${1:-}" in
