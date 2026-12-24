@@ -3,8 +3,8 @@ import { CAST } from "../cast.js";
 import { exitSpots } from "../exit.ts";
 import { overhead } from "../flying.ts";
 import { Stroll } from "../party.ts";
+import { boardable } from "../vehicle.ts";
 
-export const BOARD_DISTANCE = 1.1;
 const PERSONAL_SPACE = 0.38;
 
 /** 立っているキャラがふさぐ所。 */
@@ -80,9 +80,7 @@ export class Crew {
 
   /** 乗れる近さにある、いちばん近い車。 */
   nearestCar() {
-    const { position } = this.leader;
-    const [car] = this.cars.filter((c) => !c.damage.wrecked).sort((a, b) => a.distanceTo(position) - b.distanceTo(position));
-    return car && car.distanceTo(position) < BOARD_DISTANCE ? car : null;
+    return boardable(this.cars, this.leader.position);
   }
 
   getIn(car) {

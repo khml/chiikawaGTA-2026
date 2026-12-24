@@ -85,6 +85,9 @@ export class Physics {
 
   constructor(bounds: Rect[]) {
     this.world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
+    // Rapier は刻むたびに、裂けて増えた柔らかい物を探して、すべての物の一覧を見直す。町じゅうの壁の分が重い。
+    // ここには柔らかい物がなく、足した物と消した物は、そのときに一覧へ入る。柔らかい物を使うなら、この行を消す
+    this.world.mapNewSoftBodies = () => {};
     this.bounds = bounds;
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF)
       .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));

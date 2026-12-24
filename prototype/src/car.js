@@ -247,8 +247,13 @@ export class Car {
     this.model.body.color.set(color);
   }
 
+  /** 1刻みに何度も聞かれるので、動くまでは同じ並びを返す。受け取った側で書き換えない。 */
   get circles() {
-    return ownedCircles(carCircles(this.state), "car", this);
+    const { x, z, heading } = this.state;
+    const { standing } = this;
+    if (standing?.x === x && standing.z === z && standing.heading === heading) return standing.circles;
+    this.standing = { x, z, heading, circles: ownedCircles(carCircles(this.state), "car", this) };
+    return this.standing.circles;
   }
 
   distanceTo({ x, z }) {

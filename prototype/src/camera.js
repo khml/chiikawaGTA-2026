@@ -110,6 +110,12 @@ const raycaster = new THREE.Raycaster();
 // まとめて描いている植物も、視線をさえぎる
 raycaster.layers.enable(ORIGINAL_LAYER);
 const near = new THREE.Vector3();
+/** 形ごとの、置いた点からいちばん遠い所までの距離。 */
+const spans = new WeakMap();
+function spanOf({ geometry }) {
+  if (!spans.has(geometry)) spans.set(geometry, geometry.boundingSphere.radius + geometry.boundingSphere.center.length());
+  return spans.get(geometry);
+}
 
 /** カメラを寄せると壁際で画面がキャラで埋まるため、遮る物の方を透かす。 */
 export function fadeOccluders(occluders, camera, view, dt) {
@@ -122,12 +128,12 @@ export function fadeOccluders(occluders, camera, view, dt) {
       if (group.userData.opacity < 1) setOpacity(group, 1);
       continue;
     }
-    // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
-    const { center, radius } = group.geometry.boundingSphere;
     // 町じゅうの物を毎回調べるので、届くはずのない遠くの物は、位置だけで外す
     const [x, z] = [group.matrixWorld.elements[12], group.matrixWorld.elements[14]];
-    const reach = raycaster.far + (radius + center.length()) * group.scale.x + 1;
+    const reach = raycaster.far + spanOf(group) * group.scale.x + 1;
     if (group.userData.opacity === 1 && Math.hypot(x - camera.position.x, z - camera.position.z) > reach) continue;
+    // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
+    const { center, radius } = group.geometry.boundingSphere;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;
     const hidden = nearby || raycaster.intersectObject(group, true).length > 0;
     const opacity = THREE.MathUtils.damp(group.userData.opacity ?? 1, hidden ? 0.2 : 1, 12, dt);
