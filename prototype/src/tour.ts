@@ -31,9 +31,9 @@ const STOPS = [
   { id: "tour-forest", town: "forest", name: "森", x: 27.9, z: -2.7, heading: -Math.PI / 2 },
 ];
 
-/** 乗り場の、世界の場所。 */
-export const tourStops = (areas: Pick<TourArea, "id" | "center">[]): (Stop & { heading: number })[] => STOPS.map(({ town, x, z, ...stop }) => {
-  const { center } = areas.find(({ id }) => id === town);
+/** 乗り場の、世界の場所と、ある町（town）。 */
+export const tourStops = (areas: Pick<TourArea, "id" | "center">[]): (Stop & { heading: number, town: string })[] => STOPS.map(({ x, z, ...stop }) => {
+  const { center } = areas.find(({ id }) => id === stop.town);
   return { ...stop, x: x + center.x, z: z + center.z };
 });
 

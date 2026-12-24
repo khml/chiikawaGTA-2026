@@ -26,6 +26,10 @@ test("草原と、となりの4つの町のすべてに乗り場がある", () =
   assert.deepEqual(new Set(stops.map((stop) => world.areaAt(stop).id)), new Set(["meadow", "field", "festival", "beach", "forest"]));
 });
 
+test("乗り場に書いた町は、乗り場のある場所の町と同じ", () => {
+  for (const stop of stops) assert.equal(stop.town, world.areaAt(stop).id, stop.id);
+});
+
 test("となりの町が1つでも無い世界では、町めぐりバスを走らせない", () => {
   assert.equal(tourLine(createWorld([meadow, fieldArea, forest, beach]).areas), null);
 });
