@@ -107,6 +107,8 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     const ready = performance.now();
     spent.prepare = ready - began;
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
+    // 後回しにした支度が残る間は、物がまだ増えるうえ、1コマの仕事も多い
+    if (!later.works.length && !screens.indoors.active) drawing.ahead(now / 1000);
     for (const object of unseen) object.visible = true;
     spent.draw = performance.now() - ready;
     between.restore();
