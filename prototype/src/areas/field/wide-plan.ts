@@ -1,8 +1,9 @@
 // 90m四方に広げた野原の配置。座標はエリアの中心が原点で、-z が北。いまの60m四方の中の物は動かさない。
+import { GOAL } from "../../area-sizes.ts";
 import type { Box, Circle, Point, Rect } from "../../movement.ts";
 import { mazeAt } from "./maze.ts";
 
-export const WIDE_HALF = 45;
+export const WIDE_HALF = GOAL.field;
 
 /** 牧場の柵の内側。道のない東の端に置く。 */
 export const PEN: Rect = { minX: 28, maxX: 39, minZ: -11, maxZ: 11 };
@@ -43,6 +44,19 @@ export const WIDE_PARKING = [{ x: 27, z: 17, heading: -Math.PI / 2 }, { x: 27, z
 
 /** 住人の散歩道。createCircuits に、いまの3本の後ろへ足して渡す。 */
 export const WIDE_LOOPS = [{ x: 22, z: -31, rx: 9, rz: 3 }, { x: -24, z: 31, rx: 6, rz: 2.5 }];
+
+export type SpotKind = "tree" | "rock" | "bench";
+/** 広げた外側の、休む所や目印。どこに立っても何かが近くにあるようにする。r は当たり判定の半径。 */
+export const OUTER_SPOTS: (Point & { kind: SpotKind; r: number })[] = [
+  { kind: "tree", x: -31, z: -31, r: 0.6 },
+  { kind: "bench", x: -14, z: -37, r: 0.8 },
+  { kind: "rock", x: 13, z: -38, r: 1.2 },
+  { kind: "tree", x: 34, z: -28, r: 0.6 },
+  { kind: "rock", x: -36, z: -11, r: 1.2 },
+  { kind: "bench", x: -37, z: 15, r: 0.8 },
+  { kind: "tree", x: -32.5, z: 34.5, r: 0.6 },
+  { kind: "rock", x: -15, z: 38, r: 1.2 },
+];
 
 /** 固い物を置かない帯。half を広げると外へ移る、となりの町と川へつながる所。 */
 export const KEEP_CLEAR: (Rect & { name: string })[] = [

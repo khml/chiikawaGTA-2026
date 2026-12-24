@@ -5,7 +5,7 @@ import { ball, bead, box, CREAM, DARK_WOOD, rod, WOOD } from "../../props/shapes
 import { INK, place, Sculpture, signTexture, toon } from "../../style.js";
 import { HEDGE_HEIGHT, WALL } from "./maze.ts";
 import { ANIMALS } from "./ranch.ts";
-import { HAY_PILE, MAZE, PEN, PEN_GATE, TRAILS, TROUGH } from "./wide-plan.ts";
+import { HAY_PILE, MAZE, OUTER_SPOTS, PEN, PEN_GATE, TRAILS, TROUGH } from "./wide-plan.ts";
 
 const LEAF = "#7fb356";
 const BLOOMS = ["#ff9fbf", "#fff27a", "#ffffff", "#c9a7f0"];
@@ -52,7 +52,7 @@ function hay(s) {
 function hedges(s) {
   MAZE.walls.forEach(({ minX, maxX, minZ, maxZ }, n) => {
     const [wide, deep] = [maxX - minX, maxZ - minZ];
-    s.add(box(wide, HEDGE_HEIGHT, deep, 0.14), LEAF, [(minX + maxX) / 2, HEDGE_HEIGHT / 2, (minZ + maxZ) / 2]);
+    s.add(box(wide, HEDGE_HEIGHT, deep, Math.min(0.14, wide / 3, deep / 3)), LEAF, [(minX + maxX) / 2, HEDGE_HEIGHT / 2, (minZ + maxZ) / 2]);
     const count = Math.floor(Math.max(wide, deep) / 0.55);
     for (let i = 0; i < count; i++) {
       const t = (i + 0.5) / count;
@@ -93,7 +93,35 @@ function trails(parent) {
   parent.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: "#e4e3a4", side: THREE.DoubleSide })));
 }
 
-/** 動かない物。牧場と迷路で1つずつの形にまとめて、描く回数を抑える。 */
+const SPOT_SHAPES = {
+  /** 丸い葉を重ねた大きな木。 */
+  tree(s, { x, z, r }) {
+    s.add(rod(r * 0.55, r * 0.75, 1.9, 9), DARK_WOOD, [x, 0.95, z]);
+    for (const [dx, y, dz, size] of [[0, 3, 0, 1.8], [1.1, 2.5, 0.4, 1.1], [-1, 2.6, -0.5, 1.2], [0.1, 4.2, 0.2, 1.1]]) {
+      s.add(ball, LEAF, [x + dx, y, z + dz], { scale: [size, size * 0.8, size] });
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.39996;
+      s.add(bead, BLOOMS[i % 2], [x + Math.cos(a) * 1.6, 2.7 + (i % 3) * 0.5, z + Math.sin(a) * 1.6], { scale: [0.14, 0.14, 0.14] });
+    }
+  },
+  /** こけと花の乗った大きな岩。 */
+  rock(s, { x, z, r }) {
+    s.add(ball, "#b9b4a8", [x, r * 0.45, z], { scale: [r, r * 0.85, r * 0.9] });
+    s.add(ball, "#a9a498", [x + r * 0.6, r * 0.2, z + r * 0.35], { scale: [r * 0.55, r * 0.45, r * 0.5] });
+    s.add(ball, LEAF, [x - r * 0.15, r * 1.17, z], { scale: [r * 0.6, r * 0.2, r * 0.55] });
+    for (let i = 0; i < 4; i++) s.add(bead, BLOOMS[i], [x - r * 0.4 + i * r * 0.18, r * 1.34, z + (i % 2) * 0.2], { scale: [0.09, 0.07, 0.09] });
+  },
+  /** 丸太の腰かけと、花の鉢。 */
+  bench(s, { x, z }) {
+    s.add(rod(0.24, 0.24, 1.5, 12), WOOD, [x, 0.4, z], { rotate: [0, 0, Math.PI / 2] });
+    for (const dx of [-0.5, 0.5]) s.add(rod(0.16, 0.19, 0.3, 8), DARK_WOOD, [x + dx, 0.15, z]);
+    s.add(rod(0.2, 0.15, 0.35, 10), "#d98b66", [x + 1, 0.18, z]);
+    for (let i = 0; i < 5; i++) s.add(bead, BLOOMS[i % BLOOMS.length], [x + 1 + Math.cos(i * 2.4) * 0.14, 0.45, z + Math.sin(i * 2.4) * 0.14], { scale: [0.09, 0.09, 0.09] });
+  },
+};
+
+/** 動かない物。牧場、迷路、外側の岩と腰かけは1つずつの形にまとめて、描く回数を抑える。 */
 export function buildFixtures(parent) {
   const pen = new Sculpture();
   fence(pen);
@@ -104,7 +132,20 @@ export function buildFixtures(parent) {
   gateMark(maze, parent, MAZE.entrance, "いりぐち", "#ff9fbf");
   gateMark(maze, parent, MAZE.exit, "でぐち", "#ffc61a");
   trails(parent);
-  return [place(pen.geometry(), parent), place(maze.geometry(), parent)];
+  const rests = new Sculpture();
+  for (const spot of OUTER_SPOTS.filter(({ kind }) => kind !== "tree")) SPOT_SHAPES[spot.kind](rests, spot);
+  const low = [pen, maze, rests].map((shape) => {
+    const mesh = place(shape.geometry(), parent);
+    mesh.userData.low = true;
+    return mesh;
+  });
+  // 木は背が高く、後ろの子を隠す。透かせるように1本ずつ置く
+  const trees = OUTER_SPOTS.filter(({ kind }) => kind === "tree").map((spot) => {
+    const shape = new Sculpture();
+    SPOT_SHAPES.tree(shape, { ...spot, x: 0, z: 0 });
+    return place(shape.geometry(), parent, { x: spot.x, z: spot.z });
+  });
+  return [...low, ...trees];
 }
 
 function bodyGeometry() {

@@ -72,6 +72,15 @@ export const WIDE_SCENES: Scene[] = [
   ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
 ];
 
+const home = seatsOf(SIZES).field;
+const inField = ([x, z]: number[]) => [home.x + x, home.z + z];
+/** 90m四方に広げた野原の外側の組。座標は町の中心からの位置で書く。SCENES は増やさない（WIDE_SCENES と同じ理由）。 */
+export const FIELD_SCENES: Scene[] = [
+  { name: "牧場", at: [24, 4], look: [34, 0] },
+  { name: "迷路", at: [6, 23], look: [20, 32] },
+  { name: "西の外側", at: [-30, -12], look: [-38, 14] },
+].flatMap(({ name, at, look }) => dayAndNight({ name, area: "field", at: inField(at), look: inField(look) }));
+
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
@@ -280,6 +289,7 @@ export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms",
 export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  field: { scenes: FIELD_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

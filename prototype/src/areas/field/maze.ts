@@ -26,6 +26,12 @@ export const MAZE_COLUMNS = (MAZE_MAP[0].length - 1) / 3;
 export const MAZE_ROWS = (MAZE_MAP.length - 1) / 2;
 // 出入り口から外へ出た所の、升の端からの距離
 const STEP_OUT = 1.4;
+/** 出入り口の幅。通路のまま（1.9m）だと車（幅1.7m）の鼻先が入るので、両わきから狭める。 */
+export const GATE = 1.5;
+// 仲間が中で待つ人を待つ所。入口の正面は「外へ出る」の行き先なので空ける
+const WAITING = [[-0.8, -1.5], [-0.8, 1.5], [-2.1, 0], [-2.1, -1.5], [-2.1, 1.5]];
+// 垣根の厚さの半分と体の幅。これだけ離れると、垣根に触れずに立てる
+const CLEAR_OF_HEDGE = 0.7;
 
 /** 続いた垣根は1本にまとめる。当たり判定と見た目の数を減らし、継ぎ目に体が引っかからないようにする。 */
 function wallsOf({ x, z }: Point): Box[] {
@@ -60,10 +66,38 @@ export function mazeAt(origin: Point): Maze {
     const z = origin.z + (row + 0.5) * CELL;
     return { at: { x, z }, outside: { x: x + out * STEP_OUT, z }, heading: Math.atan2(out, 0) };
   };
-  return { rect, walls: wallsOf(origin), entrance: gate(0, rect.minX, -1), exit: gate(MAZE_COLUMNS, rect.maxX, 1) };
+  const entrance = gate(0, rect.minX, -1);
+  const exit = gate(MAZE_COLUMNS, rect.maxX, 1);
+  const jambs = [entrance, exit].flatMap(({ at }) => [-1, 1].map((side) => {
+    const [a, b] = [at.z + (side * GATE) / 2, at.z + (side * (CELL - WALL)) / 2];
+    return { minX: at.x - WALL / 2, maxX: at.x + WALL / 2, minZ: Math.min(a, b), maxZ: Math.max(a, b) };
+  }));
+  return { rect, walls: [...wallsOf(origin), ...jambs], entrance, exit };
 }
 
 export const insideMaze = ({ rect }: Maze, { x, z }: Point) => x > rect.minX && x < rect.maxX && z > rect.minZ && z < rect.maxZ;
+
+/** p が迷路の中なら、いちばん近い辺の外へ出した所。 */
+export function outOfMaze({ rect }: Maze, p: Point): Point {
+  const { minX, maxX, minZ, maxZ } = rect;
+  if (!(p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ)) return p;
+  const exits = [
+    { x: minX - CLEAR_OF_HEDGE, z: p.z }, { x: maxX + CLEAR_OF_HEDGE, z: p.z },
+    { x: p.x, z: minZ - CLEAR_OF_HEDGE }, { x: p.x, z: maxZ + CLEAR_OF_HEDGE },
+  ];
+  const far = (q: Point) => Math.hypot(q.x - p.x, q.z - p.z);
+  return exits.reduce((best, q) => (far(q) < far(best) ? q : best));
+}
+
+/**
+ * 付いてくる仲間の行き先。道を探さずに真っすぐ追うので、中へ連れて行くと垣根の裏に取り残される。
+ * leader が中にいる間は入口の外で待たせ、ふだんも行き先を迷路の中にしない。
+ */
+export function companionSlots(maze: Maze, leader: Point, slots: Point[]): Point[] {
+  if (!insideMaze(maze, leader)) return slots.map((slot) => outOfMaze(maze, slot));
+  const { outside } = maze.entrance;
+  return slots.map((_, i) => ({ x: outside.x + WAITING[i % WAITING.length][0], z: outside.z + WAITING[i % WAITING.length][1] }));
+}
 
 export type MazeEvent = { type: "start" } | { type: "finish"; seconds: number } | { type: "left" };
 

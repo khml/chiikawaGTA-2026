@@ -13,7 +13,8 @@ globalThis.document = /** @type {any} */ ({ createElement: () => new Element(), 
 
 const { create } = await import("../src/features/field-play.js");
 const { buildFixtures } = await import("../src/areas/field/attractions-view.js");
-const { MAZE } = await import("../src/areas/field/wide-plan.ts");
+const { MAZE, OUTER_SPOTS } = await import("../src/areas/field/wide-plan.ts");
+const { fadeOccluders } = await import("../src/camera.js");
 
 const center = { x: 0, z: -125 };
 
@@ -95,6 +96,85 @@ test("牧場と迷路の見た目は、動物を含めて描く回数が少な�
   create(town(memory()), { center, parent });
   let draws = 0;
   parent.traverse((o) => (draws += /** @type {any} */ (o).isMesh ? 1 : 0));
-  // 牧場と迷路の形、出入り口の札、小道、動物の部品。それぞれ輪郭線を含む
-  assert.ok(draws <= 15, `${draws}`);
+  // 牧場、迷路、岩と腰かけ、木3本の形、出入り口の札、小道、動物の部品。それぞれ輪郭線を含む
+  assert.ok(draws <= 23, `${draws}`);
+});
+
+/** 入口から迷路へ入り、計測が始まった町。 */
+function running() {
+  const t = town(memory());
+  const play = create(t, { center, parent: new THREE.Group() });
+  for (const p of [MAZE.entrance.outside, { x: MAZE.entrance.at.x + 0.5, z: MAZE.entrance.at.z }]) {
+    put(t, p);
+    step(play);
+  }
+  return { t, play };
+}
+
+test("時間を計っている間は、「外へ出る」を1回押しても、続けてたたいても、計測は消えない", () => {
+  const { t, play } = running();
+  const before = t.leader.position.x;
+  play.action.use(false);
+  play.action.use(true);
+  play.action.use(false);
+  step(play);
+  assert.equal(play.run.running, true);
+  assert.equal(t.leader.position.x, before);
+  assert.equal(play.action.label, "本当に出る");
+});
+
+test("時間を計っている間は、少し置いて押し直すと外へ出られる", () => {
+  const { play } = running();
+  play.action.use(false);
+  for (let i = 0; i < 8; i++) step(play);
+  play.action.use(false);
+  assert.equal(play.run.running, false);
+  assert.equal(play.action, null);
+});
+
+test("押し直さずにいると、もう一度、確かめるところから始まる", () => {
+  const { play } = running();
+  play.action.use(false);
+  for (let i = 0; i < 40; i++) step(play);
+  assert.equal(play.action.label, "外へ出る");
+  play.action.use(false);
+  assert.equal(play.run.running, true);
+});
+
+const friend = ({ x, z }) => ({ position: new THREE.Vector3(x + center.x, 0, z + center.z), riding: false });
+const local = ({ x, z }) => ({ x: x - center.x, z: z - center.z });
+const within = ({ x, z }) => x > MAZE.rect.minX && x < MAZE.rect.maxX && z > MAZE.rect.minZ && z < MAZE.rect.maxZ;
+
+test("迷路の中にいる間、付いてくる仲間は入口の外で待つ", () => {
+  const { t, play } = running();
+  const spots = play.gather([], [0, 1, 2].map(() => ({ x: t.leader.position.x, z: t.leader.position.z }))).map(local);
+  assert.equal(spots.length, 3);
+  for (const p of spots) {
+    assert.ok(!within(p) && Math.hypot(p.x - MAZE.entrance.outside.x, p.z - MAZE.entrance.outside.z) < 3, JSON.stringify(p));
+  }
+  // 互いに重ならず、「外へ出る」の行き先も空ける
+  [...spots, MAZE.entrance.outside].forEach((a, i, all) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.9)));
+});
+
+test("迷路の外にいるとき、仲間の行き先は迷路の中にならず、中にいた仲間は外へ出る", () => {
+  const t = town(memory());
+  const play = create(t, { center, parent: new THREE.Group() });
+  put(t, MAZE.exit.outside);
+  const stuck = friend({ x: MAZE.rect.minX + 4, z: MAZE.rect.minZ + 4 });
+  const free = friend({ x: 0, z: 0 });
+  const [behind] = play.gather([stuck, free], [friend({ x: MAZE.exit.at.x - 0.8, z: MAZE.exit.at.z }).position]).map(local);
+  assert.ok(!within(behind) && !within(local(stuck.position)));
+  assert.deepEqual(local(free.position), { x: 0, z: 0 });
+});
+
+test("牧場、迷路、岩と腰かけはカメラが近くても透けず、外側の木は視線をさえぎる1本だけが透ける", () => {
+  const parent = new THREE.Group();
+  const fixtures = buildFixtures(parent);
+  parent.updateMatrixWorld(true);
+  const tree = OUTER_SPOTS.find(({ kind }) => kind === "tree");
+  const view = { target: new THREE.Vector3(tree.x, 1, tree.z - 4) };
+  const camera = { position: new THREE.Vector3(tree.x, 3, tree.z + 5) };
+  for (let i = 0; i < 60; i++) fadeOccluders(fixtures, camera, view, 0.1);
+  const faded = fixtures.filter((mesh) => (mesh.userData.opacity ?? 1) < 1);
+  assert.deepEqual(faded.map(({ position: { x, z } }) => [x, z]), [[tree.x, tree.z]]);
 });

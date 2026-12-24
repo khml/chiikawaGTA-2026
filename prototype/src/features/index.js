@@ -8,6 +8,7 @@ import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
 import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
+import { create as fieldPlay } from "./field-play.js";
 import { create as fishing } from "./fishing.js";
 import { create as friends } from "./friends.js";
 import { create as garage } from "./garage.js";
@@ -55,6 +56,12 @@ export const FEATURES = [
   // 車が跳んだかは、物理の車を進めたあとに調べる
   sled,
   weather,
+  (town) => {
+    const view = town.views.find(({ area }) => area.id === "field");
+    return view
+      ? fieldPlay(town, { center: view.area.center, parent: view.detail, sails: () => view.detail.userData.sails ?? [] })
+      : { id: "field-play" };
+  },
   village,
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fieldArea } from "../src/areas/field/area.ts";
-import { KEEP_CLEAR, MAZE, PEN, PEN_GATE, penSolids, penThings, TRAILS, WIDE_HALF, WIDE_LOOPS, WIDE_PARKING } from "../src/areas/field/wide-plan.ts";
+import { KEEP_CLEAR, MAZE, OUTER_SPOTS, PEN, PEN_GATE, penSolids, penThings, TRAILS, WIDE_HALF, WIDE_LOOPS, WIDE_PARKING } from "../src/areas/field/wide-plan.ts";
 import { createCircuits, distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { hedge, missionSpots } from "../src/scenery.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const solids = [...penSolids(), ...penThings(), ...MAZE.walls];
+const solids = [...penSolids(), ...penThings(), ...MAZE.walls, ...OUTER_SPOTS];
 const rectOf = (o) => ("r" in o ? { minX: o.x - o.r, maxX: o.x + o.r, minZ: o.z - o.r, maxZ: o.z + o.r } : o);
 const overlaps = (a, b) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
 const corners = ({ minX, maxX, minZ, maxZ }) => [[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ]].map(([x, z]) => ({ x, z }));

@@ -1,7 +1,8 @@
+import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
+  DEADLINE_SECONDS, FIELD_SCENES, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -164,4 +165,15 @@ test("細かさを比べる組は、同じ場面を、画素の細かさだけ�
   }
   assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
   assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
+});
+
+test("広げた野原の外側は、昼と夜を別の組で測り、場面はどれも野原の中にある", () => {
+  const { x, z, half } = seatsOf(SIZES).field;
+  assert.equal(PLANS.field.scenes, FIELD_SCENES);
+  assert.deepEqual(FIELD_SCENES.map(({ name }) => name), ["牧場", "迷路", "西の外側"].flatMap((place) => [`${place}・昼`, `${place}・夜`]));
+  for (const { area, at, look } of FIELD_SCENES) {
+    assert.equal(area, "field");
+    for (const [px, pz] of [at, look]) assert.ok(Math.max(Math.abs(px - x), Math.abs(pz - z)) < half);
+  }
+  assert.ok(HEAD_PIXELS + ROW_PIXELS * (FIELD_SCENES.length + 1) + FOOT_PIXELS <= 664);
 });
