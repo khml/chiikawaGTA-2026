@@ -113,7 +113,8 @@ test("坂の上へ持ち上げた花も、画面の中にあれば描く", () =>
   raise(detail, () => 60);
   const flowers = detail.children.find(({ userData }) => userData.flowers);
   const all = flowers.count;
-  scatteredIn(detail)[0].gather(sight([-TOWN.x, 150, 0.1], [-TOWN.x, 60, 0]), null);
+  // 坂の下は映らない向きで見る。持ち上げる前の場所で判定すると、1本も残らない
+  scatteredIn(detail)[0].gather(sight([-TOWN.x, 61, 60], [-TOWN.x, 60, 0]), null);
   assert.equal(flowers.count, all);
 });
 
