@@ -83,11 +83,12 @@ export default async function (tools) {
     if (!(await ev(done))) console.log(`  届かなかった: ${await surroundings(target)}`);
   }
 
-  // まれにしか止まらないので、もう一度流しても同じ場面にならない。止まったその場で、原因を探す材料を残す
+  // まれにしか止まらないので、もう一度流しても同じ場面にならない。止まったその場で、原因を探す材料を残す。
+  // 離れた通路を車がふさぐと、その場から動けなくなるので、車は近くだけでなく、すべて出す
   const surroundings = (target) => ev(`(()=>{const p=game.cars[game.driving]?.state??game.characters[game.active].position;
     const near=o=>Math.hypot(o.x-p.x,o.z-p.z)<6;const place=({x,z})=>[x,z].map(v=>+v.toFixed(2));
     return JSON.stringify({to:place(${JSON.stringify(target)}),at:place(p),driving:game.driving,time:Math.round(game.clock.time),
-      cars:game.cars.map((c,i)=>[i,...place(c.state),Math.round(c.damage.amount)]).filter(([,x,z])=>near({x,z})),
+      cars:game.cars.map((c,i)=>[i,...place(c.state),Math.round(c.damage.amount)]),
       traffic:game.traffic.circles.filter(near).map(place),people:game.villagers.circles.filter(near).map(place)})})()`);
 
   for (const [n, { i, title, from, start, reward, seconds, play, ask: words, thanks }] of quests.entries()) {
