@@ -59,3 +59,30 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、版6d3da14で受け入れ基準と証拠を突き合わせた。行番号はこの版のもの。全部の基準の証拠はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/cluster.js:145` | `prototype/test/draw-calls.test.js:174` | `prototype/README.md:38` | 857e2be | 計算の上限（草原の縦245、横345）が500回より下で、合格。3つそろう。途中の目標「建物と窓50回以下」は79回で未達（受け入れ基準ではない） |
+| 2 | `prototype/test/draw-calls.test.js:162` | `prototype/test/draw-calls.test.js:174` | `prototype/README.md:38` | 9949ee0 | 上限を超えると `npm test` が失敗する。テストの行は基準1と同じで、この基準だけの行がない |
+| 3 | `prototype/src/cluster.js:145` | `prototype/test/cluster.test.js:111`、`prototype/test/cluster.test.js:128`、`prototype/test/cluster.test.js:155` | `prototype/README.md:36` | 857e2be | 3つそろう |
+| 4 | `prototype/src/herd.js:68` | なし | `prototype/README.md:37` | d632137 | 直す前と後の写真がない |
+| 5 | `prototype/src/bench-plan.ts:35` | `prototype/test/bench.test.js:26` | `docs/measurements.md:25`、`docs/measurements.md:26`、`docs/measurements.md:27` | なし | d7fb381で、住宅地・夜35、大通り・夜37、商店街・夜34fps。外側の昼は測っていない。21254f4以後では外側を測っていない |
+
+### 確かめた結果
+
+- 計算（6d3da14、2026-12-24）: このチケットで使う `node --test` の`draw-calls.test.js`、`cluster.test.js`、`bench.test.js`は、不合格0、exit 0（14件のチケットで使う20ファイルをまとめて流し、243件、不合格0）
+- ブラウザ: d7fb381の全件の後半で、break-* と props-* は合格
+- 全件のブラウザの確認は、いま21254f4でVMに流している途中で、結果はここに入れていない。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準4: 写真。基準5: 外側の昼の実機の値と、今の版の値
+
+### 再開の条件
+
+- 写真を撮って見る: 草原の外側の4つの地区の昼と夜を、直す前の版と今の版で、390×844（16枚）
+- 数字を測る: 外側の昼と夜を今の版で、利用者のスマートフォンで測る（測定の場面に外側の昼を足すのは作る作業）
