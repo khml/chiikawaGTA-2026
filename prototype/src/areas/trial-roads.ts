@@ -23,7 +23,8 @@ const round = (...names: string[]): Links => names.slice(1).map((name, i) => [na
 /** gate が新しい入口。元の入口 entry へまっすぐつなぐ。 */
 const PLANS: Partial<Record<TownId, (r: number, entry: Point, nodes: Record<string, Point>) => Plan>> = {
   field: (r, entry, { north }) => ({
-    nodes: { ...corners(r), gate: [entry.x, r], top: [north.x, -r] }, exits: { north: "top" },
+    // 入口の道が短いと、両側から来た車が向き合ったまま動けなくなる
+    nodes: { ...corners(r), gate: [entry.x, r + 1], top: [north.x, -r] }, exits: { north: "top" },
     links: [...round("gate", "sw", "nw", "top", "ne", "se", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
   }),
   festival: (r, entry) => ({
