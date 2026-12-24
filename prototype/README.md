@@ -184,6 +184,38 @@ URLに `#meter=on` を付けると、描き方、1秒のコマ数、遅いほう
 - 光のにじみは `src/drawing.js` にある。素材に `userData.glow = true` を付けた、半透明でない物がにじむ。
 - 影の縁のぼかしは `src/materials.js` の `softShadow`、水面は `src/water-surface.js` にある。水面は、どの段階でも描く。
 
+## 手元で重さを測る
+
+前の版より重くなったかを、スマートフォンに近い条件で測って比べる。比べる版は、`npm run build` でできた `dist/site` を別の場所に取っておくか、下の手順でVMに作る。
+
+```sh
+npm run measure -- --base <比べる版の dist/site>          # 起動と、scenes.mjs の全場面
+npm run measure -- --base <…> --boot                      # 起動だけ
+npm run measure -- --base <…> --only '海辺|運転' --times 3  # 場面と回数を選ぶ
+```
+
+- 測る物は、起動の時間（取り寄せと組み立ての内訳つき）、1コマの計算の時間、描く回数、三角形の数。場面は `measure/scenes.mjs` に足せる。
+- 2つの版を交互に開き、続けて測った2つの差で比べる。「重くなった」は、時間なら中央値で1割以上、描く回数と三角形なら5%以上増え、8割以上の回で同じ向きに増えたとき（`measure/judge.ts`）。
+- 結果は表で出し、測った値はすべて `measure-results/` に残す。終了コードは、重くなった物がなければ0、あれば1、測れなかった物や途中の混雑があれば2。2のときの結果は使わない。
+- 負荷平均がCPUの数の半分を超えていると始めない。混んだ機械では、空いたVMで測る。
+
+```sh
+export MEASURE_VM=<remote>:<VM名> MEASURE_PROJECT=<project>
+measure/send.sh <比べるcommit> base-1   # VMの /root/w/base-1 に置いてビルドする。同じ名前は使えない
+measure/send.sh <いまのcommit> now-1
+incus exec "$MEASURE_VM" --project "$MEASURE_PROJECT" -- bash -c 'cd /root/w/now-1/prototype && npm run measure -- --base /root/w/base-1/prototype/dist/site'
+```
+
+### 手元では分からないこと
+
+- 画面を塗る重さ、影や光の重さ、実機の1秒のコマ数。GPUのない機械では実機とまったく違う値になるので、描く命令は数えるだけにして、実際には描かない。
+- 描き方の準備（シェーダーの組み立て）にかかる時間。
+- 発熱や電池の節約で遅くなること、メモリーの不足。
+- ときどきだけ起きる引っかかり。1コマの時間は、いちばん邪魔の入らなかった区切りの値なので、まれな遅れは出ない。
+- 機種ごとの差。
+
+これらは、節目に実機で `#meter=on` を開いて確かめる。
+
 ## 広げた草原を試す
 
 草原は120m四方で、ほかの4つのエリアは60m四方。半分の幅を、草原は `src/layout.js` の `TOWN_HALF`、ほかのエリアは `area.js` の `half`（省くと30）で決める。草原の真ん中の60mは `src/areas/meadow/area.js`、外側の道と建物は `src/areas/meadow/outskirts.js` の配置（見た目は `outskirts-view.js`）にある。外側は住宅地、公園、水辺、畑の4地区で、あとで作る商店街、大通り、バス停、展望台、路地の場所は `outskirts.js` の `RESERVED` に空けてある。となりのエリアへの通路は、道の幅の半分が `src/layout.js` の `PASSAGE_ROAD_HALF`、両側の茂みまでが `src/scenery.js` の `PASSAGE_HALF`。通路をまたぐ物は、この幅に合わせる。
