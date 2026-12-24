@@ -49,7 +49,7 @@ export function createWalking({ crew, around, screens, features, flight, shop, v
         : followDirection(character, slotOf.get(character));
       // 操作中のキャラは仲間に道をふさがれないよう、仲間の側だけがよける
       const crowd = character === leader ? [] : crew.othersOf(character).filter((c) => !overhead(c)).map(circleOf);
-      const walls = flown ? flightWalls(around.obstacles()) : character === leader ? solid : [...around.wallsFor(character), ...others];
+      const walls = flown ? flightWalls(around.obstaclesNear(character, character.position)) : character === leader ? solid : [...around.wallsFor(character), ...others];
       character.update(dt, direction, character === leader ? speed : speed * boost, [...crowd, ...walls], bounds, glide);
     }
     const { x, y, z } = leader.position;
