@@ -155,15 +155,17 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     await finger("stick", [x + tilt[0] * STICK, y + tilt[1] * STICK]);
   }
 
-  /** 画面の向きから左へ turn だけ回った方へ走る。null で止まる。 */
-  async function walk(turn) {
-    if (phone) return stick(turn === null ? null : [-Math.sin(turn), -Math.cos(turn)]);
+  /** 画面の向きから左へ turn だけ回った方へ走る。stroll を付けると走らずに歩く。null で止まる。 */
+  async function walk(turn, { stroll = false } = {}) {
+    // この傾きは、walk-feel.ts で歩きの速さになる幅の中
+    const tilt = stroll ? 0.52 : 1;
+    if (phone) return stick(turn === null ? null : [-Math.sin(turn) * tilt, -Math.cos(turn) * tilt]);
     if (turn === null) return hold();
     // キーは8方向のうち、いちばん近いものを押す
     const eighth = Math.round(turn / (Math.PI / 4));
     const keys = [Math.abs(eighth) < 2 && "KeyW", Math.abs(eighth) > 2 && "KeyS",
       eighth > 0 && eighth < 4 && "KeyA", eighth < 0 && eighth > -4 && "KeyD"];
-    return hold(...keys.filter(Boolean), "ShiftLeft");
+    return hold(...keys.filter(Boolean), ...(stroll ? [] : ["ShiftLeft"]));
   }
   /** pedal は "gas" / "brake" / "back"、steer は左が正で -1〜1。 */
   async function drive(pedal, steer = 0, speed = 0) {
