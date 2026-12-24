@@ -1,6 +1,7 @@
 // 描画に依存しない、エリアのつながり。草原を中心に東西南北へ置き、beyond を書いたエリアは、そのエリアの先につなげる。
+import { byDistance, SIZES } from "./area-sizes.ts";
 import { PLANT_FRAGILITY } from "./destruction.ts";
-import { distanceToLine, halfOf, type Line, networkOf, type Node, type Road, type RoadNetwork, type Side, outward, PASSAGE_LENGTH, pitchBetween, SIDES, TOWN_HALF } from "./layout.ts";
+import { distanceToLine, halfOf, type Line, networkOf, type Node, type Road, type RoadNetwork, type Side, outward, PASSAGE_LENGTH, pitchBetween, SIDES } from "./layout.ts";
 import type { Mission, MissionPoint } from "./missions.ts";
 import { type Box, type Circle, type Obstacle, type Point, type Rect, square } from "./movement.ts";
 import { BRIDGE_TERRAIN, gapToRiver, LANDING_BUSHES, LANDINGS, nearBridge, nearLanding, riverFlows } from "./river.ts";
@@ -113,7 +114,7 @@ function withErrand(place: Place, places: Place[]): Place {
   return {
     ...place,
     missions: [...place.missions, {
-      title, seconds, reward, from, cycled, start: shifted([errand.start], place.center)[0],
+      title, seconds: byDistance(seconds, [place.id, goal.id]), reward, from, cycled, start: shifted([errand.start], place.center)[0],
       stages: [{ text: `${item}を${goal.name}へ届けよう`, short: short ?? `${goal.name}へ`, carry: true, targets: shifted([goal.doorstep], goal.center) }],
     }],
   };
@@ -133,7 +134,7 @@ function withQuests(place: Place, places: Place[]): Place {
     const targets = visited.flatMap((goal) => shifted([goal.doorstep], goal.center));
     const fill = (words: string) => words.replace("{places}", visited.map(({ name }) => name).join("と")).replace("{count}", String(visited.length));
     return {
-      ...quest, title: fill(title), start: shifted([start], place.center)[0],
+      ...quest, title: fill(title), seconds: byDistance(quest.seconds, [place.id, ...visited.map(({ id }) => id), place.id]), start: shifted([start], place.center)[0],
       stages: [{ text: fill(text), short, kind, targets },
         ...(finish ? [{ ...finish, targets: shifted(finish.targets, place.center) }] : [])],
     };
@@ -171,8 +172,8 @@ function connectable(areas: AreaPlan[]) {
 export function createWorld(areas: AreaPlan[]) {
   const hub = areas.find((area) => !area.side);
   const branches = connectable(areas);
-  // 川は、いまの町の広さに合わせて引いてある。広さが違う町では、エリアの中を横切る
-  const river = halfOf(hub) === TOWN_HALF && riverFlows(areas);
+  // 川は、表の広さ（area-sizes.ts）に合わせて引いてある。広さが違う町では、エリアの中を横切る
+  const river = riverFlows(areas) && areas.every((area) => halfOf(area) === (SIZES[area.id] ?? halfOf(area)));
   // つなぎ元を外した世界では、中心へつなぎ直す
   const parentOf = (area: AreaPlan) => branches.find(({ id }) => id === area.beyond) ?? hub;
   const centerOf = (area: AreaPlan): Point => {

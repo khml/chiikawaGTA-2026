@@ -55,10 +55,10 @@ function legOf(sizes: Sizes, from: TownId, to: TownId) {
   return away(from) + away(to);
 }
 
-/** stops の町を順に回る依頼の秒数。BASE の広さで決めた seconds を、道のりが延びた割合だけ延ばす。時間を計らない依頼（秒数なし）はそのまま。 */
-export function secondsAlong(seconds: number | undefined, stops: string[], sizes = SIZES) {
+/** stops の町を順に回る依頼の、秒数や報酬。BASE の広さで決めた value を、道のりが延びた割合だけ増やす。時間を計らない依頼（秒数なし）はそのまま。 */
+export function byDistance(value: number | undefined, stops: string[], sizes = SIZES) {
   const towns = stops.filter(isTown);
   const total = (of: Sizes) => towns.slice(1).reduce((sum, to, i) => sum + legOf(of, towns[i], to), 0);
   const before = total(BASE);
-  return seconds && before ? Math.round((seconds * total(sizes)) / before / 5) * 5 : seconds;
+  return value && before ? Math.round((value * total(sizes)) / before / 5) * 5 : value;
 }
