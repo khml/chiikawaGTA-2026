@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { FLOOR, PASSENGER_SEATS, SEATS } from "./areas/meadow/bus-view.js";
 import { stopSolids } from "./areas/meadow/bus.ts";
-import { alightSpots, besideStop, stopLines } from "./bus.ts";
+import { alightSpots, besideStop, stopLines, trafficNear } from "./bus.ts";
 import { createLineRide } from "./line-ride.js";
 import { sightOf } from "./sight.ts";
 import { gradeAlong, groundAt } from "./terrain.ts";
@@ -28,9 +28,7 @@ export function createRoadBus(town, { id, vehicle, standName, bus, stops, names,
 
   const vehicles = () => bus.circles();
   const roadIn = (views) => ({
-    cars: [...views.flatMap(({ traffic }) => traffic.circles), ...(town.features.get(others)?.vehicles ?? [])],
-    // 草原が止まっている間は信号も変わらず、赤の前で待つと動けなくなる
-    signals: views.includes(meadow) ? lines.map(({ at, lane }) => ({ at, light: meadow.traffic.lightFor(lane) })) : [],
+    ...trafficNear(views, meadow, lines, town.features.get(others)?.vehicles ?? []),
     things: [
       ...town.cars.flatMap((car) => car.circles), ...town.around.lending.circles, ...views.flatMap(({ villagers }) => villagers.circles), ...town.crew.walkers,
     ],

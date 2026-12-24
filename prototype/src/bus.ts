@@ -77,6 +77,20 @@ export function stopLines(line: Line, lanes: Segment[], names: string[]): { at: 
     .map((lane) => ({ lane, at: nearestOn(line, pointOn(lane, lane.length - lane.stop - NOSE)) }));
 }
 
+interface MovingTown { traffic: { circles: Circle[]; lightFor(lane: Segment): Light } }
+
+/**
+ * バスから見た、道の上の動く物。near は、いま動いている町。
+ * 遠い町の車、信号、草原のバスは止まったままなので、数に入れると、町を渡るバスがそこで行き詰まる。
+ */
+export function trafficNear<Town extends MovingTown>(near: Town[], meadow: Town, lines: { at: number; lane: Segment }[], otherBus: Circle[]) {
+  const awake = near.includes(meadow);
+  return {
+    cars: [...near.flatMap(({ traffic }) => traffic.circles), ...(awake ? otherBus : [])],
+    signals: awake ? lines.map(({ at, lane }) => ({ at, light: meadow.traffic.lightFor(lane) })) : [],
+  };
+}
+
 /** 線の上で、p に一番近い所の道のり。 */
 function nearestOn(line: Line, p: Point) {
   let best = 0;

@@ -8,7 +8,7 @@ import { meadow } from "../src/areas/meadow/area.ts";
 import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.ts";
 import { mountain } from "../src/areas/mountain/area.ts";
 import { village } from "../src/areas/village/area.ts";
-import { alightSpots, Bus, BUS_RADIUS, loopLine, stopLines } from "../src/bus.ts";
+import { alightSpots, Bus, BUS_RADIUS, loopLine, stopLines, trafficNear } from "../src/bus.ts";
 import { headingOn, pointOn } from "../src/layout.ts";
 import { HUB_RING, TOUR_SPEED, tourLine, tourStops } from "../src/tour.ts";
 import { Traffic } from "../src/traffic.ts";
@@ -68,49 +68,63 @@ test("どの乗り場でも、4人が別々の空いた所へ降りられる", (
   });
 });
 
-for (const seed of [7, 1]) {
-  test(`5つの町の車、草原のバスと一緒に30分走っても、どれも止まったままにならない（種${seed}）`, () => {
-    const areas = world.areas.filter(({ id }) => ["meadow", "field", "festival", "beach", "forest"].includes(id));
-    const traffics = areas.map((area) => new Traffic(area, area.traffic, seed));
-    const [town] = traffics;
+const TOWNS = ["beach", "forest", "meadow", "field", "festival"];
+const centerOf = (id) => world.areas.find((area) => area.id === id).center;
+const PLACES = {
+  // 5つの町を一度に動かして、車がいちばん多い条件にする
+  すべての町が動いている間: null,
+  草原にいる間: () => centerOf("meadow"),
+  海辺にいる間: () => centerOf("beach"),
+  "2分ごとに町を移る間": (seconds) => centerOf(TOWNS[Math.floor(seconds / 120) % TOWNS.length]),
+  町めぐりバスに乗っている間: (seconds, tour) => tour.pose(),
+};
+
+for (const [words, placeOf] of Object.entries(PLACES)) for (const seed of [7, 1]) {
+  test(`${words}に30分走っても、2台のバスも町の車も、止まったままにならない（種${seed}）`, () => {
+    const towns = world.areas.filter(({ id }) => TOWNS.includes(id)).map((area) => ({ area, traffic: new Traffic(area, area.traffic, seed) }));
+    const [meadowTown] = towns;
     const loopStops = meadow.outskirts.reserved.busStops;
-    const loop = new Bus(loopLine(town.lanes, town.paths, BUS_ROUTE), loopStops);
+    const loop = new Bus(loopLine(meadowTown.traffic.lanes, meadowTown.traffic.paths, BUS_ROUTE), loopStops);
     const tour = new Bus(line, stops, 1, TOUR_SPEED);
     const walls = [...obstacles, ...stopSolids(stops), ...stopSolids(loopStops)];
-    const signalsOf = (bus, names) => {
-      const lines = stopLines(bus.line, town.lanes, names);
-      return () => lines.map(({ at, lane }) => ({ at, light: town.lightFor(lane) }));
-    };
-    const runs = [[tour, signalsOf(tour, HUB_RING.slice(0, -1)), loop], [loop, signalsOf(loop, BUS_ROUTE), tour]]
-      .map(([bus, signals, other]) => ({ bus, signals, other, arrived: 0, since: 0, slowest: 0, skipped: 0 }));
-    for (const { bus } of runs) bus.warp(bus.at, { cars: traffics.flatMap((t) => t.circles), things: [], walls });
-    const halted = traffics.map(({ cars }) => cars.map(() => 0));
-    let longest = 0;
+    const linesOf = (bus, names) => stopLines(bus.line, meadowTown.traffic.lanes, names);
+    const runs = [{ bus: tour, lines: linesOf(tour, HUB_RING.slice(0, -1)), other: loop }, { bus: loop, lines: linesOf(loop, BUS_ROUTE), other: tour }]
+      .map((run) => ({ ...run, live: 0, arrived: 0, stuck: 0, longest: 0, skipped: 0 }));
+    for (const { bus } of runs) bus.warp(bus.at, { cars: towns.flatMap(({ traffic }) => traffic.circles), things: [], walls });
+    const halted = towns.map(({ traffic }) => traffic.cars.map(() => 0));
+    let carHalted = 0;
     const DT = 1 / 30;
     for (let k = 0; k < 1800 / DT; k++) {
+      const areas = placeOf && world.near(placeOf(k * DT, tour));
+      const near = areas ? towns.filter(({ area }) => areas.includes(area)) : towns;
       const buses = [...loop.circles(), ...tour.circles()];
-      traffics.forEach((traffic, t) => {
-        traffic.update(DT, buses, { x: 0, z: 0 }, areas[t].obstacles, 1000, () => true);
-        traffic.cars.forEach((car, i) => {
+      towns.forEach((town, t) => {
+        if (!near.includes(town)) return halted[t].fill(0);
+        // 見えていることにして、作り直しや先送りに頼りにくい条件にする
+        town.traffic.update(DT, buses, { x: 0, z: 0 }, town.area.obstacles, 1000, () => true);
+        town.traffic.cars.forEach((car, i) => {
           halted[t][i] = car.speed < 0.05 ? halted[t][i] + DT : 0;
-          longest = Math.max(longest, halted[t][i]);
+          carHalted = Math.max(carHalted, halted[t][i]);
         });
       });
-      const cars = traffics.flatMap((t) => t.circles);
       for (const run of runs) {
-        run.since += DT;
-        // 見えていることにして、先送りに頼りにくい条件にする
-        const event = run.bus.update(DT, { cars: [...cars, ...run.other.circles()], things: [], walls, signals: run.signals() }, () => true);
+        const { bus, lines, other } = run;
+        if (bus === loop && !near.includes(meadowTown)) continue;
+        const road = { ...trafficNear(near, meadowTown, lines, other.circles()), things: [], walls };
+        const event = bus.update(DT, road, () => true);
+        run.live += DT;
+        if (event === "arrived") run.arrived++;
         if (event === "skipped") run.skipped++;
-        if (event !== "arrived") continue;
-        run.slowest = Math.max(run.slowest, run.since);
-        Object.assign(run, { arrived: run.arrived + 1, since: 0 });
+        const waiting = bus.at !== null || bus.speed >= 0.05;
+        run.stuck = waiting ? 0 : run.stuck + DT;
+        run.longest = Math.max(run.longest, run.stuck);
       }
     }
-    const [rides, loops] = runs;
-    const words = JSON.stringify(runs.map(({ arrived, slowest, since, skipped }) => ({ arrived, slowest, since, skipped })));
-    assert.ok(rides.arrived >= 24 && rides.slowest < 150 && rides.since < 150, words);
-    assert.ok(loops.arrived > 55 && loops.slowest < 75 && loops.since < 75, words);
-    assert.ok(longest < 40, `町の車が${longest}秒止まった`);
+    const report = JSON.stringify(runs.map(({ live, arrived, longest, skipped }) => ({ live, arrived, longest, skipped })));
+    // 赤信号と、先が空くのを待つ時間を合わせても、これより長くは止まらない
+    for (const { longest, skipped } of runs) assert.ok(longest < 40 && skipped === 0, report);
+    assert.ok(runs[0].arrived >= 24, report);
+    assert.ok(runs[1].arrived >= runs[1].live / 1800 * 55 - 2, report);
+    assert.ok(carHalted < 40, `町の車が${carHalted}秒止まった ${report}`);
   });
 }

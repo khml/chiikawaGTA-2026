@@ -36,7 +36,15 @@ export default async function ({ adv, draw, ev, go, middleOf, ok, phone, cmd, re
   await adv(0.8);
   await ok("開き直しても、同じ案内は出ない", `!${hint}`);
 
+  const other = stands.find(({ id }) => id === "tour-south");
+  await go(other.x, other.z);
+  await adv(0.8);
+  await ok("別の乗り場でも、もう出ない", `!${hint}`);
+  await go(stands[start].x, stands[start].z);
+  // もう停まっていたら、発車の間際かもしれないので、次に着くのを待つ
+  await until(`${bus}.at !== ${start}`, 20);
   await until(`${bus}.at === ${start}`, 500);
+  await adv(0.2);
   await ok("着くと「町めぐりバスに乗る」になる", `${label}.includes('町めぐりバスに乗る')`);
   await action();
   await adv(1);
