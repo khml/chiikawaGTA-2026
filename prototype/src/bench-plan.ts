@@ -2,6 +2,7 @@
 
 import { seatsOf, SIZES } from "./area-sizes.ts";
 import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
+import { GARDEN, TEA } from "./areas/village/farm-plan.ts";
 import type { Point } from "./movement.ts";
 import type { Level } from "./quality.ts";
 
@@ -39,6 +40,7 @@ const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}
 const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
 const { mountain: peak, forest: woods } = seatsOf(SIZES);
 const inWoods = ({ x, z }: Point) => [woods.x + x, woods.z + z];
+const inVillage = ({ x, z }: Point) => { const { village } = seatsOf(SIZES); return [village.x + x, village.z + z]; };
 const MOUNTAIN: Place[] = [
   { name: "頂上", area: "mountain", at: [0, peak.z - 6], yaw: 3.14 },
   { name: "望遠鏡", area: "mountain", at: [2.5, peak.z - 6.8], yaw: 3.14, scope: true },
@@ -77,6 +79,10 @@ export const WIDE_SCENES: Scene[] = [
     { name: "きのこの谷", at: inWoods({ x: VALLEY.x + 8, z: VALLEY.z - 8 }), look: inWoods(VALLEY) },
     { name: "森の泉", at: inWoods({ x: SPRING.x - 8, z: SPRING.z }), look: inWoods(SPRING) },
   ].flatMap((place) => dayAndNight({ ...place, area: "forest" })).map((scene) => ({ ...scene, heavy: true })),
+  ...[
+    { name: "里の花畑", at: inVillage({ x: 2, z: GARDEN.maxZ + 6 }), look: inVillage({ x: -2, z: GARDEN.minZ }) },
+    { name: "里の茶畑", at: inVillage({ x: TEA.maxX + 5, z: 4 }), look: inVillage({ x: TEA.minX, z: 0 }) },
+  ].flatMap((place) => dayAndNight({ ...place, area: "village" })).map((scene) => ({ ...scene, heavy: true })),
 ];
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };

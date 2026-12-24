@@ -1,10 +1,12 @@
 // 水車の里。森の北の通路から入る。池の水が水路を東へ流れて水車を回し、東の端の道は川の船着き場へ続く。
 import { SIZES } from "../../area-sizes.ts";
-import { trialRoads } from "../trial-roads.ts";
 import type { Circle, Point } from "../../movement.ts";
 import { residents, riverMissions } from "./errands.ts";
+import {
+  bakeryClear, ENTRY, farmNetwork, farmPlants, farmSolids, LANDMARKS, OLD_HALF, parkingOf,
+} from "./farm-plan.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
-import { hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
+import { clearOf, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 
 const side = "north";
 const half = SIZES.village;
@@ -100,7 +102,7 @@ const clear = [
   ...parking.map((p) => ({ ...p, r: 2 })),
   ...missionSpots(missions).map((p) => ({ ...p, r: 1.3 })),
   ...water.map(({ x, z }) => ({ x, z, r: 1.6 })),
-  ...along(pierPath), ...fields,
+  ...along(pierPath), ...fields, ...bakeryClear,
   // 水車の正面と、水車小屋の戸の前は空けて、南から里の眺めが通るようにする
   { x: wheel.x, z: 5, r: 3 }, { x: 0.5, z: -0.5, r: 2.5 },
 ];
@@ -119,18 +121,26 @@ const between = [gateSides[0], gateSides[1]].flatMap((end) => {
     .map((t) => gateBush(last.x + (end.x - last.x) * t, last.z + (end.z - last.z) * t));
 });
 const fences = [...ring, ...gateSides, ...between];
-const greenery = scatter({ ...network, half, circuits, landmarks }, [
+/** 広げる前からある、真ん中の60m四方。外側の物が、ここの物をふさがないことを確かめるのにも使う。 */
+export const heart = { ...network, circuits, landmarks, parking, missions };
+const wide = farmNetwork(network);
+const grove = scatter({ ...network, half: OLD_HALF, circuits, landmarks }, [
   { kind: "tree", count: 30, r: 1, solid: 0.4 }, { kind: "bush", count: 16, r: 0.8 }, { kind: "rock", count: 8, r: 0.55 },
 ], clear);
+// 散らし直すと、いまの木の場所が変わる。外へ延ばした道にかかる物だけを除く
+const greenery = [
+  ...wide.roads.slice(network.roads.length).reduce((left, { points }) => clearOf(left, points), grove),
+  ...farmPlants(wide, circuits, [...clear, ...parkingOf(wide).map((p) => ({ ...p, r: 2 }))]),
+];
 
-export const village = trialRoads({
-  id: "village", name: "水車の里", side, beyond: "forest", passageShift, entry: "entry", ...network, half,
+export const village = {
+  id: "village", name: "水車の里", side, beyond: "forest", passageShift, entry: ENTRY, ...wide, half,
   /** 囲いの外へ続けるために、わざと茂みを空けた所（中心が原点の丸）。 */
   openings: [{ x: pierGate.x, z: pierGate.z, r: 9 }],
   doorstep: roadside("southeast", "entry", 0.6, -0.8),
-  circuits, parking, ponds: [], landmarks, plants: [...fences, ...greenery],
+  circuits, parking: [...parking, ...parkingOf(wide)], ponds: [], landmarks: [...landmarks, ...LANDMARKS], plants: [...fences, ...greenery],
   bugPlace: "riverside", adventures: riverMissions,
-  solids: [...solidsOf(landmarks), ...water],
+  solids: [...solidsOf(landmarks), ...farmSolids, ...water],
   residents, missions, villagers: 5, traffic: 2,
   lines: [
     "水車の音、ねむくなるね", "水が、きらきらしてる", "粉のいいにおい…",
@@ -142,4 +152,4 @@ export const village = trialRoads({
     c.fillRect(canal.from, canal.z - canal.half, half - canal.from, canal.half * 2);
     disc(millPond.x, millPond.z, millPond.rx, millPond.rz, "#8fd0e2");
   },
-});
+};

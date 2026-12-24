@@ -70,7 +70,7 @@ test("持ち場の住人それぞれに依頼があり、料理番と探検家�
   assert.deepEqual(given.sort(), [
     "bellkeeper:山の風鈴", "bellkeeper:鐘守りの山だより", "bookseller:お話会のお知らせ", "bookseller:迷子の本さがし", "cook:森からの遠い出前", "cook:森のラーメン出前",
     "explorer:5つのエリアの旗めぐり", "explorer:怖いやつの討伐",
-    "gourmet:おいしい物の届け物", "grower:夜の星さがし", "grower:花の種まき", "hutkeeper:迷子の羊さがし", "hutkeeper:頂上への荷物運び", "innkeeper:飛んだまくらカバー",
+    "farmer:畑のお手伝い", "gourmet:おいしい物の届け物", "grower:夜の星さがし", "grower:花の種まき", "hutkeeper:迷子の羊さがし", "hutkeeper:頂上への荷物運び", "innkeeper:飛んだまくらカバー",
     "miller:水車の歯車さがし", "miller:粉ぶくろの川の便", "shipwright:夜の川の見回り", "shipwright:流された帽子",
   ]);
 });

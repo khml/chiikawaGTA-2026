@@ -111,6 +111,7 @@ const RULES = [
   [/^prototype\/src\/(routine|walk-path|features\/routine)\.[jt]s$/, ["routine"]],
   [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
   [/^prototype\/src\/(lookout-deck\.ts|features\/(lookout|treehouse|forest-touch)\.js)$/, ["tower", "treehouse", "budget"]],
+  [/^prototype\/src\/(harvest\.ts|features\/bakery\.js|areas\/village\/farm-)/, ["bakery", "village-life", "area"]],
   [/^prototype\/src\/areas\/forest\/(deep-|sign-|pads-|treehouse|valley|spring)/, ["treehouse", "budget", "night"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],

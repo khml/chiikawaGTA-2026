@@ -33,7 +33,7 @@ test("5つのエリアと公園と山の昼と夜、ふもとと水車の里と�
 });
 
 test("外側の組は、5つの地区と展望台の昼と夜を回り、展望台の昼だけは、ふだんの速さを目標にする", () => {
-  const places = ["住宅地", "大通り", "商店街", "水辺", "畑", "展望台", "きのこの谷", "森の泉"];
+  const places = ["住宅地", "大通り", "商店街", "水辺", "畑", "展望台", "きのこの谷", "森の泉", "里の花畑", "里の茶畑"];
   assert.deepEqual(WIDE_SCENES.map(({ name }) => name), places.flatMap((place) => [`${place}・昼`, `${place}・夜`]));
   assert.deepEqual(WIDE_SCENES.filter(({ heavy }) => !heavy).map(({ name }) => name), ["展望台・昼"]);
 });

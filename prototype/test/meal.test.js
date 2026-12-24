@@ -19,9 +19,10 @@ const shopWith = (money) => new Shop({ money }, 4);
 const gapTo = (p, o) => ("r" in o ? Math.hypot(p.x - o.x, p.z - o.z) - o.r : Math.hypot(
   Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
 
-test("ラーメンは80円、持ち寄りごはんは60円、屋台の3品は40円で、効き目は場所ごとに違う", () => {
+test("ラーメンは80円、持ち寄りごはんは60円、屋台の3品は40円、里の石がまで焼く3品は0円で、効き目が決まっている", () => {
   assert.deepEqual(Object.fromEntries(Object.entries(DISHES).map(([id, { price, effect }]) => [id, [price, effect]])), {
     ramen: [80, "speed"], potluck: [60, "reach"], candy: [40, "jump"], apple: [40, "jump"], crepe: [40, "jump"],
+    petalbread: [0, "reach"], teacookie: [0, "speed"], flowercake: [0, "jump"],
   });
 });
 
