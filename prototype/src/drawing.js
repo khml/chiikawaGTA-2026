@@ -11,7 +11,7 @@ const RADIUS = 0.45;
 const CHANGES_PER_FRAME = 4;
 
 // 遊びの裏でシェーダーを頼む間。1つ頼むたびに組み立ての計算が入るので、続けて頼むと、遊びが重くなる
-const ORDER_GAP_SECONDS = 0.25;
+const ORDER_GAP_SECONDS = 0.12;
 // 頼む物が尽きたあと、増えた物を探し直すまでの間
 const LOOK_AGAIN_SECONDS = 2;
 // 1回に調べる物の数。違いを調べる計算は、町全体を一度に行うと画面が止まる
@@ -60,23 +60,74 @@ export function oneOfEachShader(scene, camera, known) {
   return found;
 }
 
+/** いまは隠してある物も含めて、いつか camera に映る物。夜の飾りや冬の氷は、出すときに初めて描かれる。 */
+const everDrawnIn = (scene, camera) => {
+  const found = [];
+  scene.traverse((o) => (o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.layers.test(camera.layers) && !Array.isArray(o.material) && found.push(o));
+  return found;
+};
+
 /**
- * まだ頼んでいないシェーダーの物を、見えていない所も含めて1つ選ぶ。seen には、調べ終えた物を足す。
- * @returns {{ object?: THREE.Mesh, more: boolean }} more は、調べていない物が残っていること
+ * object の代わりに頼む物。three.js は、どの物も使わなくなったシェーダーを捨てる。
+ * 透かしたり素材を替えたりする物をそのまま頼むと、替わったときに捨てられ、戻るたびに作り直しになる。
+ * まとめて描く物や骨のある物は、素材が替わらないので、そのまま頼む。
  */
-export function nextToOrder(scene, camera, known, seen) {
-  let looks = 0;
-  for (const object of drawablesOf(scene, camera)) {
-    if (seen.has(object)) continue;
-    if (++looks > LOOKS_AT_ONCE) return { more: true };
-    seen.add(object);
-    if (Array.isArray(object.material)) continue;
-    const key = shaderKeyOf(object);
-    if (known.has(key)) continue;
-    known.add(key);
-    return { object, more: true };
+function standInFor(object, fade) {
+  if (object.isInstancedMesh || object.isSkinnedMesh || !object.isMesh) return object;
+  const material = object.userData.fades ? object.material.clone() : object.material;
+  if (object.userData.fades) material.transparent = fade;
+  const standIn = new THREE.Mesh(object.geometry, material);
+  standIn.receiveShadow = object.receiveShadow;
+  standIn.layers.mask = object.layers.mask;
+  return standIn;
+}
+
+/** 隠してある物も、画面の外の物も、町で描く物として扱わせて act を行う。 */
+function shown(object, town, act) {
+  const { frustumCulled } = object;
+  const joined = !object.parent;
+  if (joined) town.add(object);
+  const hidden = [];
+  for (let o = object; o; o = o.parent) if (!o.visible) hidden.push(o);
+  object.frustumCulled = false;
+  for (const o of hidden) o.visible = true;
+  try {
+    return act();
+  } finally {
+    object.frustumCulled = frustumCulled;
+    for (const o of hidden) o.visible = false;
+    if (joined) town.remove(object);
   }
-  return { more: false };
+}
+
+/**
+ * 1つの描き方について、まだ頼んでいないシェーダーの物を、見えていない所も含めて、camera に近い順に1つずつ選ぶ。known は、頼んだシェーダー。
+ * userData.fades が true の物は、途中で透けるので、透けたときの分も選ぶ。
+ */
+export function createSearch(scene, camera, known) {
+  const seen = new WeakSet();
+  const at = new THREE.Vector3();
+  const farness = (o) => at.setFromMatrixPosition(o.matrixWorld).distanceToSquared(camera.position);
+  // 町全体をめぐるのは重いので、一巡りに1回だけ並べる
+  let rest;
+  /** @returns {{ object?: THREE.Object3D, more: boolean }} more は、調べていない物が残っていること */
+  return () => {
+    rest ??= everDrawnIn(scene, camera).filter((o) => !seen.has(o)).map((o) => ({ o, far: farness(o) })).sort((a, b) => b.far - a.far);
+    for (let looks = 0; rest.length && looks < LOOKS_AT_ONCE; looks++) {
+      const { o } = rest.at(-1);
+      for (const fade of o.userData.fades ? [false, true] : [false]) {
+        const key = o.userData.fades ? `${fade ? "透ける" : "透けない"} ${shaderKeyOf(o)}` : shaderKeyOf(o);
+        if (known.has(key)) continue;
+        known.add(key);
+        return { object: standInFor(o, fade), more: true };
+      }
+      seen.add(o);
+      rest.pop();
+    }
+    if (rest.length) return { more: true };
+    rest = undefined;
+    return { more: false };
+  };
 }
 
 /**
@@ -124,11 +175,11 @@ export function createDrawing(renderer, town, camera, sun) {
     }
   }
 
-  /** 裏で頼む描き方ごとの、頼んだシェーダーと、調べ終えた物。 */
+  /** 裏で頼む描き方ごとの、次に頼む物の選び方と、頼み方。 */
   const ahead = {
-    plain: { known, seen: new WeakSet(), order: (object) => renderer.compileAsync(object, camera, town) },
+    plain: { next: createSearch(town, camera, known), order: (object) => renderer.compileAsync(object, camera, town) },
     // にじみを付ける描き方は描く先が違うので、町の描き方として頼む。物を1つずつ渡す口はない
-    glowing: { known: new Set(), seen: new WeakSet(), order: (object) => withOnly(new Set([object]), () => {
+    glowing: { next: createSearch(town, camera, new Set()), order: (object) => withOnly(new Set([object]), () => {
       pipeline ??= prepare();
       return view.compileAsync(renderer);
     }) },
@@ -192,22 +243,21 @@ export function createDrawing(renderer, town, camera, sun) {
      */
     ahead(now) {
       if (ordering || now < nextOrder) return;
+      if (this.glow && !blurOrdered && current !== glowing) {
+        blurOrdered = true;
+        nextOrder = now + ORDER_GAP_SECONDS;
+        wait(orderBlur());
+        return;
+      }
       const ways = current === glowing ? [ahead.glowing] : this.glow ? [ahead.plain, ahead.glowing] : [ahead.plain];
-      for (const { known, seen, order } of ways) {
-        const { object, more } = nextToOrder(town, camera, known, seen);
+      for (const { next, order } of ways) {
+        const { object, more } = next();
         if (object) {
-          const { frustumCulled } = object;
-          object.frustumCulled = false;
-          wait(order(object));
-          object.frustumCulled = frustumCulled;
+          wait(shown(object, town, () => order(object)));
           nextOrder = now + ORDER_GAP_SECONDS;
           return;
         }
         if (more) return;
-      }
-      if (this.glow && !blurOrdered && current !== glowing) {
-        blurOrdered = true;
-        wait(orderBlur());
       }
       nextOrder = now + LOOK_AGAIN_SECONDS;
     },

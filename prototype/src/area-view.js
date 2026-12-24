@@ -125,6 +125,8 @@ export class AreaView {
     yield;
     if (heightAt) raise(detail, heightAt);
     yield* simplify(parts.occluders, far);
+    // 透けるときの描き方も、先に準備できるようにする（drawing.js）
+    for (const occluder of parts.occluders) occluder.traverse((o) => { o.userData.fades = true; });
     const grounds = /** @type {THREE.Mesh[]} */ (detail.children.filter((o) => o.userData.ground));
     detail.remove(...grounds);
     // 平らなエリアの地面は常に描く。坂のあるエリアは、近くと遠くで地面も切り替える
