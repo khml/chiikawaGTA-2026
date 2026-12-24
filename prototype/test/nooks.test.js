@@ -17,6 +17,11 @@ import { create as createNooks } from "../src/features/nooks.js";
 import { NookBook } from "../src/nook-book.ts";
 import { NOOK_TOWNS } from "../src/nook-towns.ts";
 import { buildTownNooks } from "../src/nook-views.js";
+import * as TREE from "../src/areas/forest/deep-plan.ts";
+import { ladderFoot } from "../src/areas/forest/treehouse.ts";
+import { canal, fields, pierPath } from "../src/areas/village/area.ts";
+import { BAKE_SPOT, FARMER, FARMER_START, GARDEN, GRIND_SPOT, PATCHES, TEA } from "../src/areas/village/farm-plan.ts";
+import { tourStops } from "../src/tour.ts";
 import { WORKS } from "../src/town-works.ts";
 import { packSave, openSave } from "../src/save-file.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
@@ -181,12 +186,12 @@ test("草原のほかの町は、その町の4か所すべてを見つけると�
     assert.equal(town.places.length, 4, town.id);
     assert.deepEqual(collect(new NookBook(drawer()), idsOf(town)), [[4, town.rewards[0].gift]], town.id);
   }
-  assert.deepEqual(OTHER_TOWNS.map(({ id }) => id), ["beach", "festival", "field"]);
+  assert.deepEqual(OTHER_TOWNS.map(({ id }) => id), ["beach", "festival", "field", "forest", "village"]);
 });
 
 test("お礼の家具は町ごとに違い、お店では買えない", () => {
   const gifts = NOOK_TOWNS.flatMap(({ rewards }) => rewards.map(({ gift }) => gift));
-  assert.equal(new Set(gifts).size, 6);
+  assert.equal(new Set(gifts).size, 8);
   for (const gift of gifts) {
     const item = FURNITURE.find(({ id }) => id === gift);
     assert.ok(item && !item.price, gift);
@@ -215,7 +220,7 @@ test("前の版の記録を読むと、草原の記録と家具は変わらず�
 
 test("場所の id、名前、一言、手がかりは町をまたいでも重ならず、新しい id は町の名前で始まる", () => {
   const all = NOOK_TOWNS.flatMap(({ places }) => places);
-  for (const key of ["id", "name", "word", "hint"]) assert.equal(new Set(all.map((n) => n[key])).size, 24, key);
+  for (const key of ["id", "name", "word", "hint"]) assert.equal(new Set(all.map((n) => n[key])).size, 32, key);
   for (const town of OTHER_TOWNS) for (const { id } of town.places) assert.ok(id.startsWith(`${town.id}-`), id);
 });
 
@@ -245,7 +250,7 @@ function reachesInTown(area, goals, step = 0.25) {
   return goals.map((goal) => !left.has(goal));
 }
 
-test("海辺、お祭り広場、野原の12か所すべてに、道から歩いて行ける", () => {
+test("草原のほかの町の20か所すべてに、道から歩いて行ける", () => {
   for (const town of OTHER_TOWNS) {
     const area = placeOf(town.id);
     const goals = town.places.map((nook) => inWorld(town.id, nook));
@@ -257,9 +262,17 @@ test("海辺、お祭り広場、野原の12か所すべてに、道から歩い
 test("新しい隠れた場所は、道、駐車場所、依頼の場所、散歩道、遊びの場所、置かれた物と重ならない", () => {
   const missions = world.areas.flatMap(({ missions }) => missions)
     .flatMap(({ start, stages }) => [start, ...stages.flatMap(({ targets }) => targets)]);
-  const walks = { beach: [[TRAIL, 1.6]], festival: [[PROMENADE.points, 1.6]], field: TRAILS.map((points) => [points, 1.6]) };
-  const rects = { field: [PEN, MAZE.rect] };
-  const spots = { beach: [...POOLS, ...digSpots, ...treasureSpots] };
+  const walks = { beach: [[TRAIL, 1.6]], festival: [[PROMENADE.points, 1.6]], field: TRAILS.map((points) => [points, 1.6]),
+    forest: TREE.TRAILS.map(({ points }) => [points, 1.6]), village: [[pierPath, 2]],
+  };
+  const rects = {
+    field: [PEN, MAZE.rect], village: [GARDEN, TEA, { minX: canal.from, maxX: canal.to, minZ: canal.z - canal.half, maxZ: canal.z + canal.half }],
+  };
+  const spots = {
+    beach: [...POOLS, ...digSpots, ...treasureSpots],
+    forest: [{ ...TREE.TREEHOUSE, r: 5 }, { ...TREE.SPRING, r: 5 }, { ...TREE.VALLEY }, ...TREE.RESTS, ladderFoot(TREE.TREEHOUSE, TREE.TREEHOUSE.face)],
+    village: [...PATCHES, FARMER, FARMER_START, BAKE_SPOT, GRIND_SPOT, ...fields],
+  };
   for (const town of OTHER_TOWNS) {
     const area = placeOf(town.id);
     for (const local of town.places) {
@@ -281,11 +294,25 @@ test("新しい隠れた場所は、道、駐車場所、依頼の場所、散�
   }
 });
 
-test("新しい飾りの三角形は、1つの町で4000枚以内", () => {
+test("どの町の隠れた場所も、町めぐりバスの乗り場の中心から3mより離れている", () => {
+  const stops = tourStops(world.areas);
+  for (const town of NOOK_TOWNS) {
+    for (const nook of town.places) {
+      const p = inWorld(town.id, nook);
+      for (const stop of stops) assert.ok(Math.hypot(p.x - stop.x, p.z - stop.z) > 3, `${stop.id} ${nook.id}`);
+    }
+  }
+});
+
+test("森の隠れた場所は、後ろに回ったカメラが囲いの外の大木に入らない内側にある", () => {
+  for (const { id, x, z } of townOf("forest").places) assert.ok(Math.hypot(x, z) <= 52, id);
+});
+
+test("新しい飾りは町ごとに1つの形にまとめ、三角形は1つの町で4000枚以内", () => {
   for (const { id, places } of OTHER_TOWNS) {
     const group = new THREE.Group();
     buildTownNooks(id, group);
-    assert.equal(group.children.length, places.length * 2, id);
+    assert.equal(group.children.length, places.length + 1, id);
     const triangles = group.children.reduce((sum, { geometry }) => sum + (geometry.index?.count ?? geometry.attributes.position.count) / 3, 0);
     assert.ok(triangles <= 4000, `${id} ${triangles}`);
   }

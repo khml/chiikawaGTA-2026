@@ -62,7 +62,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   if (phone) await press("#field-guide .tabs button", 1);
   else await ev("document.querySelectorAll('#field-guide .tabs button')[1].click()");
   await ok("図鑑の中の「ひみつの場所」で、見つけた4か所の名前と、残りの手がかりが見える",
-    `document.querySelectorAll('#field-guide ul.nooks li').length===24 && document.querySelectorAll('#field-guide ul.nooks li.unknown').length===20 && document.querySelector('#field-guide').textContent.includes('手がかり')`);
+    `document.querySelectorAll('#field-guide ul.nooks li').length===32 && document.querySelectorAll('#field-guide ul.nooks li.unknown').length===28 && document.querySelector('#field-guide').textContent.includes('手がかり')`);
   await ok("一覧は画面の幅に収まり、切り替えは40px以上", `(()=>{const s=document.getElementById('field-guide');const b=s.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&s.scrollWidth<=s.clientWidth+1&&[...s.querySelectorAll('.tabs button')].every(t=>t.getBoundingClientRect().height>=40)})()`);
   await shot("3list");
 
@@ -95,7 +95,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   }
 
   await reload();
-  check("開き直しても、見つけた記録とお礼が残る", (await found()) === 16
+  check("開き直しても、見つけた記録とお礼が残る", (await found()) === 24
     && (await ev(`${JSON.stringify(["nook-cushion", ...towns.map(({ rewards }) => rewards[0].gift)])}.every(id=>game.shop.owned.has(id))`)));
   if (phone) {
     await press("#menu-button");
@@ -104,7 +104,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await adv(0.2);
   if (phone) await press("#field-guide .tabs button", 1);
   else await ev("document.querySelectorAll('#field-guide .tabs button')[1].click()");
-  await ok("図鑑に、町ごとの見出しと数が出る", `[...document.querySelectorAll('#field-guide h3')].map(h=>h.textContent).join()==='草原,海辺,お祭り広場,野原' && document.querySelectorAll('#field-guide ul.nooks li:not(.unknown)').length===16`);
+  await ok("図鑑に、町ごとの見出しと数が出る", `[...document.querySelectorAll('#field-guide h3')].map(h=>h.textContent).join()==='草原,海辺,お祭り広場,野原,森,水車の里' && document.querySelectorAll('#field-guide ul.nooks li:not(.unknown)').length===24`);
   await ok("町ごとの一覧も画面の幅に収まる", `(()=>{const s=document.getElementById('field-guide');return s.scrollWidth<=s.clientWidth+1})()`);
   await ev("document.querySelectorAll('#field-guide h3')[1].scrollIntoView()");
   await shot("6towns");

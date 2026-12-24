@@ -19,13 +19,24 @@ export const around = (count, r, each) => {
   }
 };
 
-/** places の飾りを scene に置く。decor は、場所の id ごとの形の作り方。 */
-export function placeNooks(scene, places, decor) {
+/**
+ * places の飾りを scene に置く。decor は、場所の id ごとの形の作り方。
+ * merged は町の飾りを1つの形にして、描く回数を増やさない。草原は塀と同じく場所ごとに置き、画面の外の分を描かない。
+ */
+export function placeNooks(scene, places, decor, { merged = false } = {}) {
+  const shared = new Sculpture();
+  const put = (s, at) => (place(s.geometry(), scene, { ...at, ink: "" }).castShadow = false);
+  /** shared の (x, z) を原点にして足す窓口。飾りの形の作り方は、まとめるかどうかを知らなくて済む。 */
+  const offset = (x, z) => ({ add: (geometry, color, [px, py, pz] = [0, 0, 0], options) => shared.add(geometry, color, [px + x, py, pz + z], options) });
   for (const { id, x, z } of places) {
-    const s = new Sculpture();
-    decor[id](s);
-    place(s.geometry(), scene, { x, z, ink: "" }).castShadow = false;
+    if (merged) decor[id](offset(x, z));
+    else {
+      const s = new Sculpture();
+      decor[id](s);
+      put(s, { x, z });
+    }
     // 目印の地面。近くまで来たことが分かるようにする
     flat(puddle({ x, z, rx: 1.1, rz: 1.1 }, 0.12, x), "#e4d8ae", 0.0124, scene, 0.6);
   }
+  if (merged) put(shared, {});
 }
