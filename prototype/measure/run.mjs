@@ -28,7 +28,8 @@ const CHUNKS = 40;
 // これを超えて奪われたVMでは、同じ版どうしでも「軽くなった」と出た
 const MOST_STOLEN = 0.2;
 const CHUNK_FRAMES = 4;
-const TICKS = 2;
+// 1回にまとめて進める刻みの数。少ないと、間を空けて進む遊び（src/features.ts の every）が、毎回の最後に進んで、軽くならない
+const TICKS = 16;
 // 1刻みに届かず、測る間に全部足しても届かない長さ
 const SLIGHT_MILLISECONDS = 0.001;
 const NIGHT_TIME = 300;
@@ -152,20 +153,18 @@ async function look(browser, scene) {
     let calls = 0;
     let triangles = 0;
     for (let c = 0; c < ${CHUNKS}; c++) {
-      let stepping = 0;
+      const start = performance.now();
+      game.advance(${TICKS * TICK_SECONDS});
+      ticks.push((performance.now() - start) / ${TICKS});
       let drawing = 0;
       for (let i = 0; i < ${CHUNK_FRAMES}; i++) {
-        const start = performance.now();
-        game.advance(${TICKS * TICK_SECONDS});
         const stepped = performance.now();
         __ahead += ${SLIGHT_MILLISECONDS};
         __frame();
-        stepping += stepped - start;
         drawing += performance.now() - stepped;
         calls += game.drawn.calls;
         triangles += game.drawn.triangles;
       }
-      ticks.push(stepping / ${CHUNK_FRAMES * TICKS});
       draws.push(drawing / ${CHUNK_FRAMES});
     }
     return { ticks, draws, calls: calls / ${CHUNKS * CHUNK_FRAMES}, triangles: triangles / ${CHUNKS * CHUNK_FRAMES} };
