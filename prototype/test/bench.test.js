@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import {
-  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, TOWN_SCENES, WIDE_SCENES, whyRowsOf,
+  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -37,15 +37,6 @@ test("外側の組は、5つの地区と展望台の昼と夜を回り、展望�
   const places = ["住宅地", "大通り", "商店街", "水辺", "畑", "展望台"];
   assert.deepEqual(WIDE_SCENES.map(({ name }) => name), places.flatMap((place) => [`${place}・昼`, `${place}・夜`]));
   assert.deepEqual(WIDE_SCENES.filter(({ heavy }) => !heavy).map(({ name }) => name), ["展望台・昼"]);
-});
-
-test("広げた町の組は、回転木馬と遊歩道の昼と夜を、お祭り広場の中で回る", () => {
-  assert.deepEqual(TOWN_SCENES.map(({ name }) => name), ["回転木馬・昼", "回転木馬・夜", "遊歩道・昼", "遊歩道・夜"]);
-  const { x, z } = seatsOf(SIZES).festival;
-  for (const { area, at, look } of TOWN_SCENES) {
-    assert.equal(area, "festival");
-    for (const [px, pz] of [at, look]) assert.ok(Math.max(Math.abs(px - x), Math.abs(pz - z)) < SIZES.festival);
-  }
 });
 
 test("速い機器では、全部の場面を測り、起動に20秒かかっても3分以内に終わる", () => {
@@ -175,3 +166,20 @@ test("細かさを比べる組は、同じ場面を、画素の細かさだけ�
   assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
   assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
 });
+
+for (const [id, scenes, places] of [
+  ["beach", BEACH_SCENES, ["岬", "岬の先", "東の浜", "北の林"]],
+  ["festival", FESTIVAL_SCENES, ["回転木馬", "遊歩道"]],
+]) {
+  test(`広げた町の組 ${id} は、町の中の場所を昼と夜に回り、1枚の画面写真に収まり、今の場面は増えない`, () => {
+    const { x, z, half } = seatsOf(SIZES)[id];
+    assert.equal(PLANS[id].scenes, scenes);
+    assert.deepEqual(scenes.map(({ name }) => name), places.flatMap((place) => [`${place}・昼`, `${place}・夜`]));
+    for (const { area, at, look } of scenes) {
+      assert.equal(area, id);
+      for (const [px, pz] of [at, look]) assert.ok(Math.max(Math.abs(px - x), Math.abs(pz - z)) < half);
+    }
+    assert.ok(HEAD_PIXELS + ROW_PIXELS * (scenes.length + 1) + FOOT_PIXELS <= 664);
+    assert.ok(!SCENES.some(({ name }) => scenes.some((s) => s.name === name)));
+  });
+}

@@ -14,7 +14,7 @@ bench=
 if [ "${1:-}" = --bench ]; then
   # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
   bench=${BENCH:-why}; APP=$APP-bench; shift
-  case "$bench" in on|wide|why|sharp) ;; *) echo "BENCH は on、wide、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
+  case "$bench" in on|wide|beach|festival|why|sharp) ;; *) echo "BENCH は on、wide、beach、festival、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
 elif [ "${1:-}" = --wide ]; then
   # 遊ぶ版と同じアドレスで出すと、続きの記録の場所が、広い町の中の別の所になる
   export WIDE_TOWNS=1; APP=$APP-wide; shift

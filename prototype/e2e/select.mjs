@@ -44,7 +44,7 @@ const RULES = [
   [/^prototype\/src\/(party|follow)\.[jt]s$/, ["party", "room", "swim", "friends"]],
   [/^prototype\/src\/(features\/(friends|match)|gestures|playtime|clearing|bonds|pose)\.[jt]s$/, ["friends"]],
   [/^prototype\/src\/(indoors|room|rooms|room-decor|decor-panel|props\/(room|furniture))\.[jt]s$/, ["room", "rooms", "decor"]],
-  [/^prototype\/src\/(town-works|features\/town-works|props\/town-works)\.[jt]s$/, ["works"]],
+  [/^prototype\/src\/(town-works|features\/town-works|props\/town-works)\.[jt]s$/, ["works", "cape"]],
   [/^prototype\/src\/(features\/stories|stories|story-text|friendship|props\/(story-things|maruta))\.[jt]s$/, ["stories"]],
   [/^prototype\/src\/(decor|notice-panel|minimap|features\/bgm)\.[jt]s$/, ["stories"]],
   // ゲームには入らない、値段と報酬の目安
@@ -111,6 +111,7 @@ const RULES = [
   [/^prototype\/src\/(routine|walk-path|features\/routine)\.[jt]s$/, ["routine"]],
   [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
   [/^prototype\/src\/(features\/(carousel|ferris-ride)\.js|areas\/festival\/(carousel(-tune|-view)?|park(-view)?)\.[jt]s)$/, ["park", "season-festival"]],
+  [/^prototype\/src\/features\/(tidepool|snack-bar)\.[jt]s$/, ["sea-play", "cape", "field-guide", "budget"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],

@@ -1,4 +1,5 @@
 // 町づくり。草原の箱にお金を入れると町に物が建ち、そばで眺めたり乗ったりできる。
+import { TIP } from "../areas/beach/cape.ts";
 import { openDrawer } from "../drawer.ts";
 import { rideWheel } from "./ferris-ride.js";
 import { createBox, SHAPES } from "../props/town-works.js";
@@ -103,8 +104,9 @@ export function create(town) {
     wheel: () => rideWheel(town, worldOf(workOf("wheel"))),
     lighthouse() {
       const { x, z } = worldOf(workOf("lighthouse"));
-      // 海の方を向いて、高い所から見渡す
-      return { yaw: Math.PI, pitch: 0.35, distance: 13, focus: () => ({ x, y: 6.5, z }), over: () => false };
+      const tip = worldOf({ area: "beach", at: TIP });
+      // 岬の先の方を向いて、高い所から見渡す。海を真南に見ると、岬の先は画面の外になる
+      return { yaw: Math.atan2(x - tip.x, z - tip.z), pitch: 0.4, distance: 18, focus: () => ({ x, y: 7, z }), over: () => false };
     },
   };
 

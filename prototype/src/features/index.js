@@ -21,6 +21,8 @@ import { create as routine } from "./routine.js";
 import { create as save } from "./save.js";
 import { create as seasonFestival } from "./season-festival.js";
 import { create as sled } from "./sled.js";
+import { create as snackBar } from "./snack-bar.js";
+import { create as tidepool } from "./tidepool.js";
 import { create as loose } from "./loose.js";
 import { create as mountain, createSettle as mountainSettle } from "./mountain.js";
 import { create as mountainLife } from "./mountain-life.js";
@@ -61,6 +63,8 @@ export const FEATURES = [
   // 季節の一言を天気の遊びより後に書き、お祭りの言葉を残す
   seasonFestival,
   fieldGuide,
+  tidepool,
+  snackBar,
   nooks,
   fishing,
   bugs,
