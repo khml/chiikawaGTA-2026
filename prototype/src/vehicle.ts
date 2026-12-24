@@ -305,3 +305,18 @@ export function collideCar<T extends CarState>(
   });
   return { ...car, ...pose, speed, hits, contacts, touching };
 }
+
+/** 乗り込める近さ。車の端からの距離。 */
+export const BOARD_DISTANCE = 1.1;
+// これより離れた車には、どこからも乗れない。車の長さの半分と BOARD_DISTANCE の和より大きくする
+const OUT_OF_REACH = 6;
+
+interface Boardable { state: Point; damage: { wrecked: boolean }; distanceTo(p: Point): number }
+
+/** p から乗れる、いちばん近い車。なければ null。 */
+export function boardable<T extends Boardable>(cars: T[], p: Point): T | null {
+  // 毎刻み聞かれるので、遠い車は、当たりの円を作る前に外す
+  const [car] = cars.filter(({ damage, state }) => !damage.wrecked && Math.hypot(state.x - p.x, state.z - p.z) < OUT_OF_REACH)
+    .sort((a, b) => a.distanceTo(p) - b.distanceTo(p));
+  return car?.distanceTo(p) < BOARD_DISTANCE ? car : null;
+}

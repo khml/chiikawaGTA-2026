@@ -3,7 +3,7 @@ import { FarCars } from "../car-far.js";
 import { createGathering } from "../herd.js";
 import { createMeter } from "../meter.js";
 import { Settling } from "../settling.ts";
-import { Between, Ticker, TICK_SECONDS } from "../ticks.ts";
+import { Between, COARSE_TICK_SECONDS, Ticker, TICK_SECONDS } from "../ticks.ts";
 
 const CAMERA_CLEARANCE = 2.6;
 // 起動した直後は、どの物も初めて描くので遅い。画質は一度下げると戻さないので、落ち着くまで測らない
@@ -35,10 +35,11 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     ...around.near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object)), ...features.moving];
 
   function takeTicks(elapsed, most) {
+    ticker.seconds = quality.lowest && self.without !== "coarse" ? COARSE_TICK_SECONDS : TICK_SECONDS;
     if (elapsed > 0) {
       for (let ticks = ticker.take(elapsed, most); ticks > 0; ticks--) {
         between.remember(movingObjects());
-        step(TICK_SECONDS);
+        step(ticker.seconds);
       }
     } else {
       // 時間を止めて描く確認では、置き直したキャラにカメラを合わせるだけにする
@@ -95,7 +96,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     }
     const ready = performance.now();
     spent.prepare = ready - began;
-    if (self.without !== "drawing") drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
+    drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
     spent.draw = performance.now() - ready;
     between.restore();
     meter(elapsed);

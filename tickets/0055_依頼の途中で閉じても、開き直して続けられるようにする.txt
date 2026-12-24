@@ -39,10 +39,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 集めて回る依頼と届ける依頼を途中で閉じ、開き直して最後まで終えられることを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] `play`を持つ依頼が、段階の始めから再開することを確認できる
-- [ ] 開き直しを繰り返しても、報酬を2回受け取れず、残り時間も増えないことを、計算のテストで確認できる
-- [ ] 壊れた記録や、なくなった依頼の記録でも、ふつうに遊び始められる
+- [x] 集めて回る依頼と届ける依頼を途中で閉じ、開き直して最後まで終えられることを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] `play`を持つ依頼が、段階の始めから再開することを確認できる
+- [x] 開き直しを繰り返しても、報酬を2回受け取れず、残り時間も増えないことを、計算のテストで確認できる
+- [x] 壊れた記録や、なくなった依頼の記録でも、ふつうに遊び始められる
 
 ## 優先度
 
@@ -57,3 +57,23 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`resume`
+- ブラウザ（1ccca4e）: `resume` 27/27、`resume-390x844` 29/29、失敗0
+- 基準3の残り時間は`prototype/test/resume.test.js:100`でも確かめる
+- 1ccca4eのあと、mainの取り込みで`prototype/`に0078の速さの改善が入った。このチケットのブラウザの確認は、9f17cf5では流し直していない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 閉じて開き直しても最後まで終えられる | `prototype/src/resume.ts:69` | `prototype/e2e/resume.mjs:110` | `prototype/README.md:482` | f06bf5a | pass |
+| 2 `play`を持つ依頼は段階の始めから | `prototype/src/resume.ts:80` | `prototype/test/resume.test.js:155` | `prototype/README.md:483` | f06bf5a | pass |
+| 3 報酬は1回で、残り時間は増えない | `prototype/src/resume.ts:107` | `prototype/test/resume.test.js:133` | `prototype/README.md:484` | f06bf5a | pass |
+| 4 壊れた記録でも遊び始められる | `prototype/src/resume.ts:60` | `prototype/test/resume.test.js:196` | `prototype/README.md:485` | f06bf5a | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.1.md`の「依頼の途中で閉じても、開き直して途中から続けられる」を実現した。目標全体の完成は、別に判断する

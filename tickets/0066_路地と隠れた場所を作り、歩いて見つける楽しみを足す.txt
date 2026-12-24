@@ -37,10 +37,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 12か所すべてに歩いて行けることを、配置のテストで確認できる
-- [ ] 場所を見つけて、記録に残り、お礼を受け取るまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] 見つけた記録が、開き直しても、セーブを読み込んでも残る
-- [ ] 路地で、カメラと操作が引っかからない
+- [x] 12か所すべてに歩いて行けることを、配置のテストで確認できる
+- [x] 場所を見つけて、記録に残り、お礼を受け取るまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 見つけた記録が、開き直しても、セーブを読み込んでも残る
+- [x] 路地で、カメラと操作が引っかからない
 
 ## 優先度
 
@@ -55,3 +55,23 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`nooks`
+- ブラウザ（1ccca4e）: `nooks`、`nooks-390x844`、`nooks-320x568`、`nooks-568x320` 各8/8、失敗0
+- 基準3の開き直しは`prototype/test/nooks.test.js:136`、基準4の操作は`prototype/e2e/nooks.mjs:41`でも確かめる
+- 1ccca4eのあと、mainの取り込みで`prototype/`に0078の速さの改善が入った。このチケットのブラウザの確認は、9f17cf5では流し直していない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 12か所すべてに歩いて行ける | `prototype/src/areas/meadow/nooks.ts:18` | `prototype/test/nooks.test.js:51` | `prototype/README.md:516` | ed824e7 | pass |
+| 2 見つけて記録し、お礼を受け取る | `prototype/src/features/nooks.js:17` | `prototype/e2e/nooks.mjs:52` | `prototype/README.md:517` | 123ba09 | pass |
+| 3 開き直しても読み込んでも残る | `prototype/src/nook-book.ts:28` | `prototype/test/nooks.test.js:168` | `prototype/README.md:518` | 123ba09 | pass |
+| 4 路地でカメラと操作が引っかからない | `prototype/src/features/nooks.js:31` | `prototype/test/nooks.test.js:96` | `prototype/README.md:519` | 123ba09 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md`の「路地や隠れた場所を、歩いて見つけられる」を実現した。目標全体の完成は、別に判断する

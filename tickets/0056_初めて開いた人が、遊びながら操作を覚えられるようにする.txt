@@ -37,10 +37,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 記録のない状態から、案内に沿って最後まで進めることを、PCとスマートフォンの操作のブラウザでの確認で示せる
-- [ ] 途中で飛ばせて、開き直しても、また始めから出ない
-- [ ] これまでの記録がある人には、始めの案内が出ない
-- [ ] 縦向きと横向きのスマートフォンの大きさで、案内がボタン、地図、依頼の1行に重ならない
+- [x] 記録のない状態から、案内に沿って最後まで進めることを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 途中で飛ばせて、開き直しても、また始めから出ない
+- [x] これまでの記録がある人には、始めの案内が出ない
+- [x] 縦向きと横向きのスマートフォンの大きさで、案内がボタン、地図、依頼の1行に重ならない
 
 ## 優先度
 
@@ -55,3 +55,22 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`welcome`
+- ブラウザ（1ccca4e）: `welcome` 36/36、`welcome-390x844` 51/51、失敗0
+- 1ccca4eのあと、mainの取り込みで`prototype/`に0078の速さの改善が入った。このチケットのブラウザの確認は、9f17cf5では流し直していない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 案内に沿って最後まで進める | `prototype/src/welcome.ts:8` | `prototype/e2e/welcome.mjs:110` | `prototype/README.md:489` | 1c2b571 | pass |
+| 2 飛ばすと開き直しても出ない | `prototype/src/welcome.ts:95` | `prototype/test/welcome.test.js:100` | `prototype/README.md:490` | 1c2b571 | pass |
+| 3 記録がある人には出ない | `prototype/src/welcome.ts:58` | `prototype/test/welcome.test.js:26` | `prototype/README.md:491` | 1c2b571 | pass |
+| 4 スマートフォンの縦横で重ならない | `prototype/src/features/welcome.js:39` | `prototype/e2e/welcome.mjs:173` | `prototype/README.md:492` | 1c2b571 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.1.md`の「始めの数分で、歩く、車に乗る、依頼を受けることを、遊びながら覚えられる」を実現した。目標全体の完成は、別に判断する

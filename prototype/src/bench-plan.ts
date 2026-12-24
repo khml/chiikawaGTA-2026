@@ -20,8 +20,8 @@ export interface Scene {
   without?: Without;
 }
 
-/** 町の計算、描くこと、画素の4分の3、雨粒。 */
-export type Without = "steps" | "drawing" | "pixels" | "drops";
+/** 町の計算と、計算の回数を減らす粗い刻み。 */
+export type Without = "steps" | "coarse";
 
 type Place = Omit<Scene, "night">;
 
@@ -52,7 +52,7 @@ export const SCENES: Scene[] = [
   { name: "雪の日", area: "meadow", sky: "snow", season: "winter" },
 ];
 
-const LACKS: Record<Without, string> = { steps: "計算なし", drawing: "描かない", pixels: "画素1/4", drops: "雨粒なし" };
+const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
   const scene = SCENES.find((s) => s.name === name);
   return [scene, ...lacks.map((without) => ({ ...scene, name: `${name}・${LACKS[without]}`, without }))];
@@ -60,9 +60,8 @@ const compared = (name: string, lacks: Without[]): Scene[] => {
 
 /** 遅い原因を切り分ける組。同じ場面から仕事を1つずつ抜いて、どれを抜くと速くなるかを見る。 */
 export const WHY_SCENES: Scene[] = [
-  ...compared("草原・昼", ["steps", "drawing", "pixels"]),
-  ...compared("森・夜", ["steps", "drawing", "pixels"]),
-  ...compared("雨の日", ["steps", "drawing", "pixels", "drops"]),
+  ...compared("草原・昼", ["coarse", "steps"]),
+  ...["草原・夜", "森・夜", "頂上・昼", "雨の日", "雪の日"].flatMap((name) => compared(name, ["coarse"])),
 ];
 
 export const TARGETS = { fps: 40, heavyFps: 30, startup: 5 };
