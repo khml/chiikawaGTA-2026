@@ -16,6 +16,7 @@ import { starGeometry } from "../../props/things.js";
 import { PASSAGE_HALF } from "../../scenery.ts";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { field, flags } from "./area.ts";
+import { FIELD_NOOKS } from "./nooks.ts";
 import { buildFixtures } from "./attractions-view.js";
 import { MAZE, OUTER_SPOTS, PEN } from "./wide-plan.ts";
 
@@ -76,6 +77,8 @@ function clumpGeometry() {
 function* meadowGrass(area, scene) {
   const wind = uniform(0);
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
+    // 隠れた場所の飾りは草より低いので、生やすと埋もれる
+    ...FIELD_NOOKS.places.map((p) => ({ ...p, r: 1.7 })),
     ...OUTER_SPOTS.map((spot) => ({ ...spot, r: spot.r + 0.6 })),
     ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])

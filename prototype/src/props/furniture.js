@@ -30,6 +30,35 @@ const SHAPES = {
     s.add(ball, "#4b3426", [0, 0.95, -0.18], { scale: [0.08, 0.08, 0.02] });
     s.add(ball, "#8fc3e6", [0.14, 0.8, -0.23], { scale: [0.08, 0.07, 0.08] });
   },
+  "nook-bottleboat"(s) {
+    for (const x of [-0.22, 0.22]) s.add(box(0.08, 0.5, 0.3, 0.02), DARK_WOOD, [x, 0.25, 0]);
+    s.add(box(0.62, 0.05, 0.36, 0.01), WOOD, [0, 0.52, 0]);
+    // 中の舟が見えるよう、びんは底の半分と輪だけにする
+    s.add(rod(0.23, 0.23, 0.07, 16), "#a9e6e2", [0, 0.6, 0]);
+    for (const x of [-0.27, 0.27]) s.add(new THREE.TorusGeometry(0.2, 0.025, 6, 18), "#a9e6e2", [x, 0.77, 0], { rotate: [0, FLAT, 0] });
+    s.add(rod(0.07, 0.07, 0.14, 10), WOOD, [0.37, 0.77, 0], { rotate: [0, 0, FLAT] });
+    s.add(box(0.3, 0.1, 0.16, 0.04), "#d9675c", [-0.02, 0.69, 0]);
+    s.add(rod(0.012, 0.012, 0.3, 5), DARK_WOOD, [-0.02, 0.87, 0]);
+    s.add(rod(0.001, 0.13, 0.22, 4), CREAM, [0.05, 0.89, 0]);
+  },
+  "nook-ferris"(s) {
+    s.add(box(0.7, 0.08, 0.34, 0.02), DARK_WOOD, [0, 0.04, 0]);
+    for (const z of [-0.12, 0.12]) for (const x of [-1, 1]) s.add(box(0.05, 0.66, 0.04, 0.01), "#fff6e4", [x * 0.13, 0.37, z], { rotate: [0, 0, x * 0.38] });
+    s.add(new THREE.TorusGeometry(0.33, 0.025, 6, 24), "#f48fb1", [0, 0.68, 0]);
+    for (let i = 0; i < 3; i++) s.add(box(0.66, 0.025, 0.025, 0.008), "#fff6e4", [0, 0.68, 0], { rotate: [0, 0, (i * Math.PI) / 3] });
+    for (const [i, color] of ["#ffd166", "#8fd19e", "#9fc5f8", "#c3a6e8", "#f6a96b", "#7fd0c8"].entries()) {
+      const a = (i / 6) * Math.PI * 2;
+      s.add(ball, color, [Math.cos(a) * 0.33, 0.68 + Math.sin(a) * 0.33 - 0.04, -0.06], { scale: [0.08, 0.075, 0.07] });
+    }
+    s.add(ball, "#e2766a", [0, 0.68, -0.14], { scale: [0.05, 0.05, 0.04] });
+  },
+  "nook-hayseat"(s) {
+    s.add(rod(0.42, 0.46, 0.36, 16), "#e8c872", [0, 0.18, 0]);
+    s.add(rod(0.465, 0.47, 0.06, 16), "#a8774e", [0, 0.18, 0]);
+    s.add(ball, "#f3a6b4", [0, 0.39, -0.02], { scale: [0.33, 0.08, 0.3] });
+    s.add(box(0.66, 0.34, 0.16, 0.07), "#e8c872", [0, 0.56, 0.29]);
+    for (const x of [-0.2, 0.2]) s.add(ball, "#fffaf0", [x, 0.64, 0.2], { scale: [0.05, 0.05, 0.02] });
+  },
   vase(s) {
     s.add(rod(0.3, 0.3, 0.05, 16), WOOD, [0, 0.3, 0]);
     for (const [x, z] of [[-0.17, -0.12], [0.17, -0.12], [0, 0.19]]) s.add(rod(0.03, 0.03, 0.29, 6), DARK_WOOD, [x, 0.145, z]);
