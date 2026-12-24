@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../../layout.ts";
+import { rememberCoarse } from "../../coarse.js";
 import { glints } from "../../materials.js";
 import { inSteps } from "../../piecemeal.ts";
 import { forest as farWoods } from "../../props/backdrop.js";
@@ -151,13 +152,20 @@ function bigShroom({ r, color }) {
   return s.geometry();
 }
 
-function toadstoolGeometry(seed) {
+function toadstoolSculpture(seed, [large, small]) {
   const s = new Sculpture();
   const color = ["#ee7565", "#f5b84f", "#c79bd6"][seed];
-  mushroom(s, color, [0, 0], 0.72, seed);
-  mushroom(s, color, [0.66, 0.4], 0.36, seed + 2);
-  mushroom(s, color, [-0.55, 0.55], 0.24, seed + 4);
-  return s.geometry();
+  mushroom(s, color, [0, 0], 0.72, seed, large);
+  mushroom(s, color, [0.66, 0.4], 0.36, seed + 2, small);
+  mushroom(s, color, [-0.55, 0.55], 0.24, seed + 4, small);
+  return s;
+}
+
+function toadstoolGeometry(seed) {
+  const geometry = toadstoolSculpture(seed, [12, 12]).geometry();
+  // 部品ごとに粗くしても4分の1しか減らない。遠くでは見えない水玉を減らし、小さい2本はもっと粗くする
+  rememberCoarse(geometry, () => toadstoolSculpture(seed, [7, 4]).geometry());
+  return geometry;
 }
 
 function mossyStone(s, [x, z], size) {
