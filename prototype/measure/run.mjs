@@ -10,7 +10,7 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { runSuite } from "../e2e/browser.mjs";
 import { TICK_SECONDS } from "../src/ticks.ts";
-import { judge, LIMITS, spread } from "./judge.ts";
+import { confirm, judge, LIMITS, spread } from "./judge.ts";
 import { SCENES } from "../src/bench-plan.ts";
 import { forecast, PHONE, VERSION } from "./phone.ts";
 
@@ -205,28 +205,43 @@ async function main() {
   if (busy() && !options.force) throw new Error(`負荷平均が${loadavg()[0].toFixed(1)}で、正しく測れません。空いたVMで測るか、--force を付けてください`);
   const scenes = options.boot ? [] : SCENES.filter(({ name }) => !options.only || new RegExp(options.only).test(name));
   const versions = [await serve(options.base), await serve(options.site)];
-  const taken = [[], []];
   const errors = [];
   let crowded = false;
   const before = { at: Date.now(), stolen: stolenSeconds() };
-  for (let pair = 0; pair < Number(options.times); pair++) {
-    // 先に測る版が得をしないよう、対ごとに入れ替える
-    for (const side of pair % 2 ? [1, 0] : [0, 1]) {
-      const { values, failed } = await measure(versions[side].url, scenes);
-      taken[side].push(values);
-      errors.push(...failed.map(({ name, detail }) => `${side ? "いまの版" : "比べる版"} ${pair + 1}回目: ${name} ${detail}`));
+  const take = async (chosen) => {
+    const taken = [[], []];
+    for (let pair = 0; pair < Number(options.times); pair++) {
+      // 先に測る版が得をしないよう、対ごとに入れ替える
+      for (const side of pair % 2 ? [1, 0] : [0, 1]) {
+        const { values, failed } = await measure(versions[side].url, chosen);
+        taken[side].push(values);
+        errors.push(...failed.map(({ name, detail }) => `${side ? "いまの版" : "比べる版"} ${pair + 1}回目: ${name} ${detail}`));
+      }
+      crowded ||= overloaded();
+      console.log(`${pair + 1}/${options.times} 起動 ${taken.map((side) => show("起動", side.at(-1)["起動"] ?? NaN)).join(" → ")}`);
     }
-    crowded ||= overloaded();
-    console.log(`${pair + 1}/${options.times} 起動 ${taken.map((side) => show("起動", side.at(-1)["起動"] ?? NaN)).join(" → ")}`);
+    return taken;
+  };
+  const pairsOf = (taken, name) => taken.map((side) => side.map((values) => values[name] ?? NaN));
+  const taken = await take(scenes);
+  const rows = [...new Set(taken.flat().flatMap(Object.keys))].map((name) => {
+    const [base, now] = pairsOf(taken, name);
+    return { name, ...judge(base, now, LIMITS[kindOf(name)]), spread: spread(base, now) };
+  });
+  // 数は同じ版ならほとんど揺れないので、測り直さない
+  const doubtful = rows.filter(({ name, verdict }) => kindOf(name) === "time" && ["重くなった", "軽くなった"].includes(verdict));
+  let retaken = null;
+  if (doubtful.length) {
+    console.log(`差が出たので測り直す: ${doubtful.map(({ name, ratio }) => `${name} ${ratio.toFixed(2)}倍`).join("、")}`);
+    retaken = await take(scenes.filter((scene) => doubtful.some(({ name }) => name.startsWith(`${scene.name} `))));
+    for (const row of doubtful) {
+      const [base, now] = pairsOf(retaken, row.name);
+      Object.assign(row, { first: { ratio: row.ratio, verdict: row.verdict } }, confirm(row, base, now, LIMITS.time), { spread: spread(base, now) });
+    }
   }
   versions.forEach(({ close }) => close());
   const stolen = (stolenSeconds() - before.stolen) / ((Date.now() - before.at) / 1000);
 
-  const names = [...new Set(taken.flat().flatMap(Object.keys))];
-  const rows = names.map((name) => {
-    const [base, now] = taken.map((side) => side.map((values) => values[name] ?? NaN));
-    return { name, ...judge(base, now, LIMITS[kindOf(name)]), spread: spread(base, now) };
-  });
   for (const { name, base, now, ratio, verdict, spread: wobble } of rows) {
     console.log(`${verdict}\t${name}\t${show(name, base)} → ${show(name, now)}（${ratio.toFixed(2)}倍、揺れ${(wobble * 100).toFixed(1)}%）`);
   }
@@ -244,7 +259,7 @@ async function main() {
   if (stolen > MOST_STOLEN) console.log("ほかのVMにCPUを奪われていて、時間は当てになりません。描く回数と三角形だけを見てください");
   await mkdir(options.out, { recursive: true });
   const file = resolve(options.out, `${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, taken, errors }, null, 1));
+  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, taken, retaken, errors }, null, 1));
   console.log(file);
   if (count("重くなった")) process.exitCode = 1;
   if (count("測れなかった") || errors.length || crowded || stolen > MOST_STOLEN) process.exitCode = 2;
