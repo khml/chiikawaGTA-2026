@@ -44,3 +44,28 @@ blocks: []
 
 ## チケットステータス
 未着手
+
+## 残っていること
+
+2026-12-24に、版6d3da14で受け入れ基準と証拠を突き合わせた。行番号はこの版のもの。全部の基準の証拠はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/package.json:11` | なし | `prototype/README.md:9` | bec8800 | 型の点検は `tsc -p .` で exit 0（6d3da14）。テストの行がない |
+| 2 | `prototype/src/layout.js:5` | なし | `prototype/README.md:283` | c5270f6 | 未達。`src/layout.js`、`src/world.js`、`src/scenery.js`、`src/areas/meadow/area.js`、`src/areas/meadow/outskirts.js` などがJavaScriptのまま |
+| 3 | `prototype/src/main.js:1` | なし | なし | なし | 6d3da14で260行。行数を確かめるテストと、300行以下を述べる文書の行がない |
+| 4 | `prototype/package.json:10` | なし | `prototype/README.md:9` | なし | 計算の全件は、1ccca4eで1547件、不合格0（Workspaceの記録）。6d3da14では全件を流していない |
+
+### 確かめた結果
+
+- 型の点検（6d3da14）: `npx tsc -p .`、exit 0
+- 全件のブラウザの確認は、いま21254f4でVMに流している途中で、結果はここに入れていない。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準2: 残るJavaScriptの計算ファイルの移行。基準1、3: テストの行。基準3: 文書の行。基準4: 今の版の全件の結果
+
+### 再開の条件
+
+- 作る: 残る計算ファイルをTypeScriptへ移す（移す範囲を狭めるなら利用者の答えが要る）
+- 数字を測る: 今の版で `npm test` を全件流して記録する
