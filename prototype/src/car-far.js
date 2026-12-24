@@ -1,12 +1,13 @@
 // 傷んでいない車を、塗り、線、灯りを1つずつにまとめた形で描く。部品のままでは、1台に30回近くかかる。
 // 近い車は細かい形で、車輪だけを別にまとめ、窓、ハンドル、昼の灯りは元の部品を描く。遠い車は、すべてを粗い形にまとめる。
+// 遠い車の夜の灯りと、まとめた車の地面の明かりは、どの車も同じ形なので、町じゅうの分を1回ずつで描く。
 import * as THREE from "three";
 import { coarseOf, coarsePart } from "./coarse.js";
 import { DAMAGE_STAGES } from "./damage.ts";
 import { ORIGINAL_LAYER } from "./herd.js";
 import { InkMaterial } from "./materials.js";
 import { LIGHT_TONES } from "./props/car-parts.js";
-import { paintedLamp, TAIL_LIGHT } from "./props/night.js";
+import { glowDisc, litPane, paintedLamp, TAIL_LIGHT } from "./props/night.js";
 import { INK, mergeParts, toon } from "./style.js";
 
 // カメラからこれより遠い車は、すべてを粗い形にまとめて描く
@@ -25,6 +26,8 @@ const CABIN = new THREE.Color("#46586b");
 
 const [fill, ink, lamps] = [toon({ vertexColors: true }), new InkMaterial(INK), paintedLamp()];
 const EMPTY = new THREE.BufferGeometry();
+// 車と、前へ伸びる地面の明かりが入る大きさ
+const CAR_REACH_METERS = 6;
 
 /** 裏から見える面。まとめた形は、表だけを描く。 */
 function turnedOver(geometry) {
@@ -166,7 +169,55 @@ function* build(car, near) {
   const { joined, bodies } = yield* join(painted);
   const { joined: line } = yield* join(lined);
   const { joined: lamp } = yield* join(lit);
-  shapes.set(key, { joined, bodies, line, lamp, colors: new Map() });
+  shapes.set(key, { joined, bodies, line, lamp, glow: glowOf(car, near ? [] : lit), colors: new Map() });
+}
+
+/** 町じゅうの分をまとめて描く灯りの、車から見た置き方と色。 */
+function glowOf({ object, style }, lit) {
+  const pool = object.getObjectByName("pool");
+  return {
+    pools: pool ? [{ matrix: placeIn(object, pool), color: new THREE.Color(tonesOf(style).pool) }] : [],
+    bulbs: lit.map(({ geometry, matrix, color }) => {
+      const { radius } = geometry.parameters;
+      return { matrix: matrix.clone().scale(new THREE.Vector3(radius, radius, radius)), color: new THREE.Color(color) };
+    }),
+  };
+}
+
+/** 同じ形の灯りの、町じゅうの分。 */
+class Glows {
+  /** order は、ほかの半透明の物との描く順（renderOrder）。 */
+  constructor({ geometry, material }, order = 0) {
+    this.source = { geometry, material };
+    this.order = order;
+    this.group = new THREE.Group();
+    this.grow(64);
+  }
+
+  grow(capacity) {
+    this.mesh?.removeFromParent();
+    this.mesh?.dispose();
+    this.mesh = new THREE.InstancedMesh(this.source.geometry, this.source.material, capacity);
+    this.mesh.setColorAt(0, new THREE.Color());
+    // 映る車の分だけを選んで入れる
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+    this.mesh.count = 0;
+    this.mesh.renderOrder = this.order;
+    this.group.add(this.mesh);
+  }
+
+  /** @param {{ matrix: THREE.Matrix4, color: THREE.Color }[]} lights 町から見た置き方と色 */
+  show(lights) {
+    if (lights.length > this.mesh.instanceMatrix.count) this.grow(lights.length * 2);
+    const { mesh } = this;
+    mesh.count = lights.length;
+    mesh.visible = lights.length > 0;
+    lights.forEach(({ matrix, color }, i) => {
+      if (replace(mesh.instanceMatrix, i, matrix.elements)) mesh.instanceMatrix.needsUpdate = true;
+      if (replace(mesh.instanceColor, i, [color.r, color.g, color.b])) mesh.instanceColor.needsUpdate = true;
+    });
+  }
 }
 
 /** 値が変わったときだけ書き、変わったかを返す。同じ値を送り直すと、前のコマを描き終えるのを待つ機器がある。 */
@@ -197,6 +248,8 @@ function paintedIn({ joined, bodies, colors }, color) {
 }
 
 const spot = new THREE.Matrix4();
+const seen = new THREE.Frustum();
+const reach = new THREE.Sphere();
 
 /**
  * 1台の、描き方の切り替え。"部品" は元の部品のまま、"近い" と "遠い" はまとめた形。
@@ -209,6 +262,7 @@ class FarCar {
     this.way = "部品";
     /** 夜の灯りをともしている姿か。 */
     this.lit = false;
+    this.glow = { pools: [], bulbs: [] };
     /** まとめた形を選んだときの姿。 */
     this.model = null;
     this.color = 0;
@@ -237,7 +291,8 @@ class FarCar {
     return meters > FAR_METERS - (this.way === "遠い" ? SLACK_METERS : 0) ? "遠い" : "近い";
   }
 
-  show({ line, lamp, ...shape }, way) {
+  show({ line, lamp, glow, ...shape }, way) {
+    this.glow = glow;
     const { model } = this.car;
     const { color } = model.body;
     [paintedIn(/** @type {any} */ (shape), color), line, lamp].forEach((geometry, i) => (this.meshes[i].geometry = geometry));
@@ -257,9 +312,8 @@ class FarCar {
     const { object, model } = this.car;
     const joined = (part) => way === "遠い" || (way === "近い" && (isJoinedNear(this.car, part) || (this.lit && isDayLamp(model, part))));
     object.traverse((part) => {
-      if (part.userData.far) part.visible = way === "近い" || (way === "遠い" && part !== this.wheels);
-      // 地面の明かりは1つだけなので、そのまま描く
-      else if (part.isMesh && part.name !== "pool") part.layers.set(joined(part) ? ORIGINAL_LAYER : 0);
+      if (part.userData.far) part.visible = way === "近い" || (way === "遠い" && part !== this.wheels && part !== this.meshes[2]);
+      else if (part.isMesh) part.layers.set(joined(part) ? ORIGINAL_LAYER : 0);
     });
   }
 
@@ -281,6 +335,12 @@ export class FarCars {
     this.known = new Map();
     /** 作りかけの形。 */
     this.work = null;
+    // 車の窓は透けるのに奥行きを書くので、窓より後に描くと、窓越しの明かりが消える
+    this.pools = new Glows(glowDisc(1.15, 2.1, "#ffffff"), -1);
+    this.bulbs = new Glows(litPane(coarsePart(new THREE.SphereGeometry(1, 12, 8)), "#ffffff", "#ffffff"));
+    /** 町に足す、灯りの入れ物。 */
+    this.glows = new THREE.Group();
+    this.glows.add(this.pools.group, this.bulbs.group);
   }
 
   /**
@@ -313,9 +373,31 @@ export class FarCars {
         own.meshes[1].visible = own.way === "近い" || (own.way === "遠い" && meters < LINELESS_METERS);
       }
     }
-    if (!this.work) return;
-    this.advance(milliseconds);
-    if (milliseconds === Infinity) this.look(camera, groups, milliseconds);
+    if (this.work) {
+      this.advance(milliseconds);
+      if (milliseconds === Infinity) return this.look(camera, groups, milliseconds);
+    }
+    this.shine(camera, groups);
+  }
+
+  /** 画面に入る車の灯りを集める。昼は描かれないので、集めない。 */
+  shine(camera, groups) {
+    const pools = [];
+    const bulbs = [];
+    if (lamps.visible) {
+      camera.updateMatrixWorld();
+      seen.setFromProjectionMatrix(spot.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+      for (const car of groups.flat()) {
+        const { way, glow } = this.known.get(car);
+        if (way === "部品" || !seen.intersectsSphere(reach.set(car.object.position, CAR_REACH_METERS))) continue;
+        car.object.updateWorldMatrix(true, false);
+        const place = ({ matrix, color }) => ({ matrix: matrix.clone().premultiply(car.object.matrixWorld), color });
+        pools.push(...glow.pools.map(place));
+        if (way === "遠い") bulbs.push(...glow.bulbs.map(place));
+      }
+    }
+    this.pools.show(pools);
+    this.bulbs.show(bulbs);
   }
 
   /** 形ができるまで、車は細かいまま描かれる。まとめて作ると、起動やエリアの出入りで止まって見える。 */

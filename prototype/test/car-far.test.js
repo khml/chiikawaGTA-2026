@@ -6,16 +6,17 @@ import { FarCars } from "../src/car-far.js";
 import { CAR_TYPES, plainStyle } from "../src/car-types.ts";
 import { CarDamage } from "../src/damage.ts";
 import { DamageLook } from "../src/props/car-damage.js";
-import { createHeadlights, setLamps } from "../src/props/night.js";
+import { createHeadlights, setHeadlightTone, setLamps } from "../src/props/night.js";
 
 const PINK = "#ff9fb5";
 
 /** 原点から dz だけ先に車がある、夜の道。 */
 function road(car, dz) {
-  setLamps(1);
   car.object.add(createHeadlights());
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
+  camera.lookAt(0, 0, 1);
   const farCars = new FarCars(() => {});
+  setLamps(1);
   const look = () => {
     farCars.look(camera, [[car]]);
     while (farCars.work) farCars.look(camera, [[car]]);
@@ -30,10 +31,10 @@ function road(car, dz) {
   /** three.js が描く物。 */
   const drawn = () => {
     const found = [];
-    car.object.traverseVisible((/** @type {any} */ o) => o.isMesh && o.material.visible && o.layers.test(camera.layers) && found.push(o));
+    for (const root of [car.object, farCars.glows]) root.traverseVisible((/** @type {any} */ o) => o.isMesh && o.material.visible && o.layers.test(camera.layers) && found.push(o));
     return found;
   };
-  return { car, camera, at, drawn, look };
+  return { car, camera, at, drawn, look, farCars };
 }
 const parked = () => new Car(PINK, 0, 0, 0);
 const passing = () => new TrafficView({ x: 0, z: 0, heading: 0, speed: 0, damage: new CarDamage() }, PINK);
@@ -124,9 +125,9 @@ test("近くの傷んでいない車は、夜でも、停めた車を7回、町�
 
 test("どの種類と飾りの車も、近くのまとめた形は、元の部品と同じ大きさで、同じ所にある", () => {
   for (const type of Object.keys(CAR_TYPES)) {
-    const { car, drawn, look } = road(styled({ type, flag: "flag", rack: "rack", sticker: "star" }), 10);
+    const { car, drawn, look, farCars } = road(styled({ type, flag: "flag", rack: "rack", sticker: "star" }), 10);
     // 夜の灯りも車体の外へ出ているので、地面の明かりのほかは、すべて比べる
-    const box = () => drawn().filter(({ name }) => name !== "pool").reduce((all, mesh) => all.expandByObject(mesh, true), new THREE.Box3());
+    const box = () => drawn().filter(({ name, parent }) => name !== "pool" && parent !== farCars.pools.group).reduce((all, mesh) => all.expandByObject(mesh, true), new THREE.Box3());
     const whole = box();
     car.tumbling = true;
     look();
@@ -172,6 +173,68 @@ test("乗れる車のハンドルと、昼のブレーキの灯りは、近く�
   look();
   assert.equal(day().length, 3);
   setLamps(1);
+});
+
+test("まとめて描く前照灯、尾灯、地面の明かりは、元の部品と同じ所に、同じ色でともる", () => {
+  const car = styled({ light: "sky" });
+  const { at, farCars } = road(car, 30);
+  setHeadlightTone(car.object, "sky");
+  car.object.rotation.y = 0.7;
+  at(30);
+  const lights = ({ mesh }) => Array.from({ length: mesh.count }, (_, i) => {
+    const [matrix, color] = [new THREE.Matrix4(), new THREE.Color()];
+    mesh.getMatrixAt(i, matrix);
+    mesh.getColorAt(i, color);
+    return { at: new THREE.Vector3().setFromMatrixPosition(matrix), size: matrix.getMaxScaleOnAxis(), color };
+  });
+  const { children } = car.object.getObjectByName("headlights");
+  const spots = children.filter(({ name }) => name !== "pool");
+  const [bulbs, pools] = [lights(farCars.bulbs), lights(farCars.pools)];
+  assert.deepEqual([bulbs.length, pools.length], [spots.length, 1]);
+  const same = (light, part) => {
+    assert.ok(light.at.distanceTo(part.getWorldPosition(new THREE.Vector3())) < 1e-4);
+    assert.ok(["r", "g", "b"].every((c) => Math.abs(light.color[c] - part.material.color[c]) < 1e-5));
+  };
+  spots.forEach((part, i) => {
+    same(bulbs[i], part);
+    assert.ok(Math.abs(bulbs[i].size - part.geometry.parameters.radius) < 1e-5);
+  });
+  assert.ok(farCars.bulbs.mesh.material.visible && farCars.pools.mesh.material.visible);
+  same(pools[0], children.find(({ name }) => name === "pool"));
+});
+
+test("地面の明かりは、どの向きから見ても、窓より先に描くので、窓越しにも見える", () => {
+  const { car, drawn, farCars, camera } = road(parked(), 10);
+  const panes = drawn().filter(({ material }) => material.transparent && !material.userData.glow);
+  assert.ok(panes.length > 0);
+  const many = Array.from({ length: 70 }, () => car);
+  for (const cars of [[car], many]) {
+    farCars.look(camera, [cars], Infinity);
+    assert.ok(panes.every(({ renderOrder }) => farCars.pools.mesh.renderOrder < renderOrder));
+  }
+});
+
+test("昼と、画面の外の車の灯りは、描かない", () => {
+  const { look, at, farCars } = road(parked(), 30);
+  assert.equal(farCars.pools.mesh.visible, true);
+  setLamps(0);
+  look();
+  assert.equal(farCars.pools.mesh.visible, false);
+  setLamps(1);
+  at(-30);
+  assert.deepEqual([farCars.pools.mesh.count, farCars.bulbs.mesh.count], [0, 0]);
+});
+
+test("車が増えても、灯りは1台も欠けない", () => {
+  const { camera, farCars } = road(parked(), 30);
+  const many = Array.from({ length: 90 }, () => {
+    const car = parked();
+    car.object.add(createHeadlights());
+    car.object.position.z = 40;
+    return car;
+  });
+  farCars.look(camera, [many], Infinity);
+  assert.deepEqual([farCars.pools.mesh.count, farCars.bulbs.mesh.count], [90, 360]);
 });
 
 test("近くで色や種類を替えると、すぐに替わる", () => {
