@@ -159,6 +159,17 @@ describe("止めてある車の休み", () => {
     assert.ok(car.resting && car.up > 0.99, `${car.resting} ${car.up}`);
   });
 
+  // 人が車で止まるのは、車の置き場所（state）を見る町の当たりの計算の役目で、物理では当たらない
+  it("人が車体に重なる所まで来ても、休んだまま動かない", () => {
+    const { car, physics, go } = parked();
+    const before = car.pose;
+    let x = 3;
+    go(3, () => physics.movePeople([{ key: "歩く人", x: (x = Math.max(0.9, x - 0.05)), y: 0, z: 0, r: 0.35, mass: 32 }]));
+    assert.ok(car.resting);
+    assert.deepEqual(car.pose, before);
+    assert.equal(physics.heldBack("歩く人"), null);
+  });
+
   it("ぶつけられた反動でも起きる", () => {
     const { car, go } = parked();
     car.jolt({ x: 1, z: 0 }, 3);
