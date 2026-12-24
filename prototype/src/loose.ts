@@ -94,6 +94,10 @@ export function looseIn({ id, center }: AreaSpot): Home[] {
 
 const STILL = { x: 0, y: 0, z: 0 };
 const MOVED = 0.3;
+// 囲いに当たって戻るときに残る速さの割合。0にすると、茂みの中で止まって見えなくなる
+const FENCE_BOUNCE = 0.4;
+// 囲いから離しておく長さ。いちばん大きい物でも、茂みからはみ出して見える
+const FENCE_GAP = 0.6;
 
 /** 物の並びと、散らかった物を元の場所へ戻す決まり。 */
 export class LooseThings {
@@ -109,10 +113,16 @@ export class LooseThings {
     });
   }
 
-  /** player が離れていて、しばらくたった物を戻す。外へ出た物は、すぐに戻す。 */
+  /**
+   * player が離れていて、しばらくたった物を戻す。
+   * 囲いを越えた物は、その場で跳ね返す。元の場所へ戻すと、目の前で急に消えて見える。地面の下へ落ちた物だけは、すぐに戻す。
+   */
   update(dt: number, player: Point) {
     for (const thing of this.list) {
-      if (!thing.body.isSleeping()) thing.at = thing.body.translation();
+      if (!thing.body.isSleeping()) {
+        this.physics.keepInside(thing.body, FENCE_GAP, FENCE_BOUNCE);
+        thing.at = thing.body.translation();
+      }
       const { home, at } = thing;
       if (!this.physics.isInside(at)) {
         this.putBack(thing);

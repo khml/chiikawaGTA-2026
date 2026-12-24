@@ -10,6 +10,8 @@ import { createWorld } from "../src/world.js";
 
 const world = createWorld(Object.values(AREAS));
 const SPACING = 6;
+// 1刻みにこれより動いたら、飛んだのではなく、別の場所へ移されている
+const LEAP = 1;
 before(loadPhysics);
 
 const inside = ({ x, z }, margin) => world.bounds.some((b) =>
@@ -42,9 +44,9 @@ for (const area of world.areas) {
   });
 }
 
-// 小物は壁の上やすき間から外へ飛べるので、壁ではなく、元の場所へ戻す決まりまで通して確かめる
+// 小物は壁の上やすき間から外へ飛べるので、壁ではなく、囲いで跳ね返す決まりまで通して確かめる
 for (const area of world.areas) {
-  it(`${area.id}の四方の端へ、小物が最高速で飛んでも、外へ出たままにならない`, () => {
+  it(`${area.id}の四方の端へ、小物が最高速で飛んでも、外へ出ず、元の場所へ急に消えない`, () => {
     const { center, half } = area;
     const kinds = Object.keys(LOOSE_KINDS);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -59,9 +61,12 @@ for (const area of world.areas) {
       const things = new LooseThings(physics, places);
       for (const { body } of things.list) body.setLinvel({ x: dx * TURBO_SPEED, y: 3, z: dz * TURBO_SPEED }, true);
       for (let i = 0; i < 3 / TICK_SECONDS; i++) {
+        const before = things.list.map(({ body }) => body.translation());
         physics.step();
         things.update(TICK_SECONDS, center);
-        for (const { kind, body } of things.list) {
+        for (const [n, { kind, body }] of things.list.entries()) {
+          const now = body.translation();
+          assert.ok(Math.hypot(now.x - before[n].x, now.z - before[n].z) < LEAP, `${kind} ${dx},${dz} ${JSON.stringify([before[n], now])}`);
           assert.ok(physics.isInside(body.translation()), `${kind} ${dx},${dz} ${JSON.stringify(body.translation())}`);
         }
       }
