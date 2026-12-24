@@ -70,6 +70,8 @@ function arrowMesh(scene, size, material, y) {
   mesh.position.y = y;
   mesh.frustumCulled = false;
   mesh.count = 0;
+  // 0個でも見せておくと、描く準備の計算が1つ分かかる
+  mesh.visible = false;
   scene.add(mesh);
   return mesh;
 }
@@ -105,6 +107,7 @@ function createArrows(scene) {
       }
       for (const mesh of meshes) {
         mesh.count = count;
+        mesh.visible = count > 0;
         mesh.instanceMatrix.needsUpdate = true;
       }
     },
@@ -429,7 +432,7 @@ export function create(town) {
       return [box.left + x, box.top + y];
     },
     get pin() { return pin; },
-    get arrows() { return arrows.meshes[1].count; },
+    get arrows() { return arrows.meshes.every(({ visible }) => visible) ? arrows.meshes[1].count : 0; },
     get open() { return sheet.open; },
     get box() { return sheet.box; },
     close: () => sheet.hide(),
