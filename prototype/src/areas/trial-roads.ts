@@ -27,7 +27,8 @@ const PLANS: Partial<Record<TownId, (r: number, entry: Point, nodes: Record<stri
     links: [...round("gate", "se", "sw", "nw", "top", "ne", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
   }),
   field: (r, entry, { north }) => ({
-    nodes: { ...corners(r), gate: [entry.x, r], top: [north.x, -r] }, exits: { north: "top" },
+    // 入口の道が短いと、両側から来た車が向き合ったまま動けなくなる
+    nodes: { ...corners(r), gate: [entry.x, r + 1], top: [north.x, -r] }, exits: { north: "top" },
     links: [...round("gate", "sw", "nw", "top", "ne", "se", "gate"), ["gate", "entry", 0], ["top", "north", 0]],
   }),
   // 南は海なので、東西の浜で止めて、いまの道へ戻す
