@@ -63,7 +63,9 @@ export function oneOfEachShader(scene, camera, known) {
 /** いまは隠してある物も含めて、いつか camera に映る物。夜の飾りや冬の氷は、出すときに初めて描かれる。 */
 const everDrawnIn = (scene, camera) => {
   const found = [];
-  scene.traverse((o) => (o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.layers.test(camera.layers) && !Array.isArray(o.material) && found.push(o));
+  scene.traverse((o) => (o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.layers.test(camera.layers)
+    // 出すときに形を入れる物は、入るまで頼めない
+    && o.geometry.attributes.position && !Array.isArray(o.material) && found.push(o));
   return found;
 };
 

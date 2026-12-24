@@ -121,8 +121,8 @@ function behind() {
     },
   };
   const drawing = createDrawing(renderer, town.scene, town.camera, new THREE.DirectionalLight());
-  const run = async () => {
-    for (let now = 0; now < 20; now += 0.05) {
+  const run = async (start = 0) => {
+    for (let now = start; now < start + 20; now += 0.05) {
       drawing.ahead(now);
       await new Promise(setImmediate);
     }
@@ -195,4 +195,18 @@ test("カメラに近い物から頼む", async () => {
   meshes.forEach((mesh) => mesh.updateMatrixWorld());
   await run();
   assert.equal(orders[0].material, meshes[7].material);
+});
+
+test("形がまだ入っていない物は頼まず、入ったあとの見直しで頼む", async () => {
+  const { orders, drawing, scene, run } = behind();
+  drawing.glow = false;
+  const later = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial());
+  later.visible = false;
+  scene.add(later);
+  const asked = () => orders.some(({ material }) => material === later.material);
+  await run();
+  assert.ok(!asked());
+  later.geometry = new THREE.BoxGeometry();
+  await run(20);
+  assert.ok(asked());
 });
