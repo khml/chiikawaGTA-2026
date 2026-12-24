@@ -28,6 +28,25 @@ test("役割のある4人全員に、朝昼夕夜の予定がある", () => {
   }
 });
 
+test("1日のどの時刻でも、その時刻を含むこまと、その前にいたこまを示す", () => {
+  const split = new Routine(world.areas.flatMap((area) => area.local.residents ?? []));
+  const spots = routine.stopsOf("cook").slice(0, 3);
+  split.change("cook", "day", spots);
+  split.change("explorer", "night", [spots[0], "post"]);
+  for (const plan of [routine, split]) {
+    for (const who of WHO) {
+      const stops = plan.stopsOf(who);
+      for (let time = 0; time < CYCLE_SECONDS; time += 0.25) {
+        const { stop, from, elapsed } = plan.due(who, time);
+        const i = stops.findIndex(({ slot, start }) => slot === stop.slot && start === stop.start);
+        assert.ok(elapsed >= 0 && elapsed <= stop.seconds + 1e-6, `${who}の${time}秒`);
+        assert.deepEqual(stop, stops[i]);
+        assert.deepEqual(from, stops.at(i - 1), `${who}の${time}秒の、前のこま`);
+      }
+    }
+  }
+});
+
 test("利用者が見ていてもいなくても、1日の間に4か所すべてに、その時間帯のうちに着く", () => {
   const DT = 0.5;
   for (const who of WHO) {

@@ -131,21 +131,26 @@ export class Routine {
     return { reach: REACH, ...spot, area, post: entry === "post", ...when, key: `${area},${spot.x},${spot.z},${spot.doing}` };
   }
 
+  stopsIn(who: string, { slot, start }: { slot: Slot; start: number }): Stop[] {
+    const entries = this.entriesOf(who, slot);
+    const seconds = slotSeconds(slot) / entries.length;
+    return entries.map((entry, i) => this.stopAt(who, entry, { slot, seconds, start: wrap(start + seconds * i) }));
+  }
+
   /** 1日分のこま。朝から順。 */
   stopsOf(who: string): Stop[] {
-    return SLOTS.flatMap(({ slot, start }) => {
-      const entries = this.entriesOf(who, slot);
-      const seconds = slotSeconds(slot) / entries.length;
-      return entries.map((entry, i) => this.stopAt(who, entry, { slot, seconds, start: wrap(start + seconds * i) }));
-    });
+    return SLOTS.flatMap((slot) => this.stopsIn(who, slot));
   }
 
   /** time に向かっている（着いている）こまと、その前にいたこま。 */
   due(who: string, time: number): Due {
-    const stops = this.stopsOf(who);
+    // 住人の数だけ毎刻み呼ぶので、1日分は作らない
     const t = wrap(time);
-    const i = stops.findIndex(({ start, seconds }) => wrap(t - start) < seconds);
-    return { stop: stops[i], from: stops[(i - 1 + stops.length) % stops.length], elapsed: wrap(t - stops[i].start) };
+    const now = SLOTS.findIndex(({ slot, start }) => wrap(t - start) < slotSeconds(slot));
+    const stops = this.stopsIn(who, SLOTS[now]);
+    // 割り算の誤差で、終わりぎわに次のこまを指さないようにする
+    const i = Math.min(stops.length - 1, Math.floor(wrap(t - SLOTS[now].start) / stops[0].seconds));
+    return { stop: stops[i], from: stops[i - 1] ?? this.stopsIn(who, SLOTS.at(now - 1)).at(-1), elapsed: wrap(t - stops[i].start) };
   }
 }
 
