@@ -1,4 +1,6 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
+import { SIZES } from "../../area-sizes.ts";
+import { trialRoads } from "../trial-roads.ts";
 import type { Point } from "../../movement.ts";
 import type { Mission, Play, Player } from "../../missions.ts";
 import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.ts";
@@ -7,6 +9,7 @@ import { across, hedge, type Landmark, missionSpots, passageHedge, scatter, soli
 import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "east";
+const half = SIZES.festival;
 const entry = outward(side, -21);
 
 const network = createNetwork({
@@ -21,7 +24,7 @@ const { roadside } = network;
 export const plaza = { x: 0.5, z: -0.5, r: 9.6 };
 export const ferris = { x: 23.5, z: 0, radius: 6, hub: 7.7, gondolas: 8 };
 /** 通路の上に立てる入口の門。柱が茂みに食い込まないよう、通路の茂みどうしの間に立てる。 */
-export const gate = { ...outward(side, -32.2), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
+export const gate = { ...outward(side, -(half + 2.2)), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
 
 const circuits = createCircuits([
   { x: -9.5, z: 9, rx: 3.4, rz: 3 }, { x: 10, z: 8, rx: 2.8, rz: 3.4 }, { x: -8.8, z: -10.6, rx: 2.8, rz: 1.8 },
@@ -162,7 +165,7 @@ const trimmings = scatter(land, [
   { kind: "balloons", count: 10, r: 0.55, solid: 0.18 }, { kind: "tub", count: 20, r: 0.5 },
 ], [...clear, ...outer, { x: plaza.x, z: plaza.z, r: 9 }, { x: -15.5, z: 0.6, r: 5 }]);
 
-const plants = [...hedge(), ...passageHedge(side), ...outer, ...trimmings];
+const plants = [...hedge(half), ...passageHedge(side, half), ...outer, ...trimmings];
 
 const solids = [
   // 観覧車は細長いので、円を並べて囲む
@@ -174,8 +177,8 @@ const solids = [
   })),
 ];
 
-export const festival = {
-  id: "festival", name: "お祭り広場", side, entry: "entry", ...network,
+export const festival = trialRoads({
+  id: "festival", name: "お祭り広場", side, entry: "entry", ...network, half,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("northwest", "north", 0.5, 0.8),
   errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 160, reward: 190 },
@@ -188,4 +191,4 @@ export const festival = {
   paintMap(c: CanvasRenderingContext2D, disc: (...args: any[]) => void) {
     disc(plaza.x, plaza.z, plaza.r, plaza.r, "#fbe3c4");
   },
-};
+});

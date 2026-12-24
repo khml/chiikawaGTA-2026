@@ -1,7 +1,7 @@
 // 大きな森の見た目。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../../layout.ts";
 import { glints } from "../../materials.js";
 import { inSteps } from "../../piecemeal.ts";
 import { forest as farWoods } from "../../props/backdrop.js";
@@ -19,12 +19,12 @@ const EYE = "#3d2f28";
 const puff = new THREE.SphereGeometry(1, 9, 6);
 const leafShape = new THREE.SphereGeometry(1, 6, 3);
 
-function layGround(scene) {
-  flat(new THREE.CircleGeometry(43, 64).rotateX(-Math.PI / 2), "#b7d083", 0.004, scene);
+function layGround(area, scene) {
+  flat(new THREE.CircleGeometry(area.half + 13, 64).rotateX(-Math.PI / 2), "#b7d083", 0.004, scene);
   // 木もれ日。明るい丸と木の影の丸を、重ならない高さでまぜる
   for (let i = 0; i < 150; i++) {
     const a = i * 2.39996;
-    const r = 31 * Math.sqrt((i + 0.5) / 150);
+    const r = (area.half + 1) * Math.sqrt((i + 0.5) / 150);
     const sunny = i % 3 !== 0;
     const size = sunny ? 0.45 + (i % 5) * 0.2 : 1.4 + (i % 4) * 0.5;
     flat(puddle({ x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.25, rz: size }, 0.14, i),
@@ -292,9 +292,10 @@ function greenery(scene) {
 /** 囲いの外に並ぶ大木。通路のところは空ける。 */
 function outerTrunks(area, scene) {
   const s = new Sculpture();
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + 0.07;
-    const reach = 33 + (i % 3) * 1.6;
+  const count = Math.round((26 * area.half) / HALF_SIZE);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + 0.07;
+    const reach = area.half + 3 + (i % 3) * 1.6;
     const [x, z] = [Math.cos(a) * reach, Math.sin(a) * reach];
     if (area.toRiver?.({ x, z }) < 4 || area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
     const girth = 0.75 + (i % 4) * 0.18;
@@ -448,11 +449,11 @@ const HATS = {
 export const markers = Object.fromEntries(Object.entries(HATS).map(([kind, [body, hat]]) => [kind, (target) => hider(target, body, hat)]));
 
 export const build = inSteps(function* (area, scene) {
-  layGround(scene);
+  layGround(area, scene);
   yield;
   paths(area, { trail: "#e6d9a4", parking: "#e2c999", edge: "#b08a5e", road: "#f3dfb4" }, scene);
   yield;
-  growGrass(area, scene);
+  growGrass(area, scene, undefined, { reach: area.half + 3 });
   yield;
   farWoods(area, scene);
   yield;
@@ -465,7 +466,7 @@ export const build = inSteps(function* (area, scene) {
   // 道のそばと木立の間に、まばらに飛ばす
   const fly = fireflies(Array.from({ length: 36 }, (_, i) => {
     const a = i * 2.39996;
-    const r = 24 * Math.sqrt((i + 0.5) / 36);
+    const r = (area.half - 6) * Math.sqrt((i + 0.5) / 36);
     return [Math.cos(a) * r, 0.7 + (i % 5) * 0.35, Math.sin(a) * r];
   }));
   scene.add(fly.points);

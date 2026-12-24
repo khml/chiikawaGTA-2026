@@ -96,6 +96,8 @@ const result = await build({
   write: false,
   format: "iife",
   target: "es2022",
+  // 目標の広さの町を試す版（src/area-sizes.ts）
+  define: { WIDE_TOWNS: String(process.env.WIDE_TOWNS === "1") },
   charset: "utf8",
   plugins: [onlyWebGPU, compactModels, separateWasm, ...(extra ? [withExtraArea] : [])],
 });
