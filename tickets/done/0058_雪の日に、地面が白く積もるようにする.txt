@@ -1,7 +1,7 @@
 ---
 id: "0058"
 title: "雪の日に、地面が白く積もるようにする"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["visual", "world"]
 depends_on: []
@@ -38,10 +38,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 5つのエリアの雪の日の昼と夜の画面写真で、地面が白く、道、人、目的地を見分けられる
-- [ ] 降り始めから積もり、やんで溶けるまで、少しずつ変わることを確認できる
-- [ ] 晴れ、くもり、雨の日と、ほかの季節の見た目が変わらない
-- [ ] 夜の大きな森で、描く三角形が、雪のないときより増えない
+- [x] 5つのエリアの雪の日の昼と夜の画面写真で、地面が白く、道、人、目的地を見分けられる
+- [x] 降り始めから積もり、やんで溶けるまで、少しずつ変わることを確認できる
+- [x] 晴れ、くもり、雨の日と、ほかの季節の見た目が変わらない
+- [x] 夜の大きな森で、描く三角形が、雪のないときより増えない
 
 ## 優先度
 
@@ -55,29 +55,23 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
-## 残っていること
+## 完了証跡 canonical-v1
 
-2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、4件のうち3件（基準2、3、4）。全部はそろっていないので、基準の欄は変えていない。
+- 確認した版: 00f5685（2026-12-24）。行番号もこの版のもの
+- 計算（96e4468）: `npm test`、1612件、不合格0、exit 0。そのあと`prototype/src`は変えていない
+- ブラウザ（00f5685の`prototype/src`）: `npm run test:browser -- weather`、2つの画面の大きさで43件、不合格0、exit 0。夜の大きな森の三角形は、晴れ416662、雪378404
+- 写真（b7c3c46、390×844、WebGL）: 5つのエリアの雪の日の昼と夜。このあと雪の描き方のファイル`prototype/src/snowy-ground.js`は変えていない
+- WebGPUで描く機器での見た目は確かめていない。基準には含まれず、0039で扱う
 
-| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `prototype/src/snowy-ground.js:59` | `prototype/e2e/weather.mjs:85` | `docs/product/product-2.1.md:27` | bd7d77b、4f44f27 | 今の版の写真を見ていない |
-| 2 | `prototype/src/snowy-ground.js:34` | `prototype/test/weather.test.js:55` | `prototype/README.md:28` | bd7d77b | 3つそろう |
-| 3 | `prototype/src/snowy-ground.js:26` | `prototype/test/weather.test.js:68` | `prototype/README.md:29` | 1781a90 | 3つそろう。地面の色を変えるただ1つの量（積もった雪）が0のままであることを確かめる。画面の見た目は写真で比べていない |
-| 4 | `prototype/src/snowy-ground.js:65` | `prototype/e2e/weather.mjs:160` | `prototype/README.md:28` | 4c9cf25 | weather は全件の後半で合格（20/20、23/23）。夜の雪は晴れより約4万少ない（Workspaceの記録）。3つそろう |
+| 1 雪の日の昼と夜の写真で、地面が白く、道、人、目的地を見分けられる | `prototype/src/snowy-ground.js:59` | `prototype/e2e/weather.mjs:85` | `docs/looks.md:42` | bd7d77b、00f5685 | pass。写真はエージェントが見て判断した。利用者は見ていない |
+| 2 積もるときも溶けるときも、少しずつ変わる | `prototype/src/snowy-ground.js:34` | `prototype/test/weather.test.js:55` | `prototype/README.md:28` | bd7d77b | pass |
+| 3 ほかの天気と季節の見た目が変わらない | `prototype/src/snowy-ground.js:26` | `prototype/test/weather.test.js:68` | `prototype/README.md:29` | 1781a90 | pass |
+| 4 夜の大きな森で、三角形が増えない | `prototype/src/snowy-ground.js:65` | `prototype/e2e/weather.mjs:160` | `docs/product/product-2.1.md:27` | 4c9cf25 | pass |
 
-### 確かめた結果
+### 目標への貢献
 
-- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
-- ブラウザ: weather は全件の後半（21254f4、171本中169本合格。不合格はdailyの2本だけで、道具の日付が原因。b7c3c46で22/22）で合格
-- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
-
-### 足りないもの
-
-- 基準1: 写真
-
-### 再開の条件
-
-- 写真を撮って見る: 5つのエリアの雪の日の昼と夜（10枚、390×844）。古い版の写真は枝の作業場所にあるが、見ていない
+- `docs/product/product-2.1.md` の「雪の日に、白くなった地面を歩ける」を満たす。目標全体の完成は、別に判断する
