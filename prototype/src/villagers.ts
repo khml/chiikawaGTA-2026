@@ -84,6 +84,24 @@ export function villagerLooks(areas: PopulatedArea[]) {
   return areas.map((area, i) => [...walkers.get(area), ...posted[i]]);
 }
 
+// 手足の動きは1人ずつ重い。遠くでは小さくしか見えないので、間を空けて、まとめて進める
+const DISTANT_METERS = 22;
+const DISTANT_SECONDS = 1 / 20;
+
+/** 住人の手足を、いつ、何秒分動かすか。 */
+export class Gait {
+  owed = 0;
+
+  /** いま動かす秒数。まだ動かさないなら0。 */
+  take(dt: number, distance: number) {
+    this.owed += dt;
+    if (distance > DISTANT_METERS && this.owed < DISTANT_SECONDS - 1e-6) return 0;
+    const { owed } = this;
+    this.owed = 0;
+    return owed;
+  }
+}
+
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
 export function speechOf(
   { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post, doingLine }: Partial<Villager> & { remarks?: string[] },

@@ -2,14 +2,11 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { applyPose, releasePose } from "./pose.js";
-import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { FLEE_SPEED, Gait, speechOf, VILLAGER_SPEED } from "./villagers.ts";
 import { place, Sculpture } from "./style.js";
 import { groundAt } from "./terrain.ts";
 
 const BUBBLE_HEIGHT = 0.34;
-// 手足の動きは1人ずつ重い。遠くでは小さくしか見えないので、間を空けて、まとめて進める
-const DISTANT_METERS = 22;
-const DISTANT_SECONDS = 1 / 20;
 
 export function createBubble() {
   const canvas = document.createElement("canvas");
@@ -69,6 +66,7 @@ export class VillagerView {
     this.voice = voice;
     this.state = state;
     this.index = index;
+    this.gait = new Gait();
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
     this.object = this.character.object;
     this.character.hideOffscreen();
@@ -86,12 +84,10 @@ export class VillagerView {
     this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
-    this.owed = (this.owed ?? 0) + dt;
-    const distant = viewer && Math.hypot(x - viewer.x, z - viewer.z) > DISTANT_METERS;
-    if (!distant || this.owed >= DISTANT_SECONDS - 1e-6) {
-      this.character.animate(this.owed, moving);
-      this.posing(this.owed, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
-      this.owed = 0;
+    const seconds = this.gait.take(dt, viewer ? Math.hypot(x - viewer.x, z - viewer.z) : 0);
+    if (seconds) {
+      this.character.animate(seconds, moving);
+      this.posing(seconds, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
     }
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
   }
