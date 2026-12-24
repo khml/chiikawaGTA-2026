@@ -8,7 +8,7 @@ import { CarBody, REST_HEIGHT } from "../src/car-body.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
 import { CAR_CLIMB, clearHeight, climbStep, groundAt, gradeAlong, tooSteep, useGround, WALK_CLIMB } from "../src/terrain.ts";
-import { TICK_SECONDS } from "../src/ticks.ts";
+import { COARSE_TICK_SECONDS, TICK_SECONDS } from "../src/ticks.ts";
 import { CAR_RADIUS, collideCar, driveCar, MAX_SPEED } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.js";
 
@@ -185,16 +185,16 @@ describe("坂を走る車", () => {
 });
 
 /** features/loose.js と同じ順で、物理の車と組にして走らせる。 */
-function simulate(from, input, seconds) {
+function simulate(from, input, seconds, tick = TICK_SECONDS) {
   const physics = new Physics(world.bounds);
+  physics.seconds = tick;
   physics.addTerrain(area);
   let state = { speed: 0, steer: 0, ...from };
   const body = new CarBody(physics, state);
   const poses = [];
-  for (let i = 0; i < seconds / TICK_SECONDS; i++) {
-    state = driveCar(state, typeof input === "function" ? input(i * TICK_SECONDS) : input, TICK_SECONDS);
-    body.follow(state);
-    physics.step();
+  for (let i = 0; i < seconds / tick; i++) {
+    state = driveCar(state, typeof input === "function" ? input(i * tick) : input, tick);
+    physics.step((part, left) => body.follow(state, part, left));
     body.settle();
     const { x, z, heading, shift } = body.pose;
     if (Math.hypot(x - state.x, z - state.z) > 0.02) state = { ...state, x, z, speed: state.speed * 0.85 };
@@ -221,9 +221,9 @@ describe("物理の車と坂", () => {
     assert.ok(poses.every((p) => !p.tumbling) && poses.at(-1).y > TOP - 0.2, `${poses.at(-1).y}`);
   });
 
-  it("急な坂を上り下りしても、横転せず、足まわりが地面に着いている", () => {
+  for (const [name, tick] of [["いつもの刻み", TICK_SECONDS], ["遅い機器の粗い刻み", COARSE_TICK_SECONDS]]) it(`${name}で急な坂を上り下りしても、横転せず、足まわりが地面に着いている`, () => {
     for (const from of [{ ...at(20, 8), heading: NORTH }, { ...at(20, -10), heading: SOUTH }]) {
-      const { poses, body } = simulate(from, (t) => (t < 2.5 ? { forward: true } : { brake: true }), 4);
+      const { poses, body } = simulate(from, (t) => (t < 2.5 ? { forward: true } : { brake: true }), 4, tick);
       assert.ok(poses.every((p) => !p.tumbling), "横転した");
       assert.ok(body.grounded && Math.abs(poses.at(-1).y - height(poses.at(-1))) < 0.25, `${poses.at(-1).y} ${height(poses.at(-1))}`);
     }

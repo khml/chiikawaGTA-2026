@@ -10,6 +10,7 @@ import { rampsIn } from "../loose.ts";
 import { resolvePosition, square, turnToward } from "../movement.ts";
 import { createSheet, element } from "../sheet.js";
 import { gradeAlong, groundAt } from "../terrain.ts";
+import { finely } from "../ticks.ts";
 import { isTouchMode } from "../touch.js";
 
 const STYLE = `
@@ -159,11 +160,13 @@ export function create(town) {
 
   function stepRide(dt) {
     const command = input();
-    const event = stepSled(sled, command, dt, {
+    const around = {
       obstacles: town.obstacles().filter((o) => o.kind !== "sled"),
       movers: [...town.movers(), ...town.cars.flatMap((car) => car.circles)],
       bounds, ramps,
-    });
+    };
+    let event = null;
+    finely(dt, (part) => (event = stepSled(sled, command, part, around) ?? event));
     if (event?.type === "jump") jumped("sled", event);
     if (event?.type === "tumble") town.say("ころん！ すぐ起き上がるよ");
     look.sinceDrag += dt;

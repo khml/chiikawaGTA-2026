@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Object3D } from "three";
-import { Between, Ticker, TICK_SECONDS } from "../src/ticks.ts";
+import { Between, COARSE_TICK_SECONDS, finely, Ticker, TICK_SECONDS } from "../src/ticks.ts";
 import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
 
 for (const fps of [15, 20, 45, 60, 120, 144]) {
@@ -104,3 +104,51 @@ for (const [name, frames] of [
     });
   });
 }
+
+test("粗い刻みでも、1秒に15回以上描ければ、ゲームの速さは変わらない", () => {
+  for (const fps of [15, 20, 28, 45, 60, 120]) {
+    const ticker = new Ticker();
+    ticker.seconds = COARSE_TICK_SECONDS;
+    let ticks = 0;
+    for (let i = 0; i < fps * 10; i++) ticks += ticker.take(1 / fps);
+    assert.ok(Math.abs(ticks * COARSE_TICK_SECONDS - 10) <= COARSE_TICK_SECONDS * 1.01, `${fps} ${ticks}`);
+  }
+});
+
+test("粗い刻みでは、1コマの計算は、1秒に30回描ければ1回、どんなに遅くても2回まで", () => {
+  const most = (fps) => {
+    const ticker = new Ticker();
+    ticker.seconds = COARSE_TICK_SECONDS;
+    return Math.max(...Array.from({ length: 100 }, () => ticker.take(1 / fps)));
+  };
+  assert.deepEqual([60, 30, 5].map(most), [1, 1, 2]);
+});
+
+test("刻みの長さを途中で替えても、描く姿は前と今の刻みの間に収まる", () => {
+  const ticker = new Ticker();
+  ticker.seconds = COARSE_TICK_SECONDS;
+  ticker.take(0.03);
+  ticker.seconds = TICK_SECONDS;
+  assert.ok(ticker.progress <= 1);
+  assert.equal(ticker.take(0.01), 2);
+});
+
+test("粗い刻みで車を走らせても、いつもの刻みとほとんど同じ所に着く", () => {
+  const drive = (tick) => {
+    let car = { x: 0, z: 0, heading: 0, speed: 0, steer: 0 };
+    for (let i = 0; i < Math.round(4 / tick); i++) car = driveCar(car, { forward: true, left: i * tick >= 2 }, tick);
+    return car;
+  };
+  const [fine, coarse] = [drive(TICK_SECONDS), drive(COARSE_TICK_SECONDS)];
+  assert.ok(Math.hypot(fine.x - coarse.x, fine.z - coarse.z) < 0.6, `${JSON.stringify([fine, coarse])}`);
+});
+
+test("細かく分けた長さの合計は、もとの刻みと同じで、残りは最後に1回分になる", () => {
+  for (const tick of [TICK_SECONDS, COARSE_TICK_SECONDS]) {
+    const calls = [];
+    finely(tick, (part, left) => calls.push([part, left]));
+    assert.ok(Math.abs(calls.reduce((sum, [part]) => sum + part, 0) - tick) < 1e-9);
+    assert.ok(calls.every(([part]) => part <= TICK_SECONDS + 1e-9));
+    assert.equal(calls.at(-1)[1], calls.at(-1)[0]);
+  }
+});

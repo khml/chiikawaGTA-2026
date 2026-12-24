@@ -96,8 +96,8 @@ export class CarBody {
     return Math.hypot(v.x, v.y, v.z) < AT_REST && Math.hypot(w.x, w.y, w.z) < AT_REST;
   }
 
-  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、このコマの行き先。 */
-  follow({ x, z, heading }: Pose) {
+  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、この刻みの行き先で、left 秒で着く。part は、次に進める長さ。 */
+  follow({ x, z, heading }: Pose, part = TICK_SECONDS, left = part) {
     if (this.tumbling) return;
     const from = this.body.translation();
     const rotation = this.body.rotation();
@@ -109,9 +109,9 @@ export class CarBody {
     const w = this.body.angvel();
     const difference = heading - headingOf(rotation);
     const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
-    this.body.setLinvel({ x: (x - from.x) / TICK_SECONDS, y: v.y, z: (z - from.z) / TICK_SECONDS }, true);
-    this.body.setAngvel({ x: w.x, y: turn / TICK_SECONDS, z: w.z }, true);
-    this.wheels.updateVehicle(TICK_SECONDS, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
+    this.body.setLinvel({ x: (x - from.x) / left, y: v.y, z: (z - from.z) / left }, true);
+    this.body.setAngvel({ x: w.x, y: turn / left, z: w.z }, true);
+    this.wheels.updateVehicle(part, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
   }
 
   /** 計算を進めたあとに呼び、横転の始まりと終わりを決める。 */

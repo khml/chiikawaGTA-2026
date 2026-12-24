@@ -65,6 +65,11 @@ export class Quality {
     this.apply(LEVELS[level]);
   }
 
+  /** 画質をこれ以上下げられず、描く以外の仕事も減らすべき機器か。 */
+  get lowest() {
+    return this.level === LEVELS.length - 1;
+  }
+
   reset() {
     this.seconds = 0;
     this.frames = 0;

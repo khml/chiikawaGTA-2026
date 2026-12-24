@@ -137,14 +137,16 @@ export async function create(town) {
     step(dt, { indoors, paused }) {
       if (indoors || paused || !dt) return;
       const began = performance.now();
+      physics.seconds = dt;
       const walkers = town.characters.filter((c) => !c.riding && c.object.visible);
       physics.setWalls(town.destruction.standing(wallsNow()));
       physics.movePeople(walkers.map((c) => ({ key: c.name, ...c.position, r: BODY_RADIUS, mass: PERSON_MASS })));
       physics.moveMovers(town.movers());
       matchCars();
       joltCars(dt);
-      for (const [car, body] of bodies) body.follow(car.state);
-      physics.step();
+      physics.step((part, left) => {
+        for (const [car, body] of bodies) body.follow(car.state, part, left);
+      });
       for (const [car, body] of bodies) {
         body.settle();
         takePose(car, body);
