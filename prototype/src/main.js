@@ -37,6 +37,7 @@ import { ScareView } from "./scare-view.js";
 import { Shake } from "./shake.ts";
 import { openStorage } from "./shop.ts";
 import { Listener } from "./sounds.ts";
+import { skipStillObjects } from "./still.js";
 import { createTouchControls, isTouchMode, startsWithTouch } from "./touch.js";
 import { TICK_SECONDS } from "./ticks.ts";
 import { createActions } from "./town/actions.js";
@@ -84,6 +85,8 @@ function startAt(id, { areas, characters, around }) {
 }
 
 async function start() {
+  // 物を作る前に効かせる
+  skipStillObjects();
   // 記録を開く前に呼ぶ
   const bench = ["on", "why", "sharp"].includes(chosen("bench")) ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
