@@ -106,13 +106,19 @@ const clear = [
 ];
 
 // 東の端の船着き場への口は、茂みを置かない。口の両脇は端まで茂みを足し、茂みの外側へ回り込めないようにする
-const gateSides = [[-0.8, -15.6], [-6.4, -4.4], [-3.8, -4.2], [-1, -4.2]].map(([x, z]) => [half + x, half + z])
-  .map(([x, z]) => ({ kind: "bush", fence: true, x, z, r: 1.7, turn: x, solid: 1.6 }));
-const fences = [
-  ...[...hedge(half), ...passageHedge(side, half).map((bush) => ({ ...bush, x: bush.x + passageShift }))]
-    .filter(({ x, z, solid }) => !(x > half - 8 && z + solid > pierGate.from && z - solid < pierGate.to)),
-  ...gateSides,
-];
+const gateBush = (x: number, z: number) => ({ kind: "bush", fence: true, x, z, r: 1.7, turn: x, solid: 1.6 });
+const gateSides = [[-0.8, -15.6], [-6.4, -4.4], [-3.8, -4.2], [-1, -4.2]].map(([x, z]) => gateBush(half + x, half + z));
+const ring = [...hedge(half), ...passageHedge(side, half).map((bush) => ({ ...bush, x: bush.x + passageShift }))]
+  .filter(({ x, z, solid }) => !(x > half - 8 && z + solid > pierGate.from && z - solid < pierGate.to));
+// 里を広げると囲いの曲がり方が変わり、口の脇の茂みとの間に、人の通れる隙間ができる
+const between = [gateSides[0], gateSides[1]].flatMap((end) => {
+  const away = (p: Point) => Math.hypot(p.x - end.x, p.z - end.z);
+  const last = ring.reduce((a, b) => (away(b) < away(a) ? b : a));
+  const steps = Math.ceil(away(last) / 3.4);
+  return Array.from({ length: steps - 1 }, (_, i) => (i + 1) / steps)
+    .map((t) => gateBush(last.x + (end.x - last.x) * t, last.z + (end.z - last.z) * t));
+});
+const fences = [...ring, ...gateSides, ...between];
 const greenery = scatter({ ...network, half, circuits, landmarks }, [
   { kind: "tree", count: 30, r: 1, solid: 0.4 }, { kind: "bush", count: 16, r: 0.8 }, { kind: "rock", count: 8, r: 0.55 },
 ], clear);
