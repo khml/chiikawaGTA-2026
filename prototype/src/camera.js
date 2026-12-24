@@ -4,6 +4,7 @@ import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.ts";
 import { ORIGINAL_LAYER, SHADOW_LAYER } from "./herd.js";
 import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
+import { skipHidden } from "./onstage.js";
 import { SKY } from "./style.js";
 import { clearHeight, isHilly } from "./terrain.ts";
 
@@ -24,6 +25,7 @@ export async function createScene({ forceWebGL = false } = {}) {
   const scene = new THREE.Scene();
   // 町の全体は動かない。毎コマ計算し直すと、変わらない物の位置まで、すべて計算し直すことになる
   scene.matrixAutoUpdate = false;
+  skipHidden(scene);
   scene.background = new THREE.Color(SKY);
   // 天気が空の色を変えても、そのまま水面に映るようにする
   skyColor.value = scene.background;
