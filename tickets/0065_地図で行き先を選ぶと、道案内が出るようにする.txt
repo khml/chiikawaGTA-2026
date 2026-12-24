@@ -56,3 +56,31 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、受け入れ基準を1ef7441のコード、試験、文書と照らし合わせた。基準2、3、4を示す文書の行がない。そのため、基準は`[x]`にせず、「完了証跡 canonical-v1」の節も書いていない。下の表は、確かめ直さずに使えるようにした下書きで、行番号は1ef7441のもの。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/features/route.js:377` | `prototype/e2e/route.mjs:229` | `prototype/README.md:40` | ca74a7a | そろっている（歩きの確認は`prototype/e2e/route.mjs:187`） |
+| 2 | `prototype/src/route.ts:179` | `prototype/test/route.test.js:35` | なし | ca74a7a | 文書の行がない（歩きと車の全組は`prototype/test/route.test.js:50`） |
+| 3 | `prototype/src/features/route.js:308` | `prototype/e2e/route.mjs:72` | なし | ca74a7a | 文書の行がない |
+| 4 | `prototype/src/route.ts:134` | `prototype/test/route.test.js:109` | なし | ca74a7a | 文書の行がない（試験の基準は1回30ms未満） |
+
+### 確かめた結果
+
+- 計算（1ef7441、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、128件、不合格0、exit 0。このチケットに使うのは`route`
+- ブラウザ（d7fb381）: `route` 25/25、`route-390x844` 33/34、`route-320x568` 33/34、`route-568x320` 31/34。不合格は、地図の絞り込みに「舟」が増えて右端のボタンが画面の外に出るゲームの不具合で、c5b95cbで直した
+- ブラウザ（1ccca4e）: `route` 25/25、`route-390x844` 34/34、`route-320x568` 34/34、`route-568x320` 34/34。失敗0
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの1ccca4eではその5本と関係する確認だけを流した。「同じ1つの版で全件合格」は満たしていない（0080の条件）
+
+### 足りないもの
+
+- どこからどこへも、いちばん短い道が見つかる、という文書の行
+- 小さいスマートフォンの画面でも、重なった印は一覧から選び分けられる、という文書の行
+- 道を求める計算で画面が止まらない、という文書の行
+
+### 再開の条件
+
+- READMEの道案内の記述を行に分けて足せば、完了証跡を書ける
