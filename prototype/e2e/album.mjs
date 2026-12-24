@@ -8,6 +8,8 @@ import { pathToFileURL } from "node:url";
 const [, , dir = ".", shots = "album", only = ""] = process.argv;
 const root = resolve(dir);
 const from = (path) => import(pathToFileURL(resolve(root, path)));
+/** 撮る版の計算のファイル。古い版では、同じ物が .js で書いてある。 */
+const source = (path) => from(`src/${path}.ts`).catch(() => from(`src/${path}.js`));
 
 const AREAS = ["meadow", "field", "festival", "beach", "forest", "mountain", "village"];
 /** 草原の外側の地区。立つ所と、見る先。 */
@@ -19,6 +21,8 @@ const VIEWS = { 北: Math.PI, 東: Math.PI / 2, 南: 0, 西: -Math.PI / 2 };
 const NIGHT = 300;
 // にじみは、町が止まらないよう数十コマかけて付く。早く撮ると、付く前の絵になる
 const SETTLING_FRAMES = 60;
+// 出入りの暗転は、ゲームの時計ではなく実際の時間で明ける
+const FADE_MS = 1500;
 
 const dayAndNight = (name, scene) => [{ name: `${name}-昼`, ...scene }, { name: `${name}-夜`, night: true, ...scene }];
 const SCENES = [
@@ -35,7 +39,7 @@ const SCENES = [
 const { runSuite } = await from("e2e/browser.mjs");
 mkdirSync(shots, { recursive: true });
 
-const { results } = await runSuite(async ({ adv, cmd, draw, ev }) => {
+const { results } = await runSuite(async ({ adv, cmd, draw, ev, wait }) => {
   const shoot = async (name, night) => {
     for (let i = 0; i < (night ? SETTLING_FRAMES : 4); i++) await draw();
     const { data } = await cmd("Page.captureScreenshot");
@@ -54,9 +58,26 @@ const { results } = await runSuite(async ({ adv, cmd, draw, ev }) => {
       game.advance(s.sky==="snow"?20:1);game.prepareAll?.()})()`);
     await shoot(scene.name, scene.night);
   }
-  const towerAt = await from("src/areas/meadow/outskirts.ts").then(async ({ RESERVED }) =>
-    (await from("src/areas/meadow/tower.ts")).doorOf(RESERVED.tower)).catch(() => null);
-  if (!towerAt || !new RegExp(only).test("展望台")) return;
+  const wanted = new RegExp(only);
+  if (wanted.test("おうち")) {
+    const { meadow } = await source("areas/meadow/area");
+    const { x, z, r } = meadow.landmarks.find(({ kind }) => kind === "home");
+    for (const [when, clock] of [["昼", 0], ["夜", NIGHT]]) {
+      await ev(`game.features?.get?.("weather")?.choose?.("summer");game.features?.get?.("weather")?.set?.("sunny");game.quality?.pin?.(0);
+        game.clock.set(${clock});game.characters[game.active].position.set(${x},0,${z + r + 0.6})`);
+      await adv(0.3);
+      await ev("document.getElementById('prompt').click()");
+      await adv(1);
+      await wait(FADE_MS);
+      await shoot(`おうち-${when}`, clock);
+      // 出口は、入った所のすぐ後ろにある
+      await ev("document.getElementById('prompt').click()");
+      await adv(1);
+    }
+  }
+  const towerAt = await source("areas/meadow/outskirts").then(async ({ RESERVED }) =>
+    (await source("areas/meadow/tower")).doorOf(RESERVED.tower)).catch(() => null);
+  if (!towerAt || !wanted.test("展望台")) return;
   await ev(`game.features.get("weather").choose("summer");game.features.get("weather").set("sunny");game.quality.pin(0);
     game.characters[game.active].position.set(${towerAt.x},0,${towerAt.z})`);
   await adv(0.3);
