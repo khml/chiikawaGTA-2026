@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
+import { distanceToLine, PASSAGE_LENGTH, ROAD_WIDTH } from "../../layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../../movement.ts";
+import { LANDINGS } from "../../river.ts";
 import { doorsOf, roomOf } from "../../rooms.ts";
 import { createWorld } from "../../world.ts";
 import * as AREAS from "../index.js";
@@ -17,6 +18,8 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const toWorld = ({ x, z }) => ({ x: center.x + x, z: center.z + z });
 
 const CELL = 0.4;
+// 町の中心を升目の角にする。町を広げて中心が動いても、同じ所を調べる
+const cellOf = ({ x, z }) => [Math.round((x - center.x) / CELL), Math.round((z - center.z) / CELL)];
 const free = (p) => {
   const near = obstacles.filter((o) => !("r" in o) || gap(o, p) < o.r + 1);
   return gap(p, resolvePosition(p, near, world.bounds, BODY_RADIUS)) < 0.05;
@@ -25,10 +28,10 @@ const free = (p) => {
 function reachableFrom(from) {
   const seen = new Set();
   const reached = [];
-  const queue = [[Math.round(from.x / CELL), Math.round(from.z / CELL)]];
+  const queue = [cellOf(from)];
   while (queue.length) {
     const [i, k] = queue.pop();
-    const p = { x: i * CELL, z: k * CELL };
+    const p = toWorld({ x: i * CELL, z: k * CELL });
     if (seen.has(`${i},${k}`) || p.z > center.z + half + 4) continue;
     seen.add(`${i},${k}`);
     if (!free(p)) continue;
@@ -41,9 +44,9 @@ const entry = area.nodes[area.entry];
 const reached = reachableFrom(entry);
 const near = (p, reach = 0.8) => reached.some((q) => gap(p, q) < reach);
 
-test("水車の里は森の北にあり、中心は(-110,-80)、60m四方", () => {
-  assert.deepEqual(center, { x: -110, z: -80 });
-  assert.equal(half, 30);
+test("水車の里は森の真北に、通路1本ぶん離れてある", () => {
+  assert.equal(center.x, forest.center.x);
+  assert.equal(forest.center.z - center.z, forest.half + PASSAGE_LENGTH + half);
 });
 
 test("入口から、道の分かれ目、停めた車、依頼の場所、水車小屋の戸へ歩いて行ける", () => {
@@ -55,14 +58,15 @@ test("入口から、道の分かれ目、停めた車、依頼の場所、水�
   for (const p of spots) assert.ok(near(p), JSON.stringify(p));
 });
 
-test("入口から東の端の船着き場への口まで歩いて行ける。里の岸(-80,-60)に当たる", () => {
+test("入口から東の端の船着き場への口まで歩いて行ける", () => {
   const shore = toWorld(pierGate);
-  assert.deepEqual(shore, { x: -80, z: -60 });
+  const { from } = LANDINGS.find(({ id }) => id === "village");
+  assert.deepEqual(shore, { x: from.x, z: from.z });
   assert.ok(near({ x: shore.x - BODY_RADIUS - 0.2, z: shore.z }));
 });
 
 test("里の中に、入ると出られない所がない。空いている升目はどこも入口とつながる", () => {
-  const connected = new Set(reached.map((p) => `${Math.round(p.x / CELL)},${Math.round(p.z / CELL)}`));
+  const connected = new Set(reached.map((p) => cellOf(p).join()));
   const lost = [];
   const limit = Math.floor((half - 3) / CELL);
   for (let i = -limit; i <= limit; i++) {
@@ -70,8 +74,7 @@ test("里の中に、入ると出られない所がない。空いている升�
       const p = toWorld({ x: i * CELL, z: k * CELL });
       // 囲いの茂みの外側の角は、そもそも入れない
       if (((p.x - center.x) ** 4 + (p.z - center.z) ** 4) ** 0.25 > half - 4) continue;
-      const cell = { x: Math.round(p.x / CELL) * CELL, z: Math.round(p.z / CELL) * CELL };
-      if (free(cell) && !connected.has(`${Math.round(p.x / CELL)},${Math.round(p.z / CELL)}`)) lost.push(cell);
+      if (free(p) && !connected.has(`${i},${k}`)) lost.push(p);
     }
   }
   assert.deepEqual(lost.slice(0, 5), []);
@@ -100,7 +103,7 @@ test("水車小屋の中で、立つ場所から戸口まで家具にふさが�
 test("森からの通路は、北のきのこの家をよけて、里の入口までまっすぐ北へ伸びる", () => {
   const [line] = area.passages;
   assert.ok(gap(line.at(-1), entry) < 1e-6);
-  assert.ok(gap(line[0], forest.nodes.north) < 1e-6);
+  assert.ok(gap(line[0], forest.nodes[forest.local.exits.north]) < 1e-6);
   for (const p of line) assert.ok(Math.abs(p.x - line[0].x) < 1e-6);
   const solids = obstacles.filter((o) => "r" in o);
   for (const o of solids) assert.ok(distanceToLine(o, line) - o.r > ROAD_WIDTH / 2, JSON.stringify(o));

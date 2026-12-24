@@ -22,7 +22,7 @@ function reachable(step = 0.3) {
     places.push({ x: start.x + i * step, z: start.z + j * step });
     for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
       const p = { x: start.x + a * step, z: start.z + b * step };
-      if (seen.has(`${a},${b}`) || Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) > 30) continue;
+      if (seen.has(`${a},${b}`) || Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) > area.half) continue;
       const q = resolvePosition(p, area.obstacles, bounds);
       if (Math.hypot(q.x - p.x, q.z - p.z) > 0.01) continue;
       seen.add(`${a},${b}`);

@@ -49,11 +49,11 @@ export function puddle({ x, z, rx, rz }, wobble = 0.06, seed = 0) {
   return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(x, 0, z);
 }
 
-/** 地面の色むら。 */
-export function patches(colors, scene) {
+/** 地面の色むら。reach は中心からの届く距離。 */
+export function patches(colors, scene, reach = 27) {
   for (let i = 0; i < 34; i++) {
     const a = i * 2.39996;
-    const r = 27 * Math.sqrt((i + 0.5) / 34);
+    const r = reach * Math.sqrt((i + 0.5) / 34);
     const size = 1.6 + (i % 5) * 0.5;
     const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.4, rz: size };
     flat(puddle(spot, 0.1, i), colors[i % 3 ? 0 : 1], 0.003 + (i % 3) * 0.0015, scene);
