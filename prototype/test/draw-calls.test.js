@@ -112,7 +112,7 @@ function countAt({ x, z }, yaw, aspect) {
     clusters.look(Infinity);
   }
   gather(awake);
-  farCars.look(camera, cars);
+  farCars.look(camera, cars, Infinity);
 
   const counts = { 植物: 0, 塗り: 0, 線: 0, 灯り: 0, 遠景: 0, 車: 0, 住人: 0, 影: 0 };
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -160,14 +160,14 @@ test("画面と影のどちらにも入らない住人は、1回も描かない"
 
 // いまの回数に1割ほど足した値。物を足して超えたら、上げる前に、まとめて描けないかを考える
 const MOST_CALLS = {
-  meadow: { 縦画面: 245, 横画面: 345 },
+  meadow: { 縦画面: 200, 横画面: 280 },
   // 遠くに里が見える分を足した。遠景を1つにまとめると、形の写しをもう1組メモリに持つことになる
-  beach: { 縦画面: 220, 横画面: 325 },
-  festival: { 縦画面: 250, 横画面: 330 },
-  field: { 縦画面: 195, 横画面: 270 },
-  forest: { 縦画面: 240, 横画面: 285 },
-  mountain: { 縦画面: 210, 横画面: 300 },
-  village: { 縦画面: 250, 横画面: 320 },
+  beach: { 縦画面: 155, 横画面: 185 },
+  festival: { 縦画面: 190, 横画面: 235 },
+  field: { 縦画面: 130, 横画面: 180 },
+  forest: { 縦画面: 180, 横画面: 245 },
+  mountain: { 縦画面: 145, 横画面: 180 },
+  village: { 縦画面: 165, 横画面: 215 },
 };
 
 for (const area of world.areas) {
