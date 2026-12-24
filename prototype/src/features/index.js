@@ -7,6 +7,7 @@ import { create as bookshop } from "./bookshop.js";
 import { create as boulevard } from "./boulevard.js";
 import { create as bugs } from "./bugs.js";
 import { create as bus } from "./bus.js";
+import { create as busHint } from "./bus-hint.ts";
 import { create as carousel } from "./carousel.js";
 import { create as daily } from "./daily.js";
 import { create as fieldGuide } from "./field-guide.js";
@@ -33,6 +34,7 @@ import { create as stories } from "./stories.js";
 import { create as storefronts } from "./storefronts.js";
 import { create as forestTouch } from "./forest-touch.js";
 import { create as treehouse, createSettle as treehouseSettle } from "./treehouse.js";
+import { create as tourBus } from "./tour-bus.js";
 import { create as tower, createSettle as towerSettle } from "./tower.js";
 import { create as village } from "./village.ts";
 import { create as villageLife } from "./village-life.js";
@@ -82,6 +84,8 @@ export const FEATURES = [
   fishing,
   bugs,
   bus,
+  tourBus,
+  busHint,
   boulevard,
   // 住人の居場所を、道案内と掲示板より先に決める
   routine,
