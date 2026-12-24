@@ -176,13 +176,18 @@ test("屋根のない車は、遠くでは透ける窓を省き、屋根のあ�
   assert.ok(paneOf(passing()) > 0);
 });
 
-test("どの種類の車も、遠くの塗りの三角形は、近くの3分の1以下", () => {
-  const painted = (meshes) => meshes.filter(({ material }) => material.side !== THREE.BackSide && !material.userData.glow)
-    .reduce((sum, { geometry: { index, attributes } }) => sum + (index ?? attributes.position).count / 3, 0);
+test("どの種類の車も、遠くの三角形は、輪郭線と灯りも合わせて、近くの3分の1以下", () => {
+  const triangles = (meshes) => meshes.reduce((sum, { geometry: { index, attributes } }) => sum + (index ?? attributes.position).count / 3, 0);
   for (const type of Object.keys(CAR_TYPES)) {
-    const { at, drawn } = road(styled({ type }), 10);
-    const near = painted(drawn());
-    at(26);
-    assert.ok(painted(drawn()) <= near / 3, `${type} ${painted(drawn())}/${near}`);
+    for (const make of [() => styled({ type }), () => styled({ type, flag: "flag", rack: "rack", sticker: "star" })]) {
+      const { at, drawn } = road(make(), 10);
+      const near = triangles(drawn());
+      at(26);
+      assert.ok(triangles(drawn()) <= near / 3, `${type} ${triangles(drawn())}/${near}`);
+    }
   }
+  const { at, drawn } = road(passing(), 10);
+  const near = triangles(drawn());
+  at(26);
+  assert.ok(triangles(drawn()) <= near / 3, `町の車 ${triangles(drawn())}/${near}`);
 });
