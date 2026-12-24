@@ -58,3 +58,31 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、受け入れ基準を1ef7441のコード、試験、文書と照らし合わせた。基準3を示す文書の行と、基準5を示す試験の行がない。そのため、基準は`[x]`にせず、「完了証跡 canonical-v1」の節も書いていない。下の表は、確かめ直さずに使えるようにした下書きで、行番号は1ef7441のもの。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/save-file.ts:47` | `prototype/e2e/save.mjs:152` | `prototype/README.md:157` | 83d5977 | そろっている |
+| 2 | `prototype/src/save-file.ts:65` | `prototype/test/save-file.test.js:104` | `docs/product/product-2.1.md:37` | 83d5977 | そろっている |
+| 3 | `prototype/src/save-file.ts:109` | `prototype/test/save-file.test.js:115` | なし | 83d5977 | 文書の行がない |
+| 4 | `prototype/src/features/save.js:54` | `prototype/e2e/save.mjs:117` | `prototype/README.md:156` | 83d5977 | そろっている |
+| 5 | `prototype/deploy/deploy.sh:41` | なし | `prototype/deploy/README.md:3` | 3e7dfc8 | 記録はあるが、試験の行がなく、確かめ方が残っていない |
+
+### 確かめた結果
+
+- 計算（1ef7441、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、128件、不合格0、exit 0。このチケットに使うのは`save-file`
+- ブラウザ（d7fb381）: `save` 15/15、`save-390x844` 15/15、`save-320x568` 15/15、`save-568x320` 15/15
+- 基準5の記録（0054のWorkspaceの実行記録から書き写し）: 2026-12-23に`chiikawa-town`を3e7dfc8からbf38852へ差し替え、「アドレスと記録が残ることを確認」とある。誰が、どの記録を、どう見比べたかは書かれていない。`docs/roadmap.md`の0054の行にも「同じアドレスで版を差し替え、進み具合が残ることを確かめた」とある
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの1ccca4eではその5本と関係する確認だけを流した。「同じ1つの版で全件合格」は満たしていない（0080の条件）
+
+### 足りないもの
+
+- 基準3の文書: 容量が足りないときは読み込む前の記録に戻る、という行
+- 基準5: canonical-v1はテストの行を求めるが、版の差し替えは自動の試験で示していない。確かめた手順と結果（差し替え前後の版、アドレス、見比べた値）を残し、テストの欄の扱いを決める必要がある
+
+### 再開の条件
+
+- 基準3の行を足し、基準5は利用者か親が扱いを決める（手順を残して確かめ直す、または記録だけで認める）
