@@ -11,9 +11,15 @@ export function create(town) {
   const line = tourLine(town.areas);
   if (!line) return { id: "tour-bus" };
   const stops = tourStops(town.areas);
-  const signs = new THREE.Group();
-  busStopSigns(stops, signs, PAINT);
-  town.scene.add(signs);
+  // 町の景色に入れる。別に置くと、頂上や望遠鏡から見渡すときに、遠い町の標識まで1つずつ描く
+  for (const view of town.views) {
+    view.whenBuilt(({ area, detail }) => {
+      const signs = new THREE.Group();
+      signs.position.set(-area.center.x, 0, -area.center.z);
+      busStopSigns(stops.filter((stop) => stop.town === area.id), signs, PAINT);
+      detail.add(signs);
+    });
+  }
   return createRoadBus(town, {
     id: "tour-bus", vehicle: "町めぐりバス", standName: "町めぐりバス", stops, names: HUB_RING.slice(0, -1), others: "bus",
     // 草原で待つ人が多いので、草原の北口から走り出す
