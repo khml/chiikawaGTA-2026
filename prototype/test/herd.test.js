@@ -166,3 +166,51 @@ test("起動のときの描く準備は、まとめて描く形の分を頼み�
   assert.ok(asked.length > 0);
   assert.ok(asked.every((/** @type {any} */ o) => o.isInstancedMesh && !trees.includes(o)));
 });
+
+/** 木ごとに、同じ形の飾りを下げた林。 */
+function hungGrove() {
+  const found = grove();
+  const shape = new THREE.OctahedronGeometry(0.1);
+  const ornaments = found.trees.map((tree) => {
+    const ornament = new THREE.Mesh(shape, new THREE.MeshBasicMaterial());
+    tree.add(ornament);
+    return ornament;
+  });
+  found.scene.updateMatrixWorld(true);
+  found.herd.hang(ornaments);
+  const batch = /** @type {THREE.InstancedMesh} */ (found.herd.object.children.at(-1));
+  /** 描いた飾りの置き方。 */
+  const hung = () => Array.from({ length: batch.visible ? batch.count : 0 }, (_, i) => {
+    const matrix = new THREE.Matrix4();
+    batch.getMatrixAt(i, matrix);
+    return matrix.toArray();
+  });
+  found.look();
+  return { ...found, ornaments, hung };
+}
+const stood = (mesh) => mesh.matrixWorld.toArray().map(Math.fround);
+
+test("木に下げた飾りは、画面に映る木の分だけ、木と同じ場所と向きと大きさでまとめて描く", () => {
+  const { trees, ornaments, hung, camera } = hungGrove();
+  assert.deepEqual(hung(), [stood(trees[0]), stood(trees[1])]);
+  for (const ornament of ornaments) assert.equal(ornament.layers.test(camera.layers), false);
+});
+
+test("隠した飾りと、壊れて消えた木の飾りは描かない", () => {
+  const { trees, ornaments, hung, look } = hungGrove();
+  trees[0].visible = false;
+  look();
+  assert.deepEqual(hung(), [stood(trees[1])]);
+  for (const ornament of ornaments) ornament.visible = false;
+  look();
+  assert.deepEqual(hung(), []);
+});
+
+test("木が透ける間は、飾りも木ごとに描く", () => {
+  const { trees, ornaments, hung, look, camera } = hungGrove();
+  trees[0].userData.opacity = 0.5;
+  look();
+  assert.deepEqual(hung(), [stood(trees[1])]);
+  assert.equal(ornaments[0].layers.test(camera.layers), true);
+  assert.equal(ornaments[1].layers.test(camera.layers), false);
+});

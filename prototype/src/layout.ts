@@ -74,7 +74,13 @@ export function polyline<Extra extends object = {}>(points: Point[], extra?: Ext
 
 export function pointOn({ points, lengths }: Pick<Line, "points" | "lengths">, distance: number): Point {
   let k = 1;
-  while (k < points.length - 1 && lengths[k] < distance) k++;
+  let last = points.length - 1;
+  // 町を渡るバスの線は何千点もあり、端から数えると毎コマの負担になる
+  while (k < last) {
+    const middle = (k + last) >> 1;
+    if (lengths[middle] < distance) k = middle + 1;
+    else last = middle;
+  }
   const a = points[k - 1];
   const b = points[k];
   const t = (distance - lengths[k - 1]) / (lengths[k] - lengths[k - 1]);

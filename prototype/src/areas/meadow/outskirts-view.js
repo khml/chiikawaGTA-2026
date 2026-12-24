@@ -11,6 +11,7 @@ import { flat, growGrass, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, toon } from "../../style.js";
 import { boulevardGround } from "./boulevard-view.js";
 import { buildNooks } from "./nooks-view.js";
@@ -113,12 +114,12 @@ function scatterShape(scene, geometry, spots, { ink, shadow = false } = {}) {
   mesh.computeBoundingSphere();
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  scene.add(keepStill(mesh));
   if (!ink) return;
   const line = new THREE.InstancedMesh(geometry, new InkMaterial(ink), spots.length);
   line.instanceMatrix = mesh.instanceMatrix;
   line.boundingSphere = mesh.boundingSphere;
-  scene.add(line);
+  scene.add(keepStill(line));
 }
 
 /** 置き場所の違う形を1つにまとめる。items は [形, 行列] の並び。遠くで使う粗い形も引き継ぐ。 */

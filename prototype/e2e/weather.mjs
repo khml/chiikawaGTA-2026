@@ -103,6 +103,14 @@ export default async function (tools) {
   const tree = "game.areas[0].plants.filter((p) => p.kind === 'tree')[0]";
   await close("lights", "sunny", "winter", tree, 0.7);
   await close("lights-night", "sunny", "winter", tree, 0.7, NIGHT_TIME);
+  const lit = {};
+  for (const season of ["spring", "summer", "autumn", "winter"]) {
+    await ev(`${weather}.choose('${season}')`);
+    await adv(0.1);
+    await draw();
+    lit[season] = await ev("game.views[0].herd.object.children.filter((o) => o.material.userData.glow && o.visible).reduce((sum, o) => sum + o.count, 0)");
+  }
+  check("木の灯りは、冬だけ描く", lit.winter > 0 && !lit.spring && !lit.summer && !lit.autumn, JSON.stringify(lit));
 
   const color = () => ev("game.views[0].detail.parent.background.getHexString()");
   await ev(`${weather}.set('rain'); game.clock.set(0)`);

@@ -1,6 +1,7 @@
 // 地面に敷く物と、草花。
 import * as THREE from "three";
 import { halfOf, PASSAGE_ROAD_HALF, ROAD_WIDTH, roadHalfOf } from "../layout.ts";
+import { keepStill } from "../scattered.js";
 import { Sculpture, toon } from "../style.js";
 import { water } from "../water-surface.js";
 import { bead } from "./shapes.js";
@@ -130,7 +131,7 @@ export function growGrass(area, scene, grows = () => true, { reach = 33, tufts =
     // 花は雪に埋もれる（props/weather.js）
     mesh.userData.flowers = material.vertexColors;
     mesh.frustumCulled = false;
-    scene.add(mesh);
+    scene.add(keepStill(mesh));
   };
   spread(tuft, new THREE.MeshBasicMaterial({ color: "#7d9f5c", side: THREE.DoubleSide }), tufts, 0, [0.8, 1.1, 1.4]);
   spread(daisy.geometry(), toon({ vertexColors: true }), daisies, 1.1, [1, 1.3, 1.6]);

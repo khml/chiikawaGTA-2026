@@ -28,7 +28,7 @@ export function create(town) {
 
   const seen = (p) => Math.hypot(p.x - town.leader.position.x, p.z - town.leader.position.z) < SEEN_METERS;
   const vehicles = () => [
-    ...view.traffic.circles, ...town.cars.flatMap((car) => car.circles), ...(town.features.get("bus")?.vehicles ?? []),
+    ...view.traffic.circles, ...town.cars.flatMap((car) => car.circles), ...["bus", "tour-bus"].flatMap((id) => town.features.get(id)?.vehicles ?? []),
   ];
 
   const drawer = openDrawer(town.storage, "boulevard");

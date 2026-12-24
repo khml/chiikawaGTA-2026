@@ -178,7 +178,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
     await ev("[...document.querySelectorAll('#menu button, button')].find(b=>b.textContent==='依頼の掲示板').click()");
   } else await ev("game.notice.show()");
   await adv(0.1);
-  await ok("掲示板に、里の住人2人が出る", "document.querySelectorAll('#notice li[data-village]').length===2");
+  await ok("掲示板に、里の住人3人が出る", "['miller','shipwright','farmer'].every(id=>document.querySelector('#notice li[data-village='+id+']'))&&document.querySelectorAll('#notice li[data-village]').length===3");
   await ok("掲示板に、里の4つの依頼が出る",
     "['水車の歯車さがし','粉ぶくろの川の便','流された帽子','夜の川の見回り'].every(t=>[...document.querySelectorAll('#notice b')].some(b=>b.textContent===t))");
   await ev("document.querySelector('#notice li[data-village=miller]').scrollIntoView({block:'center'})");

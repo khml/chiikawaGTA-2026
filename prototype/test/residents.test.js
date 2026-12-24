@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS } from "../src/daytime.ts";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
+import { distanceToLine, halfOf, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 import {
@@ -19,7 +19,7 @@ const ROOF = 2.3;
 const FOUR = ["cook", "gourmet", "bookseller", "explorer"];
 const POSTED = {
   innkeeper: "mountain", bellkeeper: "mountain", hutkeeper: "mountain", grower: "mountain",
-  miller: "village", shipwright: "village",
+  miller: "village", shipwright: "village", farmer: "village",
 };
 const PLACES = { cook: "forest", gourmet: "meadow", bookseller: "meadow", explorer: "field" };
 const { areas } = createWorld(Object.values(AREAS));
@@ -164,7 +164,7 @@ test("どの居場所の住人も、置いた物をはさんだ正面から話�
   for (const { area, resident } of everyone) {
     const reach = resident.reach ?? TALK_DISTANCE;
     const front = { x: resident.x + Math.sin(resident.face) * (reach - 0.1), z: resident.z + Math.cos(resident.face) * (reach - 0.1) };
-    const stopped = resolvePosition(front, area.obstacles, [square(HALF_SIZE, area.center)]);
+    const stopped = resolvePosition(front, area.obstacles, [square(halfOf(area), area.center)]);
     assert.ok(gap(stopped, front) < 0.01, resident.who);
   }
 });

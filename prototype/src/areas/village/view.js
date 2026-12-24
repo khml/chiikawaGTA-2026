@@ -7,9 +7,11 @@ import { glowDisc, litPane } from "../../props/night.js";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { water as waterSurface } from "../../water-surface.js";
 import { SEASONS } from "../../weather.ts";
+import { buildFarm } from "./farm-view.js";
 import { canal, fields, millPond, pierPath, wheel } from "./area.ts";
 
 const STONE = "#d6d3cb";
@@ -216,12 +218,7 @@ function hedgerow(plants, scene) {
   s.add(leaf, BUSH_LEAF, [0, 0.35, 0], { scale: [0.85, 0.75, 0.85] });
   for (const [x, z] of [[0.6, 0.2], [-0.5, 0.45], [-0.15, -0.65]]) s.add(leaf, "#a3c384", [x, 0.25, z], { scale: [0.5, 0.45, 0.5] });
   s.add(leaf, "#b8d298", [0.1, 0.9, 0], { scale: [0.45, 0.35, 0.45] });
-  const geometry = s.geometry();
-  // 映らない区画は描かないように、4つに分ける
-  for (const [west, north] of [[true, true], [true, false], [false, true], [false, false]]) {
-    const group = plants.filter(({ x, z }) => (x < 0) === west && (z < 0) === north);
-    scatterInstances(geometry, group.map(({ x, z, r, turn }) => ({ x, z, turn, size: r })), scene);
-  }
+  keepStill(scatterInstances(s.geometry(), plants.map(({ x, z, r, turn }) => ({ x, z, turn, size: r })), scene));
 }
 
 /** 水辺と広場の花の株の場所。道と橋の上には置かない。 */
@@ -412,6 +409,7 @@ export function build(area, scene) {
   });
   const bloom = flowers(area, scene);
   const harvest = crops(scene);
+  const farm = buildFarm(scene, scatterInstances);
   let season = "spring";
   let dark = false;
   const showFlies = () => (fly.mesh.visible = dark && season !== "winter");
@@ -420,6 +418,7 @@ export function build(area, scene) {
     for (const mesh of decor) mesh.visible = mesh.userData.season === season;
     bloom(season);
     harvest(season);
+    farm.season(season);
     showFlies();
   };
   scene.userData.night = (amount) => {
@@ -434,7 +433,7 @@ export function build(area, scene) {
       tree: { shapes: [tree(0), tree(1)], leaf: TREE_LEAF[0], burst: TREE_LEAF[0] },
       bush: { shapes: [bush(0), bush(1)], leaf: BUSH_LEAF, burst: BUSH_LEAF },
     }),
-    ...marks, ...lanterns, bridges(area, scene), spin, frame,
+    ...marks, ...farm.solid, ...lanterns, bridges(area, scene), spin, frame,
   ];
 }
 
@@ -455,6 +454,10 @@ function marker(shape, radius = 0.55) {
 }
 
 export const markers = {
+  tealeaf: marker((s) => {
+    s.add(rod(0.24, 0.18, 0.2, 10), WOOD, [0, 0.12, 0]);
+    for (const [x, z] of [[0, 0.08], [0.1, -0.06], [-0.1, -0.05]]) s.add(puff, "#9ccc5e", [x, 0.3, z], { scale: [0.09, 0.2, 0.05], rotate: [z * 3, x * 9, -x * 4] });
+  }, 0.45),
   gear: marker((s) => {
     s.add(new THREE.TorusGeometry(0.22, 0.07, 6, 16), "#c9a25e", [0, 0.36, 0]);
     for (let i = 0; i < 8; i++) {
