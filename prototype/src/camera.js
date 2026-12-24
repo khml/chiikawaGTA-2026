@@ -131,7 +131,7 @@ export function fadeOccluders(occluders, camera, view, dt) {
     // 町じゅうの物を毎回調べるので、届くはずのない遠くの物は、位置だけで外す
     const [x, z] = [group.matrixWorld.elements[12], group.matrixWorld.elements[14]];
     const reach = raycaster.far + spanOf(group) * group.scale.x + 1;
-    if (group.userData.opacity === 1 && Math.hypot(x - camera.position.x, z - camera.position.z) > reach) continue;
+    if (group.userData.opacity === 1 && (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2 > reach * reach) continue;
     // 視線をさえぎらなくても、カメラのすぐそばにある物は画面の下半分をふさぐ
     const { center, radius } = group.geometry.boundingSphere;
     const nearby = group.localToWorld(near.copy(center)).distanceTo(camera.position) < radius * group.scale.x + 0.6;
