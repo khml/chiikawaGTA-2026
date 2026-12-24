@@ -108,6 +108,7 @@ const RULES = [
   [/^prototype\/src\/(route|route-guide|features\/route)\.[jt]s$/, ["route"]],
   [/^prototype\/src\/(routine|walk-path|features\/routine)\.[jt]s$/, ["routine"]],
   [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
+  [/^prototype\/src\/features\/(tidepool|snack-bar)\.[jt]s$/, ["sea-play", "field-guide", "budget"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
   [/^prototype\/src\/sea\.[jt]s$/, ["swim", "sea-play", "area", "party", "car"]],
   [/^prototype\/src\/(quality|meter)\.[jt]s$/, ["budget", "touch"]],
