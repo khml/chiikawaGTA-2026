@@ -32,6 +32,8 @@ export function create(town) {
 
   return {
     id: "river-season",
+    // ゆっくり流れる物だけなので、1秒に20回でもなめらかに見える
+    every: 1 / 20,
     step(dt, { indoors, paused }) {
       const here = town.leader.position;
       town.audio.river(indoors || town.concert ? 0 : loudness(here));

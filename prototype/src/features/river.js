@@ -54,6 +54,7 @@ export function create(town) {
 
   return {
     id: "river",
+    every: 1 / 15,
     pieces,
     step() {
       const { x, z } = town.leader.position;

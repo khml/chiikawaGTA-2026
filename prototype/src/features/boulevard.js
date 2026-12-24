@@ -69,6 +69,7 @@ export function create(town) {
 
   return {
     id: "boulevard",
+    get every() { return walkers.some(seen) || junctions.some(seen) ? 0 : 1 / 15; },
     walkers,
     // 町の車と住人がよける。solids には入れない。入れると、利用者の車が跳び越せずにぶつかる
     get vehicles() { return walkerCircles(walkers); },

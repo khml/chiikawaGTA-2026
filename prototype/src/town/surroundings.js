@@ -1,4 +1,5 @@
 // 今いるエリアと、その近くにある物。何が道をふさぐかは、ここに聞く。
+import { NearWalls } from "../near-walls.ts";
 import { openWater } from "../sea.ts";
 
 export class Surroundings {
@@ -25,6 +26,8 @@ export class Surroundings {
     this.board = boards[0];
     this.near = views;
     this.crowd = null;
+    this.nearWalls = new NearWalls();
+    this.stood = { areas: [], version: -1, list: [] };
     /** 操作中のキャラの、最後に visit で受け取った場所。 */
     this.position = { x: 0, z: 0 };
   }
@@ -66,9 +69,27 @@ export class Surroundings {
     for (const view of this.views) view.finish();
   }
 
+  /** 町に元からある、壊れていない物。近くのエリアか、壊れた物が変わるまでは、同じ配列を返す。書き換えないこと。 */
+  standing() {
+    const { near, destruction, stood } = this;
+    if (stood.version !== destruction.version || near.length !== stood.areas.length || near.some((view, i) => view !== stood.areas[i])) {
+      this.stood = { areas: near, version: destruction.version, list: destruction.standing(near.flatMap(({ area }) => area.obstacles)) };
+    }
+    return this.stood.list;
+  }
+
   /** 動かない物。壊れて無くなった物は除く。 */
   obstacles() {
-    return [...this.destruction.standing(this.near.flatMap(({ area }) => area.obstacles)), ...this.features.solids];
+    return [...this.standing(), ...this.features.solids];
+  }
+
+  /**
+   * obstacles() のうち、who（歩く人か車）のまわりにある物。当たりの計算には、これで足りる。
+   * @param {object} who 前に選んだ一覧を、その人の分だけ使い回すための目印
+   * @param {{ x: number, z: number }} position
+   */
+  obstaclesNear(who, position) {
+    return [...this.nearWalls.around(who, position, this.standing()), ...this.features.solids];
   }
 
   /** 町の車と住人。streets.js の刻みでしか動かないので、同じコマでは使い回す。 */
@@ -87,6 +108,6 @@ export class Surroundings {
    * @param {import("../sea.ts").Reach} [wants]
    */
   wallsFor(character, wants = this.board.active && this.board.stage?.carry ? "wade" : "swim") {
-    return openWater(this.obstacles(), this.sea.reachOf(character.position, wants));
+    return openWater(this.obstaclesNear(character, character.position), this.sea.reachOf(character.position, wants));
   }
 }

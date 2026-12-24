@@ -35,7 +35,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     ...around.near.flatMap((v) => [...v.cars, ...v.people].map(({ object }) => object)), ...features.moving];
 
   function takeTicks(elapsed, most) {
-    ticker.seconds = quality.lowest && self.without !== "coarse" ? COARSE_TICK_SECONDS : TICK_SECONDS;
+    ticker.seconds = quality.coarse && self.without !== "coarse" ? COARSE_TICK_SECONDS : TICK_SECONDS;
     if (elapsed > 0) {
       for (let ticks = ticker.take(elapsed, most); ticks > 0; ticks--) {
         between.remember(movingObjects());
@@ -71,7 +71,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   renderer.setAnimationLoop((now) => {
     const elapsed = (now - (previous ?? now)) / 1000;
     // 支度が終われば速くなるので、その分は描画の遅さに数えない
-    if (settling.past(now / 1000, SETTLE_SECONDS)) quality.frame(elapsed - extra);
+    if (settling.past(now / 1000, SETTLE_SECONDS)) quality.frame(elapsed - extra, spent.steps / 1000);
     previous = now;
     const share = settling.share(now / 1000, elapsed, later.works.length > 0);
     const started = performance.now();
@@ -119,7 +119,10 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     stop: () => renderer.setAnimationLoop(null),
     /** 描画の速さに左右されずに検査できるよう、時間だけを進める。 */
     advance(seconds) {
-      for (let t = 0; t < seconds; t += TICK_SECONDS) step(TICK_SECONDS);
+      for (let t = 0; t < seconds; t += TICK_SECONDS) {
+        if (t + TICK_SECONDS >= seconds) features.hurry();
+        step(TICK_SECONDS);
+      }
       between.forget();
     },
   };

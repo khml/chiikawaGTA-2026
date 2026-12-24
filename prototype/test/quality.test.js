@@ -6,13 +6,13 @@ import { Quality } from "../src/quality.ts";
 function device() {
   const applied = [];
   const lowered = [];
-  const quality = new Quality((level) => applied.push(level), 0, (level) => lowered.push(level));
+  const quality = new Quality((level) => applied.push(level), undefined, (settled) => lowered.push(settled));
   return { quality, applied, lowered };
 }
 
-/** 同じ速さのコマを、seconds 秒分続ける。 */
-function play(fps, seconds, run = device()) {
-  for (let i = 0; i < fps * seconds; i++) run.quality.frame(1 / fps);
+/** 同じ速さのコマを、seconds 秒分続ける。steps は、1コマのうち町の計算にかかる秒数。 */
+function play(fps, seconds, run = device(), steps = 0) {
+  for (let i = 0; i < fps * seconds; i++) run.quality.frame(1 / fps, steps);
   return run;
 }
 
@@ -26,8 +26,9 @@ test("遅いコマが続くと、画質が下がり、影、光の効果、画�
 
 test("下げるときは1段ずつで、一度外した効果は戻らず、画素の倍率は増えない", () => {
   const { applied, lowered } = play(20, 60);
-  assert.deepEqual(lowered, lowered.map((_, i) => i + 1));
-  assert.equal(applied.length, lowered.length + 1);
+  assert.deepEqual(lowered.map(({ level }) => level), [1, 2, 3, 3]);
+  assert.deepEqual(lowered.map(({ coarse }) => coarse), [false, false, false, true]);
+  assert.equal(applied.length, 4);
   for (let i = 1; i < applied.length; i++) {
     const [before, after] = [applied[i - 1], applied[i]];
     assert.ok(after.pixelRatio <= before.pixelRatio && after.shadows <= before.shadows && after.glow <= before.glow, `${i}段目`);
@@ -63,4 +64,38 @@ test("一度下げた画質は、速くなっても上げ直さない", () => {
   assert.ok(applied > 1);
   play(60, 30, run);
   assert.equal(run.applied.length, applied);
+});
+
+// 利用者のスマートフォンで測った、直す前の値（docs/measurements.md）
+for (const [name, fps, steps] of [["草原・昼", 28, 0.0207], ["雨の日", 26, 0.0241]]) {
+  test(`${name}のように町の計算だけが遅い機器では、刻みを粗くし、画素の細かさは下げない`, () => {
+    const { quality, applied, lowered } = play(fps, 2.1, device(), steps);
+    assert.equal(quality.coarse, true);
+    assert.equal(applied.length, 1);
+    assert.deepEqual(lowered, [{ level: 0, coarse: true }]);
+  });
+}
+
+test("刻みを粗くしても計算の方が長い機器では、絵を粗くしない", () => {
+  const { quality, applied } = play(25, 60, device(), 0.025);
+  assert.equal(quality.coarse, true);
+  assert.equal(applied.length, 1);
+});
+
+test("刻みを粗くしたあとも遅く、描く時間の方が長ければ、画質を下げる", () => {
+  const run = play(28, 2.1, device(), 0.0207);
+  play(35, 2.1, run, 0.006);
+  assert.deepEqual([run.quality.level, run.quality.coarse], [1, true]);
+});
+
+test("描画が遅い機器では、刻みを変えずに画質から下げる", () => {
+  const { quality } = play(20, 2.1, device(), 0.005);
+  assert.deepEqual([quality.level, quality.coarse], [1, false]);
+});
+
+test("始めの姿へ戻すと、画質も刻みも元に戻る", () => {
+  const { quality, applied } = play(20, 60);
+  quality.restore({ level: 1, coarse: false });
+  assert.deepEqual([quality.level, quality.coarse], [1, false]);
+  assert.equal(applied.at(-1).pixelRatio, 1.5);
 });

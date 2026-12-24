@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, slowFrame, summarize, textOf, WHY_SCENES, whyRowsOf,
+  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -140,4 +140,17 @@ test("原因の表は、1コマの時間を、計算、支度、描く指示と�
   const row = whyRowsOf([WHY_SCENES[0]], [{ fps: 25, slow: 50, calls: 160, triangles: 1, level: 3, spent: SPENT }])[0];
   assert.deepEqual(row, ["草原・昼", "25", "10.0", "2.0", "8.0", "20.0", "160"]);
   assert.equal(row.length, PLANS.why.columns.length);
+});
+
+test("細かさを比べる組は、同じ場面を、画素の細かさだけを変えて並べ、3分以内に終わる", () => {
+  for (const base of ["草原・昼", "草原・夜", "森・夜", "雨の日"]) {
+    const group = SHARP_SCENES.filter(({ name }) => name.startsWith(base));
+    const plain = group.filter(({ draws }) => !draws.shadows);
+    assert.deepEqual(plain.map(({ draws }) => draws.pixelRatio), [1, 1.25, 1.5, 2]);
+    assert.ok(group.every(({ draws }) => !draws.glow));
+    const { name, ...original } = SCENES.find((s) => s.name === base);
+    for (const { name: _, draws, ...scene } of group) assert.deepEqual(scene, original);
+  }
+  assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
+  assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
 });

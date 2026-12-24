@@ -98,19 +98,22 @@ const MOVED = 0.3;
 /** 物の並びと、散らかった物を元の場所へ戻す決まり。 */
 export class LooseThings {
   physics: Physics;
-  /** away は、元の場所を離れてからの秒数。object は、画面があるときの見た目。 */
-  list: { home: Home; kind: LooseKind; body: RigidBody; away: number; object?: Object3D }[];
+  /** at は、物の中心の今の位置。away は、元の場所を離れてからの秒数。object は、画面があるときの見た目。 */
+  list: { home: Home; kind: LooseKind; body: RigidBody; at: { x: number; y: number; z: number }; away: number; object?: Object3D }[];
 
   constructor(physics: Physics, places: Home[]) {
     this.physics = physics;
-    this.list = places.map((home) => ({ home, kind: home.kind, body: physics.addLoose(LOOSE_KINDS[home.kind], home), away: 0 }));
+    this.list = places.map((home) => {
+      const body = physics.addLoose(LOOSE_KINDS[home.kind], home);
+      return { home, kind: home.kind, body, at: body.translation(), away: 0 };
+    });
   }
 
   /** player が離れていて、しばらくたった物を戻す。外へ出た物は、すぐに戻す。 */
   update(dt: number, player: Point) {
     for (const thing of this.list) {
-      const at = thing.body.translation();
-      const { home } = thing;
+      if (!thing.body.isSleeping()) thing.at = thing.body.translation();
+      const { home, at } = thing;
       if (!this.physics.isInside(at)) {
         this.putBack(thing);
         continue;
@@ -125,6 +128,7 @@ export class LooseThings {
   putBack(thing: LooseThings["list"][number]) {
     const { x, y, z, turn } = thing.home;
     thing.away = 0;
+    thing.at = { x, y, z };
     thing.body.setTranslation({ x, y, z }, true);
     thing.body.setRotation({ x: 0, y: Math.sin(turn / 2), z: 0, w: Math.cos(turn / 2) }, true);
     thing.body.setLinvel(STILL, true);

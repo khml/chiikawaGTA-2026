@@ -44,7 +44,7 @@ function game({ type = "standard", turbo = false, x, z, heading = EAST, speed = 
   const obstacles = () => destruction.standing(walls);
   const crew = { driving: car, seated: [], parked: [], bounds: world.bounds, leaving: false, getOff() {} };
   const step = createDriving({
-    crew, around: { world, obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
+    crew, around: { world, obstacles, obstaclesNear: obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
     shake: { hit() {} }, listener: { emit() {} }, hud: { announce() {} },
     view: { sinceDrag: 0, yaw: 0, distance: 10 }, held: { forward: true },
   });

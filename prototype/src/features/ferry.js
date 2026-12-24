@@ -11,6 +11,8 @@ import { forwardOf, leftOf } from "../vehicle.ts";
 // 舟を借りる所（features/boat.js の REACH）と重ならない広さ
 const REACH = 1.9;
 const SHOW_WITHIN = 95;
+// これより遠い船は小さく、飛び飛びに進んでも分からない
+const CLOSE_METERS = 45;
 /** 桟橋の板の上に立つ高さ。 */
 const JETTY = 0.12;
 
@@ -75,6 +77,10 @@ export function create(town) {
   return {
     id: "ferry",
     ferry,
+    get every() {
+      const { x, z } = ferry.pose();
+      return ride.riding() || Math.hypot(x - town.leader.position.x, z - town.leader.position.z) < CLOSE_METERS ? 0 : 1 / 15;
+    },
     get riding() { return ride.riding(); },
     get aboard() { return ride.riding(); },
     get open() { return ride.open; },

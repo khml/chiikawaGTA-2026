@@ -102,9 +102,11 @@ export async function create(town) {
   }
 
   function show() {
-    for (const { body, object } of things.list) {
-      object.position.copy(body.translation());
-      object.quaternion.copy(body.rotation());
+    for (const { body, object, at } of things.list) {
+      if (!body.isSleeping()) {
+        object.position.copy(at);
+        object.quaternion.copy(body.rotation());
+      }
       const { x, z } = town.leader.position;
       object.visible = Math.hypot(object.position.x - x, object.position.z - z) < SEEN_METERS;
     }
@@ -149,7 +151,8 @@ export async function create(town) {
         for (const [car, body] of bodies) first ? body.follow(car.state, dt, part) : body.keepOn(part);
       });
       for (const [car, body] of bodies) {
-        body.settle();
+        if (body.resting) continue;
+        body.settle(dt);
         takePose(car, body, dt);
       }
       // 乗った人は先に動かしてあるので、車の姿が決まってから座り直さないと、1コマ遅れて見える
