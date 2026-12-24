@@ -1,5 +1,6 @@
 // 木、茂み、切り株、岩。
 import * as THREE from "three";
+import { rememberCoarse } from "../coarse.js";
 import { place, Sculpture } from "../style.js";
 import { ball, lathe, rod, WOOD } from "./shapes.js";
 
@@ -7,10 +8,34 @@ import { ball, lathe, rod, WOOD } from "./shapes.js";
 const lowPuff = new THREE.SphereGeometry(1, 9, 6);
 export const petal = new THREE.OctahedronGeometry(1);
 
+const BUSH_LEAVES = ["#aecb8e", "#a3c384", "#b8d298"];
+const farCore = new THREE.SphereGeometry(1, 7, 5);
+const farPuff = new THREE.SphereGeometry(1, 6, 4);
+
+/** 遠くの茂み。広い町の囲いには100を超える茂みが並び、部品ごとに粗くするだけでは描く量の1割を占める。 */
+function farBushGeometry(seed) {
+  const bush = new Sculpture();
+  const leaf = BUSH_LEAVES[seed];
+  bush.add(farCore, leaf, [0, 0.36, 0], { scale: [0.86, 0.78, 0.86] });
+  for (const [count, reach, y, size, turn] of [[5, 0.62, 0.26, 0.42, seed], [4, 0.42, 0.78, 0.4, seed * 2 + 0.4]]) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + turn;
+      bush.add(farPuff, leaf, [Math.cos(a) * reach, y, Math.sin(a) * reach], { scale: [size, size, size] });
+    }
+  }
+  // 花は、4枚の花びらを1つにまとめても、遠くからは同じ点に見える
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4 + seed;
+    const [reach, y] = i % 2 ? [0.99, 0.32] : [0.72, 0.86];
+    bush.add(petal, (i + seed) % 3 ? "#f5a35c" : "#a78bd0", [Math.cos(a) * reach, y, Math.sin(a) * reach], { scale: [0.07, 0.07, 0.07] });
+  }
+  return bush.geometry();
+}
+
 /** もこもこの茂み。半径1で作り、置くときに拡大する。 */
 function bushGeometry(seed) {
   const bush = new Sculpture();
-  const leaf = ["#aecb8e", "#a3c384", "#b8d298"][seed];
+  const leaf = BUSH_LEAVES[seed];
   bush.add(ball, leaf, [0, 0.3, 0], { scale: [0.78, 0.72, 0.78] });
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + seed;
@@ -31,7 +56,9 @@ function bushGeometry(seed) {
       ], { scale: [0.035, 0.035, 0.035] });
     }
   }
-  return bush.geometry();
+  const geometry = bush.geometry();
+  rememberCoarse(geometry, () => farBushGeometry(seed));
+  return geometry;
 }
 
 function treeGeometry(seed) {
