@@ -10,10 +10,11 @@ const PAUSE_SECONDS = 0.25;
 
 export interface Level { pixelRatio: number; shadows: boolean; glow: boolean }
 
+// 粗い絵は、町のどこでも目に付く。夜だけの光のにじみを、画素より先に外す
 export const LEVELS: Level[] = [
   { pixelRatio: 2, shadows: true, glow: true },
-  { pixelRatio: 1.5, shadows: true, glow: false },
-  { pixelRatio: 1.25, shadows: false, glow: false },
+  { pixelRatio: 2, shadows: true, glow: false },
+  { pixelRatio: 1.5, shadows: false, glow: false },
   { pixelRatio: 1, shadows: false, glow: false },
 ];
 
@@ -21,7 +22,7 @@ export const LEVELS: Level[] = [
 export interface Settled { level: number; coarse: boolean }
 
 // 決め方を変えたら増やす。前の決め方で下がりすぎた画質を、引き継がない
-const RULE = 2;
+const RULE = 3;
 
 interface Drawer { read(): any; write(value: unknown): unknown }
 

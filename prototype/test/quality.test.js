@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Quality } from "../src/quality.ts";
+import { LEVELS, Quality } from "../src/quality.ts";
 
 /** 当てられた画質と、下げた知らせを残す機器。 */
 function device() {
@@ -33,6 +33,14 @@ test("下げるときは1段ずつで、一度外した効果は戻らず、画�
     const [before, after] = [applied[i - 1], applied[i]];
     assert.ok(after.pixelRatio <= before.pixelRatio && after.shadows <= before.shadows && after.glow <= before.glow, `${i}段目`);
   }
+});
+
+// 利用者のスマートフォンで測った値（docs/measurements.md の #bench=sharp）
+test("草原・夜のように、光のにじみを外せば間に合う機器では、影と画素の細かさを残す", () => {
+  // 先に、計算の刻みが粗くなる
+  const run = play(38, 4.2, device(), 0.0045);
+  play(47, 60, run, 0.0036);
+  assert.deepEqual(run.applied.at(-1), { pixelRatio: 2, shadows: true, glow: false });
 });
 
 test("一時の引っかかりでは、画質を下げない", () => {
@@ -97,5 +105,5 @@ test("始めの姿へ戻すと、画質も刻みも元に戻る", () => {
   const { quality, applied } = play(20, 60);
   quality.restore({ level: 1, coarse: false });
   assert.deepEqual([quality.level, quality.coarse], [1, false]);
-  assert.equal(applied.at(-1).pixelRatio, 1.5);
+  assert.deepEqual(applied.at(-1), LEVELS[1]);
 });

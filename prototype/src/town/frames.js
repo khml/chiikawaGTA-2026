@@ -2,6 +2,7 @@
 import { FarCars } from "../car-far.js";
 import { createGathering } from "../herd.js";
 import { createMeter } from "../meter.js";
+import { hideUnseen } from "../onstage.js";
 import { Settling } from "../settling.ts";
 import { Between, COARSE_TICK_SECONDS, Ticker, TICK_SECONDS } from "../ticks.ts";
 
@@ -12,6 +13,9 @@ const SETTLE_SECONDS = 2;
 const COARSE_MILLISECONDS = 4;
 // 1コマのうち、遠くの建物をまとめた形を作るのに使ってよい時間
 const CLUSTER_MILLISECONDS = 2;
+// 車は、前の地面を照らす明かりまで含める。転がっても収まる
+const CAR_REACH = 8;
+const PERSON_REACH = 4;
 
 /**
  * @param {{
@@ -88,15 +92,22 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
     if (share.coarse || prepared) for (const view of around.near) view.nearby.look(camera.position, prepared ? Infinity : COARSE_MILLISECONDS);
     extra = (performance.now() - began) / 1000;
     makeRoom();
+    let unseen = [];
     if (!screens.indoors.active) {
       farCars.look(camera, [cars, ...around.near.map((view) => view.cars)], prepared ? Infinity : undefined);
       const until = performance.now() + (prepared ? Infinity : share.coarse ? CLUSTER_MILLISECONDS : 0);
       for (const { clusters } of around.near) clusters.look(until);
-      gather(around.near);
+      const { view, shade } = gather(around.near);
+      const bodies = (list) => list.map(({ object }) => object);
+      unseen = [
+        ...hideUnseen(bodies([...cars, ...around.near.flatMap((v) => v.cars)]), CAR_REACH, view, shade),
+        ...hideUnseen(bodies(around.near.flatMap((v) => v.people)), PERSON_REACH, view, shade),
+      ];
     }
     const ready = performance.now();
     spent.prepare = ready - began;
     drawing.draw(screens.indoors.active ? screens.indoors.scene : scene);
+    for (const object of unseen) object.visible = true;
     spent.draw = performance.now() - ready;
     between.restore();
     meter(elapsed);
