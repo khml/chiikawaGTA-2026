@@ -6,7 +6,7 @@
 - 操作: PCはキーボードとマウス。スマートフォンとタブレットは、画面に触れると出る左のスティックと右のボタン（`src/touch.js`）。キャラの交代は左上の丸いボタン、集合と昼夜の切り替えは地図の隣の「☰」（`src/touch-menu.js`。項目は `addItem` で足す。顔の絵は `src/faces.js` がモデルから描く）。車もスティックだけで運転でき、上や横へ倒すと進み、下へ倒すと減速して後退し、離すと止まる。「アクセル」と「ブレーキ」のボタンでも運転できる
 - スマートフォンの依頼の案内は左上の1行で、押すと元の文が開く（`src/hud.js`）。1行に出すのは依頼の `stages` の `short`（遊びを足す `play` は `short` を返す）で、10文字まで。地図は右上の丸で、自分を中心にする（`src/minimap.js`）
 - 作り直す: `npm install && npm run build`
-- 型の点検: `npm run typecheck`。画面に依存しない計算は TypeScript（`.ts`）で書く。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
+- 型の点検: `npm run typecheck`。`npm test` の中でも行う。画面、three.js、見た目のモデルに頼らない計算は、すべて TypeScript（`.ts`）で書く（`test/typed.test.js` が確かめる）。Node が型を取り除いてそのまま実行するので、import には拡張子を付け、`enum` のように型を消すだけでは動かなくなる書き方は使わない（`tsconfig.json` の `erasableSyntaxOnly` が見つける）
 - テスト: `npm test`（計算）、`npm run test:browser`（ブラウザでの操作。`e2e/` にある）。画面写真は、`npm run test:browser -- <名前> --shots` のときだけ `test-results/` に残す
 
 モデルは `../assets/models/*.glb` を使う。モデルを作り直したら、もう一度ビルドする。

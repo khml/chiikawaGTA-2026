@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -30,4 +31,9 @@ test("画面、three.js、見た目のモデルに頼らない計算のファイ
   const plain = [...files.keys()].filter((name) => !onScreen(name));
   assert.ok(plain.length > 80, `${plain.length}`);
   assert.deepEqual(plain.filter((name) => name.endsWith(".js")), []);
+});
+
+test("型の点検で、誤りが1件も出ない", () => {
+  const { status, stdout } = spawnSync("npm", ["run", "--silent", "typecheck"], { cwd: join(SRC, ".."), encoding: "utf8" });
+  assert.equal(status, 0, stdout);
 });
