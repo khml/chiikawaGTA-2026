@@ -63,6 +63,12 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 - 全件（写真なし、145本と計算のテスト）は、2026-12-23に8コアのVMの4本並列で998秒だった。
 - 写真は1コマだけ描いて撮り、その間ゲームは進まない。場所を移した直後に撮るときは、カメラが追いつくまで `adv` で進めておく。
 
+### 試験に要る部品
+
+- 一覧は `prototype/package.json` にある。部品は `dependencies` と `devDependencies`（正確な版は `package-lock.json`）、Node.js と Chrome の版とOSの部品は `machine`。
+- `npm test` と `npm run test:browser` は、始める前に一覧と機械を比べる（`needs.mjs`）。足りない物や版の違う部品があれば、名前を出して、試験を1つも始めずに終了コード2で終わる。`node e2e/run.mjs` と直に打つと、部品の点検を通らないので、`npm run` から始める。
+- 仮想マシン（Ubuntu 24.04）は、`measure/prepare.sh` が同じ一覧からそろえる。使い方は[速さと画質](performance.md)の「手元で重さを測る」にある。部品や Chrome の版を変えたら、一覧を直して、もう一度行う。
+
 ### 既製の道具を使わない理由
 
 2026年12月に Playwright Test（1.66）の文書を調べ、いまの仕組みに選ぶ部分だけを足すことにした。

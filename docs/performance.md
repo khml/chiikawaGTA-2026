@@ -37,14 +37,17 @@ npm run measure -- --base <1ef7441 の dist/site> --phone  # 実機でのコマ�
 - 結果は表で出し、測った値はすべて `measure-results/` に残す。終了コードは、重くなった物がなければ0、あれば1、測れなかった物、途中の混雑、ほかのVMに0.2コア分を超えてCPUを奪われたことがあれば2。2のときの時間は使わず、測り直す。描く回数と三角形は使える。
 - 負荷平均がCPUの数の半分を超えていると始めない。混んだ機械では、空いたVMで測る。
 
+- 版によって町の場所が違う場面や、町や望遠鏡がない場面は、`比べられない` と理由を出して飛ばし、残りの場面を最後まで測る。測り直しても同じなので、それだけなら終了コードは0のまま。比べられる場面が1つもなければ2。
+
 ```sh
 export MEASURE_VM=<remote>:<VM名> MEASURE_PROJECT=<project>
+measure/prepare.sh                      # 新しい仮想マシンに、部品をそろえる。1度行えばよい
 measure/send.sh <比べるcommit> base-1   # VMの /root/w/base-1 に置いてビルドする。同じ名前は使えない
 measure/send.sh <いまのcommit> now-1
 incus exec "$MEASURE_VM" --project "$MEASURE_PROJECT" -- bash -c 'cd /root/w/now-1/prototype && npm run measure -- --base /root/w/base-1/prototype/dist/site'
 ```
 
-VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/deps/node_modules`）。
+VMの部品の場所は `MEASURE_DEPS` で替えられる（省くと `/root/deps/node_modules`）。部品の一覧は[ブラウザでの確認](testing.md)の「試験に要る部品」にある。
 
 ### 実機の値とのつなぎ方
 
