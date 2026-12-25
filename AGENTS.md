@@ -10,7 +10,7 @@ and command allow/forbid policy is enforced by Starlark rules in `.codex/rules/`
 
 ## Project
 
-- ちいかわタウン: a browser game prototype (Three.js) in `prototype/`. See `README.md` for the layout and `prototype/README.md` for the modules.
+- ちいかわタウン: a browser game prototype (Three.js) in `prototype/`. See `README.md` for the layout and `prototype/README.md` for the modules and the topic guides in `docs/`.
 - Build and verify from `prototype/`: `npm run build`, `npm test`, `npm run test:browser` (needs a build first).
 - The characters belong to the original rights holder; do not publish externally without the user's explicit request.
 

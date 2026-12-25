@@ -16,7 +16,7 @@ import { PLANS } from "../src/bench-plan.ts";
 import { forecast, PHONE, VERSION } from "./phone.ts";
 
 const SCREEN = [402, 690];
-/** 起動の間だけ、手元の処理を遅くする倍率。決め方は README の「手元で重さを測る」。 */
+/** 起動の間だけ、手元の処理を遅くする倍率。決め方は docs/performance.md の「手元で重さを測る」。 */
 const RATE = 1.2;
 const BYTES_PER_SECOND = 10_000_000 / 8;
 const DELAY_MILLISECONDS = 40;
