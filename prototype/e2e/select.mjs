@@ -26,6 +26,8 @@ const RULES = [
   // 遊ぶ画面を変えない、速さを測る道具
   [/^prototype\/measure\//, []],
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
+  // 結果を比べる道具。遊ぶ画面も、確認の中身も変えない
+  [/^prototype\/e2e\/record\.mjs$/, []],
   [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "deliver", "area", "hunt", "sea-play"]],
   [/^prototype\/src\/(main|ticks|style|coarse|distant|scattered|herd|onstage|cluster|materials|drawing|water-surface|layout|movement|near-walls|scenery|world|area-sizes|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
