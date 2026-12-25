@@ -1,7 +1,8 @@
 // 町づくり。箱にお金を入れて建て、乗り、眺め、おうちを広げ、開き直すまでを、実際のキーと指で行う。
 import { BASELINE } from "./budget.mjs";
+import { covered, spilled } from "./fits.mjs";
 
-export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
+export default async function ({ adv, brief, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
   const touch = async (x, y) => {
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
     await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -64,6 +65,10 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   await adv(0.2);
   await press();
   await picture("sheet");
+  const hidden = await ev(covered("#works button"));
+  check("どのボタンも、送ると、ほかの部品に隠れずに押せる", !hidden, hidden);
+  const wide = await ev(spilled("#works"));
+  check("文字が枠からはみ出さない", !wide, wide);
   check("100円ずつ入れられる", (await give("fountain", "some")) && (await money()) === 19900
     && (await ev(`${works}.state.paid.fountain`)) === 100);
   check("まとめて入れると、足りない分だけ払う", (await give("fountain", "all")) && (await money()) === 18000);
@@ -72,6 +77,8 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   check("5つと、おうちの分で、13500円を払う", (await money()) === 6500, await money());
   await picture("sheet-done");
   await ev(`${works}.close()`);
+  // 建った物で遊ぶ流れと記録は、画面の大きさを使わない
+  if (brief) return;
   await adv(0.2);
 
   await ok("ふんすいは通れない", "game.obstacles.some(o=>o.id==='works:fountain:0')");
