@@ -12,7 +12,7 @@ import { alightSpots, Bus, BUS_RADIUS, loopLine, stopLines, trafficNear } from "
 import { headingOn, pointOn } from "../src/layout.ts";
 import { HUB_RING, TOUR_SPEED, tourLine, tourStops } from "../src/tour.ts";
 import { Traffic } from "../src/traffic.ts";
-import { forwardOf } from "../src/vehicle.ts";
+import { carCircles, forwardOf } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, fieldArea, forest, beach, festival, village, mountain]);
@@ -51,6 +51,23 @@ test("線は途切れず、急に折り返さない", () => {
     const turn = Math.abs(headingOn(line, d + 1) - headingOn(line, d)) % (Math.PI * 2);
     assert.ok(Math.min(turn, Math.PI * 2 - turn) < 1, `${d}m`);
   }
+});
+
+test("海辺の入口で町の車と斜めに並んで止まっても、バスは深くかすらずに下がって道を空ける", () => {
+  const { center } = world.areas.find(({ id }) => id === "beach");
+  const cars = carCircles({ x: center.x - 1.2, z: center.z - 21.2, heading: 1.01 });
+  const bus = new Bus(line, stops, 2, TOUR_SPEED);
+  while (Math.hypot(bus.pose().x - center.x - 0.87, bus.pose().z - center.z + 21.63) > 0.1) bus.distance += 0.02;
+  Object.assign(bus, { at: null, next: 3 });
+  const from = bus.distance;
+  let [furthest, deepest] = [0, 0];
+  for (let k = 0; k < 9 * 30; k++) {
+    bus.update(1 / 30, { cars, things: [], walls: obstacles });
+    furthest = Math.max(furthest, from - bus.distance);
+    for (const b of bus.circles()) for (const c of cars) deepest = Math.max(deepest, b.r + c.r - Math.hypot(b.x - c.x, b.z - c.z));
+  }
+  assert.ok(furthest > 3, `${furthest}m`);
+  assert.ok(deepest < 0.15, `${deepest}m`);
 });
 
 test("乗り場の標識と長いすは、固い物、道、依頼の場所、駐車場に重ならない", () => {
