@@ -32,6 +32,8 @@ const GAP = 0.4;
 const BACK_AFTER = 4;
 const BACK_METERS = 4;
 const BACK_SPEED = 1.2;
+// 曲がり角で町の車と斜めに並ぶと、数cmかすらないと下がれず、どちらも動けなくなる。町の車どうしが譲るとき（traffic.ts の YIELD_OVERLAP）と同じ深さまで許す
+const BACK_OVERLAP = 0.15;
 const HOLD_SECONDS = 3;
 const DETOUR_AFTER = 5;
 // 停めた車の後ろで町の車が詰まったままなら、下がっても空かないので、まとめて追い越す
@@ -107,6 +109,9 @@ function gapTo(o: Obstacle, p: Point) {
   if ("r" in o) return Math.hypot(o.x - p.x, o.z - p.z) - o.r - BUS_RADIUS;
   return Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)) - BUS_RADIUS;
 }
+
+/** 道にいる車（Road の cars）には、もう1台のバスも入っている。 */
+const isBus = (o: Circle) => "kind" in o && o.kind === "bus";
 
 const bodyGap = (circles: Circle[], o: Obstacle) => Math.min(...circles.map((c) => gapTo(o, c)));
 
@@ -185,9 +190,10 @@ export class Bus {
       .map((o) => ({ cause: cause as Cause, o, now: bodyGap(here, o) })));
     for (let s = STEP; near.length && s <= LOOK; s += STEP) {
       const body = this.circles(this.pose(this.distance + way * s));
-      const hit = near.find(({ o, now }) => {
+      const hit = near.find(({ cause, o, now }) => {
+        const graze = way < 0 && cause === "car" && !isBus(o) ? BACK_OVERLAP : 0;
         const gap = bodyGap(body, o);
-        return gap < 0 && gap < now - 0.01;
+        return gap < -graze && gap < now - 0.01;
       });
       if (hit) return { clear: Math.max(0, s - STEP - GAP), cause: hit.cause };
     }
