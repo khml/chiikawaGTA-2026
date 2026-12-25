@@ -163,6 +163,8 @@ export class AreaView {
       scene.add(object);
     }
     this.built = true;
+    // 起動中に、ほかの町まで作っていないかを確かめる手がかり
+    performance.mark(`built-${area.id}`);
     if (this.depth !== undefined) detail.userData.night?.(this.depth);
     yield;
 

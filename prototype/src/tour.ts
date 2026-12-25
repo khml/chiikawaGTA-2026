@@ -1,10 +1,10 @@
 // 草原と、となりの4つの町を1周する「町めぐりバス」の、走る線。進み方は bus.ts、遊びは features/tour-bus.js。
 import type { Line, Stop } from "./bus.ts";
-import { polyline } from "./layout.ts";
+import { passageHalfAt, polyline } from "./layout.ts";
 import type { Point } from "./movement.ts";
 import { laneAlong, turnSegment } from "./traffic.ts";
 
-interface TourArea { id: string; center: Point; roadBetween(from: string, to: string): Point[]; passages: Point[][] }
+interface TourArea { id: string; center: Point; half?: number; roadBetween(from: string, to: string): Point[]; passages: Point[][] }
 
 /**
  * 通る分かれ目。草原は外周を進み、出口ごとに、となりの町へ寄って戻る。
@@ -17,6 +17,9 @@ const VISITS: Record<string, { id: string; ring: string[] }> = {
   south: { id: "beach", ring: ["entry", "northeast", "southeast", "middle", "southwest", "northwest", "entry"] },
   west: { id: "forest", ring: ["gate", "entry", "south", "southwest", "west", "northwest", "north", "entry", "gate"] },
 };
+
+/** 広い通路の線は草原の側でも左へ寄ったままなので、つながる環状の道の側で曲がり始めを遠くしないと、曲がりがきつくなる。 */
+const GATE_EASE = 0.5;
 
 /** 1周が長いので、草原のバスより少し速く走る。bus.ts の見通しの距離で止まりきれる速さまで。 */
 export const TOUR_SPEED = 5;
@@ -44,15 +47,17 @@ export function tourLine(areas: TourArea[]): Line | null {
   const [hub] = areas;
   const towns = Object.values(VISITS).map(({ id }) => areas.find((area) => area.id === id));
   if (hub.id !== "meadow" || towns.some((town) => !town)) return null;
-  const legs = pairs(HUB_RING).flatMap(([from, to]) => {
+  const lanes = pairs(HUB_RING).flatMap(([from, to]) => {
     const visit = VISITS[from];
-    const road = hub.roadBetween(from, to);
+    const road = laneAlong(hub.roadBetween(from, to), { early: visit ? GATE_EASE : 0, late: VISITS[to] ? GATE_EASE : 0 });
     if (!visit) return [road];
     const town = areas.find(({ id }) => id === visit.id);
     const [passage] = town.passages;
-    return [passage, ...pairs(visit.ring).map(([a, b]) => town.roadBetween(a, b)), [...passage].reverse(), road];
+    const { x, z } = town.center;
+    // 道の真ん中を向かいから走ってくる車と、すれ違えるようにする
+    const wide = { offsetAt: (p: Point) => passageHalfAt(town, { x: p.x - x, z: p.z - z }) / 2 };
+    return [laneAlong(passage, wide), ...pairs(visit.ring).map(([a, b]) => laneAlong(town.roadBetween(a, b))), laneAlong([...passage].reverse(), wide), road];
   });
-  const lanes = legs.map(laneAlong);
   const points = lanes.flatMap((lane, i) => [...lane.points, ...turnSegment(lane, lanes[(i + 1) % lanes.length]).points.slice(1, -1)]);
   return polyline([...points, points[0]]);
 }
