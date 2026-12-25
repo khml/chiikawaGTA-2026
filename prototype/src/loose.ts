@@ -2,7 +2,7 @@
 import { RESERVED as MOUNTAIN } from "./areas/mountain/reserved.ts";
 import { groundAt } from "./terrain.ts";
 import type { RigidBody } from "@dimforge/rapier3d-compat";
-import type { Object3D } from "three";
+import type { Mesh } from "three";
 import type { Point } from "./movement.ts";
 import type { LooseShape, Physics, Ramp } from "./physics.ts";
 import { RESTORE_DISTANCE, RESTORE_SECONDS } from "./tuning.ts";
@@ -103,7 +103,7 @@ const FENCE_GAP = 0.6;
 export class LooseThings {
   physics: Physics;
   /** at は、物の中心の今の位置。away は、元の場所を離れてからの秒数。object は、画面があるときの見た目。 */
-  list: { home: Home; kind: LooseKind; body: RigidBody; at: { x: number; y: number; z: number }; away: number; object?: Object3D }[];
+  list: { home: Home; kind: LooseKind; body: RigidBody; at: { x: number; y: number; z: number }; away: number; object?: Mesh }[];
 
   constructor(physics: Physics, places: Home[]) {
     this.physics = physics;

@@ -42,9 +42,14 @@ export const FURNITURE: Furniture[] = [
   { id: "season-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "冬の灯りのランタン", note: "冬のお祭りのお礼" },
   { id: "cave", kind: "theme", name: "洞穴ふうの部屋", price: 1200, note: "おうちの壁と床の色が変わる" },
   { id: "matsuri", kind: "theme", name: "お祭りふうの部屋", price: 1500, note: "おうちの壁と床の色が変わる" },
-  { id: "nook-cushion", kind: "furniture", fits: "floor", height: 0.7, name: "ねこのクッション", note: "場所を4か所見つけたお礼" },
-  { id: "nook-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "小道のランタン", note: "場所を8か所見つけたお礼" },
-  { id: "nook-birdhouse", kind: "furniture", fits: "floor", height: 1.3, name: "小鳥の家", note: "場所を12か所見つけたお礼" },
+  { id: "nook-cushion", kind: "furniture", fits: "floor", height: 0.7, name: "ねこのクッション", note: "草原の場所を4か所見つけたお礼" },
+  { id: "nook-lantern", kind: "furniture", fits: "floor", height: 1.1, name: "小道のランタン", note: "草原の場所を8か所見つけたお礼" },
+  { id: "nook-birdhouse", kind: "furniture", fits: "floor", height: 1.3, name: "小鳥の家", note: "草原の場所を12か所見つけたお礼" },
+  { id: "nook-bottleboat", kind: "furniture", fits: "floor", height: 1.1, name: "小びんの中の舟", note: "海辺の場所を4か所見つけたお礼" },
+  { id: "nook-ferris", kind: "furniture", fits: "floor", height: 1.2, name: "小さな観覧車", note: "お祭り広場の場所を4か所見つけたお礼" },
+  { id: "nook-hayseat", kind: "furniture", fits: "floor", height: 0.8, name: "わらのいす", note: "野原の場所を4か所見つけたお礼" },
+  { id: "nook-stumplamp", kind: "furniture", fits: "floor", height: 0.9, name: "切り株のあかり", note: "森の場所を4か所見つけたお礼" },
+  { id: "nook-teatray", kind: "furniture", fits: "floor", height: 0.7, name: "お茶のおぼん台", note: "水車の里の場所を4か所見つけたお礼" },
 ];
 
 const DEGREE = Math.PI / 180;

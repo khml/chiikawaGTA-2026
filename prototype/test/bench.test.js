@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import {
-  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
+  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, GOAL_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -165,6 +165,17 @@ test("細かさを比べる組は、同じ場面を、画素の細かさだけ�
   }
   assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
   assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
+});
+
+test("速さの達成を確かめる組は、ふだんの場面、草原の外側と展望台、広げた5つの町を1回で回り、3分以内に終わって1枚の画面写真に収まる", () => {
+  const { scenes } = PLANS.goal;
+  assert.equal(scenes, GOAL_SCENES);
+  assert.equal(new Set(scenes.map(({ name }) => name)).size, scenes.length);
+  assert.deepEqual(new Set(scenes.map(({ area }) => area)), new Set(["meadow", "forest", "mountain", "beach", "festival", "field", "village"]));
+  for (const scene of WIDE_SCENES) assert.ok(scenes.includes(scene), scene.name);
+  assert.ok(scenes.some(({ sky }) => sky === "rain") && scenes.some(({ driving }) => driving));
+  assert.ok(new Run(scenes.length, 5).remaining(5) <= 165);
+  assert.ok(HEAD_PIXELS + ROW_PIXELS * (scenes.length + 1) + FOOT_PIXELS <= 664);
 });
 
 for (const [id, scenes, places] of [

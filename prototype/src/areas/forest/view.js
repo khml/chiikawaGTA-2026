@@ -5,7 +5,7 @@ import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../../layout.ts";
 import { rememberCoarse } from "../../coarse.js";
 import { glints } from "../../materials.js";
 import { inSteps } from "../../piecemeal.ts";
-import { forest as farWoods } from "../../props/backdrop.js";
+import { forest as farWoods, ring } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { petal, plantAll } from "../../props/plants.js";
@@ -267,10 +267,20 @@ function glowingSprouts(area, scene) {
   scene.add(glow, base);
 }
 
-/** シダ、小さいきのこ、花。当たり判定のない物はまとめて1つにし、描く回数を増やさない。 */
+// cluster.js がまとめ直せる大きさ（半径 WIDEST_METERS 以下）に収める
+const PATCH_METERS = 9;
+
+/**
+ * シダ、小さいきのこ、花。当たり判定のない物は、近い物どうしでまとめて、描く回数を増やさない。
+ * 森全体を1つにすると、画面の外の分も、遠くの分も、いつも細かい形のまま描くことになる。
+ */
 function greenery(scene) {
-  const s = new Sculpture();
+  /** @type {Map<string, Sculpture>} */
+  const patches = new Map();
   undergrowth.forEach(({ kind, x, z, r, turn }, i) => {
+    const key = `${Math.floor(x / PATCH_METERS)},${Math.floor(z / PATCH_METERS)}`;
+    if (!patches.has(key)) patches.set(key, new Sculpture());
+    const s = /** @type {Sculpture} */ (patches.get(key));
     if (kind === "fern") {
       for (let k = 0; k < 6; k++) {
         const a = turn + k * 1.047;
@@ -296,12 +306,12 @@ function greenery(scene) {
       }
     }
   });
-  place(s.geometry(), scene, { ink: "#5f8552" }).castShadow = false;
+  for (const s of patches.values()) place(s.geometry(), scene, { ink: "#5f8552" }).castShadow = false;
 }
 
 /** 囲いの外に並ぶ大木。通路のところは空ける。 */
 function outerTrunks(area, scene) {
-  const s = new Sculpture();
+  const trunks = ring();
   const count = Math.round((26 * area.half) / HALF_SIZE);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + 0.07;
@@ -309,14 +319,14 @@ function outerTrunks(area, scene) {
     const [x, z] = [Math.cos(a) * reach, Math.sin(a) * reach];
     if (area.toRiver?.({ x, z }) < 4 || area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
     const girth = 0.75 + (i % 4) * 0.18;
+    const s = trunks.at(x, z);
     s.add(rod(girth * 0.75, girth * 1.25, 9, 7), i % 2 ? "#a07a5c" : "#8f7560", [x, 4.5, z]);
     // 遠くにしか見えないので、葉はまとまり1つと両脇だけ
     for (const [dx, dz, k] of [[0, 0, 1], [2.2, 1, 0.7], [-2, -1.2, 0.7]]) {
       s.add(puff, i % 2 ? "#7fb07a" : "#8cbc82", [x + dx, 9.5 + (i % 3) - (1 - k) * 2, z + dz], { scale: [3.4 * k, 2.4 * k, 3.4 * k] });
     }
   }
-  const trunks = place(s.geometry(), scene, { ink: "#56735f" });
-  trunks.castShadow = false;
+  trunks.settle(scene, "#56735f");
 }
 
 /**
