@@ -104,7 +104,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await adv(0.2);
   if (phone) await press("#field-guide .tabs button", 1);
   else await ev("document.querySelectorAll('#field-guide .tabs button')[1].click()");
-  await ok("図鑑に、町ごとの見出しと数が出る", `[...document.querySelectorAll('#field-guide h3')].map(h=>h.textContent).join()==='草原,海辺,お祭り広場,野原,森,水車の里' && document.querySelectorAll('#field-guide ul.nooks li:not(.unknown)').length===24`);
+  await ok("図鑑に、町ごとの見出しと数が出る", `[...document.querySelectorAll('#field-guide h3')].map(h=>h.textContent).join()==='まんなか町,海辺,お祭り広場,草むしりの野原,大きな森,水車の里' && document.querySelectorAll('#field-guide ul.nooks li:not(.unknown)').length===24`);
   await ok("町ごとの一覧も画面の幅に収まる", `(()=>{const s=document.getElementById('field-guide');return s.scrollWidth<=s.clientWidth+1})()`);
   await ev("document.querySelectorAll('#field-guide h3')[1].scrollIntoView()");
   await shot("6towns");
