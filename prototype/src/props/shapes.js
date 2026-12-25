@@ -21,5 +21,7 @@ export function box(w, h, d, r = 0.05) {
   // 粗い形は、種類と引数から作り直す（coarse.js）
   return Object.assign(new THREE.BufferGeometry().copy(boxes.get(key)), { type, parameters });
 }
+/** 細い板や手すり。角の丸みがほとんど見えないので、box の3分の1の三角形で描く。 */
+export const plank = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 1, r);
 export const rod = (r1, r2, h, n = 14) => new THREE.CylinderGeometry(r1, r2, h, n);
 export const lathe = (profile, n = 32) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), n);

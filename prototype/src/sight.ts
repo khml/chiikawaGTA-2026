@@ -1,6 +1,6 @@
 // 画面に映っているかの判定。町の車を、見えている所で消したり出したりしないために使う。
 import * as THREE from "three";
-import { TOWN_HALF, viewStretch } from "./layout.js";
+import { TOWN_HALF, viewStretch } from "./layout.ts";
 import type { Point } from "./movement.ts";
 
 // これより遠い車は、霞んで小さいので、映っていても出し入れに気づかれない

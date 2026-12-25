@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 

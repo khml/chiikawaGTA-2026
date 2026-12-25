@@ -9,10 +9,11 @@ import { jumpSpeedFor, talentOf } from "../talents.ts";
 
 // 演奏を始める場所からの距離。依頼の開始の光と同じ
 const STAGE_REACH = 1.5;
+const ASK = "依頼をきく";
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   features: import("../features.ts").Features, flight: import("../flying.ts").Flight, lending: import("../borrow.ts").Lending,
  *   waterside: ReturnType<typeof import("./water.js").createWaterside>, shop: import("../shop.ts").Shop, listener: import("../sounds.ts").Listener,
  *   counter: { x: number, z: number, r: number }, noticeSpot: { x: number, z: number, r: number }, kitchen: any, say: (text: string) => void,
@@ -43,9 +44,10 @@ export function createActions({ crew, around, screens, features, flight, lending
     const gap = sea.rentalGap(position);
     return footTargetOf(position, { car: crew.nearestCar(), client: talkingClient(), offer: lending.offer(position), ring: gap !== null && { gap }, stage: stageTarget(), meal: mealSpotAt(mealSpots, position), feature: features.target({ x: position.x, z: position.z, indoors: false }) });
   };
-  /** 行動ボタンに「依頼をきく」が出る住人。案内の1行が、ボタンと違う相手を指さないようにする。 */
-  const askingClient = () => (crew.driving || flight.flyer || screens.indoors.active || atShop() || atNotice() || screens.indoors.nearDoor(crew.leader.position)
-    ? undefined : footTarget()?.client);
+  /** @type {any} 行動ボタンに、いま「依頼をきく」と出している住人。 */
+  let asked;
+  /** 行動ボタンに「依頼をきく」が出る住人。探し直すと、案内の1行がボタンと違う相手を指すことがある。 */
+  const askingClient = () => (crew.driving || flight.flyer || screens.indoors.active || around.board.active ? undefined : asked);
 
   const eat = (spot) => screens.meal.start(spot, crew.leader, crew.companions);
 
@@ -117,8 +119,9 @@ export function createActions({ crew, around, screens, features, flight, lending
     const label = features.busy ? features.busy.label : meal.active ? "やめる" : driving ? "降りる" : atShop() ? "お店に入る" : atNotice() ? "掲示板を見る" : atHome ? indoors.doorLabel(crew.leader.position)
       : target?.meal ? `${DISHES[target.meal.dish].name}を食べる（${DISHES[target.meal.dish].price}円）`
       : target?.feature ? target.feature.label
-      : target?.client ? "依頼をきく" : target?.stage ? "演奏する" : target?.ring ? (waterside.ringLent ? "うきわを返す" : "うきわを借りる")
+      : target?.client ? ASK : target?.stage ? "演奏する" : target?.ring ? (waterside.ringLent ? "うきわを返す" : "うきわを借りる")
         : target?.offer ? "代わってもらう" : "車に乗る";
+    asked = label === ASK ? target.client : undefined;
     const works = Boolean(features.busy || meal.active || driving || atShop() || atNotice() || atHome || target);
     return { label, works };
   }

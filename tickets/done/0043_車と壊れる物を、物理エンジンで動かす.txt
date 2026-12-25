@@ -1,0 +1,99 @@
+---
+id: "0043"
+title: "車と壊れる物を、物理エンジンで動かす"
+status: "done"
+priority: "medium"
+tags: ["2.0", "技術刷新"]
+depends_on: ["0040", "0041"]
+blocks: []
+---
+チケット番号: 0043
+タイトル: 車と壊れる物を、物理エンジンで動かす
+
+---
+
+## 概要
+車の動き、衝突、物の倒れ方は自作の計算で、上下の動きや横転、積み重なりがない。物理エンジンRapierで動かす。
+
+## 背景
+自作の衝突は、円と箱を平面の上で押し戻す作りなので、傾く、転がる、積む、崩すといった動きを足しにくい。RapierはWASMで動く。2026-12-23に利用者がWASMを使えるようにした。
+
+## プロダクト目標との関係
+- 対象目標: `docs/product/product-2.0.md`
+- 関連する目標: 「完成時の状態」「成功条件と受け入れ条件」
+- 貢献内容: 車の傾き、横転、衝突の反動と、重さに合った物の動きを実現する
+
+## 対応内容
+- 壊れる小物と破片から入れ、次に車を移す
+- キャラの歩き、泳ぎ、飛行は、いまの計算を保ち、物理の物を押せるようにする
+- 横転した車は、その場で起こせるようにする
+- 道、囲い、建物を、エリアの定義から物理の形にする
+
+## 受け入れ基準
+- [x] 車が段差と衝突で傾き、横転し、起こして走り出せる
+- [x] 小物を押す、積む、崩すと、重さに応じて動く
+- [x] 車も物も、囲いの外や海へ出ない
+- [x] 車で行う1.2の依頼を、すべて最後まで遊べる
+- [x] 物理の計算の時間を記録している
+
+## 優先度
+中
+
+## 依存関係
+- 0040
+- 0041
+
+---
+
+## チケットステータス
+完了
+
+## 残っていること
+
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、5件のうち3件（基準1、2、3）。全部はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/car-body.ts:59` | `prototype/test/car-body.test.js:47`、`prototype/test/car-body.test.js:70`、`prototype/test/car-body.test.js:88`、`prototype/e2e/tumble.mjs:40`、`prototype/e2e/tumble.mjs:44` | `docs/product/product-2.0.md:26` | 58a6caf | 3つそろう |
+| 2 | `prototype/src/loose.ts:18` | `prototype/test/loose.test.js:52`、`prototype/test/loose.test.js:113`、`prototype/e2e/loose.mjs:29` | `docs/product/product-2.0.md:27` | 3ee36eb | 3つそろう |
+| 3 | `prototype/src/car-body.ts:166` | `prototype/test/bounds-physics.test.js:19`、`prototype/test/bounds-physics.test.js:47`、`prototype/test/sea-physics.test.js:47`、`prototype/test/sea-physics.test.js:57` | `prototype/README.md:374` | 9de3955、9bc8c3c | 3つそろう。小物は壁の上やすき間から歩ける範囲の外へ出ることがあり、その刻みで元の場所へ戻る。壊れた破片は「物」に含めていない |
+| 4 | `prototype/src/car-types.ts:27` | `prototype/e2e/mission.mjs:78`、`prototype/e2e/mission.mjs:108`、`prototype/test/car-types.test.js:189` | `docs/product/product-2.0.md:32` | なし | mission は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。通しで遊ぶのは、おにぎり配達、草むしり、大通りタイムトライアルの開始と時間切れ、errand-* の各エリアの配達。お花のお届けなど、車で行う依頼のすべてを通しで遊ぶ確認はない |
+| 5 | `prototype/e2e/loose.mjs:51` | `prototype/e2e/loose.mjs:52` | なし | なし | 記録: 2026-12-23の試作（node）で、1刻みの中央値0.12ミリ秒（車1台、箱40個、障害物600個）。今の版の実測値と文書の行がない |
+
+### 確かめた結果
+
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: tumble と loose は全件の後半（21254f4、171本中169本合格。不合格はdailyの2本だけで、道具の日付が原因。b7c3c46で22/22）で2つの画面の大きさが合格。mission は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）
+- logに物理の計算時間の中央値の数字は残っていない
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準4: 車で行う依頼をすべて通しで遊ぶ確認
+- 基準5: 今の版の物理の計算時間と、それを書いた文書
+
+### 再開の条件
+
+- 作る: お花のお届けなど、通しで遊んでいない車の依頼の確認を足すか、利用者が遊んで確かめる
+- 数字を測る: 物理の1刻みの時間を今の版で測り、文書に書く
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 406b4e0（2026-12-24）。行番号もこの版のもの。上の「残っていること」は、15472fcの時点の記録
+- 計算（1ec750d）: `npm test`、1621件、不合格0、exit 0
+- 車の依頼を通しで遊ぶ確認（4ea9057、試験用の仮想マシン）: 66本のうち65本、666件のうち664件が合格。不合格の2件は、どちらも依頼「鐘守りの山だより」（1.2のあとに足したもの）
+- その不合格の原因: 前の依頼で使った車が届け先の真上に残ると、確認の道具の道探しが「道がない」と答え、1歩も進まなかった。ゲームの不具合ではない。1ec750d で道具を直し、同じ配置で、直す前は毎回止まり、直した後は最後まで進むことを確かめた。直した後の quests は4つの画面で128件、不合格0、exit 0
+- 今の版（406b4e0、手元）: boss 42件、loose 18件、tumble 22件、不合格0、exit 0。`boss` は、66本に入っていなかった1.2の車の依頼「キメラを追え」
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 傾き、横転し、起こして走り出せる | `prototype/src/car-body.ts:159` | `prototype/test/car-body.test.js:88` | `docs/product/product-2.0.md:26` | 58a6caf | pass。画面では tumble |
+| 2 押す、積む、崩すと、重さに応じて動く | `prototype/src/loose.ts:18` | `prototype/test/loose.test.js:52` | `docs/product/product-2.0.md:27` | 3ee36eb | pass。画面では loose |
+| 3 囲いの外や海へ出ない | `prototype/src/car-body.ts:154` | `prototype/test/bounds-physics.test.js:21` | `prototype/README.md:379` | 9de3955 | pass。小物は囲いの内側へ跳ね返る。壊れて消えていく破片は含めていない |
+| 4 車で行う1.2の依頼を、すべて最後まで遊べる | `prototype/src/areas/meadow/area.ts:68` | `prototype/e2e/deliver.mjs:5` | `prototype/README.md:89` | 00ee14d | pass。play、errand、quests、deliver、boss が、どれかの画面で開始から報酬まで遊び切る |
+| 5 物理の計算の時間を記録している | `prototype/src/features/loose.js:168` | `prototype/e2e/loose.mjs:52` | `docs/measurements.md:75` | deb90d6 | pass。仮想マシンでの値。草原・昼の1刻み0.114ms |
+
+### 目標への貢献
+
+- `docs/product/product-2.0.md` の「車の傾き、横転、衝突の反動」と「重さに合った動き」を実現した。目標全体の完成は別に判断する
+- 残る差分: 2.0の成功条件「1コマを描く時間が長くならない」は、CPUの時間では満たしていない（`docs/measurements.md:131`）。0039に記録した

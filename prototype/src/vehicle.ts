@@ -23,7 +23,8 @@ const CIRCLE_OFFSET = 0.55;
 const CONTACT_MARGIN = 0.15;
 
 export interface Pose extends Point { heading: number }
-export interface DriveInput extends MoveInput { brake?: boolean; steer?: number }
+/** pace は、アクセルで出す速さの、最高速に対する割合。省くと最高速まで出す。 */
+export interface DriveInput extends MoveInput { brake?: boolean; steer?: number; pace?: number }
 /** 車の種類ごとの、走り方の倍率。 */
 export interface Traits { accel?: number; turn?: number; grip?: number }
 /** 車が当たった相手1つ分。 */
@@ -63,13 +64,13 @@ export function carCircles({ x, z, heading }: Pose): Circle[] {
   }));
 }
 
-function nextSpeed(speed: number, { forward, back, brake }: DriveInput, dt: number, topSpeed: number,
+function nextSpeed(speed: number, { forward, back, brake, pace = 1 }: DriveInput, dt: number, topSpeed: number,
   { accel = 1, grip = 1 }: Traits, road: number) {
   if (brake) return approach(speed, 0, HANDBRAKE * grip * road * dt);
   const throttle = (forward ? 1 : 0) - (back ? 1 : 0);
   if (!throttle) return approach(speed, 0, DRAG * road * dt);
   if (speed * throttle < 0) return approach(speed, 0, BRAKE * grip * road * dt);
-  return approach(speed, throttle > 0 ? topSpeed : -MAX_REVERSE, ACCELERATION * accel * dt);
+  return approach(speed, throttle > 0 ? topSpeed * pace : -MAX_REVERSE, ACCELERATION * accel * dt);
 }
 
 /**
@@ -304,4 +305,19 @@ export function collideCar<T extends CarState>(
     if (speed * facing < 0) speed *= 1 - facing ** 2;
   });
   return { ...car, ...pose, speed, hits, contacts, touching };
+}
+
+/** 乗り込める近さ。車の端からの距離。 */
+export const BOARD_DISTANCE = 1.1;
+// これより離れた車には、どこからも乗れない。車の長さの半分と BOARD_DISTANCE の和より大きくする
+const OUT_OF_REACH = 6;
+
+interface Boardable { state: Point; damage: { wrecked: boolean }; distanceTo(p: Point): number }
+
+/** p から乗れる、いちばん近い車。なければ null。 */
+export function boardable<T extends Boardable>(cars: T[], p: Point): T | null {
+  // 毎刻み聞かれるので、遠い車は、当たりの円を作る前に外す
+  const [car] = cars.filter(({ damage, state }) => !damage.wrecked && Math.hypot(state.x - p.x, state.z - p.z) < OUT_OF_REACH)
+    .sort((a, b) => a.distanceTo(p) - b.distanceTo(p));
+  return car?.distanceTo(p) < BOARD_DISTANCE ? car : null;
 }

@@ -1,6 +1,6 @@
 // 仲間の自由行動と集合。
 import { door, inside } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside } = meadow;
 

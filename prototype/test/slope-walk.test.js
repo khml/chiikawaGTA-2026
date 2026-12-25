@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import * as THREE from "three";
 import { TOP } from "../src/areas/_slope/hills.ts";
-import { slope } from "../src/areas/_slope/area.js";
-import { meadow } from "../src/areas/meadow/area.js";
+import { slope } from "../src/areas/_slope/area.ts";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { Character, RUN_SPEED, WALK_SPEED } from "../src/character.js";
 import { Flight } from "../src/flying.ts";
 import { groundAt, useGround } from "../src/terrain.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, slope]);
 const { center } = world.areas[1];

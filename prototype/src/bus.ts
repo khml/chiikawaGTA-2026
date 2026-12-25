@@ -1,6 +1,6 @@
 // 描画に依存しない、町を1周するバスの時刻、進み方、道をふさがれたときの抜け方。
 import { exitSpots } from "./exit.ts";
-import { pointOn, polyline } from "./layout.js";
+import { pointOn, polyline } from "./layout.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import type { Light } from "./signals.ts";
 import type { Segment } from "./traffic.ts";
@@ -32,6 +32,8 @@ const GAP = 0.4;
 const BACK_AFTER = 4;
 const BACK_METERS = 4;
 const BACK_SPEED = 1.2;
+// 曲がり角で町の車と斜めに並ぶと、数cmかすらないと下がれず、どちらも動けなくなる。町の車どうしが譲るとき（traffic.ts の YIELD_OVERLAP）と同じ深さまで許す
+const BACK_OVERLAP = 0.15;
 const HOLD_SECONDS = 3;
 const DETOUR_AFTER = 5;
 // 停めた車の後ろで町の車が詰まったままなら、下がっても空かないので、まとめて追い越す
@@ -77,6 +79,20 @@ export function stopLines(line: Line, lanes: Segment[], names: string[]): { at: 
     .map((lane) => ({ lane, at: nearestOn(line, pointOn(lane, lane.length - lane.stop - NOSE)) }));
 }
 
+interface MovingTown { traffic: { circles: Circle[]; lightFor(lane: Segment): Light } }
+
+/**
+ * バスから見た、道の上の動く物。near は、いま動いている町。
+ * 遠い町の車、信号、草原のバスは止まったままなので、数に入れると、町を渡るバスがそこで行き詰まる。
+ */
+export function trafficNear<Town extends MovingTown>(near: Town[], meadow: Town, lines: { at: number; lane: Segment }[], otherBus: Circle[]) {
+  const awake = near.includes(meadow);
+  return {
+    cars: [...near.flatMap(({ traffic }) => traffic.circles), ...(awake ? otherBus : [])],
+    signals: awake ? lines.map(({ at, lane }) => ({ at, light: meadow.traffic.lightFor(lane) })) : [],
+  };
+}
+
 /** 線の上で、p に一番近い所の道のり。 */
 function nearestOn(line: Line, p: Point) {
   let best = 0;
@@ -93,6 +109,9 @@ function gapTo(o: Obstacle, p: Point) {
   if ("r" in o) return Math.hypot(o.x - p.x, o.z - p.z) - o.r - BUS_RADIUS;
   return Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)) - BUS_RADIUS;
 }
+
+/** 道にいる車（Road の cars）には、もう1台のバスも入っている。 */
+const isBus = (o: Circle) => "kind" in o && o.kind === "bus";
 
 const bodyGap = (circles: Circle[], o: Obstacle) => Math.min(...circles.map((c) => gapTo(o, c)));
 
@@ -119,8 +138,12 @@ export class Bus {
   private hold = 0;
   private backed = 0;
 
-  constructor(line: Line, stops: Stop[], start = 0) {
+  /** 空いた道を走る速さ。 */
+  private cruise: number;
+
+  constructor(line: Line, stops: Stop[], start = 0, cruise = BUS_SPEED) {
     this.line = line;
+    this.cruise = cruise;
     this.stops = stops;
     this.marks = stops.map((stop) => nearestOn(line, stop));
     this.distance = this.marks[start];
@@ -167,9 +190,10 @@ export class Bus {
       .map((o) => ({ cause: cause as Cause, o, now: bodyGap(here, o) })));
     for (let s = STEP; near.length && s <= LOOK; s += STEP) {
       const body = this.circles(this.pose(this.distance + way * s));
-      const hit = near.find(({ o, now }) => {
+      const hit = near.find(({ cause, o, now }) => {
+        const graze = way < 0 && cause === "car" && !isBus(o) ? BACK_OVERLAP : 0;
         const gap = bodyGap(body, o);
-        return gap < 0 && gap < now - 0.01;
+        return gap < -graze && gap < now - 0.01;
       });
       if (hit) return { clear: Math.max(0, s - STEP - GAP), cause: hit.cause };
     }
@@ -206,8 +230,8 @@ export class Bus {
     if (this.at === stop) return 0;
     const between = mod(stop - this.next, this.stops.length);
     // 停車のたびに、止まる分と走り出す分で余分にかかる
-    const braking = BUS_SPEED / ACCELERATION / 2 + BUS_SPEED / BRAKE / 2;
-    return (this.at === null ? 0 : this.dwell) + this.remaining(stop) / BUS_SPEED + between * (STOP_DWELL + braking) + braking;
+    const braking = this.cruise / ACCELERATION / 2 + this.cruise / BRAKE / 2;
+    return (this.at === null ? 0 : this.dwell) + this.remaining(stop) / this.cruise + between * (STOP_DWELL + braking) + braking;
   }
 
   /** ぶつけられたら、少し止まってから走り出す。 */
@@ -283,7 +307,7 @@ export class Bus {
     const clear = Math.min(ahead.clear, isRed || noRoom ? line.left : Infinity);
     const { cause } = ahead;
     const toStop = this.remaining(this.next);
-    const safe = Math.min(BUS_SPEED, Math.sqrt(2 * BRAKE * 0.7 * clear), Math.sqrt(2 * BRAKE * 0.7 * toStop) + 0.3);
+    const safe = Math.min(this.cruise, Math.sqrt(2 * BRAKE * 0.7 * clear), Math.sqrt(2 * BRAKE * 0.7 * toStop) + 0.3);
     this.speed = safe < this.speed ? Math.max(safe, this.speed - BRAKE * 2 * dt) : Math.min(safe, this.speed + ACCELERATION * dt);
     if (clear < 0.02) this.speed = 0;
     const step = this.speed * dt;

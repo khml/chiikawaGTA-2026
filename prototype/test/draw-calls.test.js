@@ -17,7 +17,7 @@ const { createGathering, SHADOW_LAYER } = await import("../src/herd.js");
 const { createHeadlights, setLamps } = await import("../src/props/night.js");
 const { useGround } = await import("../src/terrain.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
-const { createWorld } = await import("../src/world.js");
+const { createWorld } = await import("../src/world.ts");
 
 const SCREENS = { 縦画面: 390 / 844, 横画面: 16 / 9 };
 const DISTANCE = 5.8;
@@ -60,7 +60,6 @@ const parked = world.areas.flatMap(({ parking }) => parking).map(({ x, z, headin
   return car;
 });
 scene.updateMatrixWorld(true);
-setLamps(1);
 
 const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 220);
 const sun = new THREE.DirectionalLight();
@@ -70,6 +69,9 @@ sun.shadow.camera.layers.enable(SHADOW_LAYER);
 sun.shadow.camera.updateProjectionMatrix();
 const gather = createGathering(camera, sun);
 const farCars = new FarCars(() => {});
+scene.add(farCars.glows);
+// 灯りの素材は、作ったあとにともすまで見えない
+setLamps(1);
 const cars = [parked, ...views.map((view) => view.cars)];
 const frustum = new THREE.Frustum();
 const matrix = new THREE.Matrix4();
@@ -83,7 +85,7 @@ scene.updateMatrixWorld(true);
 /** 物の種類。塗り、線、灯りは、下のどれにも入らない物。 */
 const owners = new Map(/** @type {[THREE.Object3D, string][]} */ ([
   ...views.flatMap(({ herd, far }) => [[herd.object, "植物"], [far, "遠景"]]),
-  ...cars.flat().map(({ object }) => [object, "車"]),
+  ...[farCars.glows, ...cars.flat().map(({ object }) => object)].map((object) => [object, "車"]),
   ...views.flatMap(({ people }) => people).map(({ object }) => [object, "住人"]),
 ]));
 
@@ -112,7 +114,7 @@ function countAt({ x, z }, yaw, aspect) {
     clusters.look(Infinity);
   }
   gather(awake);
-  farCars.look(camera, cars);
+  farCars.look(camera, cars, Infinity);
 
   const counts = { 植物: 0, 塗り: 0, 線: 0, 灯り: 0, 遠景: 0, 車: 0, 住人: 0, 影: 0 };
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -160,15 +162,33 @@ test("画面と影のどちらにも入らない住人は、1回も描かない"
 
 // いまの回数に1割ほど足した値。物を足して超えたら、上げる前に、まとめて描けないかを考える
 const MOST_CALLS = {
-  meadow: { 縦画面: 245, 横画面: 345 },
-  beach: { 縦画面: 220, 横画面: 305 },
-  festival: { 縦画面: 250, 横画面: 330 },
-  field: { 縦画面: 195, 横画面: 270 },
-  forest: { 縦画面: 240, 横画面: 285 },
-  mountain: { 縦画面: 210, 横画面: 300 },
+  meadow: { 縦画面: 195, 横画面: 245 },
+  // 遠くに里が見える分を足した。遠景を1つにまとめると、形の写しをもう1組メモリに持つことになる
+  beach: { 縦画面: 145, 横画面: 165 },
+  festival: { 縦画面: 180, 横画面: 210 },
+  field: { 縦画面: 115, 横画面: 160 },
+  forest: { 縦画面: 185, 横画面: 235 },
+  mountain: { 縦画面: 130, 横画面: 170 },
+  village: { 縦画面: 150, 横画面: 190 },
 };
 
+/** 遠い車の灯りと、まとめた形で描く車の地面の明かりを描く回数。 */
+function glowsOf() {
+  const lit = (o) => o.isMesh && o.visible && o.count !== 0 && o.material.visible && o.material.userData.glow && o.layers.test(camera.layers);
+  const joined = farCars.pools.group.children.concat(farCars.bulbs.group.children).filter(lit).length;
+  let apart = 0;
+  for (const [{ object }, { way }] of farCars.known) object.traverse((o) => { if (lit(o) && (way === "遠い" || (way === "近い" && o.name === "pool"))) apart++; });
+  return joined + apart;
+}
+
 for (const area of world.areas) {
+  test(`${area.name}の道のどこでも、遠い車の灯りと、まとめた車の地面の明かりを、夜に2回以下で描く`, () => {
+    for (const aspect of Object.values(SCREENS)) {
+      const { count, where } = heaviest(area, aspect, glowsOf);
+      assert.ok(count > 0 && count <= 2, `${count}回 ${where}`);
+    }
+  });
+
   test(`${area.name}の道のどこでも、夜の景色を描く回数が上限を超えない`, (t) => {
     for (const [screen, aspect] of Object.entries(SCREENS)) {
       const { count, where } = heaviest(area, aspect, totalOf);

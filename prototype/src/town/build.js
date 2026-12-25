@@ -15,7 +15,7 @@ import { useGround } from "../terrain.ts";
 import { reach } from "../loading.js";
 import { plainGround } from "../snowy-ground.js";
 import { villagerLooks } from "../villagers.ts";
-import { createWorld } from "../world.js";
+import { createWorld } from "../world.ts";
 
 const GROUND_SIZE = 420;
 

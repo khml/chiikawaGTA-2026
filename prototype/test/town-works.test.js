@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { doorsOf } from "../src/rooms.ts";
 import { BOX, emptyWorks, give, isBuilt, restoreWorks, WORKS, worksSolids } from "../src/town-works.ts";
 import { CAR_RADIUS, carCircles, collideCar } from "../src/vehicle.ts";
 import { VILLAGER_RADIUS, Villagers, residentsIn } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 // cast.js はモデルを読み込むので、node からは読めない。始めの立ち位置だけを写す
 const STARTS = [{ x: 0, z: 0 }, { x: -1.1, z: -0.3 }, { x: 1.1, z: -0.3 }, { x: -2.1, z: -0.6 }];

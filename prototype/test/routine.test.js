@@ -4,17 +4,18 @@ import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS, NIGHT_TIME } from "../src/daytime.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { DETOUR, KEEPING, PLAN, READING, Routine, settle, SLOTS, slotSeconds, SNACKS, Stroll, TOUR, WALK_SPEED, WATERSIDE, walkVia } from "../src/routine.ts";
-import { districtOf } from "../src/areas/meadow/outskirts.js";
+import { districtOf } from "../src/areas/meadow/outskirts.ts";
 import { COUNTER_SPOT, FLAG_SPOT, KEYS, SHOP_SPOT, STEPS } from "../src/stories.ts";
 import { speechOf, TALK_DISTANCE, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
 import { createWalkGrid } from "../src/walk-path.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const areaOf = new Map(world.areas.flatMap((area) => (area.local.residents ?? []).map(({ who }) => [who, area])));
 const routine = new Routine(world.areas.flatMap((area) => area.local.residents ?? []));
 const grids = new Map(world.areas.map((area) => [area, createWalkGrid({ ...area.local, center: { x: 0, z: 0 } })]));
-const stroll = (who, plan = routine) => new Stroll(plan, who, walkVia(grids.get(areaOf.get(who)).find));
+const gridIn = (id) => grids.get(world.areas.find((area) => area.id === id));
+const stroll = (who, plan = routine) => new Stroll(plan, who, walkVia((from, to, id) => gridIn(id ?? areaOf.get(who).id).find(from, to)));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const WHO = ["cook", "gourmet", "bookseller", "explorer"];
 const middleOf = ({ slot, start }) => start + slotSeconds(slot) - 1;
@@ -24,6 +25,25 @@ test("役割のある4人全員に、朝昼夕夜の予定がある", () => {
   for (const who of WHO) {
     assert.deepEqual(Object.keys(PLAN[who]), SLOTS.map(({ slot }) => slot));
     assert.equal(new Set(routine.stopsOf(who).map(({ key }) => key)).size, 4, `${who}は4か所を回る`);
+  }
+});
+
+test("1日のどの時刻でも、その時刻を含むこまと、その前にいたこまを示す", () => {
+  const split = new Routine(world.areas.flatMap((area) => area.local.residents ?? []));
+  const spots = routine.stopsOf("cook").slice(0, 3);
+  split.change("cook", "day", spots);
+  split.change("explorer", "night", [spots[0], "post"]);
+  for (const plan of [routine, split]) {
+    for (const who of WHO) {
+      const stops = plan.stopsOf(who);
+      for (let time = 0; time < CYCLE_SECONDS; time += 0.25) {
+        const { stop, from, elapsed } = plan.due(who, time);
+        const i = stops.findIndex(({ slot, start }) => slot === stop.slot && start === stop.start);
+        assert.ok(elapsed >= 0 && elapsed <= stop.seconds + 1e-6, `${who}の${time}秒`);
+        assert.deepEqual(stop, stops[i]);
+        assert.deepEqual(from, stops.at(i - 1), `${who}の${time}秒の、前のこま`);
+      }
+    }
   }
 });
 

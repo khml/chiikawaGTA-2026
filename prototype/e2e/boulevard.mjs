@@ -1,7 +1,7 @@
 // 大通りの走り、信号、タイムトライアルを、キー（PC）かスティック（スマートフォン）で確かめる。
 import { createPilot } from "./pilot.mjs";
 import { TIME_TRIAL } from "../src/areas/meadow/time-trial.ts";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { from, to } = meadow.outskirts.reserved.boulevard;
 // 町の車とバスは中央寄りの線を走るので、ぶつからない外側の車線から走り始める。東向きの左は北

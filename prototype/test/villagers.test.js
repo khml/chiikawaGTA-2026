@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { ROAD_WIDTH } from "../src/layout.js";
+import { ROAD_WIDTH } from "../src/layout.ts";
 import { Traffic } from "../src/traffic.ts";
 import { carCircles } from "../src/vehicle.ts";
 import * as AREAS from "../src/areas/index.js";
@@ -163,6 +163,34 @@ function audienceOf(seconds) {
 test("客席に呼んだ住人は、それぞれの席に着く", () => {
   const { villagers, seats } = audienceOf(30);
   for (const v of villagers.list) assert.ok(seats.some((s) => Math.hypot(v.x - s.x, v.z - s.z) < 0.5), `${v.x},${v.z}`);
+});
+
+test("客席へ向かう住人は、途中に立つ人に重ならず、横を回って席に着く", () => {
+  const open = [{ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }];
+  for (const aside of [0, 0.2, -0.2]) {
+    const villagers = new Villagers([createWorld([area]).areas[0].circuits[0]], 1);
+    const [v] = villagers.list;
+    const seat = { x: v.x + 6, z: v.z };
+    const person = { x: v.x + 3, z: v.z + aside, r: 0.36 };
+    villagers.gather([seat], { x: seat.x, z: seat.z - 3 }, [], open);
+    for (let t = 0; t < 12; t += DT) {
+      villagers.update(DT, [person], [], null);
+      assert.ok(gap(v, person) > person.r + VILLAGER_RADIUS - 1e-6, `${aside}: ${gap(v, person)}`);
+    }
+    assert.ok(gap(v, seat) < 0.1, `${aside}: 席まで${gap(v, seat)}`);
+  }
+});
+
+test("席の上に人が立っている間は、その人を押さずにそばで待つ", () => {
+  const villagers = new Villagers([createWorld([area]).areas[0].circuits[0]], 1);
+  const [v] = villagers.list;
+  const seat = { x: v.x + 4, z: v.z, r: 0.36 };
+  villagers.gather([seat], { x: seat.x, z: seat.z - 3 }, [], [{ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }]);
+  for (let t = 0; t < 12; t += DT) {
+    villagers.update(DT, [seat], [], null);
+    assert.ok(gap(v, seat) > seat.r + VILLAGER_RADIUS - 1e-6);
+  }
+  assert.ok(gap(v, seat) < 1);
 });
 
 test("客席の住人は、喜ぶと跳ね、舞台の脇の2人だけが話す", () => {

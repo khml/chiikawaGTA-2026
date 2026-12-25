@@ -111,6 +111,8 @@ test("画質を固定すると、描画が遅くても下がらない", () => {
   assert.deepEqual(applied, [LEVELS[0], LEVELS[1]]);
 });
 
+const BEST = { level: 0, coarse: false };
+
 /** 前に遊んだときの画質を覚えておく所と、その日付。 */
 function kept(record) {
   const saved = { record, day: 0 };
@@ -120,7 +122,7 @@ function kept(record) {
 
 test("前に下がった画質から始めるが、3日たつと忘れて、いちばん良い画質から始める", () => {
   const { saved, memory } = kept(null);
-  const quality = new Quality(() => {}, memory.read(), (level) => memory.write(level));
+  const quality = new Quality(() => {}, memory.read(), (settled) => memory.write(settled));
   for (let i = 0; i < 100; i++) quality.frame(1 / 20);
   assert.equal(quality.level, 2);
   const applied = [];
@@ -128,15 +130,25 @@ test("前に下がった画質から始めるが、3日たつと忘れて、い�
   new Quality((level) => applied.push(level), memory.read());
   assert.deepEqual(applied, [LEVELS[2]]);
   saved.day = 3;
-  assert.equal(memory.read(), 0);
+  assert.deepEqual(memory.read(), BEST);
+});
+
+test("粗い刻みで落ち着いた機器は、次も粗い刻みから始める", () => {
+  const { memory } = kept(null);
+  memory.write({ level: 1, coarse: true });
+  assert.deepEqual(memory.read(), { level: 1, coarse: true });
+});
+
+test("理由を見ずに画質を下げていたころの記録は、引き継がない", () => {
+  assert.deepEqual(kept({ level: 3, at: 0 }).memory.read(), BEST);
 });
 
 test("画質の記録が無い、壊れている、先の日付のときは、いちばん良い画質から始める", () => {
-  for (const record of [null, {}, { level: 9, at: 0 }, { level: "2" }, { level: 2, at: 1e15 }]) assert.equal(kept(record).memory.read(), 0);
+  for (const record of [null, {}, { level: 9, rule: 2, at: 0 }, { level: "2", rule: 2 }, { level: 2, rule: 2, at: 1e15 }]) assert.deepEqual(kept(record).memory.read(), BEST);
 });
 
 test("確かめるために固定した画質は、次に始めるときに残らない", () => {
   const { saved, memory } = kept(null);
-  new Quality(() => {}, 0, (level) => memory.write(level)).pin(3);
+  new Quality(() => {}, undefined, (settled) => memory.write(settled)).pin(3);
   assert.equal(saved.record, null);
 });

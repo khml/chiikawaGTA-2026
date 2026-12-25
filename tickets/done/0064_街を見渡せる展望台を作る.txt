@@ -1,0 +1,104 @@
+---
+id: "0064"
+title: "街を見渡せる展望台を作る"
+status: "done"
+priority: "medium"
+tags: ["world", "visual"]
+depends_on: ["0060"]
+blocks: []
+---
+チケット番号: 0064
+タイトル: 街を見渡せる展望台を作る
+
+---
+
+## 概要
+
+街は平らで、高い所から眺められる場所がない。
+登って街全体を見渡せる展望台を作る。
+
+## 背景
+
+高い所へ行く方法は、お店で買うプロペラで少しの間だけ飛ぶことである。地面と部屋の床のほかに、立てる高い床はない。
+空気のかすみ（霧）は34mから始まり、120mで空の色に溶けるので、高い所からは遠くが見えない。
+
+## プロダクト目標との関係
+
+- 対象目標: `docs/product/product-2.2.md`
+- 関連する目標: 利用者ができること「高い場所から街を見渡せる」
+- 貢献内容: 広い街の大きさを、目で感じられるようにする
+
+## 対応内容
+
+- 街のどこからも見える塔を1つ建てる。上へは、扉の前のボタンで昇る
+- 上では、歩いて回れて、望遠鏡でのぞける。落ちることはない
+- 上にいる間は、遠くまで見えるようにし、その分は簡単な形で描く
+- 夜は、街の灯りが見える
+- 写真のカメラと、モモンガの滑空を、上からも使える
+
+## 受け入れ基準
+
+- [x] 昇る、眺める、望遠鏡を使う、降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 上からの昼と夜の画面写真で、草原の端と、となりのエリアが見える
+- [x] 上にいる間も、2.1で決めた機種と速さを満たす
+- [x] 仲間が下に取り残されない
+
+## 優先度
+
+中
+
+## 依存関係
+
+- 0060。広げた草原（0060）の道と空き地を使う
+
+---
+
+## チケットステータス
+
+完了
+
+## 残っていること
+
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、4件のうち2件（基準1、4）。全部はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/features/tower.js:23` | `prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:89`、`prototype/e2e/tower.mjs:102`、`prototype/e2e/tower.mjs:109` | `docs/product/product-2.2.md:28` | 39f7449 | tower は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。3つそろう |
+| 2 | `prototype/src/areas/meadow/tower.ts:5` | `prototype/e2e/tower.mjs:59` | `docs/product/product-2.2.md:28` | 39f7449 | 昼と夜の写真で確かめた（`docs/looks.md:43`、b7c3c46、2026-12-24）。そろう |
+| 3 | `prototype/src/bench-plan.ts:65` | `prototype/test/bench.test.js:35` | `docs/product/product-2.1.md:26` | なし | 展望台の上は`#bench=wide`（2840280）で測れるようにした。実機の値は待っている |
+| 4 | `prototype/src/features/tower.js:122` | `prototype/test/tower.test.js:33`、`prototype/e2e/tower.mjs:52`、`prototype/e2e/tower.mjs:124` | `prototype/README.md:365` | 39f7449、e6d05d7 | 3つそろう |
+
+### 確かめた結果
+
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: tower は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準2: 写真
+- 基準3: 展望台の上の実機の値（利用者のスマートフォンで `#bench=wide` を開く）
+
+### 再開の条件
+
+- 写真を撮って見る: 展望台の上から4方向を、昼と夜に、390×844（8枚）（2026-12-24に済み。`docs/looks.md`）
+- 数字を測る: 展望台の上の場面を測る手段を作り、利用者のスマートフォンで測る
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 27d2b0e（全件）。行番号は 57c1eb3 のもの
+- 計算: `npm test`、不合格0、exit 0（27d2b0e、d9c049a）
+- ブラウザ: `npm run test:browser -- --level 全件`、2台で分けて、3601項目と4466項目が合格、ブラウザの不合格0（27d2b0e）。こちらの半分は exit 0。もう1台は、型の点検の道具が無く、その1件だけ動かなかった。型は手元と1台目で0件
+- 全件のあとに足した試験は、main の ec718b2 で計算122件（7ファイル）、c01b12a でブラウザ118項目（山と川の遊び）が合格した
+- 27d2b0eのあとの版（軽くする直しと、町の名前）は、関わる確認だけを流した
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 昇る、眺める、望遠鏡、降りるができる | `prototype/src/features/lookout.js:59` | `prototype/e2e/tower.mjs:89` | `prototype/README.md:422` | 57c1eb3 | pass。PC、390x844 |
+| 2 上から、草原の端ととなりのエリアが見える | `prototype/src/areas/meadow/tower.ts:6` | `prototype/e2e/tower.mjs:96` | `docs/looks.md:43` | 57c1eb3 | pass |
+| 3 上にいる間も、決めた速さを満たす | `prototype/src/bench-plan.ts:74` | `prototype/test/bench.test.js:36` | `docs/measurements.md:358` | 57c1eb3 | pass。昼59fps、夜60fps |
+| 4 仲間が下に取り残されない | `prototype/src/features/lookout.js:81` | `prototype/test/tower.test.js:33` | `prototype/README.md:417` | 57c1eb3 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md` の「展望台から街を見渡せる」へ近づけた。このチケットの完了は、目標全体の完成を意味しない

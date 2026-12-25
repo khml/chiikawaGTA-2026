@@ -1,6 +1,6 @@
 // 買い物と、その効果、保存。
 import { door, overlap } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside, shop: SHOP } = meadow;
 

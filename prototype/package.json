@@ -9,7 +9,8 @@
     "build": "node build.mjs",
     "test": "node --test",
     "typecheck": "tsc -p .",
-    "test:browser": "node e2e/run.mjs"
+    "test:browser": "node e2e/run.mjs",
+    "measure": "node measure/run.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

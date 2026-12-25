@@ -1,5 +1,5 @@
 // 停留所で待って乗り、景色を見ながら進み、別の停留所で降りる。早送りと、依頼の間の扱いも見る。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 export default async function ({ adv, cmd, draw, ev, go, middleOf, ok, phone, reload, shot, tap, together }) {
   const stops = meadow.outskirts.reserved.busStops;

@@ -1,16 +1,19 @@
 // 大きな森の見た目。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../../layout.ts";
+import { rememberCoarse } from "../../coarse.js";
 import { glints } from "../../materials.js";
 import { inSteps } from "../../piecemeal.ts";
-import { forest as farWoods } from "../../props/backdrop.js";
+import { forest as farWoods, ring } from "../../props/backdrop.js";
 import { flat, growGrass, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { petal, plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { undergrowth } from "./area.ts";
+import { buildDeep } from "./deep-view.js";
+import { buildSigns } from "./sign-view.js";
 
 const MOSS = "#94bd5e";
 const STEM = "#fff1d6";
@@ -19,12 +22,12 @@ const EYE = "#3d2f28";
 const puff = new THREE.SphereGeometry(1, 9, 6);
 const leafShape = new THREE.SphereGeometry(1, 6, 3);
 
-function layGround(scene) {
-  flat(new THREE.CircleGeometry(43, 64).rotateX(-Math.PI / 2), "#b7d083", 0.004, scene);
+function layGround(area, scene) {
+  flat(new THREE.CircleGeometry(area.half + 13, 64).rotateX(-Math.PI / 2), "#b7d083", 0.004, scene);
   // 木もれ日。明るい丸と木の影の丸を、重ならない高さでまぜる
   for (let i = 0; i < 150; i++) {
     const a = i * 2.39996;
-    const r = 31 * Math.sqrt((i + 0.5) / 150);
+    const r = (area.half + 1) * Math.sqrt((i + 0.5) / 150);
     const sunny = i % 3 !== 0;
     const size = sunny ? 0.45 + (i % 5) * 0.2 : 1.4 + (i % 4) * 0.5;
     flat(puddle({ x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.25, rz: size }, 0.14, i),
@@ -149,13 +152,20 @@ function bigShroom({ r, color }) {
   return s.geometry();
 }
 
-function toadstoolGeometry(seed) {
+function toadstoolSculpture(seed, [large, small]) {
   const s = new Sculpture();
   const color = ["#ee7565", "#f5b84f", "#c79bd6"][seed];
-  mushroom(s, color, [0, 0], 0.72, seed);
-  mushroom(s, color, [0.66, 0.4], 0.36, seed + 2);
-  mushroom(s, color, [-0.55, 0.55], 0.24, seed + 4);
-  return s.geometry();
+  mushroom(s, color, [0, 0], 0.72, seed, large);
+  mushroom(s, color, [0.66, 0.4], 0.36, seed + 2, small);
+  mushroom(s, color, [-0.55, 0.55], 0.24, seed + 4, small);
+  return s;
+}
+
+function toadstoolGeometry(seed) {
+  const geometry = toadstoolSculpture(seed, [12, 12]).geometry();
+  // 部品ごとに粗くしても4分の1しか減らない。遠くでは見えない水玉を減らし、小さい2本はもっと粗くする
+  rememberCoarse(geometry, () => toadstoolSculpture(seed, [7, 4]).geometry());
+  return geometry;
 }
 
 function mossyStone(s, [x, z], size) {
@@ -257,10 +267,20 @@ function glowingSprouts(area, scene) {
   scene.add(glow, base);
 }
 
-/** シダ、小さいきのこ、花。当たり判定のない物はまとめて1つにし、描く回数を増やさない。 */
+// cluster.js がまとめ直せる大きさ（半径 WIDEST_METERS 以下）に収める
+const PATCH_METERS = 9;
+
+/**
+ * シダ、小さいきのこ、花。当たり判定のない物は、近い物どうしでまとめて、描く回数を増やさない。
+ * 森全体を1つにすると、画面の外の分も、遠くの分も、いつも細かい形のまま描くことになる。
+ */
 function greenery(scene) {
-  const s = new Sculpture();
+  /** @type {Map<string, Sculpture>} */
+  const patches = new Map();
   undergrowth.forEach(({ kind, x, z, r, turn }, i) => {
+    const key = `${Math.floor(x / PATCH_METERS)},${Math.floor(z / PATCH_METERS)}`;
+    if (!patches.has(key)) patches.set(key, new Sculpture());
+    const s = /** @type {Sculpture} */ (patches.get(key));
     if (kind === "fern") {
       for (let k = 0; k < 6; k++) {
         const a = turn + k * 1.047;
@@ -286,26 +306,27 @@ function greenery(scene) {
       }
     }
   });
-  place(s.geometry(), scene, { ink: "#5f8552" }).castShadow = false;
+  for (const s of patches.values()) place(s.geometry(), scene, { ink: "#5f8552" }).castShadow = false;
 }
 
 /** 囲いの外に並ぶ大木。通路のところは空ける。 */
 function outerTrunks(area, scene) {
-  const s = new Sculpture();
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2 + 0.07;
-    const reach = 33 + (i % 3) * 1.6;
+  const trunks = ring();
+  const count = Math.round((26 * area.half) / HALF_SIZE);
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + 0.07;
+    const reach = area.half + 3 + (i % 3) * 1.6;
     const [x, z] = [Math.cos(a) * reach, Math.sin(a) * reach];
-    if (area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
+    if (area.toRiver?.({ x, z }) < 4 || area.passages.some((line) => distanceToLine({ x, z }, line) < 10)) continue;
     const girth = 0.75 + (i % 4) * 0.18;
+    const s = trunks.at(x, z);
     s.add(rod(girth * 0.75, girth * 1.25, 9, 7), i % 2 ? "#a07a5c" : "#8f7560", [x, 4.5, z]);
     // 遠くにしか見えないので、葉はまとまり1つと両脇だけ
     for (const [dx, dz, k] of [[0, 0, 1], [2.2, 1, 0.7], [-2, -1.2, 0.7]]) {
       s.add(puff, i % 2 ? "#7fb07a" : "#8cbc82", [x + dx, 9.5 + (i % 3) - (1 - k) * 2, z + dz], { scale: [3.4 * k, 2.4 * k, 3.4 * k] });
     }
   }
-  const trunks = place(s.geometry(), scene, { ink: "#56735f" });
-  trunks.castShadow = false;
+  trunks.settle(scene, "#56735f");
 }
 
 /**
@@ -448,11 +469,11 @@ const HATS = {
 export const markers = Object.fromEntries(Object.entries(HATS).map(([kind, [body, hat]]) => [kind, (target) => hider(target, body, hat)]));
 
 export const build = inSteps(function* (area, scene) {
-  layGround(scene);
+  layGround(area, scene);
   yield;
   paths(area, { trail: "#e6d9a4", parking: "#e2c999", edge: "#b08a5e", road: "#f3dfb4" }, scene);
   yield;
-  growGrass(area, scene);
+  growGrass(area, scene, undefined, { reach: area.half + 3 });
   yield;
   farWoods(area, scene);
   yield;
@@ -465,7 +486,7 @@ export const build = inSteps(function* (area, scene) {
   // 道のそばと木立の間に、まばらに飛ばす
   const fly = fireflies(Array.from({ length: 36 }, (_, i) => {
     const a = i * 2.39996;
-    const r = 24 * Math.sqrt((i + 0.5) / 36);
+    const r = (area.half - 6) * Math.sqrt((i + 0.5) / 36);
     return [Math.cos(a) * r, 0.7 + (i % 5) * 0.35, Math.sin(a) * r];
   }));
   scene.add(fly.points);
@@ -489,7 +510,8 @@ export const build = inSteps(function* (area, scene) {
     if (mark.kind === "mushhouse") houseLights(mesh, scene, mark);
     return [mesh];
   };
-  const tall = [];
+  const tall = [...buildDeep(scene)];
+  buildSigns(area.signs, scene);
   for (const mark of area.landmarks) {
     tall.push(...build(mark));
     yield;

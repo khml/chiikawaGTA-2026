@@ -134,9 +134,9 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   // 歩き
   await press("#route-map .chips button", 0);
   await press("#route-map .chips button", 0);
-  const pond = await placeOf("草原の池");
-  await choose("草原の池");
-  check("印を押すと、行き先の名前が出る", (await text("#route-map .info")).includes("草原の池"), await text("#route-map .info"));
+  const pond = await placeOf("まんなか町の池");
+  await choose("まんなか町の池");
+  check("印を押すと、行き先の名前が出る", (await text("#route-map .info")).includes("まんなか町の池"), await text("#route-map .info"));
   await press("#route-map .tools .go");
   await adv(0.3);
   await ok("案内を始めると地図が閉じ、足元の矢印と小さい地図の線が出る", `!${route}.open&&${route}.arrows>0&&game.features.get('route').guidance.points.length>1`);
@@ -199,7 +199,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await openMap();
   await ok("運転中も地図を開ける", `${route}.open`);
   // 通路の途中には、ほかの印がない。地図は横長なので、東西の通路を選ぶ
-  const goal = await ev("(()=>{const p=game.areas[0].passages.find(l=>Math.abs(l.at(-1).x)>Math.abs(l.at(-1).z))[12];return {x:p.x,z:p.z}})()");
+  const goal = await ev("(()=>{const p=game.areas[0].passages.find(l=>Math.abs(l.at(-1).x)>Math.abs(l.at(-1).z))[7];return {x:p.x,z:p.z}})()");
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   check("印を置く所が地図に映る", await ev(`(()=>{const [x,y]=${route}.screenOf({x:${goal.x},z:${goal.z}});return document.elementFromPoint(x,y)?.tagName==='CANVAS'})()`));

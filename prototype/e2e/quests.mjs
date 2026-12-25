@@ -12,10 +12,10 @@ export default async function (tools) {
   const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
-  // 番人と花育ての4つは、夜だけの依頼を含むので、mountain-life で確かめる
-  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from&&!['hutkeeper','grower'].includes(m.from))
+  // 番人と花育ての4つは mountain-life、粉屋と舟大工の4つは village-life で確かめる
+  const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from&&!['hutkeeper','grower','miller','shipwright'].includes(m.from))
     .map(({title,from,start,reward,seconds,stages,ask,thanks})=>({i,title,from,start,reward,seconds,ask,thanks,play:stages.some(s=>s.play)})))`);
-  check("住人の依頼が12ある", quests.length === 12, quests.map((q) => q.title).join());
+  check("住人の依頼が13ある", quests.length === 13, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
@@ -35,6 +35,12 @@ export default async function (tools) {
   async function take(from) {
     await pilot.use();
     await adv(0.2);
+    // スティックを倒した直後のタップは、描画を止めている間だけ届かないことがある。遊びの不具合と見分けられるよう、押し直したことを残す
+    if (phone && from !== "cook" && !(await ev("game.board.active"))) {
+      console.log(`  ${from}: 1回目のタップで始まらず、押し直した`);
+      await pilot.use();
+      await adv(0.2);
+    }
     if (from !== "cook") return;
     await press("#ramen-items button");
     // スティックを倒した直後の1回目のタップは、描画を止めている間だけクリックにならないことがある
@@ -80,7 +86,16 @@ export default async function (tools) {
     }
     await pilot.go(target, { until: done, lane: true });
     await pilot.release();
+    if (!(await ev(done))) console.log(`  届かなかった: ${await surroundings(target)}`);
   }
+
+  // まれにしか止まらないので、もう一度流しても同じ場面にならない。止まったその場で、原因を探す材料を残す。
+  // 離れた通路を車がふさぐと、その場から動けなくなるので、車は近くだけでなく、すべて出す
+  const surroundings = (target) => ev(`(()=>{const p=game.cars[game.driving]?.state??game.characters[game.active].position;
+    const near=o=>Math.hypot(o.x-p.x,o.z-p.z)<6;const place=({x,z})=>[x,z].map(v=>+v.toFixed(2));
+    return JSON.stringify({to:place(${JSON.stringify(target)}),at:place(p),driving:game.driving,time:Math.round(game.clock.time),
+      cars:game.cars.map((c,i)=>[i,...place(c.state),Math.round(c.damage.amount)]),
+      traffic:game.traffic.circles.filter(near).map(place),people:game.villagers.circles.filter(near).map(place)})})()`);
 
   for (const [n, { i, title, from, start, reward, seconds, play, ask: words, thanks }] of quests.entries()) {
     // 討伐は、回って終える依頼ではないので hunt.mjs で確かめる

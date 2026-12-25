@@ -1,5 +1,5 @@
 // 天気の移り変わりと季節の決まり。画面なしで確かめられるよう、描画を扱わない。
-import { TOWN_HALF, viewStretch } from "./layout.js";
+import { TOWN_HALF, viewStretch } from "./layout.ts";
 
 export type Weather = "sunny" | "cloudy" | "rain" | "snow";
 export type Season = "spring" | "summer" | "autumn" | "winter";

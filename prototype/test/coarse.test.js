@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import * as THREE from "three";
 import { coarseOf, coarsePart, NearbyDetail } from "../src/coarse.js";
+import { plantAll } from "../src/props/plants.js";
 import { box } from "../src/props/shapes.js";
 import { createPainter } from "../src/props/weather.js";
 import { place, Sculpture } from "../src/style.js";
@@ -92,5 +93,13 @@ describe("区画ごとの細かさ", () => {
     assert.deepEqual([...next.attributes.position.array], before);
     assert.ok(coarsePart(next).attributes.position.count < next.attributes.position.count);
     assert.equal(coarsePart(moved), moved);
+  });
+
+  it("囲いに100を超えて並ぶ茂みは、遠くでは三角形が4分の1以下になり、大きさは変わらない", () => {
+    const [mesh] = plantAll([{ id: "hedge", kind: "bush", x: 0, z: 0, r: 1, turn: 0 }], new THREE.Group());
+    const [near, far] = [mesh.geometry, coarseOf(mesh.geometry)];
+    assert.ok(far.attributes.position.count <= near.attributes.position.count / 4);
+    const [a, b] = [near, far].map((geometry) => new THREE.Box3().setFromBufferAttribute(geometry.attributes.position));
+    for (const corner of ["min", "max"]) assert.ok(a[corner].distanceTo(b[corner]) < 0.12, `${corner} ${a[corner].distanceTo(b[corner])}`);
   });
 });

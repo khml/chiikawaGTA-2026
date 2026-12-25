@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { CROSSWALK, CROSSWALK_DEPTH, createWalkers, crossingSeconds, STOP_LINE, stepWalkers, walkerCircles } from "../src/crossing.ts";
-import { distanceToLine, pointOn } from "../src/layout.js";
+import { distanceToLine, pointOn } from "../src/layout.ts";
 import { CYCLE_SECONDS, greenLeft, lightsAt } from "../src/signals.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";

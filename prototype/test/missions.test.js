@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";

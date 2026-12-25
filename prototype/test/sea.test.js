@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { beach, LADDER_HALF, rope } from "../src/areas/beach/area.ts";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { slide } from "../src/shove.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { createSea, openWater, SWIM_DEPTH, SWIM_FROM, SwimRing, WADE_WIDTH } from "../src/sea.ts";
 import { CAR_RADIUS, collideCar, driveCar } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, beach]);
 const [, area] = world.areas;

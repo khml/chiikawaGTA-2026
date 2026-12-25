@@ -29,6 +29,7 @@ globalThis.addEventListener = () => {};
 
 const AREAS = await import("../src/areas/index.js");
 const { AreaView } = await import("../src/area-view.js");
+const { coarseOf } = await import("../src/coarse.js");
 const { DayClock, DUSK_TIME } = await import("../src/daytime.ts");
 const { Destruction } = await import("../src/destruction.ts");
 const { Features } = await import("../src/features.ts");
@@ -42,9 +43,9 @@ const { missionsOf, RunLog, Tracker } = await import("../src/resume.ts");
 const { Later } = await import("../src/piecemeal.ts");
 const { openDrawer } = await import("../src/drawer.ts");
 const { useGround } = await import("../src/terrain.ts");
-const { Surroundings } = await import("../src/town/surroundings.js");
+const { Surroundings } = await import("../src/town/surroundings.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
-const { createWorld } = await import("../src/world.js");
+const { createWorld } = await import("../src/world.ts");
 
 /** 住人の代わり。骨の名前と動きの名前だけを持つ。 */
 function figure() {
@@ -89,6 +90,43 @@ test("少しずつ作った景色は、順番が違っても、一度に作っ�
   for (const view of slow.views) view.whenBuilt(({ detail, far }) => [detail, far].forEach(paintLate.add));
   for (const view of [...slow.views].reverse()) while (view.advance());
   whole.views.forEach((view, i) => assert.deepEqual(linesOf(slow.views[i]), linesOf(view), view.area.id));
+});
+
+test("遠くの建物は、エリアごとに1つの形で描き、場所と大きさと、秋の雪の日の色が、建物と同じで、三角形は合計で6割以下になる", () => {
+  const { views } = townOf();
+  views.forEach((view) => view.finish());
+  createPainter(views.flatMap(({ detail, far }) => [detail, far]))("autumn", 0.5);
+  const total = { near: 0, far: 0 };
+  for (const { area, occluders, far } of views) {
+    const drawn = far.children.filter((o) => !o.isInstancedMesh && o.geometry?.attributes.color && !o.geometry.attributes.snow && !o.geometry.attributes.lead);
+    assert.equal(drawn.length, 1, area.id);
+    const places = new Set();
+    const colors = new Set();
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    const placeOf = () => p.toArray().map(Math.fround).join();
+    const colorOf = ({ color }, i) => [color.getX(i), color.getY(i), color.getZ(i)].map((v) => v.toFixed(4)).join();
+    for (const mesh of occluders.filter(({ userData, material, geometry }) => !userData.leaf && material.vertexColors && geometry.attributes.color)) {
+      const { attributes } = coarseOf(mesh.geometry) ?? mesh.geometry;
+      const place = new THREE.Matrix4().compose(mesh.position, mesh.quaternion, mesh.scale);
+      total.near += attributes.position.count;
+      for (let i = 0; i < attributes.position.count; i++) {
+        box.expandByPoint(p.fromBufferAttribute(attributes.position, i).applyMatrix4(place));
+        places.add(placeOf());
+        colors.add(colorOf(attributes, i));
+      }
+    }
+    const { attributes } = drawn[0].geometry;
+    total.far += attributes.position.count;
+    const seen = new THREE.Box3().setFromBufferAttribute(attributes.position);
+    for (const end of ["min", "max"]) assert.ok(seen[end].distanceTo(box[end]) < 0.35, `${area.id} ${end} ${seen[end].distanceTo(box[end])}`);
+    for (let i = 0; i < attributes.position.count; i++) {
+      p.fromBufferAttribute(attributes.position, i);
+      assert.ok(places.has(placeOf()), `${area.id} 場所 ${i} ${p.toArray()}`);
+      assert.ok(colors.has(colorOf(attributes, i)), `${area.id} 色 ${i} ${colorOf(attributes, i)}`);
+    }
+  }
+  assert.ok(total.far <= total.near * 0.6, `${total.far}/${total.near}`);
 });
 
 test("景色は、1つの仕事が短くなるよう、エリアごとに10回より多く分けて作る", () => {

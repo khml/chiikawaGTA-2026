@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { Angling, BITE_SECONDS, fishingSpot, PULL_SECONDS, WAIT_SECONDS } from "../src/fishing.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas } = createWorld(Object.values(AREAS));
 const meadow = areas.find(({ id }) => id === "meadow");

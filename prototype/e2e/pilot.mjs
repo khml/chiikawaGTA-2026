@@ -1,9 +1,12 @@
 // キーかタッチの操作だけで、キャラや車を目的地まで動かす操縦役。位置を直接書き換えると、
 // 物にふさがれて行けない場所や、時間が足りない依頼を見逃すので、遊びの確認ではこれを使う。
-import { LANE_OFFSET } from "../src/layout.js";
+import { LANE_OFFSET } from "../src/layout.ts";
 
 const CELL = 0.5;
 const BODY = { walk: 0.35, drive: 1.25 };
+// 目的地の上に車が止まっていても着けるよう、この距離までは物に重なる所も通す。
+// 車がふさぐ幅（車の円0.85＋自分の1.25）より短いと、許した所の外に越えられない輪が残り、道がなくなる
+const GOAL_REACH = { walk: 1.5, drive: 2.5 };
 const KEYS = { KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyE: "e", Space: " ", ShiftLeft: "Shift" };
 // touch.js のスティックが最大まで倒れる距離
 const STICK = 52;
@@ -59,7 +62,7 @@ export function findPath({ bounds, obstacles, lines }, from, to, mode) {
       }
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const [ni, nk] = [i + di, k + dk];
-        const near = Math.hypot(ni - start[0], nk - start[1]) < 4 || far(ni, nk) < 3;
+        const near = Math.hypot(ni - start[0], nk - start[1]) < 4 || far(ni, nk) < GOAL_REACH[mode] / CELL;
         const clear = free(ni, nk);
         if (!near && !clear) continue;
         // 物に触れた所からも出られるよう通すが、同じ値段にすると、触れている相手へ押し続ける
@@ -152,15 +155,17 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     await finger("stick", [x + tilt[0] * STICK, y + tilt[1] * STICK]);
   }
 
-  /** 画面の向きから左へ turn だけ回った方へ走る。null で止まる。 */
-  async function walk(turn) {
-    if (phone) return stick(turn === null ? null : [-Math.sin(turn), -Math.cos(turn)]);
+  /** 画面の向きから左へ turn だけ回った方へ走る。stroll を付けると走らずに歩く。null で止まる。 */
+  async function walk(turn, { stroll = false } = {}) {
+    // この傾きは、walk-feel.ts で歩きの速さになる幅の中
+    const tilt = stroll ? 0.52 : 1;
+    if (phone) return stick(turn === null ? null : [-Math.sin(turn) * tilt, -Math.cos(turn) * tilt]);
     if (turn === null) return hold();
     // キーは8方向のうち、いちばん近いものを押す
     const eighth = Math.round(turn / (Math.PI / 4));
     const keys = [Math.abs(eighth) < 2 && "KeyW", Math.abs(eighth) > 2 && "KeyS",
       eighth > 0 && eighth < 4 && "KeyA", eighth < 0 && eighth > -4 && "KeyD"];
-    return hold(...keys.filter(Boolean), "ShiftLeft");
+    return hold(...keys.filter(Boolean), ...(stroll ? [] : ["ShiftLeft"]));
   }
   /** pedal は "gas" / "brake" / "back"、steer は左が正で -1〜1。 */
   async function drive(pedal, steer = 0, speed = 0) {
@@ -209,10 +214,12 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
   // 斜めを向いて置いてあるので、長さに沿って並べた円で表す
   const RAMPS = `(game.features.get('loose')?.ramps??[]).flatMap(({x,z,heading,width,length})=>[-1,0,1].map(k=>(
     {x:x+Math.sin(heading)*k*length/3,z:z+Math.cos(heading)*k*length/3,r:width/2})))`;
+  // 町めぐりバスは町の車の一覧にない。知らずに向かい合うと、互いに譲らず押し合い続ける
+  const BUSES = `['bus','tour-bus'].flatMap(id=>game.features.get(id)?.vehicles??[])`;
   const map = (moving, swim) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
     obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),...${RAMPS},
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
-      ...(${moving}?[...game.traffic.circles,...(walking?game.villagers.circles:[])]:[])],
+      ...(${moving}?[...game.traffic.circles,...${BUSES},...(walking?game.villagers.circles:[])]:[])],
     lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])}})()`);
   const state = (until = "false") => ev(`(()=>{window.__watch?.();const c=game.cars[game.driving]?.state;const p=c??game.characters[game.active].position;
     return {x:p.x,z:p.z,heading:c?.heading,speed:c?.speed,yaw:game.view.yaw,driving:Boolean(c),done:Boolean(${until})}})()`);

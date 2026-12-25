@@ -262,6 +262,8 @@ export function create(town) {
 
   return {
     id: "routine",
+    // 歩く住人が見える間は減らさない
+    get every() { return residents.some(({ v, stroll }) => !stroll.arrived && gap(me(), v) < SEEN) ? 0 : 1 / 15; },
     routine,
     stateOf,
     keeper,

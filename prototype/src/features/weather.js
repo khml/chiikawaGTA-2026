@@ -110,15 +110,17 @@ export function create(town) {
 
   let time = 0;
   for (const view of town.views) {
-    view.whenBuilt(({ area, detail, far }) => {
+    view.whenBuilt(({ area, detail, far, herd }) => {
       bury.add(detail);
       // 飾りは元の色のまま見せるので、足す前に塗る
       paint.add(detail);
       paint.add(far);
       if (UNDECORATED.has(area.id)) return;
-      puddles.push(createPuddles(area.local, detail));
-      scatters.push(createScatter(area.local, detail));
-      for (const { kind, id } of area.local.plants) if (kind === "tree") lights.push(hangLights(detail.userData.plants.get(id).mesh));
+      puddles.push(createPuddles(area.local, detail, area.center));
+      scatters.push(createScatter(area.local, detail, area.center));
+      const hung = area.local.plants.filter(({ kind }) => kind === "tree").map(({ id }) => hangLights(detail.userData.plants.get(id).mesh));
+      herd.hang(hung);
+      lights.push(...hung);
       decorate();
     });
   }

@@ -8,13 +8,13 @@ import { Destruction } from "../src/destruction.ts";
 import { create as createLoose } from "../src/features/loose.js";
 import { resolvePosition } from "../src/movement.ts";
 import { loadPhysics } from "../src/physics.ts";
-import { PASSAGE_HALF } from "../src/scenery.js";
+import { PASSAGE_HALF } from "../src/scenery.ts";
 import { slide } from "../src/shove.ts";
 import { createDriving } from "../src/town/driving.js";
 import { Traffic } from "../src/traffic.ts";
 import { BOULEVARD_BOOST } from "../src/tuning.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const EAST = Math.PI / 2;
@@ -44,7 +44,7 @@ function game({ type = "standard", turbo = false, x, z, heading = EAST, speed = 
   const obstacles = () => destruction.standing(walls);
   const crew = { driving: car, seated: [], parked: [], bounds: world.bounds, leaving: false, getOff() {} };
   const step = createDriving({
-    crew, around: { world, obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
+    crew, around: { world, obstacles, obstaclesNear: obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
     shake: { hit() {} }, listener: { emit() {} }, hud: { announce() {} },
     view: { sinceDrag: 0, yaw: 0, distance: 10 }, held: { forward: true },
   });
@@ -263,7 +263,7 @@ async function recoil(type, impact = 6, overspeed = 1, lasting = []) {
   const car = new Car("#ffffff", 0, 0, 0);
   car.setStyle({ ...plainStyle(), type });
   const town = {
-    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], scene: new THREE.Scene(), propBreak: {},
+    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], world: { river: false }, scene: new THREE.Scene(), propBreak: {},
     debris: { moveWith() {} }, destruction: { standing: (o) => o }, solids: [], characters: [], cars: [car],
     driving: car, seated: [], leader: { position: { x: 0, z: 0 } }, movers: () => [],
   };

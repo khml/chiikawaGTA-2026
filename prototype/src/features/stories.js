@@ -12,7 +12,7 @@ import { slotAt } from "../routine.ts";
 import { createFlagPole, createShop } from "../props/maruta.js";
 import { createSheet, element } from "../sheet.js";
 import { asks, COUNTER_SPOT, createStories, FINALE, FIRST, FLAG_SPOT, KEYS, LOG_SPOT, needOf, OWNERS, SHOP, SHOP_SPOT, SIGN_COLORS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.ts";
-import { districtOf } from "../areas/meadow/outskirts.js";
+import { districtOf } from "../areas/meadow/outskirts.ts";
 import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.ts";
 import { VILLAGER_LOOKS } from "../villagers.ts";
 import { createBubble, VillagerView } from "../villager-view.js";
@@ -688,6 +688,8 @@ export function create(town) {
   return {
     id: "stories",
     stories,
+    // 会やお店の支度では、並んだ住人が目の前で動く
+    get every() { return picnic || staged ? 0 : 1 / 15; },
     get celebrating() { return Boolean(picnic); },
     get open() { return sheet.open; },
     get box() { return sheet.box; },

@@ -1,12 +1,14 @@
 // 虫が出る場所、逃げ方、網が届く距離の決まり。描画は扱わない。
 import { availableAt, pickCreature } from "./creatures.ts";
-import { distanceToLine } from "./layout.js";
+import { distanceToLine } from "./layout.ts";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 interface Plant extends Point { kind: string; fence?: boolean; turn: number; solid: number }
 interface BugArea {
   id: string; plants: Plant[]; obstacles: Obstacle[]; circuits: { points: Point[] }[];
   roadGap(p: Point): number;
+  /** 図鑑の場所の名前。省くと id。 */
+  bugPlace?: string;
   /** 虫の出る所を絞る円。座標は center が原点。 */
   center?: Point; bugWoods?: Circle;
 }
@@ -17,7 +19,7 @@ interface Now {
 }
 
 /** エリアごとに同時に出る数。大きな森は、描く量に余裕がない。 */
-export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1, mountain: 2 };
+export const BUG_LIMIT: Record<string, number> = { meadow: 2, field: 2, forest: 1, mountain: 2, village: 2 };
 export const NET_REACH = 1.25;
 export const SCARE_DISTANCE = 2.8;
 export const FLEE_SECONDS = 1.4;
@@ -92,7 +94,7 @@ export class Bugs {
         event = "fled";
       }
     }
-    const awake = new Set(availableAt(area.id, night).map(({ id }) => id));
+    const awake = new Set(availableAt(area.bugPlace ?? area.id, night).map(({ id }) => id));
     const gone = (bug: Bug) => (bug.fled !== null ? bug.fled >= FLEE_SECONDS : away(bug, player) > FORGET || !awake.has(bug.id));
     for (const bug of this.bugs.filter(gone)) this.remove(bug, bug.fled === null ? 0 : RESPAWN_SECONDS);
 
@@ -109,7 +111,7 @@ export class Bugs {
     });
     if (!free.length) return;
     const spot = free[Math.floor(this.random() * free.length)];
-    const creature = pickCreature(this.area.id, night, found, this.random);
+    const creature = pickCreature(this.area.bugPlace ?? this.area.id, night, found, this.random);
     if (creature) this.bugs.push({ id: creature.id, x: spot.x, z: spot.z, fled: null, heading: 0 });
   }
 

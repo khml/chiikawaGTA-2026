@@ -4,11 +4,11 @@ import * as AREAS from "../src/areas/index.js";
 import {
   APPEAR_DISTANCE, BOSS_BODY, bossMission, bossRoute, CHASE_REACH, CHASE_SECONDS, HITS, LOST_REACH, LOST_SECONDS, TIRED_SECONDS,
 } from "../src/areas/field/boss.ts";
-import { pointOn } from "../src/layout.js";
+import { pointOn } from "../src/layout.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { Traffic } from "../src/traffic.ts";
 import { MAX_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 30;
 const { areas } = createWorld(Object.values(AREAS));

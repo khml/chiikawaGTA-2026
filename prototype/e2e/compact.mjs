@@ -1,5 +1,5 @@
 // スマートフォンの案内、地図、運転のボタン。景色を覆う広さと、歩き・依頼中・運転中の収まり、1行の案内。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
 
 /** 覆う広さの上限を約束している、基準の画面の幅。 */
@@ -117,6 +117,11 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
   await allMissions("歩き");
 
+  // そりの依頼を出すとそりに乗る。乗ったままでは、場所を移しても引き戻される
+  if (await ev("document.getElementById('prompt').textContent.includes('そりをおりる')")) {
+    await press("#prompt");
+    await adv(1);
+  }
   // 演奏会の依頼を出すと舞台へ移るので、車のそばへ戻す
   await ev(`game.characters[game.active].position.set(${door.x},0,${door.z})`);
   await adv(0.5);

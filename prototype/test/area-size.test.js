@@ -2,18 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { HALF_SIZE, PASSAGE_LENGTH } from "../src/layout.js";
+import { HALF_SIZE, PASSAGE_LENGTH } from "../src/layout.ts";
 import { mapWindow } from "../src/minimap.js";
-import { hedge } from "../src/scenery.js";
-import { createWorld } from "../src/world.js";
+import { hedge } from "../src/scenery.ts";
+import { createWorld } from "../src/world.ts";
 
 const hub = Object.values(AREAS).find((area) => !area.side);
 
 test("広さを書いていないエリアは60m四方になる", () => {
-  const world = createWorld(Object.values(AREAS));
-  const unsized = Object.values(AREAS).filter((area) => area.side && !area.half).map(({ id }) => id);
-  assert.ok(unsized.length);
-  for (const { half, id } of world.areas.filter(({ id }) => unsized.includes(id))) assert.equal(half, HALF_SIZE, id);
+  const { half, ...unsized } = template;
+  const [, area] = createWorld([hub, unsized]).areas;
+  assert.equal(area.half, HALF_SIZE);
 });
 
 test("広さを書いたエリアは、通路の長さを変えずに、隣との間隔と歩ける範囲が広がる", () => {

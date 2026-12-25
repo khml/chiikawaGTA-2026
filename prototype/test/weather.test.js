@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TOWN_HALF, viewStretch } from "../src/layout.js";
+import { TOWN_HALF, viewStretch } from "../src/layout.ts";
 import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
 import { speechOf } from "../src/villagers.ts";
 import { driveCar, MAX_SPEED } from "../src/vehicle.ts";
@@ -62,6 +62,22 @@ test("雨で水たまりができ、雪は積もり、やんだあとは時間�
     assert.ok(cycle[amount] > 0 && cycle[amount] < 1, `${amount}は少し残る`);
     run(cycle, 120, season);
     if (cycle.weather === "cloudy" || cycle.weather === "sunny") assert.equal(cycle[amount], 0);
+  }
+});
+
+test("晴れ、くもり、雨の日と、冬でない季節には、地面に雪が積もらない", () => {
+  for (const season of ["spring", "summer", "autumn", "winter"]) {
+    for (const weather of ["sunny", "cloudy", "rain"]) {
+      const cycle = new WeatherCycle(() => 0);
+      cycle.set(weather);
+      assert.equal(cycle.cover, 0, `${season} ${weather}を選んだ直後`);
+    }
+    if (season === "winter") continue;
+    const cycle = new WeatherCycle(() => 0);
+    for (let i = 0; i < 1200; i++) {
+      run(cycle, 1, season);
+      assert.equal(cycle.cover, 0, `${season} ${i}秒 ${cycle.weather}`);
+    }
   }
 });
 

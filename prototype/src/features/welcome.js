@@ -122,9 +122,10 @@ export function create(town) {
     if (town.near.some(({ villagers }) => villagers.list.some((v) => v.talking))) welcome.achieve("talk");
   }
 
-  /** ほかの画面、遊び、知らせ、操作の案内と重ねない。 */
+  /** ほかの画面、遊び、知らせ、操作の案内と重ねない。遊びの残り数は、それぞれの遊びが作るので、町によっては無い。 */
   const free = () => !town.occupied && !town.indoors.active
-    && ["guide", "guide-all", "menu", "who-list", "mission-detail", "toast"].every((id) => document.getElementById(id).hidden);
+    && ["guide", "guide-all", "menu", "who-list", "mission-detail", "toast"].every((id) => document.getElementById(id).hidden)
+    && ["play-status", "season-status", "river-status"].every((id) => document.getElementById(id)?.hidden ?? true);
 
   function nearby() {
     const here = town.leader.position;
@@ -148,6 +149,7 @@ export function create(town) {
 
   return {
     id: "welcome",
+    every: 1 / 15,
     welcome,
     step(dt, { paused }) {
       watch();

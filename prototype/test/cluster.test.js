@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { Clusters } from "../src/cluster.js";
 import { NearbyDetail } from "../src/coarse.js";
 import { fadeOccluders } from "../src/camera.js";
-import { breakable } from "../src/props/breakable.js";
+import { breakable } from "../src/props/breakable.ts";
 import { litPane, setLamps } from "../src/props/night.js";
 import { place, Sculpture } from "../src/style.js";
 

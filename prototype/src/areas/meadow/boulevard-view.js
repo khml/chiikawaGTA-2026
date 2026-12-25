@@ -1,7 +1,7 @@
 // 大通りの路面の線と、信号の柱と灯り。交差点の横断歩道と停止線の位置は crossing.ts が決める。
 import * as THREE from "three";
 import { CROSSWALK, CROSSWALK_DEPTH, STOP_LINE } from "../../crossing.ts";
-import { headingOn, pointOn, polyline, roadHalfOf } from "../../layout.js";
+import { headingOn, pointOn, polyline, roadHalfOf } from "../../layout.ts";
 import { flat } from "../../props/ground.js";
 import { place, Sculpture } from "../../style.js";
 

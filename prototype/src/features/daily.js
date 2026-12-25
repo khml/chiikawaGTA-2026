@@ -87,6 +87,7 @@ export function create(town) {
 
   return {
     id: "daily",
+    every: 1 / 15,
     get day() { return day; },
     get today() { return ready(), today; },
     step() {

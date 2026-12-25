@@ -1,15 +1,16 @@
 // 日替わりの依頼を、掲示板で受けて5つの型すべて終える。同じ日の報酬が1回だけになることも見る。
 import * as AREAS from "../src/areas/index.js";
 import { dailiesFor, TYPES } from "../src/daily.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { createPilot } from "./pilot.mjs";
 
 /** 5つの型がそろうまでの、日付と型の組。 */
 function schedule() {
   const world = createWorld(Object.values(AREAS));
   const picked = new Map();
-  for (let day = 24; picked.size < TYPES.length && day < 90; day++) {
-    const date = new Date(Date.UTC(2026, 11, day)).toISOString().slice(0, 10);
+  // 今日に当たる日付を使うと、竿を持つ前に決まった依頼が出て、釣りが選ばれない
+  for (let day = 1; picked.size < TYPES.length && day < 90; day++) {
+    const date = new Date(Date.UTC(2100, 0, day)).toISOString().slice(0, 10);
     for (const { type } of dailiesFor(date, world, { rod: true })) if (!picked.has(type)) picked.set(type, date);
   }
   return [...picked].map(([type, date]) => ({ type, date }));

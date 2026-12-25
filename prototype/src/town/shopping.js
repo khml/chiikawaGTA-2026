@@ -10,7 +10,7 @@ import { ShopPanel } from "../shop-panel.js";
 /**
  * leader は、いま操作しているキャラの番号を返す。お店はキャラの状態より先に作るので、関数で受け取る。
  * @param {{
- *   wallet: any, screens: import("./screens.js").Screens, cars: import("../car.js").Car[], spare: import("../car.js").Car,
+ *   wallet: any, screens: import("./screens.ts").Screens, cars: import("../car.js").Car[], spare: import("../car.js").Car,
  *   characters: import("../character.js").Character[], leader: () => number,
  * }} parts
  */

@@ -1,7 +1,8 @@
 // 大きなキメラを車で追いかけるボス戦の進み方。描画に依存しない。
+import { byDistance } from "../../area-sizes.ts";
 import type { Mission, MissionEvent, Player } from "../../missions.ts";
 import type { Point } from "../../movement.ts";
-import { headingOn, pointOn, polyline } from "../../layout.js";
+import { headingOn, pointOn, polyline } from "../../layout.ts";
 import { turnToward } from "../../movement.ts";
 import { FLEE_SECONDS, POKE_SECONDS } from "./hunting.ts";
 
@@ -207,7 +208,7 @@ export function bossMission(places: any[], start: Point): Mission[] {
   const home = places.some(({ landmarks }) => landmarks.some(({ kind }) => kind === "home"));
   const { x, z } = forest.nodes[FOREST[0]];
   return [{
-    title: "キメラを追え", from: "explorer", start, seconds: 240, reward: 800, gift: home ? "acorn" : undefined,
+    title: "キメラを追え", from: "explorer", start, seconds: byDistance(240, ["field", "forest", "meadow"]), reward: 800, gift: home ? "acorn" : undefined,
     unlock: { title: "怖いやつの討伐", times: 3 }, clears: [forest.id, meadow.id],
     ask: "森の広場に、大きいのが出たよ！", thanks: home ? "木の実の置物をあげるね！" : "森も静かになったよ！",
     stages: [

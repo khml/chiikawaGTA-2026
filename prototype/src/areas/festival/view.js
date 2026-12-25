@@ -4,14 +4,16 @@ import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
-import { breakable } from "../../props/breakable.js";
+import { breakable } from "../../props/breakable.ts";
 import { plantAll } from "../../props/plants.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
-import { ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { arch, starGeometry } from "../../props/things.js";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { ferris, gate, plaza, poles, stage } from "./area.ts";
 import { FRONT } from "./concert.ts";
+import { PROMENADE } from "./park.ts";
+import { buildPark } from "./park-view.js";
 
 const RED = "#ef6a5b";
 const PINK = "#f48fb1";
@@ -290,16 +292,37 @@ export function ferrisWheel(scene) {
     return place(s.geometry(), scene, { x });
   });
 
+  /** 屋根と柱が無く、深いかご。屋根の下に入る高さは、仲間の背より低いので、乗るゴンドラはこれに替える。 */
+  const basket = (i) => {
+    const s = new Sculpture();
+    s.add(rod(0.045, 0.045, 1.5, 6), DARK_WOOD, [0, 0, 0], { rotate: [0, 0, Math.PI / 2] });
+    for (const edge of [-0.66, 0.66]) s.add(rod(0.03, 0.03, 0.92, 5), CREAM, [edge, -0.46, 0]);
+    s.add(lathe([[0, -1.4], [0.45, -1.37], [0.66, -0.92], [0.6, -0.9], [0.45, -1.27], [0, -1.3]], 12), PASTELS[i % PASTELS.length]);
+    const mesh = place(s.geometry(), scene);
+    mesh.position.copy(cabins[i].position);
+    return mesh;
+  };
+  const baskets = new Map();
+  /** indices の番号のゴンドラだけを、かごに替える。 */
+  const open = (indices) => {
+    cabins.forEach((cabin, i) => {
+      const on = indices.includes(i);
+      cabin.visible = !on;
+      if (on && !baskets.has(i)) baskets.set(i, basket(i));
+      if (baskets.has(i)) baskets.get(i).visible = on;
+    });
+  };
   const turn = (time) => {
     const angle = time * WHEEL_SPEED;
     wheel.rotation.x = angle;
     cabins.forEach((cabin, i) => {
       const a = angle + (i / gondolas) * Math.PI * 2;
       cabin.position.set(x, hub + Math.cos(a) * radius, z + Math.sin(a) * radius);
+      baskets.get(i)?.position.copy(cabin.position);
     });
   };
   turn(0);
-  return { meshes: [base, wheel, ...cabins], wheel: /** @type {any} */ (wheel), cabins, turn };
+  return { meshes: [base, wheel, ...cabins], wheel: /** @type {any} */ (wheel), cabins, turn, open };
 }
 
 function ringOnGround(color) {
@@ -385,7 +408,7 @@ function concertStage(mark, scene) {
 }
 
 function layGround(area, scene) {
-  patches(["#c3da98", "#dbe9b6"], scene);
+  patches(["#c3da98", "#dbe9b6"], scene, area.half - 3);
   flat(new THREE.CircleGeometry(plaza.r + 0.3, 48).rotateX(-Math.PI / 2).translate(plaza.x, 0, plaza.z), "#e9bf95", 0.005, scene);
   // 広場は2色の放射模様
   for (let i = 0; i < 16; i++) {
@@ -415,7 +438,8 @@ function gateArch(scene) {
 export const build = inSteps(function* (area, scene) {
   layGround(area, scene);
   yield;
-  growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5);
+  growGrass(area, scene, (p) => Math.hypot(p.x - plaza.x, p.z - plaza.z) > plaza.r + 0.5 && distanceToLine(p, PROMENADE.points) > 1.4,
+    { reach: area.half + 3 });
   yield;
   forest(area, scene);
   yield;
@@ -425,8 +449,10 @@ export const build = inSteps(function* (area, scene) {
   yield;
 
   const wheel = ferrisWheel(scene);
+  const park = buildPark(scene);
   yield;
   scene.userData.tick = wheel.turn;
+  scene.userData.wheel = wheel;
   pool(scene, ferris.x - 2, ferris.z, 6, "#4a2c48");
   pool(scene, plaza.x, plaza.z, 9, "#3c2a14");
 
@@ -461,5 +487,5 @@ export const build = inSteps(function* (area, scene) {
     marks.push(breakable(scene, mark.id, builders[mark.kind](mark, mark.face)));
     yield;
   }
-  return [...plants, ...marks, gateArch(scene), ...wheel.meshes];
+  return [...plants, ...marks, gateArch(scene), ...wheel.meshes, ...park];
 });
