@@ -1,5 +1,6 @@
 // 通路の先に見える町の建物を、数ピクセルにしかならない細部を除いた形にする。町が5つに増え、遠景だけで描く三角形の2割を占めた。
 import * as THREE from "three";
+import { firstColors } from "./style.js";
 
 // 1コマの持ち時間を超えないように、これだけ調べるごとに区切る
 const TRIANGLES_AT_ONCE = 600;
@@ -16,9 +17,11 @@ const VERTICES = 2 ** 17;
  */
 export function* thinned(geometry, matrix, meters) {
   const placed = new THREE.BufferGeometry();
-  for (const name of ["position", "normal", "color"]) placed.setAttribute(name, geometry.attributes[name].clone());
+  for (const name of ["position", "normal"]) placed.setAttribute(name, geometry.attributes[name].clone());
   placed.applyMatrix4(matrix);
-  const [position, normal, color] = ["position", "normal", "color"].map((name) => placed.attributes[name].array);
+  const [position, normal] = ["position", "normal"].map((name) => placed.attributes[name].array);
+  // 簡略な景色も季節の色に塗るので、塗ったあとの色から作ると、どこが葉か分からなくなる
+  const color = firstColors(geometry.attributes.color);
   const colors = new Map();
   /** 寄せる先の頂点の番号。格子の中心へは寄せない。壁と窓が同じ面に乗り、ちらつくため、色ごとに元の頂点を使う。 */
   const homes = new Map();

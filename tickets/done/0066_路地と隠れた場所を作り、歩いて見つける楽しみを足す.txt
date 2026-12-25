@@ -1,7 +1,7 @@
 ---
 id: "0066"
 title: "路地と隠れた場所を作り、歩いて見つける楽しみを足す"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["world", "collection"]
 depends_on: ["0060"]
@@ -54,9 +54,9 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
-## 完了証跡 canonical-v1
+## 以前の証跡（行番号は当時の版）
 
 - 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
 - 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`nooks`
@@ -75,3 +75,22 @@ blocks: []
 ### 目標への貢献
 
 - `docs/product/product-2.2.md`の「路地や隠れた場所を、歩いて見つけられる」を実現した。目標全体の完成は、別に判断する
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 27d2b0e（全件）。行番号は 57c1eb3 のもの
+- 計算: `npm test`、不合格0、exit 0（27d2b0e、d9c049a）
+- ブラウザ: `npm run test:browser -- --level 全件`、2台で分けて、3601項目と4466項目が合格、ブラウザの不合格0（27d2b0e）。こちらの半分は exit 0。もう1台は、型の点検の道具が無く、その1件だけ動かなかった。型は手元と1台目で0件
+- 全件のあとに足した試験は、main の ec718b2 で計算122件（7ファイル）、c01b12a でブラウザ118項目（山と川の遊び）が合格した
+- 27d2b0eのあとの版（軽くする直しと、町の名前）は、関わる確認だけを流した
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 12か所すべてに歩いて行ける | `prototype/src/areas/meadow/nooks.ts:18` | `prototype/test/nooks.test.js:65` | `prototype/README.md:697` | 57c1eb3 | pass |
+| 2 見つけて記録し、お礼を受け取れる | `prototype/src/features/nooks.js:19` | `prototype/e2e/nooks.mjs:54` | `prototype/README.md:698` | 57c1eb3 | pass |
+| 3 開き直しても、読み込んでも残る | `prototype/src/nook-book.ts:14` | `prototype/test/nooks.test.js:346` | `prototype/README.md:700` | 57c1eb3 | pass |
+| 4 カメラと操作が引っかからない | `prototype/src/features/nooks.js:42` | `prototype/e2e/nooks.mjs:43` | `prototype/README.md:701` | 57c1eb3 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md` の「路地や隠れた場所を、歩いて見つけられる」へ近づけた。このチケットの完了は、目標全体の完成を意味しない
