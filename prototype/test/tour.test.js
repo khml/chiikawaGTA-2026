@@ -9,10 +9,10 @@ import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.ts";
 import { mountain } from "../src/areas/mountain/area.ts";
 import { village } from "../src/areas/village/area.ts";
 import { alightSpots, Bus, BUS_RADIUS, loopLine, stopLines, trafficNear } from "../src/bus.ts";
-import { headingOn, pointOn } from "../src/layout.ts";
+import { distanceToLine, headingOn, PASSAGE_ROAD_HALF, passageHalfAt, pointOn } from "../src/layout.ts";
 import { HUB_RING, TOUR_SPEED, tourLine, tourStops } from "../src/tour.ts";
 import { Traffic } from "../src/traffic.ts";
-import { carCircles, forwardOf } from "../src/vehicle.ts";
+import { CAR_RADIUS, carCircles, forwardOf } from "../src/vehicle.ts";
 import { createWorld } from "../src/world.ts";
 
 const world = createWorld([meadow, fieldArea, forest, beach, festival, village, mountain]);
@@ -50,6 +50,40 @@ test("線は途切れず、急に折り返さない", () => {
   for (let d = 0; d < line.length - 1; d += 0.5) {
     const turn = Math.abs(headingOn(line, d + 1) - headingOn(line, d)) % (Math.PI * 2);
     assert.ok(Math.min(turn, Math.PI * 2 - turn) < 1, `${d}m`);
+  }
+});
+
+// 草原の分かれ目から、となりの町までの道
+const passagesOfTour = ["field", "festival", "beach", "forest"].map((id) => {
+  const town = world.areas.find((area) => area.id === id);
+  const [center] = town.passages;
+  const axis = Math.abs(town.center.x) > Math.abs(town.center.z) ? "x" : "z";
+  const beyondGate = (p) => (p[axis] - center[0][axis]) * Math.sign(town.center[axis]) >= 0;
+  return { id, center, halfAt: (p) => (beyondGate(p) ? passageHalfAt(town, { x: p.x - town.center.x, z: p.z - town.center.z }) : 0) };
+});
+
+for (const { id, center, halfAt } of passagesOfTour) {
+  test(`${id}への広い通路では、行きも帰りも、道の真ん中を走る車とバスが重ならない`, () => {
+    const bus = new Bus(line, stops, 0, TOUR_SPEED);
+    const sides = new Set();
+    // 余裕が数cmなので、向きの取り方も刻みも、本物のバスの体に合わせる
+    for (let d = 0; d < line.length; d += 0.05) {
+      for (const body of bus.circles(bus.pose(d))) {
+        const gap = distanceToLine(body, center);
+        if (gap > PASSAGE_ROAD_HALF || halfAt(body) < PASSAGE_ROAD_HALF) continue;
+        sides.add(Math.sign((body.x - center[0].x) * (center.at(-1).z - center[0].z) - (body.z - center[0].z) * (center.at(-1).x - center[0].x)));
+        assert.ok(gap > BUS_RADIUS + CAR_RADIUS, `${d}m ${gap}`);
+      }
+    }
+    assert.equal(sides.size, 2);
+  });
+}
+
+test("通路の道が町の道の幅に戻った所では、バスも町の車と同じ、中心から1.25mの所を走る", () => {
+  for (const { id, center, halfAt } of passagesOfTour) {
+    const inside = center.slice(0, -2).filter((p) => halfAt(p) === 2.5).map((p) => Math.min(...line.points.map((q) => Math.hypot(p.x - q.x, p.z - q.z))));
+    assert.ok(inside.length > 1, id);
+    for (const gap of inside) assert.ok(Math.abs(gap - 1.25) < 0.05, `${id} ${gap}`);
   }
 });
 
