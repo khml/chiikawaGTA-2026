@@ -7,7 +7,7 @@ import * as AREAS from "../src/areas/index.js";
 import { CHASE_SECONDS } from "../src/areas/field/boss.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { carCircles, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const { areas } = createWorld(Object.values(AREAS));
@@ -48,6 +48,20 @@ test("まめ車は、ほかのどの車より小さく回れる", () => {
 
 test("荷物を2つ積めるのは、にもつ車だけ", () => {
   assert.deepEqual(kinds.filter(([, type]) => type.cargo === 2).map(([id]) => id), ["nimotsu"]);
+});
+
+test("重さは、まめ車、はやて車、いつもの車、のはら車、にもつ車の順に重くなる", () => {
+  assert.deepEqual([...kinds].sort(([, a], [, b]) => a.weight - b.weight).map(([id]) => id),
+    ["mame", "hayate", "standard", "nohara", "nimotsu"]);
+  assert.equal(CAR_TYPES.standard.weight, 1);
+});
+
+test("重さは、走り方（加速、曲がり、止まり方、最高速）を変えない", () => {
+  for (const [, type] of kinds) {
+    for (const input of [{ forward: true }, { forward: true, left: true }, { brake: true }]) {
+      assert.deepEqual(run(type, input, 1.5), run({ ...type, weight: type.weight * 2 }, input, 1.5));
+    }
+  }
 });
 
 const plain = { color: null, flag: null, rack: null, sticker: null, light: null };
@@ -182,10 +196,12 @@ test("いちばん遅い車でも、レースや配達は、一番きつい制�
     for (const stage of mission.stages) {
       // 旗のレースは、順番どおりに2周する
       const race = mission.title === "旗めぐりレース";
+      // タイムトライアルは、同じ所を通って折り返す順のまま
+      const ordered = race || mission.title === "大通りタイムトライアル";
       const left = race ? [...stage.targets, ...stage.targets] : [...stage.targets];
       while (left.length) {
         const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
-        if (!race) left.sort((a, b) => cost(a) - cost(b));
+        if (!ordered) left.sort((a, b) => cost(a) - cost(b));
         seconds += cost(left[0]) / speed;
         here = left.shift();
       }

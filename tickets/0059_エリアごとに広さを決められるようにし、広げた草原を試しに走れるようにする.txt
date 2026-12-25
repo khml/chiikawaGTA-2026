@@ -58,3 +58,29 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、5件のうち4件（基準2、3、4、5）。全部はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/layout.js:21` | なし | `docs/product/product-2.2.md:24` | 31b50f1 | 利用者が試走して広さを決めたかは、利用者の答え待ち |
+| 2 | `prototype/src/world.js:52` | `prototype/test/wide-town.test.js:68` | `prototype/README.md:277` | 31b50f1 | 3つそろう |
+| 3 | `prototype/src/world.js:66` | `prototype/e2e/wide.mjs:45`、`prototype/e2e/wide.mjs:47`、`prototype/e2e/wide.mjs:49` | `docs/product/product-2.2.md:24` | 31b50f1 | wide は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）。3つそろう |
+| 4 | `prototype/src/layout.js:23` | `prototype/test/wide-town.test.js:97` | `prototype/README.md:277` | 31b50f1 | 3つそろう |
+| 5 | `prototype/src/bench-plan.ts:233` | `prototype/test/bench.test.js:99` | `docs/measurements.md:13`、`docs/measurements.md:55` | なし | 記録がある。草原・昼は、d7fb381で32fps、遅いほう39ms、三角形51万。21254f4で55fps、描く回数162（三角形の記録なし）。3つそろう |
+
+### 確かめた結果
+
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: wide は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準1: 利用者の答え
+
+### 再開の条件
+
+- 利用者の答えが要る: 試走して草原の広さ（120m四方）で決めたか

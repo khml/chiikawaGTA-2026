@@ -13,3 +13,4 @@ node_modules/
 # 参考画像は容量が大きく、権利も原作者側にあるので追跡しない
 /*.zip
 /prototype/test-results/
+/prototype/measure-results/

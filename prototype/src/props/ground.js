@@ -1,6 +1,7 @@
 // 地面に敷く物と、草花。
 import * as THREE from "three";
-import { halfOf, PASSAGE_ROAD_HALF, ROAD_WIDTH } from "../layout.js";
+import { passageHalfAt, ROAD_WIDTH, roadHalfOf } from "../layout.ts";
+import { keepStill } from "../scattered.js";
 import { Sculpture, toon } from "../style.js";
 import { water } from "../water-surface.js";
 import { bead } from "./shapes.js";
@@ -49,11 +50,11 @@ export function puddle({ x, z, rx, rz }, wobble = 0.06, seed = 0) {
   return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(x, 0, z);
 }
 
-/** 地面の色むら。 */
-export function patches(colors, scene) {
+/** 地面の色むら。reach は中心からの届く距離。 */
+export function patches(colors, scene, reach = 27) {
   for (let i = 0; i < 34; i++) {
     const a = i * 2.39996;
-    const r = 27 * Math.sqrt((i + 0.5) / 34);
+    const r = reach * Math.sqrt((i + 0.5) / 34);
     const size = 1.6 + (i % 5) * 0.5;
     const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.4, rz: size };
     flat(puddle(spot, 0.1, i), colors[i % 3 ? 0 : 1], 0.003 + (i % 3) * 0.0015, scene);
@@ -68,15 +69,14 @@ export function paths(area, colors, scene) {
   // 縁をすべて敷いてから道を重ねるので、分かれ目に縁の線が残らない
   // 雪が積もっても道と草地を見分けられるよう、縁の線を残す
   for (const [extra, color, y, snow] of [[0.17, colors.edge, 0.014, 0.25], [0, colors.road, 0.02, SNOW_ON_ROAD]]) {
-    const half = ROAD_WIDTH / 2 + extra;
-    for (const { points } of area.roads) flat(ribbon(points, half, 0.12), color, y, scene, snow);
-    // 通路は、草原ではない側のエリアが敷く。広い道は、このエリアの端で町の道の幅に戻し、中の置物にかからないようにする
-    const widening = (p) => Math.max(0, Math.min(1, (Math.max(Math.abs(p.x), Math.abs(p.z)) - halfOf(area)) / 6));
-    for (const points of area.side ? area.passages : []) {
-      flat(ribbon(points, (p) => half + (PASSAGE_ROAD_HALF - ROAD_WIDTH / 2) * widening(p), 0.12), color, y, scene, snow);
+    for (const road of area.roads) flat(ribbon(road.points, roadHalfOf(road) + extra, 0.12), color, y, scene, snow);
+    // 通路は、草原ではない側のエリアが敷く
+    for (const points of area.side ? area.passages.slice(0, 1) : []) {
+      flat(ribbon(points, (p) => passageHalfAt(area, p) + extra, 0.12), color, y, scene, snow);
     }
-    for (const { x, z } of Object.values(area.nodes)) {
-      flat(new THREE.CircleGeometry(half + 0.25, 32).rotateX(-Math.PI / 2).translate(x, 0, z), color, y, scene, snow);
+    for (const [id, { x, z }] of Object.entries(area.nodes)) {
+      const widest = Math.max(ROAD_WIDTH / 2, ...area.roads.filter(({ from, to }) => from === id || to === id).map(roadHalfOf));
+      flat(new THREE.CircleGeometry(widest + extra + 0.25, 32).rotateX(-Math.PI / 2).translate(x, 0, z), color, y, scene, snow);
     }
   }
 }
@@ -118,7 +118,7 @@ export function growGrass(area, scene, grows = () => true, { reach = 33, tufts =
       const r = reach * Math.sqrt((i + 1) / (count * 1.6));
       const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
       const onPond = area.ponds.some(({ x, z, rx, rz }) => Math.hypot((p.x - x) / (rx + 0.5), (p.z - z) / (rz + 0.5)) < 1);
-      if (!grows(p) || onPond || area.distanceToRoad(p) < ROAD_WIDTH / 2 + 0.3) continue;
+      if (!grows(p) || onPond || area.roadGap(p) < 0.3) continue;
       pose.position.set(p.x, 0.01, p.z);
       pose.rotation.y = i * 1.7;
       pose.scale.setScalar(sizes[i % sizes.length]);
@@ -129,7 +129,7 @@ export function growGrass(area, scene, grows = () => true, { reach = 33, tufts =
     // 花は雪に埋もれる（props/weather.js）
     mesh.userData.flowers = material.vertexColors;
     mesh.frustumCulled = false;
-    scene.add(mesh);
+    scene.add(keepStill(mesh));
   };
   spread(tuft, new THREE.MeshBasicMaterial({ color: "#7d9f5c", side: THREE.DoubleSide }), tufts, 0, [0.8, 1.1, 1.4]);
   spread(daisy.geometry(), toon({ vertexColors: true }), daisies, 1.1, [1, 1.3, 1.6]);

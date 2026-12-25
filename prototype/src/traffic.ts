@@ -1,22 +1,33 @@
 // 描画に依存しない、町を走る車の動き。左側通行で、決まった線の上を進む。
 import { WRECKED_TRAFFIC_CLEAR_SECONDS } from "./tuning.ts";
-import { headingOn, LANE_OFFSET, pointOn, polyline, ROAD_WIDTH } from "./layout.js";
+import { distanceToLine, headingOn, LANE_OFFSET, type Line, pointOn, polyline, ROAD_WIDTH, roadHalfOf } from "./layout.ts";
 import { CarDamage } from "./damage.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
 import type { Push, PushGoal } from "./shove.ts";
 import { slidingSpeed, REST_SPEED } from "./shove.ts";
+import type { Approach, Light } from "./signals.ts";
+import { lightsAt } from "./signals.ts";
 import type { Pose } from "./vehicle.ts";
 import { carCircles, CAR_RADIUS, forwardOf, leftOf, ownedCircles } from "./vehicle.ts";
 
-/** 点の列と、始点から各点までの長さ。 */
-interface Line { points: Point[]; lengths: number[]; length: number }
-/** 車が走る線。from と to は分かれ目の名前で、曲がり道（turn）には付かない。 */
-export interface Segment extends Line { kind: "lane" | "turn"; from?: string; to?: string }
-/** エリアの道。layout.js の networkOf が作る。 */
+/**
+ * 車が走る線。from と to は分かれ目の名前で、曲がり道（turn）には付かない。
+ * stop は止まる所から車線の終わりまでの長さ。approach は、信号のある分かれ目へ向かう車線だけが持つ。
+ */
+export interface Segment extends Line { kind: "lane" | "turn"; from?: string; to?: string; stop?: number; approach?: Approach;
+  /**
+   * 一緒に渡ると車が触れるか、同じ出口に続けて入る曲がり道。自分も含む。
+   * 信号のある分かれ目と、そこへ向かう車線が出ている分かれ目の曲がり道だけが持つ。
+   */
+  crossedBy?: Set<Segment>;
+}
+/** エリアの道。layout.ts の networkOf が作る。 */
 export interface Network {
   nodes: Record<string, Point>;
-  roads: { from: string; to: string }[];
+  roads: { from: string; to: string; half?: number }[];
+  /** 信号のある分かれ目の名前。 */
+  signals?: string[];
   roadBetween(from: string, to: string): Point[];
 }
 interface Rejoin extends Pose { lane: Segment; travelled: number }
@@ -44,14 +55,29 @@ export const TRAFFIC_SPEED = 3.4;
 const ACCELERATION = 2.5;
 const BRAKE = 7;
 const TURN_START = 3.2;
+// 停止線ちょうどに止まる車が、計算の誤差で越えた扱いにならないための余白
+const PAST_LINE = 0.02;
 // 交差点を待つ車の鼻先が、曲がってくる車に触れない距離。道が広いほど曲がりが外へふくらむので、道幅に比例させる。
 // 短くすると、曲がる車と待つ車が向き合ったまま動けなくなる
 const STOP_BEFORE_TURN = ROAD_WIDTH * 0.6;
+// 信号の停止線で待つ車の中心から、分かれ目の中心まで。横断歩道の手前に収まる。
+// 脇道は、曲がってくる車と、大通りの幅を避けるために遠い
+const SIGNAL_STOP = { main: 8.4, side: 9.2 };
+// 出る先がこれだけ空いていないと、入った車の後ろが大通りの中に残る
+const EXIT_ROOM = 5.5;
+// これより分かれ目の中心に近いバスは、まだ渡っている途中
+const BUS_CROSSING = 6.5;
 const RESERVE_DISTANCE = 5;
 const FRONT = 1.4;
 const GAP = 0.5;
 const LOOK_AHEAD = 3.4;
 const PROBE_RADIUS = 0.75;
+// 信号待ちの列とみなす、先頭の車と停止線の間、車とバスが1台ごとに使う長さ
+const LINE_REACH = 0.2;
+const CAR_SPACE = 4.2;
+const BUS_SPACE = 6.5;
+// 一緒に渡る車どうしの、車体のすき間。前方の探りが隣の車に触れない広さ
+const CROSSING_GAP = 0.4;
 const STUCK_SECONDS = 12;
 const RESPAWN_DISTANCE = 14;
 const RECOVER_AFTER = 1.5;
@@ -77,20 +103,35 @@ const YIELD_OVERLAP = 0.15;
 // 戻った車がすぐ走り出して向きがそろうよう、一番近い点より少し先をねらう
 const REJOIN_AHEAD = 1.5;
 
-/** 道の左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
-function laneSegment(network: Network, from: string, to: string): Segment {
-  const road = polyline(network.roadBetween(from, to));
-  const steps = Math.ceil((road.length - TURN_START * 2) / 0.4);
-  const points = Array.from({ length: steps + 1 }, (_, i) => {
-    const distance = TURN_START + ((road.length - TURN_START * 2) * i) / steps;
+/** 車線の作り方。offsetAt は道の中心の点ごとの左へのずれ、early と late は始まりと終わりで曲がり道へ余分にゆずる長さ。 */
+interface LaneShape { offsetAt?: (p: Point) => number; early?: number; late?: number }
+
+/** 道の真ん中の線 points から作る、左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
+export function laneAlong(points: Point[], { offsetAt = () => LANE_OFFSET, early = 0, late = 0 }: LaneShape = {}) {
+  const road = polyline(points);
+  const from = TURN_START + early;
+  const span = road.length - from - TURN_START - late;
+  const steps = Math.ceil(span / 0.4);
+  return polyline(Array.from({ length: steps + 1 }, (_, i) => {
+    const distance = from + (span * i) / steps;
     const p = pointOn(road, distance);
     const left = leftOf(headingOn(road, distance));
-    return { x: p.x + left.x * LANE_OFFSET, z: p.z + left.z * LANE_OFFSET };
-  });
-  return polyline(points, { kind: "lane", from, to });
+    const offset = offsetAt(p);
+    return { x: p.x + left.x * offset, z: p.z + left.z * offset };
+  }), { kind: "lane" as const });
 }
 
-function turnSegment(before: Segment, after: Segment): Segment {
+const laneSegment = (network: Network, from: string, to: string): Segment =>
+  ({ ...laneAlong(network.roadBetween(from, to)), from, to, ...stopFor(network, from, to) });
+
+function stopFor({ roads, signals = [] }: Network, from: string, to: string): Pick<Segment, "stop" | "approach"> {
+  if (!signals.includes(to)) return { stop: STOP_BEFORE_TURN };
+  const road = roads.find((r) => (r.from === from && r.to === to) || (r.from === to && r.to === from));
+  const approach = roadHalfOf(road) > ROAD_WIDTH / 2 ? "main" : "side";
+  return { approach, stop: SIGNAL_STOP[approach] - TURN_START };
+}
+
+export function turnSegment(before: Segment, after: Segment): Segment {
   const a = before.points.at(-1);
   const b = after.points[0];
   // 前後の車線の向きに引いた曲線にすると、道がどの角度で交わっても入口と出口がなめらかにつながる
@@ -106,6 +147,19 @@ function turnSegment(before: Segment, after: Segment): Segment {
   });
   return polyline(points, { kind: "turn" });
 }
+
+/** before から turn を通って after へ出る。 */
+interface Way { before: Segment; turn: Segment; after: Segment }
+
+/** 同じ分かれ目を、2つの道筋で一緒に渡れないか。 */
+function meets({ before, turn, after }: Way, other: Way) {
+  // 信号のある所で1台ずつしか渡さないと、青の間に大通りの車がさばけず、列が次の青まで残る
+  if (!before.approach || after === other.after) return true;
+  return before !== other.before && turn.points.some((p) => distanceToLine(p, other.turn.points) < CAR_RADIUS * 2 + CROSSING_GAP);
+}
+
+/** 車が次に通る、または通っている曲がり道。 */
+const turnOf = (car: TrafficCar) => car.route.find((segment) => segment.kind === "turn");
 
 function pointAhead(car: TrafficCar, distance: number): Point {
   let rest = car.travelled + distance;
@@ -126,18 +180,26 @@ function seededRandom(seed: number) {
   };
 }
 
-const farFrom = (p: Point, circles: Circle[], margin: number) =>
-  circles.every((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r + margin);
+/** 走る車が、前の空きを探るたびに町じゅうの物で調べる。距離を測るのは、縦にも横にも近い物だけにする。 */
+const farFrom = (p: Point, circles: Circle[], margin: number) => circles.every((c) => {
+  const reach = c.r + margin;
+  return Math.abs(c.x - p.x) > reach || Math.abs(c.z - p.z) > reach || Math.hypot(c.x - p.x, c.z - p.z) > reach;
+});
 
 export class Traffic {
   neighbours: (id: string) => string[];
   lanes: Segment[];
   /** 車が通りうる道筋のすべて。壊れた車は、ここを塞がない所に停める。 */
   paths: Segment[];
+  /** 車線から、その先の車線への曲がり道。 */
+  turns: Map<Segment, Map<Segment, Segment>>;
   probes: Point[];
   random: () => number;
-  /** 交差点ごとの到着順の行列。先頭の1台だけが入れる。 */
+  /** 交差点ごとの到着順の行列。先頭の1台だけが入れる。crossedBy のある分かれ目では、互いに触れない車が一緒に入る。 */
   queues: Map<string, TrafficCar[]>;
+  nodes: Record<string, Point>;
+  /** 信号の時計。町と一緒に止まるように、ここで進める。 */
+  time = 0;
   cars: TrafficCar[] = [];
   /** 追いかけっこの間など、しばらく走らせない車。 */
   away: TrafficCar[] = [];
@@ -147,12 +209,22 @@ export class Traffic {
   seen: Seen | undefined;
 
   constructor(network: Network, count: number, seed = 7) {
+    this.nodes = network.nodes;
     this.neighbours = (id) => network.roads.flatMap(({ from, to }) => (from === id ? [to] : to === id ? [from] : []));
     this.lanes = Object.keys(network.nodes).flatMap((from) =>
       this.neighbours(from).map((to) => laneSegment(network, from, to)));
-    this.paths = this.lanes.concat(this.lanes.flatMap((lane) => this.lanes
-      .filter((next) => next.from === lane.to && next.to !== lane.from)
-      .map((next) => turnSegment(lane, next))));
+    const ways: Way[] = this.lanes.flatMap((before) => this.lanes
+      .filter((after) => after.from === before.to && after.to !== before.from)
+      .map((after) => ({ before, turn: turnSegment(before, after), after })));
+    for (const way of ways) {
+      const here = ways.filter(({ before }) => before.to === way.before.to);
+      if (here.some(({ before, after }) => before.approach || after.approach)) {
+        way.turn.crossedBy = new Set(here.filter((other) => meets(way, other)).map(({ turn }) => turn));
+      }
+    }
+    this.turns = new Map(this.lanes.map((lane) => [lane,
+      new Map(ways.filter(({ before }) => before === lane).map(({ turn, after }) => [after, turn]))]));
+    this.paths = this.lanes.concat(ways.map(({ turn }) => turn));
     // 道筋の頂点は間が空くので、前方の探りと同じ細かさで点を取り直す
     this.probes = this.paths.flatMap((path) => Array.from({ length: Math.ceil(path.length / 0.3) + 1 },
       (_, i) => pointOn(path, Math.min(path.length, i * 0.3))));
@@ -184,7 +256,7 @@ export class Traffic {
       const options = this.neighbours(lane.to).filter((n) => n !== lane.from);
       const to = options[Math.floor(this.random() * options.length)];
       const next = this.lanes.find((l) => l.from === lane.to && l.to === to);
-      car.route.push(turnSegment(lane, next), next);
+      car.route.push(this.turns.get(lane).get(next), next);
     }
   }
 
@@ -204,6 +276,13 @@ export class Traffic {
     for (const [id, queue] of this.queues) this.queues.set(id, queue.filter((c) => c !== car));
   }
 
+  /** 通り終えた分かれ目の行列から抜ける。信号では先頭でない車も通るので、先頭だけを外すと、通った車が残って全体が止まる。 */
+  leave(car: TrafficCar, node: string) {
+    const queue = this.queues.get(node);
+    const at = queue.indexOf(car);
+    if (at >= 0) queue.splice(at, 1);
+  }
+
   /** 前方の空きから、安全に止まれる距離を求める。 */
   clearDistance(car: TrafficCar, circles: Circle[]) {
     let clear = Infinity;
@@ -214,18 +293,74 @@ export class Traffic {
     if (segment.kind !== "lane") return clear;
 
     // 早い者勝ちで空きを取らせると、後ろの車が前の車より先に権利を得て、両方動けなくなる
-    const toStop = segment.length - STOP_BEFORE_TURN - car.travelled;
+    const toStop = segment.length - segment.stop - car.travelled;
     const queue = this.queues.get(segment.to);
     if (toStop < RESERVE_DISTANCE && !queue.includes(car)) queue.push(car);
-    const mayEnter = queue[0] === car;
+    const mayEnter = turnOf(car).crossedBy ? this.mayCross(car, toStop, queue, circles) : queue[0] === car;
     return mayEnter ? clear : Math.min(clear, Math.max(0, toStop));
+  }
+
+  /** その車線から見える信号の色。信号のない分かれ目へ向かう車線は、いつも青。 */
+  lightFor({ approach }: Segment): Light {
+    return approach ? lightsAt(this.time)[approach] : "green";
+  }
+
+  /** 信号待ちの列に並んでいるか。停止線までに、列では埋まらない空きがあれば、ほかの物にふさがれている。 */
+  waitsForLight(car: TrafficCar, obstacles: Circle[]) {
+    const [lane] = car.route;
+    if (this.lightFor(lane) === "green") return false;
+    const toStop = lane.length - lane.stop - car.travelled;
+    const cars = this.cars.filter((c) => c.route[0] === lane && c.travelled > car.travelled).length;
+    const bus = obstacles.some((o) => o.kind === "bus" && Math.hypot(o.x - car.x, o.z - car.z) < toStop);
+    return toStop < LINE_REACH + cars * CAR_SPACE + (bus ? BUS_SPACE : 0);
+  }
+
+  /** 信号か、信号待ちの列が届く分かれ目へ、止まる所を越えて入ってよいか。 */
+  mayCross(car: TrafficCar, toStop: number, queue: TrafficCar[], circles: Circle[]) {
+    // 越えたあとに止めると、横から来る車の前をふさぐ
+    if (toStop < -PAST_LINE) return true;
+    if (!queue.includes(car) || !this.isOpenTo(car)) return false;
+    const [lane] = car.route;
+    const node = lane.to;
+    const { x, z } = this.nodes[node];
+    if (lane.approach && circles.some((c) => c.kind === "bus" && Math.hypot(c.x - x, c.z - z) < BUS_CROSSING)) return false;
+    if (!this.hasRoomAfter(car, circles)) return false;
+    const goesFirst = (c: TrafficCar, i: number) => this.isCrossing(c, node)
+      // 赤の車、出る先が空かない車、前の車の後ろにいる車が先に並んでいても、進める車は待たせない
+      || (i < queue.indexOf(car) && this.isOpenTo(c) && this.hasRoomAfter(c, circles)
+        && !queue.slice(0, i).some((ahead) => ahead.route[0] === c.route[0]));
+    const { crossedBy } = turnOf(car);
+    return queue.every((c, i) => c === car || !crossedBy.has(turnOf(c)) || !goesFirst(c, i));
+  }
+
+  /** 車から見て信号が進めか。黄は、もう止まりきれない車だけが進む。 */
+  isOpenTo(car: TrafficCar) {
+    const [lane] = car.route;
+    const light = this.lightFor(lane);
+    const toStop = lane.length - lane.stop - car.travelled;
+    return light === "green" || (light === "yellow" && toStop < car.speed ** 2 / (2 * BRAKE));
+  }
+
+  isCrossing(car: TrafficCar, node: string) {
+    const [segment] = car.route;
+    return segment.to !== node || segment.length - segment.stop - car.travelled < -PAST_LINE;
+  }
+
+  /** 曲がった先の車線の入口に、車1台が収まる空きがあるか。信号と関わりのない車線は、列が延びないので調べない。 */
+  hasRoomAfter(car: TrafficCar, circles: Circle[]) {
+    const [lane, , exit] = car.route;
+    if (!lane.approach && !exit.approach) return true;
+    for (let d = 0; d <= EXIT_ROOM; d += PROBE_RADIUS) {
+      if (!farFrom(pointOn(exit, d), circles, 0)) return false;
+    }
+    return true;
   }
 
   /** lane の上で、押された車が戻る場所。分かれ目の中へ戻すと、順番を持つ車と向き合って動けなくなる。 */
   rejoinPoint(car: Point, lane: Segment): Rejoin {
     const gaps = lane.points.map((p) => Math.hypot(p.x - car.x, p.z - car.z));
     const nearest = lane.lengths[gaps.indexOf(Math.min(...gaps))];
-    const travelled = Math.max(0, Math.min(nearest + REJOIN_AHEAD, lane.length - STOP_BEFORE_TURN - 0.5));
+    const travelled = Math.max(0, Math.min(nearest + REJOIN_AHEAD, lane.length - lane.stop - 0.5));
     return { lane, travelled, ...pointOn(lane, travelled), heading: headingOn(lane, travelled) };
   }
 
@@ -252,7 +387,7 @@ export class Traffic {
     const along = this.lanes.map((lane) => this.rejoinPoint(car, lane));
     return SHOULDER_SHIFTS.flatMap((shift) => along.flatMap(({ lane, travelled }) => {
       const at = travelled + shift;
-      if (at < 1.5 || at > lane.length - STOP_BEFORE_TURN - 0.5) return [];
+      if (at < 1.5 || at > lane.length - lane.stop - 0.5) return [];
       const heading = headingOn(lane, at);
       const left = leftOf(heading);
       const p = pointOn(lane, at);
@@ -346,7 +481,7 @@ export class Traffic {
     const behind = queue.findIndex((c) => c.route[0] === lane && c.travelled < travelled);
     if (behind >= 0) queue.splice(behind, 0, car);
     // 順番を取る距離の中へ戻るなら、ここで並ぶ。次のコマに任せると、後ろの車が先に並ぶことがある
-    else if (lane.length - STOP_BEFORE_TURN - travelled < RESERVE_DISTANCE) queue.push(car);
+    else if (lane.length - lane.stop - travelled < RESERVE_DISTANCE) queue.push(car);
   }
 
   /**
@@ -486,6 +621,7 @@ export class Traffic {
   update(dt: number, obstacles: Circle[], player: Point, walls: Obstacle[] = [], bounds: Bounds = Number.MAX_SAFE_INTEGER,
     seen: Seen = () => false) {
     this.seen = seen;
+    this.time += dt;
     this.stepAway(player, obstacles);
     for (const car of this.cars) {
       const others = this.cars.filter((c) => c !== car).flatMap(carCircles);
@@ -515,12 +651,13 @@ export class Traffic {
         this.extend(car);
       }
       const [segment] = car.route;
-      if (segment.kind === "lane" && car.travelled > STOP_BEFORE_TURN
-        && this.queues.get(segment.from)[0] === car) this.queues.get(segment.from).shift();
+      if (segment.kind === "lane" && car.travelled > STOP_BEFORE_TURN) this.leave(car, segment.from);
       this.place(car);
 
       // 道に車を置き去りにされると後ろが詰まるので、見えにくい所にいるときだけ移す
-      car.stuck = car.speed < 0.05 ? car.stuck + dt : 0;
+      // 脇道の赤は作り直しまでの時間より長いので、信号待ちの分は足さない
+      if (car.speed >= 0.05) car.stuck = 0;
+      else if (!this.waitsForLight(car, obstacles)) car.stuck += dt;
       const distance = Math.hypot(car.x - player.x, car.z - player.z);
       if (car.stuck > STUCK_SECONDS && distance > RESPAWN_DISTANCE) this.respawn(car, [...obstacles, ...others], player);
     }

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
-import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.js";
-import { alightSpots, Bus, BUS_SPEED, createPassengers, loopLine, STOP_DWELL, stepPassengers } from "../src/bus.ts";
+import { meadow } from "../src/areas/meadow/area.ts";
+import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.ts";
+import { alightSpots, Bus, BUS_SPEED, createPassengers, loopLine, STOP_DWELL, stepPassengers, stopLines } from "../src/bus.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";
 import { carCircles } from "../src/vehicle.ts";
@@ -14,7 +14,9 @@ const walls = [...meadow.solids, ...stopSolids(stops)];
 function town({ cars = meadow.traffic, seed = 7 } = {}) {
   const traffic = new Traffic(meadow, cars, seed);
   const bus = new Bus(loopLine(traffic.lanes, traffic.paths, BUS_ROUTE), stops);
-  const road = (things = []) => ({ cars: traffic.circles, things, walls });
+  const lines = stopLines(bus.line, traffic.lanes, BUS_ROUTE);
+  const signals = () => lines.map(({ at, lane }) => ({ at, light: traffic.lightFor(lane) }));
+  const road = (things = []) => ({ cars: traffic.circles, things, walls, signals: signals() });
   bus.warp(0, road());
   return { traffic, bus, road };
 }
@@ -143,6 +145,46 @@ for (const [cars, seed] of [[meadow.traffic, 7], [meadow.traffic, 1], [10, 9]]) 
     assert.ok(nearest > -0.2, `${nearest}`);
   });
 }
+
+/** 1つ目の信号が light のままの道を、信号の10m手前から走る。 */
+function approachSignal(light, seconds, things = []) {
+  const { bus, traffic } = town();
+  const [{ at }] = stopLines(bus.line, traffic.lanes, BUS_ROUTE).sort((a, b) => b.at - a.at);
+  bus.at = null;
+  bus.next = 1;
+  bus.distance = at - 10;
+  let farthest = 0;
+  let back = 0;
+  run(bus, () => {
+    const past = ((bus.distance - at + bus.line.length * 1.5) % bus.line.length) - bus.line.length / 2;
+    farthest = Math.max(farthest, 10 + past);
+    back = Math.max(back, farthest - (10 + past));
+    return { cars: [], things: things.flatMap((d) => carCircles(bus.pose(at + d))), walls, signals: [{ at, light: light(past) }] };
+  }, seconds);
+  return { past: farthest - 10, back, bus };
+}
+
+test("バスは赤の間、停止線の手前で、下がりも先送りもせずに待つ", () => {
+  const { past, back, bus } = approachSignal(() => "red", 60);
+  assert.ok(past < 0.05 && past > -0.5, `停止線から${past}`);
+  assert.equal(back, 0);
+  assert.equal(bus.stalled, 0);
+});
+
+test("バスは青なら止まらずに渡る", () => {
+  assert.ok(approachSignal(() => "green", 8).past > 10);
+});
+
+test("黄に変わったとき、バスは止まれる所なら止まり、止まりきれない所なら渡りきる", () => {
+  const turnsYellowAt = (distance) => approachSignal((past) => (past < -distance ? "green" : "yellow"), 12).past;
+  assert.ok(turnsYellowAt(3) < 0.05);
+  assert.ok(turnsYellowAt(0.3) > 10);
+});
+
+test("渡った先がふさがっていれば、バスは青でも停止線で待ち、長く空かなければ渡り始める", () => {
+  assert.ok(approachSignal(() => "green", 12, [13]).past < 0.05);
+  assert.ok(approachSignal(() => "green", 30, [13]).past > 3);
+});
 
 test("早送りすると、選んだ停留所に停車する", () => {
   const bus = emptyBus();

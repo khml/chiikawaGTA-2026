@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { HALF_SIZE } from "../src/layout.js";
 import { MissionBoard } from "../src/missions.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
@@ -76,7 +75,7 @@ test("目的地はすべて、障害物に邪魔されず行ける場所にあ�
     const spots = [{ ...start, radius: CAR_RADIUS }, ...stages.flatMap((s) =>
       s.targets.map((t) => ({ ...t, radius: s.onFoot ? BODY_RADIUS : CAR_RADIUS })))];
     for (const spot of spots) {
-      const p = resolvePosition(spot, obstacles, HALF_SIZE, spot.radius);
+      const p = resolvePosition(spot, obstacles, meadow.half, spot.radius);
       assert.ok(Math.hypot(p.x - spot.x, p.z - spot.z) < 1e-9, `${title} (${spot.x}, ${spot.z})`);
     }
   }
@@ -88,9 +87,10 @@ test("一番きつい制限時間でも、道なりに回って間に合う", ()
     let seconds = 0;
     for (const stage of mission.stages) {
       const left = [...stage.targets];
+      // 遊びのある依頼は、書いた順に折り返して回る
       while (left.length) {
         const cost = (t) => Math.abs(t.x - here.x) + Math.abs(t.z - here.z);
-        left.sort((a, b) => cost(a) - cost(b));
+        if (!stage.play) left.sort((a, b) => cost(a) - cost(b));
         // 車は乗り降りと曲がり角、徒歩は方向転換を見込んだ控えめな平均の速さ
         seconds += cost(left[0]) / (stage.onFoot ? 1.5 : 4);
         here = left.shift();

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { findField, keepOutOf, localIn, makeClear, pointIn } from "../src/clearing.ts";
-import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { HALF_SIZE } from "../src/layout.ts";
 import { doorsOf } from "../src/rooms.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const areas = world.areas.map((a) => ({ ...a, residents: a.local.residents, meals: a.local.meals }));
@@ -39,7 +39,7 @@ test("どのエリアでも、近くに遊び場が見つかり、全体が道�
     for (let along = -field.length / 2; along <= field.length / 2; along += field.length / 8) {
       for (const across of [-field.half, 0, field.half]) {
         const p = pointIn(field, along, across);
-        assert.ok(isClear(p) && world.areaAt(p).distanceToRoad(p) >= ROAD_WIDTH / 2, `${area.id} ${p.x},${p.z}`);
+        assert.ok(isClear(p) && world.areaAt(p).roadGap(p) >= 0, `${area.id} ${p.x},${p.z}`);
       }
     }
   }
@@ -63,7 +63,7 @@ test("どの地点でも、エリアの端、道、邪魔な物からの距離�
   const measured = (p) => {
     const area = world.areaAt(p);
     return Boolean(area) && Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)) <= area.half - 1
-      && area.distanceToRoad(p) >= ROAD_WIDTH / 2 + 0.3
+      && area.roadGap(p) >= 0.3
       && keepOut.every((o) => gap(o, p) >= 0) && obstacles.every((o) => gap(o, p) >= 0.36);
   };
   for (const { center, half } of world.areas) {

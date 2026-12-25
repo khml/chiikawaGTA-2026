@@ -1,11 +1,13 @@
-// 描画に依存しないミッションの進み方。内容は各エリアの area.js にある。
+// 描画に依存しないミッションの進み方。内容は各エリアの area.ts にある。
 import type { Point } from "./movement.ts";
 import type { Wallet } from "./notice-board.ts";
 import { countDone } from "./notice-board.ts";
 import type { Talent } from "./talents.ts";
+import { groundAt } from "./terrain.ts";
 import { tipOf } from "./talents.ts";
 
-export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean }
+/** clue は、そばにある物の名前。宝さがしの手がかりになる。 */
+export interface MissionPoint extends Point { heading?: number; kind?: string; hidden?: boolean; clue?: string }
 /** 依頼を進める側から見た、操作中の子。 */
 export interface Player extends Point {
   driving?: boolean; reach?: number; height?: number; talent?: Talent;
@@ -33,12 +35,18 @@ export interface MissionStage {
   text: string; short: string; targets: MissionPoint[];
   kind?: string; radius?: number; onFoot?: boolean; noFly?: boolean; carry?: boolean;
   play?(targets: any, wallet?: any): any;
+  /** 舟の上で進める段階。乗り物に乗っている間も、play を進める。 */
+  afloat?: boolean;
 }
 export interface Mission {
   title: string; start: MissionPoint; reward: number; stages: MissionStage[];
   seconds?: number; from?: string; ask?: string; thanks?: string;
   exam?: boolean; night?: boolean; offshore?: boolean; spot?: boolean; cycled?: boolean;
+  /** 遊びの画面から受ける依頼。順番にも住人にも入れず、開始の光もない。 */
+  own?: boolean;
   unlock?: { title: string; times: number };
+  /** true は住人の依頼のうち、暗い間だけ渡す物。 */
+  nightOnly?: boolean;
   gift?: string; clears?: string[];
   /** 所要時間の目安（秒）。道のりから作った依頼が、economy.ts の表より正確な値を持つ。 */
   estimate?: number;
@@ -46,18 +54,30 @@ export interface Mission {
   flat?: boolean;
   /** 払う直前に呼ぶ。false なら報酬を払わない。 */
   claim?(): boolean;
+  /**
+   * 住人が持ち場を離れている間は away で、start は住人のいる所になる。post は持ち場の開始の光。
+   * 制限時間と報酬は post から始める前提で決めてあるので、離れて受けたら、そこへ着くまで時間を減らさない。
+   */
+  away?: boolean; post?: Point;
   /** 失敗の知らせに添える、受け直し方。黄色い光の無い依頼で使う。 */
   retry?: string;
 }
 
 const CAR_TARGET_RADIUS = 1.8;
 const START_RADIUS = 1.5;
+// 目印とこれより高さが違う所からは取れない。崖の下から、上の光を取らせない
+const TARGET_RISE = 1.5;
+// 持ち場の住人に話しかけられる所なら、いつもの持ち場で受けたのと同じ
+const POST_REACH = 3;
+/** 持ち場へ向かう時間を見積もる速さ。歩いても間に合う遅さにする。 */
+export const GRACE_SPEED = 2;
 export const SECONDS_BONUS = 2;
 // 2周目からは制限時間を縮める。これより縮めると、道なりに走って間に合わなくなる
 const TIGHTEN = 0.9;
 const MIN_TIME_SCALE = 0.7;
 
-const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.z - b.z) < radius;
+const within = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.z - b.z) < radius
+  && Math.abs(groundAt(a.x, a.z) - groundAt(b.x, b.z)) < TARGET_RISE;
 
 /**
  * エリアごとの依頼。stage に play を書くと、集めて回る以外の遊びを、そのエリアの中だけで足せる。
@@ -88,6 +108,8 @@ export class MissionBoard {
   missions: Mission[];
   /** 場所で受ける依頼。 */
   spot: Mission | undefined;
+  /** 遊びの画面から受ける依頼。 */
+  own: Mission[];
   /** 住人ごとの依頼と、いま渡す番。 */
   offers = new Map<string, { list: Mission[]; turn: number }>();
   /** 1周の依頼の数。 */
@@ -109,6 +131,8 @@ export class MissionBoard {
   play: Play | null;
   remaining: MissionPoint[];
   timeLeft: number;
+  /** 持ち場へ向かう間の残り。0 になるまで制限時間は減らない。 */
+  grace = 0;
   /** 開始の光に入ったら始める。 */
   armed: boolean;
   stageIndex: number;
@@ -117,13 +141,14 @@ export class MissionBoard {
   /** wallet はお財布。エリアごとの依頼で、同じお金を分け合う。 */
   constructor(missions: Mission[], wallet: Wallet = { money: 0 }) {
     this.wallet = wallet;
-    this.missions = missions.filter(({ night, from, spot }) => !night && !from && !spot);
+    this.missions = missions.filter(({ night, from, spot, own }) => !night && !from && !spot && !own);
+    this.own = missions.filter(({ own }) => own);
     this.spot = missions.find(({ spot }) => spot);
     for (const mission of missions.filter(({ from }) => from)) {
       if (!this.offers.has(mission.from)) this.offers.set(mission.from, { list: [], turn: 0 });
       this.offers.get(mission.from).list.push(mission);
     }
-    this.cycle = missions.filter(({ night, from, cycled, spot }) => !night && !spot && (!from || cycled)).length;
+    this.cycle = missions.filter(({ night, from, cycled, spot, own }) => !night && !spot && !own && (!from || cycled)).length;
     this.nightMission = missions.find(({ night }) => night);
     this.wait();
   }
@@ -147,9 +172,11 @@ export class MissionBoard {
 
   /** 住人がいま渡せる依頼。 */
   get quests() {
-    return [...this.offers.values()].map(({ list, turn }) => {
-      const { unlock } = list[turn];
-      return unlock && this.timesOf(unlock.title) < unlock.times ? list.find(({ title }) => title === unlock.title) : list[turn];
+    return [...this.offers.values()].flatMap(({ list, turn }) => {
+      const next = list[turn].nightOnly && !this.dark ? list.find(({ nightOnly }) => !nightOnly) : list[turn];
+      if (!next) return [];
+      const { unlock } = next;
+      return unlock && this.timesOf(unlock.title) < unlock.times ? list.find(({ title }) => title === unlock.title) : next;
     });
   }
 
@@ -175,7 +202,7 @@ export class MissionBoard {
 
   /** 掲示板で選んだ依頼を、順番を飛ばして次に始められるようにする。始めるのは、いつもの光や会話。 */
   choose(mission: Mission) {
-    if (this.active || mission.spot) return;
+    if (this.active || mission.spot || mission.own) return;
     const next = this.mission;
     if (mission.from) {
       const offer = this.offers.get(mission.from);
@@ -229,6 +256,11 @@ export class MissionBoard {
     if (dark === this.dark) return;
     this.dark = dark;
     if (!dark) this.nightDone = false;
+    // 暗くなったら、順番を待たずに夜だけの依頼を渡す
+    else for (const offer of this.offers.values()) {
+      const nightly = offer.list.findIndex(({ nightOnly }) => nightOnly);
+      if (nightly >= 0) offer.turn = nightly;
+    }
     if (!this.active) this.wait();
   }
 
@@ -240,6 +272,7 @@ export class MissionBoard {
     this.play = null;
     this.remaining = [];
     this.timeLeft = 0;
+    this.grace = 0;
     // 失敗した場所が開始地点の上でも、すぐに再開しないよう、一度離れるまで待つ
     this.armed = false;
   }
@@ -269,12 +302,14 @@ export class MissionBoard {
       this.current = next;
       this.active = true;
       this.timeLeft = this.seconds;
+      if (next.away && !within(player, next.post, POST_REACH)) this.grace = Math.hypot(player.x - next.post.x, player.z - next.post.z) / GRACE_SPEED;
       this.enterStage(0);
       if (this.play?.seconds) this.timeLeft = this.play.seconds;
       return { type: "started", title: next.title, from: next.from, words: next.ask };
     }
 
-    this.timeLeft -= dt;
+    if (this.grace > 0) this.grace = within(player, this.mission.post, POST_REACH) ? 0 : this.grace - dt;
+    else this.timeLeft -= dt;
     if (this.timeLeft <= 0) {
       const result = this.play?.timeUp?.();
       this.timeLeft = 0;
@@ -290,7 +325,7 @@ export class MissionBoard {
     }
 
     // 時間切れは上で扱うので、乗っている間も残り時間は減る
-    if (player.aboard) return null;
+    if (player.aboard && !this.stage.afloat) return null;
     const { stage } = this;
     if (this.play) {
       const event = this.play.update(dt, player);
@@ -326,7 +361,7 @@ export class MissionBoard {
       return { type: "stage" };
     }
 
-    const { title, reward, from, cycled, thanks, gift, spot, flat } = this.mission;
+    const { title, reward, from, cycled, thanks, gift, spot, own, flat } = this.mission;
     const spare = !flat && Number.isFinite(this.timeLeft) ? Math.floor(this.timeLeft) : 0;
     const base = reward + spare * SECONDS_BONUS + bonus;
     const tip = from ? tipOf(this.talent, base) : 0;
@@ -337,8 +372,8 @@ export class MissionBoard {
     const offer = this.offers.get(from);
     if (offer) offer.turn = (offer.list.indexOf(this.mission) + 1) % offer.list.length;
     else if (this.special === this.mission) this.nightDone = true;
-    else if (!spot) this.index = (this.index + 1) % this.missions.length;
-    if (cycled || (!from && !spot && !this.special)) this.round = Math.floor(++this.done / this.cycle);
+    else if (!spot && !own) this.index = (this.index + 1) % this.missions.length;
+    if (cycled || (!from && !spot && !own && !this.special)) this.round = Math.floor(++this.done / this.cycle);
     this.wait();
     return { type: "completed", title, earned, from, words: thanks, gift, note: tip ? `${note ?? ""}（話し上手で${tip}円増し）` : note };
   }

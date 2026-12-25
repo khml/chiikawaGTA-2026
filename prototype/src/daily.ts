@@ -2,9 +2,10 @@
 // 場所を数字で書かず道と建物から選ぶのは、エリアが広がっても終えられる依頼になるようにするため。
 import { RUN_SPEED } from "./character.js";
 import { CAR, FOOT, START } from "./economy.ts";
-import { pointOn, polyline } from "./layout.js";
+import { pointOn, polyline } from "./layout.ts";
 import type { Mission, MissionPoint, MissionStage } from "./missions.ts";
 import type { Obstacle, Point, Rect } from "./movement.ts";
+import { inSteps, type Steps } from "./piecemeal.ts";
 import { createRouter } from "./route.ts";
 import { placesIn } from "./route-guide.ts";
 import { TALK_SPOTS } from "./stories.ts";
@@ -82,13 +83,17 @@ function shuffle<T>(list: T[], random: () => number) {
 const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const gapTo = (p: Point, o: Obstacle) => ("r" in o ? between(p, o) - o.r
   : Math.hypot(Math.max(o.minX - p.x, 0, p.x - o.maxX), Math.max(o.minZ - p.z, 0, p.z - o.maxZ)));
+/** 何十万回も調べるので、離れた物は、測る前に外す。 */
+const mayTouch = (p: Point, o: Obstacle) => ("r" in o
+  ? Math.abs(p.x - o.x) < o.r + ITEM_MARGIN + 0.01 && Math.abs(p.z - o.z) < o.r + ITEM_MARGIN + 0.01
+  : p.x > o.minX - ITEM_MARGIN && p.x < o.maxX + ITEM_MARGIN && p.z > o.minZ - ITEM_MARGIN && p.z < o.maxZ + ITEM_MARGIN);
 const round = ({ x, z }: Point) => ({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 });
 
 /** 町の形から、依頼に使える場所を先に洗い出しておく。 */
 function surveyOf({ areas, bounds }: DailyWorld) {
   const obstacles = areas.flatMap((area) => area.obstacles);
   const clear = (p: Point) => bounds.some((b) => p.x > b.minX + 1 && p.x < b.maxX - 1 && p.z > b.minZ + 1 && p.z < b.maxZ - 1)
-    && obstacles.every((o) => gapTo(p, o) >= ITEM_MARGIN);
+    && !obstacles.some((o) => mayTouch(p, o) && gapTo(p, o) < ITEM_MARGIN);
   const around = (center: Point, radii: number[]) => radii.flatMap((r) => Array.from({ length: 12 }, (_, i) =>
     round({ x: center.x + r * Math.sin((i * Math.PI) / 6), z: center.z + r * Math.cos((i * Math.PI) / 6) }))).filter(clear);
 
@@ -232,17 +237,22 @@ const PLANS: Record<DailyType, (survey: Survey, random: () => number) => Plan | 
   },
 };
 
-function missionOf(type: DailyType, plan: Plan, { board, doors, walk }: Survey): Mission {
+function* missionOf(type: DailyType, plan: Plan, { board, doors, walk }: Survey): Steps<Mission> {
   let here: Point = board;
   let active = plan.extra;
   let rest = 0;
-  plan.path.forEach(({ at, speed }, i) => {
+  for (const [i, { at, speed }] of plan.path.entries()) {
     const length = walk(here, at);
     active += length / speed;
     if (i) rest += length;
     here = at;
-  });
-  const farthest = Math.max(walk(board, plan.path[0].at), ...doors.map((door) => walk(door, plan.path[0].at)));
+    yield;
+  }
+  let farthest = walk(board, plan.path[0].at);
+  for (const door of doors) {
+    farthest = Math.max(farthest, walk(door, plan.path[0].at));
+    yield;
+  }
   const seconds = Math.ceil((Math.max(active * SLACK, (farthest + rest) / RUN_SPEED + plan.extra) + SPARE_SECONDS) / 10) * 10;
   return {
     title: TITLES[type], start: { x: board.x, z: board.z }, stages: plan.stages, seconds,
@@ -255,17 +265,19 @@ function missionOf(type: DailyType, plan: Plan, { board, doors, walk }: Survey):
  * その日の依頼。rod は釣り竿を持っているか。持っていない日は、釣りの代わりに別の型を出す。
  * 型ごとに別の乱数にするのは、持ち物で型が入れ替わっても、ほかの依頼の中身が変わらないようにするため。
  */
-export function dailiesFor(day: string, world: DailyWorld, { rod = false } = {}): Daily[] {
+export const dailiesFor = inSteps(function* (day: string, world: DailyWorld, { rod = false } = {}): Steps<Daily[]> {
   if (!surveys.has(world)) surveys.set(world, surveyOf(world));
+  yield;
   const survey = surveys.get(world);
   const list: Daily[] = [];
   for (const type of shuffle(TYPES, randomFrom(day))) {
     if (list.length === PER_DAY || (type === "fish" && !rod)) continue;
     const plan = PLANS[type](survey, randomFrom(`${day}:${type}`));
-    if (plan) list.push({ type, about: plan.about, mission: missionOf(type, plan, survey) });
+    yield;
+    if (plan) list.push({ type, about: plan.about, mission: yield* missionOf(type, plan, survey) });
   }
   return list;
-}
+});
 
 interface Drawer { read(): any; write(value: unknown): boolean }
 interface DayRecord { rod: boolean; done: DailyType[] }

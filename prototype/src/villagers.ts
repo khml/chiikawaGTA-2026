@@ -1,5 +1,5 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
-import { pointOn as pointAlong } from "./layout.js";
+import { pointOn as pointAlong } from "./layout.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
 import type { CarOwner, Push } from "./shove.ts";
@@ -28,6 +28,8 @@ export interface Villager extends Pose {
   moving: boolean; talking: boolean; talks: number; greeting: number; height: number;
   circuit?: Circuit; distance?: number; way?: number; waiting?: number;
   who?: string; post?: { face: number }; lift?: number; reach?: number; hop?: number; hailed?: boolean;
+  /** 持ち場の住人が予定で動くときの欄。strolling は歩いている間、asleep は姿を見せずに眠る間。 */
+  strolling?: boolean; asleep?: boolean; pose?: string; doingLine?: string; pace?: number;
   dodging?: boolean; startled?: number; scared?: boolean; hurry?: boolean;
   friend?: Villager;
   cheer?: { text: string | null; hop?: number; left?: number } | null;
@@ -56,7 +58,11 @@ const FALL_SPEED = 3;
 const HAIL_MARGIN = 1.5;
 
 /** 住人の姿の名前。番号はこの並び順。 */
-export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain"];
+export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain",
+  // 山の持ち場の住人。歩く住人の配り方を変えないよう、後ろに足す
+  "innkeeper", "bellkeeper", "hutkeeper", "grower",
+  // 水車の里の持ち場の住人
+  "miller", "shipwright", "farmer"];
 
 /** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
 export function residentsIn({ residents = [], center = { x: 0, z: 0 } }: { residents?: Resident[]; center?: Point }): Resident[] {
@@ -78,9 +84,27 @@ export function villagerLooks(areas: PopulatedArea[]) {
   return areas.map((area, i) => [...walkers.get(area), ...posted[i]]);
 }
 
+// 手足の動きは1人ずつ重い。遠くでは小さくしか見えないので、間を空けて、まとめて進める
+const DISTANT_METERS = 22;
+const DISTANT_SECONDS = 1 / 20;
+
+/** 住人の手足を、いつ、何秒分動かすか。 */
+export class Gait {
+  owed = 0;
+
+  /** いま動かす秒数。まだ動かさないなら0。 */
+  take(dt: number, distance: number) {
+    this.owed += dt;
+    if (distance > DISTANT_METERS && this.owed < DISTANT_SECONDS - 1e-6) return 0;
+    const { owed } = this;
+    this.owed = 0;
+    return owed;
+  }
+}
+
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
 export function speechOf(
-  { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post }: Partial<Villager> & { remarks?: string[] },
+  { dodging, startled, scared, cheer, talking, talks, greeting, remarks, post, doingLine }: Partial<Villager> & { remarks?: string[] },
   index: number, areaLines: string[], voice?: Partial<Voice>, night?: boolean,
 ): string | null {
   if (dodging) return "わっ！";
@@ -89,6 +113,8 @@ export function speechOf(
   const own = voice?.lines ?? areaLines;
   const lines = night && voice?.night ? [...own, voice.night] : own;
   if (cheer) return cheer.text;
+  // 出かけた先では、していることの一言を先に聞かせる
+  if (talking && doingLine && talks % 3 === 1) return doingLine;
   // 天気と季節の一言は、1回おきにはさむ。持ち場の住人は、専用のせりふを一回り聞いてから
   if (talking && remarks && talks % 2 === 0 && (!post || talks > lines.length)) return remarks[(talks / 2 - 1) % remarks.length];
   if (talking) return lines[(index + talks) % lines.length];
@@ -152,7 +178,8 @@ export class Villagers {
   }
 
   get circles(): Circle[] {
-    return this.list.map(({ x, z }) => ({ x, z, r: VILLAGER_RADIUS }));
+    // 並びは list と同じに保つ。眠っている住人は、大きさを持たない
+    return this.list.map(({ x, z, asleep }) => ({ x, z, r: asleep ? 0 : VILLAGER_RADIUS }));
   }
 
   /** 壊れた物の復帰を待たせる円。持ち場の住人（post を持つ）は立ち去らないので、数えると物が戻らなくなる。 */
@@ -174,7 +201,7 @@ export class Villagers {
       v.height = v.dodging
         ? Math.min(v.hop ?? DODGE_HEIGHT, v.height + RISE_SPEED * dt)
         : Math.max(0, v.height - FALL_SPEED * dt);
-      const talking = Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
+      const talking = !v.asleep && Boolean(visitor) && between(v, visitor) < (v.reach ?? TALK_DISTANCE);
       if (talking && !v.talking) v.talks++;
       v.talking = talking;
       // 持ち場の住人は、依頼を渡す相手なので残る
@@ -232,7 +259,7 @@ export class Villagers {
     if (v.moving) {
       const step = Math.min(away, FLEE_SPEED * dt) / away;
       const next = { x: v.x + (goal.x - v.x) * step, z: v.z + (goal.z - v.z) * step };
-      Object.assign(v, leaving ? next : resolvePosition(next, walls, bounds, VILLAGER_RADIUS));
+      Object.assign(v, leaving ? next : resolvePosition(this.around(v, next, goal, people), [...walls, ...people], bounds, VILLAGER_RADIUS));
       this.face(v, goal, dt);
       if (!leaving && between(v, trail.at(-1)) > TRAIL_STEP) trail.push({ x: v.x, z: v.z });
     } else if (leaving) {
@@ -249,9 +276,21 @@ export class Villagers {
     }
   }
 
+  /** 席への途中に立つ人の横へ回る。まっすぐ進むと、屋台の前で遊ぼうとしている人を押し流す。 */
+  around(v: Villager, next: Point, goal: Point, people: Circle[]): Point {
+    const touches = (p: Point, o: Circle) => between(p, o) < o.r + VILLAGER_RADIUS;
+    // 席の上に人がいるときは、回り込んでも着けないので、そばで待つ
+    const other = people.find((o) => touches(next, o) && !touches(goal, o));
+    if (!other) return next;
+    const [dx, dz] = [next.x - v.x, next.z - v.z];
+    const side = dx * (other.z - v.z) - dz * (other.x - v.x) > 0 ? 1 : -1;
+    return { x: next.x + dz * side, z: next.z - dx * side };
+  }
+
   /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */
   tend(v: Villager, visitor: Point | null, dt: number) {
-    const near = Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
+    v.moving = Boolean(v.strolling) && !v.talking;
+    const near = !v.asleep && Boolean(visitor) && between(v, visitor) < v.reach + HAIL_MARGIN;
     if (near && !v.hailed) v.greeting = GREET_SECONDS;
     v.hailed = near;
     v.greeting = near ? v.greeting - dt : 0;

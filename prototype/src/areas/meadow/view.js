@@ -1,11 +1,12 @@
 // 草原の見た目。
 import * as THREE from "three";
+import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
-import { distanceToLine } from "../../layout.js";
+import { distanceToLine } from "../../layout.ts";
 import { growGrass, patches, paths, pondWater } from "../../props/ground.js";
 import { roundHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
-import { breakable } from "../../props/breakable.js";
+import { breakable } from "../../props/breakable.ts";
 import { bookshop, entrance, shopWindow } from "../../props/entrance.js";
 import { plantAll } from "../../props/plants.js";
 import { placeThings } from "../../props/residents.js";
@@ -87,27 +88,34 @@ function lightUp(mark, mesh, scene) {
 }
 
 /** scene に草原を作り、キャラクターを隠したら半透明にする物を返す。 */
-export function build(meadow, scene) {
+export const build = inSteps(function* (meadow, scene) {
   patches(["#bfd894", "#d8e8b4"], scene);
+  yield;
   paths(meadow, { trail: "#e2e6b8", parking: "#e4d0a6", edge: "#c9a679", road: "#efdcb8" }, scene);
   meadow.ponds.forEach((pond) => pondWater(pond, scene));
+  yield;
   growGrass(meadow, scene);
+  yield;
   // 広げた草原では、通路の両脇の景色（outskirts-view.js）が森に埋もれないよう、森を道から離す
   forest(meadow, scene, (p) => !meadow.outskirts || meadow.passages.every((line) => distanceToLine(p, line) > 14));
+  yield;
   place(log(meadow.log), scene, { x: meadow.log.x, z: meadow.log.z, turn: meadow.log.heading });
 
   const builders = { pudding, house, hut, stall, table, taiyaki, bookshop };
-  return [
-    ...plantAll(meadow.plants, scene),
-    // 商店街の店は、buildOutskirts がまとめて作る
-    ...meadow.landmarks.filter(({ kind }) => kind !== "storefront").map((mark) => {
-      if (mark.kind === "home") return roundHome(mark, scene);
+  const tall = plantAll(meadow.plants, scene);
+  yield;
+  // 商店街の店は、buildOutskirts がまとめて作る
+  for (const mark of meadow.landmarks.filter(({ kind }) => kind !== "storefront")) {
+    if (mark.kind === "home") tall.push(roundHome(mark, scene));
+    else {
       const mesh = place(builders[mark.kind](mark), scene, { x: mark.x, z: mark.z, turn: mark.face ?? 0 });
       lightUp(mark, mesh, scene);
-      return breakable(scene, mark.id, mesh);
-    }),
-    arch(meadow.arch, "ちいかわタウン", scene),
-    ...placeThings(meadow, scene),
-    ...(meadow.outskirts ? buildOutskirts(meadow, scene) : []),
-  ];
-}
+      tall.push(breakable(scene, mark.id, mesh));
+    }
+    yield;
+  }
+  tall.push(arch(meadow.arch, "ちいかわタウン", scene), ...placeThings(meadow, scene));
+  yield;
+  if (meadow.outskirts) tall.push(...(yield* buildOutskirts(meadow, scene)));
+  return tall;
+});

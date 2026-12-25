@@ -3,13 +3,14 @@ import * as THREE from "three";
 import { Character, DODGE_JUMP } from "../src/character.js";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { baseMeadow } from "../src/areas/meadow/area.js";
+import { baseMeadow } from "../src/areas/meadow/area.ts";
+import { CAR_TYPES } from "../src/car-types.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { shove, slide } from "../src/shove.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles, collideCar, driveCar, ownedCircles, TURBO_SPEED } from "../src/vehicle.ts";
 import { isInPath, passable, threatsTo, Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const OPEN = 1000;
@@ -21,10 +22,10 @@ const between = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** プレイヤーの車と、押される車たちを1コマ進める。 */
 function tick(game, input) {
-  const { walls = [], bounds = OPEN, others, roadGap } = game;
+  const { walls = [], bounds = OPEN, others, roadGap, weight } = game;
   const solid = [...walls, ...others.flatMap(circlesOf)];
   game.player = collideCar(driveCar(game.player, input, DT, game.top), solid, bounds, undefined, (contact, mover) => contact.target.owner
-    && shove(contact, mover, { walls, bounds, roadGap, others: others.filter((o) => o !== contact.target.owner).flatMap(circlesOf) }));
+    && shove(contact, mover, { walls, bounds, roadGap, weight, others: others.filter((o) => o !== contact.target.owner).flatMap(circlesOf) }));
   slide(others, DT, [...walls, ...carCircles(game.player)], bounds);
 }
 
@@ -185,6 +186,23 @@ for (const [name, wall, bounds] of [
         if (wall) assert.ok(target.x * way.x + target.z * way.z < 0.5, `${i} 向こう側へ抜けた`);
       });
     }
+  });
+}
+
+const byWeight = Object.entries(CAR_TYPES).sort(([, a], [, b]) => a.weight - b.weight);
+
+for (const speed of [4, 8, 16]) {
+  test(`秒速${speed}mで当たると、重い車ほど相手を遠くまで滑らせ、自分の速さは残る`, () => {
+    const results = byWeight.map(([, { weight }]) => {
+      const target = still(0, 6);
+      const game = crash(speed, target, { weight });
+      const kept = game.player.speed / speed;
+      run(game, { brake: true }, 4);
+      return { slid: target.z - 6, kept };
+    });
+    results.slice(1).forEach(({ slid, kept }, i) => {
+      assert.ok(slid > results[i].slid && kept > results[i].kept, `${byWeight[i + 1][0]} ${slid} ${kept}`);
+    });
   });
 }
 

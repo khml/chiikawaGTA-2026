@@ -1,5 +1,6 @@
 // 町の住人の続きのある話。町の立て札と落とし物、会話と手紙の画面、最後のピクニックを受け持つ。
 // 進み方は stories.js、仲良し度は friendship.js が決める。
+import * as THREE from "three";
 import { SONGS, scoreOf } from "../areas/festival/concert.ts";
 import { FURNITURE } from "../decor.ts";
 import { openDrawer } from "../drawer.ts";
@@ -7,12 +8,21 @@ import { FAVORITES, FRIEND_LEVELS, GIFT_PRICE } from "../friendship.ts";
 import { createMusic } from "../music.ts";
 import { KITCHEN_TITLE } from "../notice-board.ts";
 import { createFireworks, createFlame, createStoryThing } from "../props/story-things.js";
+import { slotAt } from "../routine.ts";
+import { createFlagPole, createShop } from "../props/maruta.js";
 import { createSheet, element } from "../sheet.js";
-import { createStories, FINALE, LOG_SPOT, needOf, OWNERS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.ts";
+import { asks, COUNTER_SPOT, createStories, FINALE, FIRST, FLAG_SPOT, KEYS, LOG_SPOT, needOf, OWNERS, SHOP, SHOP_SPOT, SIGN_COLORS, STEPS, TALK_REACH, TALK_SPOTS } from "../stories.ts";
+import { districtOf } from "../areas/meadow/outskirts.ts";
 import { LETTERS, NAMES, PICNIC_WORDS, STORY_TEXT, TITLES } from "../story-text.ts";
 import { VILLAGER_LOOKS } from "../villagers.ts";
 import { createBubble, VillagerView } from "../villager-view.js";
 
+/** お店を開くときに、4人が立つ所（草原の座標）。 */
+const SHOP_SEATS = { cook: [-7.6, 4.3], gourmet: [-6, 6.8], bookseller: [-8.3, 5.3], explorer: [-6.2, 4.3] };
+const GUEST_LOOKS = { seat1: "pajama", seat2: "horn", seat3: "plain", farmer: "plain" };
+const STAGE_NEAR = 30;
+const SOUP_REST = 30;
+const KEEPER_NEAR = 5;
 const PICKUP = 1.1;
 const EXAMINE = 1.3;
 /** 立て札の輪の内側では、後ろの住人の依頼より「おはなし」を選ぶ。 */
@@ -41,7 +51,12 @@ export function create(town) {
   const stories = createStories(openDrawer(town.storage, "stories"));
   const areaOf = (id) => town.areas.find((area) => area.id === id);
   // 作りかけのエリアだけで起動したときは、場所が無い
-  const place = ({ area, x, z }) => {
+  const place = (spot) => {
+    // 住人が持ち場を離れている間は、「おはなし」の場所も付いて行く
+    const owner = OWNERS.find((who) => TALK_SPOTS[who] === spot);
+    const moved = owner && town.features.get("routine")?.signOf(owner);
+    if (moved) return moved;
+    const { area, x, z } = spot;
     const center = areaOf(area)?.center;
     return center ? { x: center.x + x, z: center.z + z } : { x: 1e6, z: 1e6 };
   };
@@ -74,7 +89,7 @@ export function create(town) {
 
   const speakerOf = (line, owner) => {
     const [, who, words] = line.match(/^(cook|gourmet|bookseller|explorer|me|note):(.*)$/) ?? [null, owner, line];
-    const name = who === "me" ? stories.writer ?? town.leader.name : who === "note" || who === FINALE ? "" : NAMES[who];
+    const name = who === "me" ? stories.writer ?? town.leader.name : [ "note", FINALE, SHOP ].includes(who) ? "" : NAMES[who];
     return { name, words };
   };
 
@@ -100,32 +115,44 @@ export function create(town) {
 
   const stars = (who) => "★".repeat(stories.friendship.level(who) + 1) + "☆".repeat(FRIEND_LEVELS.length - 1 - stories.friendship.level(who));
   const chapterOf = (who) => STORY_TEXT[who][stories.progress(who) ? stories.told(who) : Math.max(0, stories.told(who) - 1)];
+  const slot = () => slotAt(town.clock.time);
+  /** その段階ができる時間でなければ、いつできるかを返す。 */
+  function wrongTime(step) {
+    if (step.night && !dark()) return "夜になったら（「よる」で夜へ）";
+    if (step.when === "morning" && slot() !== "morning") return "朝になったら（夜にしてから「ひる」で朝へ）";
+    if (step.when === "dusk" && !["evening", "night"].includes(slot())) return "夕方か夜になったら（「よる」で夜へ）";
+    return null;
+  }
   const textOf = (who) => STORY_TEXT[who][stories.told(who)].steps[stories.progress(who).step];
 
   /** 町の人の、いまの様子。掲示板と一覧で同じ言葉を使う。 */
   function stateOf(who) {
     switch (stories.status(who)) {
       case "active": return textOf(who).goal;
-      case "ready": return who === FINALE ? "4人の話がそろった" : "次の話が聞ける！";
+      case "ready": return OWNERS.includes(who) ? "次の話が聞ける！" : "4人の話がそろった";
       case "waiting": return `仲良くなると次の話（あと${stories.short(who)}）`;
       case "complete": return "おしまい";
-      default: return "4人の話が終わると始まる";
+      default: return who === SHOP ? "4人の、その後の話が終わると始まる" : "4人の話が終わると始まる";
     }
   }
 
   function residentPage(who) {
     const stack = page(NAMES[who]);
     element("small", `仲良し度 ${stars(who)} ${FRIEND_LEVELS[stories.friendship.level(who)].name}`, sheet.body);
-    for (const owner of [...OWNERS, FINALE]) {
+    for (const owner of KEYS) {
       const step = stories.step(owner);
       if (step?.type === "talk" && step.to === who) {
         const words = textOf(owner);
         button(words.label ?? "話を伝える", stack, () => report(owner)).dataset.story = "report";
         element("small", `${TITLES[owner]}：${words.goal}`, stack);
-      } else if (step?.type === "invite" && !stories.progress(owner).got.includes(who)) {
+      } else if (asks(step, who) && !stories.progress(owner).got.includes(who)) {
         const words = textOf(owner);
-        button("ピクニックにさそう", stack, () => converse(FINALE, [words.notes[who]], () => finish(owner, stories.mark(owner, who))))
-          .dataset.story = "invite";
+        const later = wrongTime(step);
+        if (later) element("p", `${words.goal}：${later}`, stack);
+        else {
+          button(words.label ?? "ピクニックにさそう", stack, () => converse(owner, [`note:${words.notes[who]}`], () => finish(owner, stories.mark(owner, who))))
+            .dataset.story = "invite";
+        }
       }
     }
     const status = stories.status(who);
@@ -182,7 +209,11 @@ export function create(town) {
     soup = null;
     if (result === "step") return town.say(`次は：${textOf(owner).goal}`);
     const reward = stories.rewards.find((id) => !town.shop.owned.has(id));
-    if (!reward) return town.say(`「${chapterOf(owner).title}」おしまい。続きは仲良くなってから`);
+    if (!reward) {
+      const next = OWNERS.includes(owner) && stories.told(owner) === STEPS[owner].length ? `${NAMES[owner]}の過ごし方が、少し変わったよ`
+        : stories.status(owner) === "waiting" ? "続きは仲良くなってから" : "次の話も聞けるよ";
+      return town.say(`「${chapterOf(owner).title}」おしまい。${next}`);
+    }
     town.shop.receive(reward);
     town.save();
     town.say(`手紙と「${FURNITURE.find(({ id }) => id === reward).name}」をもらったよ。おうちで読めるよ`);
@@ -192,7 +223,7 @@ export function create(town) {
     const chapter = STORY_TEXT[who][index];
     const passed = index < stories.told(who) ? chapter.steps.length : stories.progress(who).step;
     const lines = chapter.steps.slice(0, passed)
-      .flatMap((step) => (who === FINALE ? Object.values(step.notes ?? {}) : step.lines ?? []));
+      .flatMap((step) => step.lines ?? Object.values(step.notes ?? {}).map((note) => `note:${note}`));
     const ending = who === FINALE && stories.told(FINALE) ? OWNERS.map((owner) => `${owner}:${PICNIC_WORDS[owner]}`) : [];
     return [...chapter.intro, ...lines, ...ending];
   }
@@ -217,8 +248,8 @@ export function create(town) {
     sheet.body.append(stack);
   }
 
-  const lettersOf = () => [...OWNERS, FINALE].filter((who) => stories.told(who) === STEPS[who].length);
-  const letterName = (who) => (who === FINALE ? "みんなの手紙" : `${NAMES[who]}の手紙`);
+  const lettersOf = () => KEYS.filter(stories.lettered);
+  const letterName = (who) => (who === FINALE ? "みんなの手紙" : who === SHOP ? "4人からの手紙" : `${NAMES[who]}の手紙`);
 
   function letterPage(who) {
     const stack = page(letterName(who));
@@ -236,10 +267,10 @@ export function create(town) {
 
   function overview() {
     const stack = page("おはなし");
-    for (const who of [...OWNERS, FINALE]) {
+    for (const who of KEYS) {
       if (stories.status(who) === "locked") continue;
       const box = element("div", "", stack);
-      element("b", `${who === FINALE ? "" : `${NAMES[who]}：`}${TITLES[who]}`, box);
+      element("b", `${OWNERS.includes(who) ? `${NAMES[who]}：` : ""}${TITLES[who]}`, box);
       element("small", stateOf(who), box);
       const row = element("div", "", box, { className: "row" });
       if (stories.progress(who)) {
@@ -270,10 +301,12 @@ export function create(town) {
   /* ---- 掲示板 ---- */
   town.notice.addRows((list) => {
     element("li", "続きのある住人", list, { className: "area" });
-    for (const who of [...OWNERS, FINALE]) {
+    for (const who of KEYS) {
       if (["locked", "complete"].includes(stories.status(who))) continue;
       const words = element("div", "", element("li", "", list, { className: "story-row" }));
-      element("b", who === FINALE ? TITLES[who] : `${NAMES[who]}（${areaOf(TALK_SPOTS[who].area)?.name}）`, words);
+      const doing = town.features.get("routine")?.stateOf(who)?.doing;
+      const where = town.features.get("routine")?.stateOf(who)?.area ?? areaOf(TALK_SPOTS[who]?.area)?.name;
+      element("b", OWNERS.includes(who) ? `${NAMES[who]}（${[where, doing].filter(Boolean).join("・")}）` : TITLES[who], words);
       element("small", stateOf(who), words);
     }
   });
@@ -293,29 +326,34 @@ export function create(town) {
   /** 話を進める相手がいる住人。 */
   function calling(who) {
     if (stories.status(who) === "ready") return true;
-    return [...OWNERS, FINALE].some((owner) => {
+    return KEYS.some((owner) => {
       const step = stories.step(owner);
       return (step?.type === "talk" && step.to === who)
-        || (step?.type === "invite" && !stories.progress(owner).got.includes(who));
+        || (asks(step, who) && !stories.progress(owner).got.includes(who));
     });
   }
 
   /** いま町に置く物。key は置き直しの見分けに使う。 */
   function wanted() {
     const list = [];
-    for (const who of [...OWNERS, FINALE]) {
+    for (const who of KEYS) {
       const step = stories.step(who);
-      if (!step?.thing || (step.type === "collect" && step.night && !dark())) continue;
+      if (!step?.thing && !step?.figure) continue;
+      if (step.type === "collect" && wrongTime(step)) continue;
       for (const spot of step.spots) {
         const got = stories.progress(who).got.includes(spot.key);
         // ともした灯りは残す。ほかの落とし物は、拾うと無くなる
         if (got && step.thing !== "lantern") continue;
-        list.push({ key: `${who}:${spot.key}:${got}`, spot, kind: step.thing, lit: got });
+        list.push({ key: `${who}:${spot.key}:${got}`, spot, kind: step.thing, lit: got, figure: step.figure && GUEST_LOOKS[spot.key] });
       }
     }
     // 灯りをともしたあとは、ピクニックを開くまでと、夜の丸太のまわりに置く
     const lit = stories.step(FINALE)?.open || (stories.told(FINALE) && dark());
     if (lit) for (const spot of STEPS.picnic[0][1].spots) list.push({ key: `lit:${spot.key}`, spot, kind: "lantern", lit: true });
+    // 朝の水辺で見ている鍋。調べる物ではないので、足元の輪は付けない
+    if (stories.told("cook") === STEPS.cook.length && slot() === "morning") {
+      list.push({ key: "waterside-pot", spot: STEPS.cook[4][0].spots[0], kind: "pot", plain: true });
+    }
     return list;
   }
 
@@ -327,15 +365,91 @@ export function create(town) {
       town.scene.remove(object);
       things.delete(key);
     }
-    for (const { key, spot, kind, lit } of list) {
+    for (const { key, spot, kind, lit, plain, figure } of list) {
       if (things.has(key)) continue;
-      const object = createStoryThing(kind, "#2fae6b");
+      const object = figure ? standing(figure) : createStoryThing(kind, plain ? null : "#2fae6b");
       if (lit) object.add(createFlame());
       const { x, z } = place(spot);
       object.position.set(x, 0, z);
       town.scene.add(object);
       things.set(key, object);
     }
+  }
+
+  /** 場所に立っている人。動かないので、置くときに一度だけ姿を整える。 */
+  function standing(look) {
+    const state = { who: look, x: 0, z: 0, heading: 0, moving: false, height: 0, talks: 0, greeting: 0, post: {} };
+    const view = new VillagerView(state, town.villagerModels[VILLAGER_LOOKS.indexOf(look)], 0, []);
+    view.update(0, false);
+    // arrange が置く位置は、この入れ物に付ける
+    return new THREE.Group().add(view.object);
+  }
+
+  /* ---- まるた屋と旗 ---- */
+  let shopLook = null;
+  let flag = null;
+  const shopBuilt = () => stories.told(SHOP) > 0 || stories.progress(SHOP)?.step >= 3;
+  const flagRaised = () => stories.told("explorer") === STEPS.explorer.length
+    || (stories.told("explorer") === FIRST + 1 && stories.progress("explorer")?.step >= 2);
+
+  function furnish() {
+    const color = shopBuilt() ? SIGN_COLORS.find(({ id }) => id === stories.sign).color : null;
+    if ((shopLook?.userData.color ?? null) !== color) {
+      shopLook?.removeFromParent();
+      shopLook = color && createShop(color);
+      if (shopLook) {
+        const { x, z } = place(SHOP_SPOT);
+        shopLook.position.set(x, 0, z);
+        shopLook.userData.color = color;
+        town.scene.add(shopLook);
+      }
+      town.features.get("routine")?.forget();
+    }
+    if (!flag && flagRaised()) {
+      flag = createFlagPole();
+      const { x, z } = place(FLAG_SPOT);
+      flag.position.set(x, 0, z);
+      town.scene.add(flag);
+      town.features.get("routine")?.forget();
+    }
+  }
+
+  function solids() {
+    const list = [];
+    if (shopLook) {
+      const { x, z } = shopLook.position;
+      for (const dx of [-0.4, 0.4]) list.push({ x: x + dx, z, r: 0.42 });
+    }
+    if (flag) list.push({ x: flag.position.x, z: flag.position.z, r: 0.18 });
+    return list;
+  }
+
+  /* ---- 店番のスープ ---- */
+  let soupAt = -Infinity;
+  const shopOpen = () => stories.told(SHOP) > 0 && ["evening", "night"].includes(slot());
+  function drink() {
+    const routine = town.features.get("routine");
+    const keeper = routine?.keeper();
+    // 客が道に立つと店番は手前で止まるので、お店のそばまで来ていれば受け付ける
+    if (keeper && gap(routine.stateOf(keeper), place(SHOP_SPOT)) > KEEPER_NEAR) return town.say(`${NAMES[keeper]}が、お店に向かっているよ`);
+    if (clock - soupAt < SOUP_REST) return town.say("まだおなかが、ぽかぽかしている");
+    soupAt = clock;
+    town.say(`${keeper ? `${NAMES[keeper]}「はい、どうぞ」 ` : ""}あったかいスープを、ごちそうになった`);
+  }
+
+  /* ---- 近所の探検の写真 ---- */
+  let photos = new Set(town.album.list);
+  function watchPhotos() {
+    const taken = town.album.list.some((photo) => !photos.has(photo));
+    photos = new Set(town.album.list);
+    const who = OWNERS.find((owner) => stories.step(owner)?.type === "snap");
+    if (!taken || !who || town.here.id !== "meadow") return;
+    const { center } = areaOf("meadow");
+    const id = districtOf({ x: me().x - center.x, z: me().z - center.z });
+    const result = stories.mark(who, id);
+    if (!result) return town.say("この地区は撮ったよ。別の地区でも撮ろう");
+    if (result === "got") town.say(`${textOf(who).got} ${stories.progress(who).got.length}/4`);
+    else finish(who, result);
   }
 
   /* ---- 町の時間 ---- */
@@ -354,9 +468,9 @@ export function create(town) {
   };
 
   function collectAround() {
-    for (const who of [...OWNERS, FINALE]) {
+    for (const who of KEYS) {
       const step = stories.step(who);
-      if (step?.type !== "collect" || (step.night && !dark())) continue;
+      if (step?.type !== "collect" || wrongTime(step)) continue;
       const spot = remaining(who).find((s) => gap(place(s), me()) < PICKUP + (town.shop.effect.reach ?? 0));
       if (!spot) continue;
       const words = textOf(who);
@@ -393,7 +507,8 @@ export function create(town) {
   function goalOf(who) {
     const step = stories.step(who);
     const words = textOf(who);
-    if (step.night && !dark()) return `${words.goal}。夜になったら（「よる」で夜へ）`;
+    const later = wrongTime(step);
+    if (later) return `${words.goal}。${later}`;
     if (step.together && !town.together) return `${words.goal}。まず仲間を呼ぼう`;
     let text = words.goal;
     if (step.spots && needOf(step) > 1) text += ` ${stories.progress(who).got.length}/${needOf(step)}`;
@@ -420,8 +535,11 @@ export function create(town) {
     }
     town.minimap.pins = pins;
     for (const sign of signs) {
+      sign.spot = place(TALK_SPOTS[sign.who]);
+      sign.object.position.set(sign.spot.x, 0, sign.spot.z);
       const away = gap(sign.spot, me());
-      sign.object.visible = away < 45;
+      const resident = town.features.get("routine")?.stateOf(sign.who);
+      sign.object.visible = away < 45 && !resident?.asleep && !resident?.walking;
       sign.bubble.say(picnic ? null : calling(sign.who) && away < 25 ? "！おはなし" : away < 4 ? "おはなし" : null);
     }
   }
@@ -443,11 +561,40 @@ export function create(town) {
     return cast;
   }
   const atPost = (visible) => town.views.find(({ area }) => area.id === "meadow")?.people
-    .filter(({ state }) => OWNERS.includes(state.who)).forEach(({ object }) => (object.visible = visible));
+    .filter(({ state }) => OWNERS.includes(state.who)).forEach(({ object, state }) => (object.visible = visible && !state.asleep));
+
+  let staged = null;
+  /** お店の話の間、4人を丸太かお店のそばに集めて見せる。 */
+  function stage(dt, away) {
+    const step = stories.step(SHOP);
+    const kind = step?.staged && !wrongTime(step) && !away && gap(place(SHOP_SPOT), me()) < STAGE_NEAR ? step.staged : null;
+    if (kind !== staged) {
+      staged = kind;
+      const seats = kind === "shop" ? SHOP_SEATS : SEATS;
+      for (const guest of guests()) {
+        if (!kind) {
+          guest.object.removeFromParent();
+          continue;
+        }
+        const [x, z] = seats[guest.state.who];
+        Object.assign(guest.state, place({ area: "meadow", x, z }), { heading: 0, cheer: null });
+        town.scene.add(guest.object);
+      }
+      if (!kind) atPost(true);
+    }
+    if (!staged) return;
+    atPost(false);
+    for (const guest of cast) guest.update(dt, town.night);
+  }
 
   function openPicnic() {
     picnic = { time: 0, music: createMusic(town.audio, tune) };
-    for (const guest of guests()) town.scene.add(guest.object);
+    staged = null;
+    for (const guest of guests()) {
+      const [x, z] = SEATS[guest.state.who];
+      Object.assign(guest.state, place({ area: "meadow", x, z }), { heading: picnicView().yaw });
+      town.scene.add(guest.object);
+    }
     atPost(false);
     Object.assign(town.view, { yaw: picnicView().yaw, pitch: picnicView().pitch, sinceDrag: 0 });
     town.say("ピクニックの始まり！ みんなでいただきます");
@@ -477,12 +624,28 @@ export function create(town) {
   }
 
   /* ---- 行動ボタン ---- */
+  /** 看板の色を選ぶまで、段階は進めない。 */
+  function chooseSign(who, spot) {
+    const stack = page("看板の色");
+    element("p", "どの色の看板にする？", sheet.body);
+    for (const { id, name } of SIGN_COLORS) {
+      button(name, stack, () => {
+        stories.sign = id;
+        sheet.hide();
+        finish(who, stories.mark(who, spot.key));
+      }).dataset.story = `sign-${id}`;
+    }
+    sheet.body.append(stack);
+  }
+
   function examine(who, spot) {
     const step = stories.step(who);
     const words = textOf(who);
-    if (step.night && !dark()) return town.say("夜になったら、また来よう。「よる」を押すと夜になるよ");
+    const later = wrongTime(step);
+    if (later) return town.say(`また来よう。${later}`);
     if (step.together && !town.together) return town.say("仲間を呼んでから、いっしょにしよう");
     if (step.open) return openPicnic();
+    if (step.choose) return converse(who, words.lines, () => chooseSign(who, spot));
     if (words.lines) return converse(who, words.lines, () => finish(who, stories.mark(who, spot.key)));
     const result = stories.mark(who, spot.key);
     finish(who, result);
@@ -501,9 +664,10 @@ export function create(town) {
     const options = [];
     for (const { who, spot } of signs) {
       const away = gap(spot, at);
-      if (away < TALK_REACH) options.push({ gap: Math.max(0, away - ON_SPOT), label: `${NAMES[who]}とおはなし`, use: () => talkTo(who) });
+      // 眠っている相手は、呼び鈴で起こしてから
+      if (away < TALK_REACH && !town.features.get("routine")?.stateOf(who)?.asleep) options.push({ gap: Math.max(0, away - ON_SPOT), label: `${NAMES[who]}とおはなし`, use: () => talkTo(who) });
     }
-    for (const who of [...OWNERS, FINALE]) {
+    for (const who of KEYS) {
       const step = stories.step(who);
       if (step?.type !== "visit") continue;
       for (const spot of remaining(who)) {
@@ -511,6 +675,8 @@ export function create(town) {
         if (away < EXAMINE) options.push({ gap: away / 2, label: textOf(who).label, use: () => examine(who, spot) });
       }
     }
+    const counter = gap(place(COUNTER_SPOT), at);
+    if (shopOpen() && !stories.progress(SHOP) && counter < EXAMINE) options.push({ gap: counter, label: "スープを飲む（無料）", use: drink });
     const log = gap(place(LOG_SPOT), at);
     if (stories.told(FINALE) && dark() && log < EXAMINE) options.push({ gap: log, label: "ピクニックを開く", use: openPicnic });
     return options.sort((a, b) => a.gap - b.gap)[0] ?? null;
@@ -522,9 +688,12 @@ export function create(town) {
   return {
     id: "stories",
     stories,
+    // 会やお店の支度では、並んだ住人が目の前で動く
+    get every() { return picnic || staged ? 0 : 1 / 15; },
     get celebrating() { return Boolean(picnic); },
     get open() { return sheet.open; },
     get box() { return sheet.box; },
+    get solids() { return solids(); },
     close: () => sheet.hide(),
     get busy() { return picnic ? { label: "おひらきにする", use: closePicnic } : null; },
     get shot() {
@@ -540,13 +709,17 @@ export function create(town) {
       if (picnic) stepPicnic(dt);
       else {
         watchSoup(dt);
+        watchPhotos();
         if (!indoors && !town.driving && !town.concert) collectAround();
         watchConcert();
-        if (stories.status(FINALE) === "ready" && !town.occupied && !indoors) {
-          stories.start(FINALE);
-          converse(FINALE, STORY_TEXT.picnic[0].intro, () => town.say(`次は：${textOf(FINALE).goal}`));
+        const together = [FINALE, SHOP].find((who) => stories.status(who) === "ready");
+        if (together && !town.occupied && !indoors) {
+          stories.start(together);
+          converse(together, STORY_TEXT[together][0].intro, () => town.say(`次は：${textOf(together).goal}`));
         }
+        stage(dt, indoors || town.concert);
       }
+      furnish();
       arrange();
       show();
     },

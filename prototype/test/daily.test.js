@@ -4,10 +4,12 @@ import * as AREAS from "../src/areas/index.js";
 import { RUN_SPEED } from "../src/character.js";
 import { DailyLog, dailiesFor, dayKeyOf, PER_DAY } from "../src/daily.ts";
 import { BAND, earningOf } from "../src/economy.ts";
+import { create } from "../src/features/daily.js";
 import { MissionBoard } from "../src/missions.ts";
+import { Later } from "../src/piecemeal.ts";
 import { markOf, restorable, takeUp } from "../src/resume.ts";
 import { createRouter } from "../src/route.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const router = createRouter(world.areas);
@@ -225,4 +227,44 @@ test("余った時間の上乗せが無く、遊ぶ周が進んでも制限時�
   board.requested = mission;
   board.update(0.1, { x: 1e6, z: 1e6 });
   assert.equal(board.timeLeft, mission.seconds);
+});
+
+/** 今日の依頼の一覧を後回しにする遊びと、その日付。 */
+function feature(day) {
+  globalThis.location = /** @type {any} */ ({ hash: `#day=${day}` });
+  const records = new Map();
+  const owned = new Set();
+  const later = new Later();
+  const board = new MissionBoard([]);
+  const storage = { getItem: (key) => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const daily = create({ storage, world, boards: [board], board, shop: { owned }, photoShots: 0, notice: { addRows() {}, hide() {} }, later });
+  return { daily, board, owned, later };
+}
+const titles = (list) => list.map(({ type }) => type);
+
+test("今日の依頼は、始めに作らず、一覧や途中の依頼を見たときにはそろっている", () => {
+  const expected = titles(dailiesFor(YEAR[5], world));
+  const { daily, board, later } = feature(YEAR[5]);
+  assert.ok(later.works.length > 0);
+  assert.deepEqual(board.extras.map(({ title }) => title), dailiesFor(YEAR[5], world).map(({ mission }) => mission.title));
+  assert.deepEqual(titles(daily.today), expected);
+  later.finish();
+  assert.deepEqual(titles(daily.today), expected);
+});
+
+test("今日の依頼を少しずつ作っても、一度に作ったときと同じになり、日が替われば作り直す", () => {
+  const { daily, later } = feature(YEAR[5]);
+  later.run(0);
+  globalThis.location.hash = `#day=${YEAR[6]}`;
+  daily.step();
+  later.finish();
+  assert.equal(daily.day, YEAR[6]);
+  assert.deepEqual(titles(daily.today), titles(dailiesFor(YEAR[6], world)));
+});
+
+test("今日の依頼を作る前に釣り竿を買っても、その日の3つは変わらない", () => {
+  const day = YEAR.find((d) => titles(dailiesFor(d, world, { rod: true })).includes("fish"));
+  const { daily, owned } = feature(day);
+  owned.add("rod");
+  assert.deepEqual(titles(daily.today), titles(dailiesFor(day, world)));
 });

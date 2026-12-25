@@ -11,15 +11,15 @@ const CAMERA_CUT_DISTANCE = 5;
 /**
  * 「☰」は交代と呼び出しのボタンを持つので、ここで作って返す。
  * @param {{
- *   crew: import("./crew.js").Crew, screens: import("./screens.js").Screens, features: import("../features.ts").Features,
+ *   crew: import("./crew.js").Crew, screens: import("./screens.ts").Screens, features: import("../features.ts").Features,
  *   flight: import("../flying.ts").Flight, view: import("./build.js").View, hud: import("../hud.js").MissionHud,
- *   faces: any[], toggleNight: () => void,
+ *   toggleNight: () => void,
  * }} parts
  */
-export function createSwitching({ crew, screens, features, flight, view, hud, faces, toggleNight }) {
+export function createSwitching({ crew, screens, features, flight, view, hud, toggleNight }) {
   const { characters, strolls } = crew;
   const showActive = createSelector(CAST, select);
-  const touchMenu = createTouchMenu(CAST, faces, { select, gather: toggleTogether, toggleNight });
+  const touchMenu = createTouchMenu(CAST, { select, gather: toggleTogether, toggleNight });
 
   function select(index) {
     if (screens.ramen?.open) return screens.ramen.press(index);

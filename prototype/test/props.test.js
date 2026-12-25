@@ -4,11 +4,11 @@ import * as THREE from "three";
 import * as AREAS from "../src/areas/index.js";
 import { Destruction, PLANT_FRAGILITY } from "../src/destruction.ts";
 import { PROP_STYLES } from "../src/breaking.ts";
-import { breakable } from "../src/props/breakable.js";
+import { breakable } from "../src/props/breakable.ts";
 import { Debris } from "../src/props/debris.js";
 import { BURSTS, PropBreak } from "../src/props/prop-break.js";
 import { carCircles, collideCar, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const FAR = { x: 500, z: 500 };
@@ -50,7 +50,7 @@ test("壊れる名所は、チケットの表の小物だけ", () => {
     [id, [...new Set(obstacles.filter((o) => o.fragility).map((o) => o.kind))].sort()]));
   assert.deepEqual(found, {
     meadow: ["table"], beach: ["campfire", "castle", "parasol"], festival: ["cart"],
-    field: ["cart", "desk", "flag", "pile", "signboard"], forest: [],
+    field: ["cart", "desk", "flag", "pile", "signboard"], forest: [], mountain: [], village: [],
   });
 });
 

@@ -79,12 +79,12 @@ const FINISH_TRANSITIONS = `document.getAnimations()
   .filter((animation) => Number.isFinite(animation.effect.getComputedTiming().endTime))
   .forEach((animation) => animation.finish())`;
 
-/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。 */
-export async function runSuite(suite, { page, shots, phone }) {
+/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。profile を渡すと、遊んだ記録をそのフォルダーに残す。 */
+export async function runSuite(suite, { page, shots, phone, profile: kept }) {
   if (shots) mkdirSync(shots, { recursive: true });
   const release = await takeSlot();
   const start = Date.now();
-  const profile = mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
+  const profile = kept ?? mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
   const chrome = spawn(findChrome(), [
     "--remote-debugging-port=0",
     "--no-sandbox",
@@ -149,7 +149,8 @@ export async function runSuite(suite, { page, shots, phone }) {
         await wait(250);
       }
       // 描画を止める早さによっては1コマも進んでおらず、開始地点の外にいたことが記録されていない
-      await ev("window.__render = false; game.advance(0.1)");
+      // 遊び始めたあとに作る景色も、確かめる物がそろうよう、待たずに作り終える
+      await ev("window.__render = false; game.prepareAll(); game.advance(0.1)");
     };
 
     const { targetId } = await cmd("Target.createTarget", { url: "about:blank" });
@@ -224,7 +225,7 @@ export async function runSuite(suite, { page, shots, phone }) {
     chrome.kill();
     await closed;
     release();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (!kept) rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   return { results, seconds: Math.round((Date.now() - start) / 1000) };
 }

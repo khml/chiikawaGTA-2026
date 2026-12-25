@@ -1,6 +1,6 @@
 // スマートフォンの丸いボタンと「☰」。しまった操作が指で使えることと、4つの大きさでの部品の収まり。
 // PCの画面では、顔の絵を描かないことと、途中でタッチに替えた場合だけを確かめる。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { ROOM, ROOM_DOOR } from "../src/room.ts";
 import { door } from "./spots.mjs";
 
@@ -13,18 +13,19 @@ const PRESSED = "#who-button,#menu-button,#mission-line,#map,#prompt,#stick,#jum
 /** 開いた状態でも画面からはみ出してはいけない、押さない部品と枠。一覧は依頼の枠に重なってよい。 */
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reload, shot, together, wait }) {
+export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, together, wait }) {
   if (!phone) {
-    await ok("PCで始まる画面では、顔の絵を描かない", "!document.querySelector('#who img')");
+    await ok("PCで始まる画面では、顔の絵を描かない", "!document.querySelector('#who canvas')");
     await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
     return ok("途中でタッチに替えると、丸いボタンにキャラの名前が出る",
-      "(()=>{const b=document.getElementById('who-button');return b.getClientRects().length>0&&b.textContent==='ちいかわ'&&!b.querySelector('img')})()");
+      "(()=>{const b=document.getElementById('who-button');return b.getClientRects().length>0&&b.textContent==='ちいかわ'&&!b.querySelector('canvas')})()");
   }
   const resize = async ([width, height]) => {
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await wait(200);
   };
-  const faces = () => ev("[...document.querySelectorAll('#who-list img')].map(i=>i.src).join()");
+  const FACES = 4;
+  const faces = () => ev("[...document.querySelectorAll('#who-list canvas')].map(c=>c.toDataURL()).join()");
   const label = () => ev("document.getElementById('who-button').getAttribute('aria-label')");
   const touch = async (type, points) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
@@ -64,7 +65,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await ok("開閉のボタンは、開くまとまりと結び付き、まとまりには名前がある",
     "['who-button','menu-button'].every(id=>{const p=document.getElementById(document.getElementById(id).getAttribute('aria-controls'));return p.getAttribute('role')==='group'&&p.getAttribute('aria-label')})");
   await ok("丸いボタンは46pxで、顔の絵がある",
-    "(()=>{const b=document.getElementById('who-button').getBoundingClientRect(),i=document.querySelector('#who-button img');return b.width===46&&b.height===46&&i.naturalWidth>0})()");
+    "(()=>{const b=document.getElementById('who-button').getBoundingClientRect(),i=document.querySelector('#who-button canvas');return b.width===46&&b.height===46&&i.getContext('2d').getImageData(48,48,1,1).data[3]===255})()");
   await fits("閉じているとき");
   await shot("1closed");
 
@@ -229,25 +230,26 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, reloa
   await adv(1.5);
   await ok("お店でお客さんを選べる", "game.active===2&&document.getElementById('shop-character').textContent==='うさぎ'");
   await shot("6shop");
-  await press("#shop-items button", 1);
+  await press('#shop-items button[aria-label^="赤いリボン"]');
   await wait(300);
   await ok("選んだお客さんが買い物できる", "game.characters[2].hatId==='ribbon'&&game.board.money===550");
 
   await reload();
   await ok("帽子は開き直しても残っている", "game.characters[2].hatId==='ribbon'");
-  check("かぶっている帽子は、顔の絵に描かない", (await faces()) === bareFaces);
+  check("かぶっている帽子は、顔の絵に描かない", bareFaces.split("data:").length > FACES && (await faces()) === bareFaces);
 
-  // 描画の結果を読み出せない端末の代わりに、読み出しを失敗させる
-  for (const [how, method, body] of [["例外になる", "getImageData", "throw new Error('読み出せない')"], ["何も書き込まれない", "drawImage", ""]]) {
+  // 描いた絵を写せない端末の代わりに、顔の大きさの写しだけを失敗させる
+  for (const [how, body] of [["例外になる", "throw new Error('写せない')"], ["何も書き込まれない", "return"]]) {
     const { identifier } = await cmd("Page.addScriptToEvaluateOnNewDocument",
-      { source: `CanvasRenderingContext2D.prototype.${method}=function(){${body}}` });
+      { source: `{ const { prototype } = CanvasRenderingContext2D, { drawImage } = prototype;
+        prototype.drawImage = function (...rest) { if (this.canvas.width === 96) { ${body}; } return drawImage.apply(this, rest); }; }` });
     await reload();
-    await ok(`顔の読み出しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent===game.cars[0].object.parent)");
+    await ok(`顔の写しが${how}ときも、起動して、4体が町にいる`, "game.characters.every(c=>c.object.parent===game.cars[0].object.parent)");
     await press("#who-button");
-    await ok(`顔の読み出しが${how}ときは、一覧に名前だけを書く`,
-      "!document.querySelector('#who img')&&[...document.querySelectorAll('#who-list button')].map(b=>b.textContent).join()==='ちいかわ,ハチワレ,うさぎ,モモンガ'");
+    await ok(`顔の写しが${how}ときも、一覧で名前が読める`,
+      "[...document.querySelectorAll('#who-list button')].map(b=>b.textContent).join()==='ちいかわ,ハチワレ,うさぎ,モモンガ'");
     await press("#who-list button", 3);
-    await ok(`顔の読み出しが${how}ときは、丸いボタンに名前が収まる`,
+    await ok(`顔の写しが${how}ときも、丸いボタンに名前が収まる`,
       "(()=>{const b=document.getElementById('who-button');return b.textContent==='モモンガ'&&b.getBoundingClientRect().width===46&&b.scrollWidth<=b.clientWidth})()");
     await shot("7noface");
     await cmd("Page.removeScriptToEvaluateOnNewDocument", { identifier });

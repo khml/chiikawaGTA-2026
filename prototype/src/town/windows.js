@@ -1,11 +1,11 @@
 // 町の外から中を見る窓口。足した遊びに渡す town と、開発者ツールと自動テストが使う game。
 import { openStorage } from "../shop.ts";
-import { onKey } from "./keys.js";
+import { onKey } from "./keys.ts";
 
 /**
  * 足した遊びに渡す、町の窓口。parts の物は、そのまま見せる。
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   features: import("../features.ts").Features, clock: import("../daytime.ts").DayClock, flight: import("../flying.ts").Flight,
  *   hud: import("../hud.js").MissionHud, shop: import("../shop.ts").Shop,
  *   touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>, parts: Record<string, any>,
@@ -27,6 +27,8 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     get near() { return around.near; },
     get night() { return clock.night; },
     get concert() { return screens.concert.active; },
+    /** ラーメン屋のお手伝いの間は true。 */
+    get cooking() { return screens.ramen.open; },
     get photoShots() { return screens.photo.shots; },
     /** 遊びが足した、通れない物。 */
     get solids() { return features.solids; },
@@ -37,9 +39,13 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     },
     obstacles: () => around.obstacles(),
     movers: () => around.movers(),
+    /** spot は meal-view.js の start と同じ。操作中の子と、いっしょにいる仲間が食べる。 */
+    eat: (spot) => screens.meal.start(spot, crew.leader, crew.companions),
     /** ほかの遊びは features.get(id) で呼ぶ。 */
     features,
     say: (text) => hud.say(text),
+    /** いま出ている知らせの文字。出ていなければ null。 */
+    get said() { return hud.shown; },
     /** お金と買った物を残す。遊びの記録は drawer.ts に残す。 */
     save: () => shop.save(),
     /** 「☰」に項目を足し、ボタンを返す。PCには「☰」がないので、addKey も使う。 */
@@ -57,15 +63,15 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
 /**
  * 開発者ツールと自動テストから状態を確かめるための窓口。
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   clock: import("../daytime.ts").DayClock, frames: ReturnType<typeof import("./frames.js").startFrames>, parts: Record<string, any>,
  * }} options
  */
 export function openGame({ crew, around, screens, clock, frames, parts }) {
   const { indoors, notice, meal, concert } = screens;
-  const { drawn, rendererName, advance } = frames;
+  const { drawn, rendererName, advance, prepareAll } = frames;
   const extras = {
-    clock, notice, meal, concert, drawn, advance,
+    clock, notice, meal, concert, drawn, advance, prepareAll,
     renderer: rendererName,
     get night() { return clock.night; },
     get indoors() { return indoors.active; },

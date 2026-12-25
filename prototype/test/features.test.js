@@ -53,6 +53,61 @@ test("遊びが何も持たなければ、町のふだんの動きを変えな�
   features.close();
 });
 
+const TICK = 1 / 60;
+const now = { indoors: false, paused: false };
+/** 始めの一斉に進む1回を済ませた町と、そのあとに受け取った dt の記録。 */
+function steppedTown(...features) {
+  const got = features.map(() => []);
+  const town = new Features(features.map((feature, i) => ({ ...feature, step: (dt) => got[i].push(dt) })));
+  town.step(TICK, now);
+  got.forEach((list) => list.splice(0));
+  return { town, got };
+}
+
+test("間を空ける遊びは回数が減り、受け取る時間の合計は毎刻みの遊びと変わらない", () => {
+  const { town, got: [often, slow] } = steppedTown({}, { every: 1 / 15 });
+  for (let i = 0; i < 240; i++) town.step(TICK, now);
+  town.hurry();
+  town.step(TICK, now);
+  assert.equal(often.length, 241);
+  assert.ok(slow.length >= 60 && slow.length <= 62, `${slow.length}回`);
+  const sum = (list) => list.reduce((total, dt) => total + dt, 0);
+  assert.ok(Math.abs(sum(slow) - sum(often)) < 1e-9);
+});
+
+test("間を空ける遊びどうしは、同じ刻みに重ならない", () => {
+  const { town, got } = steppedTown(...Array.from({ length: 4 }, () => ({ every: 1 / 15 })));
+  for (let i = 0; i < 40; i++) {
+    const before = got.map(({ length }) => length);
+    town.step(TICK, now);
+    assert.ok(got.filter(({ length }, k) => length > before[k]).length <= 1);
+  }
+});
+
+test("部屋の出入り、画面の開け閉め、時間を止めた描き直しは、間を空ける遊びにもすぐ伝わる", () => {
+  const { town, got: [slow] } = steppedTown({ every: 1 });
+  town.step(TICK, now);
+  assert.equal(slow.length, 0);
+  town.step(TICK, { indoors: true, paused: false });
+  assert.equal(slow.length, 1);
+  town.step(TICK, { indoors: true, paused: true });
+  assert.equal(slow.length, 2);
+  town.step(0, { indoors: true, paused: true });
+  assert.deepEqual([slow.length, slow.at(-1)], [3, 0]);
+});
+
+test("毎刻みに戻った遊びは、待たずに次の刻みから進む", () => {
+  let every = 1;
+  const steps = [];
+  const town = new Features([{ get every() { return every; }, step: (dt) => steps.push(dt) }]);
+  town.step(TICK, now);
+  town.step(TICK, now);
+  every = 0;
+  town.step(TICK, now);
+  assert.equal(steps.length, 2);
+  assert.ok(Math.abs(steps[1] - TICK * 2) < 1e-9);
+});
+
 test("仲間の動きは引き受けた遊びのものになり、休む所はどの遊びも許したときだけになる", () => {
   const features = new Features([{ id: "a" }, { id: "b", drive: (c) => (c === "x" ? { speed: 1 } : null), mayRest: (p) => p > 0 }]);
   assert.deepEqual(features.drive("x"), { speed: 1 });

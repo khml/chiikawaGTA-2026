@@ -6,6 +6,12 @@ import { bead, box, rod } from "./shapes.js";
 const INK_FREE = { ink: null };
 
 const SHAPES = {
+  bell(s) {
+    s.add(rod(0.035, 0.035, 0.9, 5), "#8a6242", [0, 0.45, 0]);
+    s.add(box(0.26, 0.05, 0.05, 0.02), "#8a6242", [0.09, 0.9, 0]);
+    s.add(rod(0.03, 0.11, 0.17, 8), "#ffcf3f", [0.18, 0.76, 0]);
+    s.add(bead, "#c9922e", [0.18, 0.66, 0], { scale: [0.04, 0.04, 0.04] });
+  },
   paper(s) {
     s.add(box(0.34, 0.02, 0.26, 0.008), "#fffaf0", [0, 0.3, 0], { rotate: [0.5, 0.4, 0.2] });
     s.add(box(0.2, 0.025, 0.02, 0.008), "#8a6242", [0, 0.315, 0], { rotate: [0.5, 0.4, 0.2] });
@@ -55,6 +61,23 @@ const SHAPES = {
     s.add(rod(0.14, 0.14, 0.05, 8), "#8a6242", [0, 0.82, 0]);
     s.add(rod(0.12, 0.12, 0.24, 8), "#e8e0d0", [0, 0.66, 0]);
   },
+  pot(s) {
+    s.add(rod(0.2, 0.17, 0.22, 10), "#8d99a3", [0, 0.13, 0]);
+    s.add(rod(0.22, 0.22, 0.03, 10), "#b8c2ca", [0, 0.25, 0]);
+    for (const [x, y] of [[-0.05, 0.38], [0.06, 0.5], [-0.02, 0.63]]) s.add(bead, "#fffaf0", [x, y, 0], { scale: [0.06, 0.05, 0.05] });
+  },
+  book(s) {
+    s.add(box(0.32, 0.07, 0.24, 0.01), "#7fa6cf", [0, 0.26, 0], { rotate: [0.4, 0.3, 0] });
+    s.add(box(0.28, 0.05, 0.22, 0.008), "#fffaf0", [0.02, 0.27, 0.02], { rotate: [0.4, 0.3, 0] });
+  },
+  parts(s) {
+    s.add(box(0.4, 0.26, 0.3, 0.02), "#c58f5e", [0, 0.16, 0]);
+    for (const y of [0.09, 0.22]) s.add(box(0.42, 0.03, 0.32, 0.01), "#8a6242", [0, y, 0]);
+  },
+  signboard(s) {
+    for (const x of [-0.18, 0.18]) s.add(rod(0.025, 0.025, 0.5, 5), "#8a6242", [x, 0.25, 0]);
+    s.add(box(0.5, 0.22, 0.05, 0.02), "#fbf0cf", [0, 0.56, 0]);
+  },
   // 住人の「おはなし」を聞く場所の立て札
   post(s) {
     s.add(rod(0.03, 0.03, 0.55, 5), "#8a6242", [0, 0.27, 0]);
@@ -77,7 +100,7 @@ export function createStoryThing(kind, color = "#ff8a3d") {
   const s = new Sculpture();
   SHAPES[kind](s);
   place(s.geometry(), group, INK_FREE);
-  group.add(ring(color, 0.36, 0.46));
+  if (color) group.add(ring(color, 0.36, 0.46));
   // 光る実だけは、夜でも見つけられるようにする
   if (kind === "fruit") group.traverse((/** @type {THREE.Mesh} */ o) => o.isMesh && (o.material = glowing("#ffe36b")));
   return group;

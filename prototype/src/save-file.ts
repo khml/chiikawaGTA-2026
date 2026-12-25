@@ -10,10 +10,12 @@ const PHOTO_KEY = "chiikawa-town-photos";
 const SOUND_KEY = "chiikawa-town-sound";
 // drawer.ts の記録。あとから遊びが増えても落とさないよう、名前を並べずに頭の文字で見分ける
 const PREFIX = "chiikawa-town:";
+// 機器の速さで決まるので、ほかの機器へ持っていかない
+const QUALITY_KEY = `${PREFIX}quality`;
 
 type Records = Record<string, string>;
 
-export const isSaveKey = (key: string) => [MAIN_KEY, PHOTO_KEY, SOUND_KEY].includes(key) || key.startsWith(PREFIX);
+export const isSaveKey = (key: string) => [MAIN_KEY, PHOTO_KEY, SOUND_KEY].includes(key) || (key.startsWith(PREFIX) && key !== QUALITY_KEY);
 
 const isObject = (value: unknown): value is Record<string, any> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;

@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.ts";
 import { ceilingAt, fitCamera, resolveInRoom } from "../src/room.ts";
 import { doorsOf, exitOf, HOME, outsideSpot, restingPose, ROOMS, roomOf, ROUND_SIZE } from "../src/rooms.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas, bounds } = createWorld(Object.values(AREAS));
 const meadow = areas.find(({ id }) => id === "meadow");
@@ -24,8 +24,8 @@ function walk(room, from, to) {
   return p;
 }
 
-test("入れる部屋は、おうち、4体の部屋、本屋、商店街の4軒の10で、扉が1つずつある", () => {
-  assert.deepEqual(ROOMS.map(({ id }) => id), ["home", "chiikawa", "hachiware", "usagi", "momonga", "bookshop", "clothesShop", "furnitureShop", "bakery", "toyShop"]);
+test("入れる部屋は、おうち、4体の部屋、本屋、商店街の4軒、水車小屋の11で、扉が1つずつある", () => {
+  assert.deepEqual(ROOMS.map(({ id }) => id), ["home", "chiikawa", "hachiware", "usagi", "momonga", "bookshop", "clothesShop", "furnitureShop", "bakery", "toyShop", "mill"]);
   assert.deepEqual(DOORS.map(({ room }) => room.id).sort(), ROOMS.map(({ id }) => id).sort());
   assert.deepEqual(ROOMS.filter(({ owner }) => owner !== null).map(({ owner }) => owner), [0, 1, 2, 3]);
 });

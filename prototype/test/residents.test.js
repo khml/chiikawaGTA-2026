@@ -3,20 +3,24 @@ import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
 import { CYCLE_SECONDS } from "../src/daytime.ts";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, halfOf, ROAD_WIDTH } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 import {
   residentsIn, speechOf, TALK_DISTANCE, VILLAGER_LOOKS, VILLAGER_RADIUS, villagerLooks, Villagers,
 } from "../src/villagers.ts";
 import { RESIDENT_VOICES } from "../src/voices.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 30;
 // 料理番のモデルの背丈と、ラーメン屋の屋根の下端
 const COOK_TALL = 1.27;
 const ROOF = 2.3;
 const FOUR = ["cook", "gourmet", "bookseller", "explorer"];
+const POSTED = {
+  innkeeper: "mountain", bellkeeper: "mountain", hutkeeper: "mountain", grower: "mountain",
+  miller: "village", shipwright: "village", farmer: "village",
+};
 const PLACES = { cook: "forest", gourmet: "meadow", bookseller: "meadow", explorer: "field" };
 const { areas } = createWorld(Object.values(AREAS));
 const hub = Object.values(AREAS).find((area) => !area.side);
@@ -27,9 +31,9 @@ const populate = (area) => new Villagers(area.circuits, area.villagers, resident
 const everyone = areas.flatMap((area) => residentsIn(area).map((resident) => ({ area, resident })));
 const found = (who) => everyone.find(({ resident }) => resident.who === who);
 
-test("4人は、それぞれの居場所のエリアに1人ずついる", () => {
+test("持ち場の住人は、それぞれの居場所のエリアに1人ずついる", () => {
   assert.deepEqual(everyone.map(({ area, resident }) => `${resident.who}:${area.id}`).sort(),
-    FOUR.map((who) => `${who}:${PLACES[who]}`).sort());
+    [...FOUR.map((who) => `${who}:${PLACES[who]}`), ...Object.entries(POSTED).map(([who, id]) => `${who}:${id}`)].sort());
 });
 
 test("4人と同じ姿は散歩道を歩かず、どのエリアの人数も変わらない", () => {
@@ -160,7 +164,7 @@ test("どの居場所の住人も、置いた物をはさんだ正面から話�
   for (const { area, resident } of everyone) {
     const reach = resident.reach ?? TALK_DISTANCE;
     const front = { x: resident.x + Math.sin(resident.face) * (reach - 0.1), z: resident.z + Math.cos(resident.face) * (reach - 0.1) };
-    const stopped = resolvePosition(front, area.obstacles, [square(HALF_SIZE, area.center)]);
+    const stopped = resolvePosition(front, area.obstacles, [square(halfOf(area), area.center)]);
     assert.ok(gap(stopped, front) < 0.01, resident.who);
   }
 });

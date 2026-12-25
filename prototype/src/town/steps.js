@@ -9,7 +9,7 @@ const TURN_SPEED = 2.4;
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   features: import("../features.ts").Features, camera: any, view: import("./build.js").View, held: any,
  *   shake: import("../shake.ts").Shake, hud: import("../hud.js").MissionHud, clock: import("../daytime.ts").DayClock,
  *   guide: ReturnType<typeof import("../guide.js").createGuide>, touchMenu: ReturnType<typeof import("../touch-menu.js").createTouchMenu>,
@@ -17,12 +17,12 @@ const TURN_SPEED = 2.4;
  *   waterside: ReturnType<typeof import("./water.js").createWaterside>, day: ReturnType<typeof import("./daylight.js").createDaylight>,
  *   errands: ReturnType<typeof import("./errands.js").createErrands>,
  *   stepDriving: ShotStep, stepShopping: ShotStep, stepCooking: ShotStep, stepStreets: (dt: number) => void,
- *   showStatus: () => void, hear: (dt: number) => void,
+ *   hear: (dt: number) => void,
  * }} parts
  */
 export function createSteps({
   crew, around, screens, features, camera, view, held, shake, hud, clock, guide, touchMenu, walking, home, waterside, day, errands,
-  stepDriving, stepShopping, stepCooking, stepStreets, showStatus, hear,
+  stepDriving, stepShopping, stepCooking, stepStreets, hear,
 }) {
   const { shop, notice, ramen, decor, photo, meal, concert, indoors } = screens;
   const { stepOnFoot, stepStrolling, stepFlight } = walking;
@@ -49,7 +49,6 @@ export function createSteps({
     guide.update(dt, held, null);
     day.showButton();
     hud.tick(dt);
-    showStatus();
   }
 
   function stepLeader(dt) {
@@ -93,7 +92,6 @@ export function createSteps({
     camera.translateY(jolt.y);
     day.step(dt, focus);
     errands.step(shopping || cooking ? 0 : dt);
-    showStatus();
   }
 
   return function step(dt) {

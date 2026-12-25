@@ -7,6 +7,7 @@ import { applyPose, releasePose } from "./pose.js";
 import { ball, box, rod } from "./props/shapes.js";
 import { place, Sculpture } from "./style.js";
 import { RESIDENT_VOICES } from "./voices.ts";
+import { groundAt } from "./terrain.ts";
 
 const SPEECH_SECONDS = 2.5;
 const ARRIVED = 0.12;
@@ -48,6 +49,20 @@ const FOODS = {
     s.add(ball, "#ffffff", [0, 0.09, 0], { scale: [0.1, 0.06, 0.1] });
     s.add(ball, "#e8453c", [0, 0.15, 0], { scale: [0.04, 0.04, 0.04] });
   },
+  petalbread(s) {
+    s.add(ball, "#e8b06a", [0, 0, 0], { scale: [0.15, 0.09, 0.11] });
+    for (const x of [-0.07, 0, 0.07]) s.add(ball, "#f7a9c4", [x, 0.085, 0.01], { scale: [0.03, 0.015, 0.03] });
+  },
+  teacookie(s) {
+    s.add(rod(0.12, 0.12, 0.035, 14), "#b9cf7a", [0, 0.02, 0], { rotate: [0.9, 0, 0] });
+    for (const [x, y] of [[-0.04, 0.05], [0.05, 0.03], [0, -0.02]]) s.add(ball, "#6f8f45", [x, y, 0.03], { scale: [0.02, 0.02, 0.015] });
+  },
+  flowercake(s) {
+    s.add(rod(0.13, 0.13, 0.09, 14), "#f4dfb0");
+    s.add(rod(0.135, 0.135, 0.04, 14), "#fffaf0", [0, 0.06, 0]);
+    s.add(ball, "#f7a9c4", [0, 0.1, 0], { scale: [0.05, 0.03, 0.05] });
+    for (const x of [-0.08, 0.08]) s.add(ball, "#9ccc5e", [x, 0.09, 0], { scale: [0.03, 0.015, 0.02] });
+  },
 };
 
 function createFood(dish) {
@@ -79,7 +94,7 @@ export class MealView {
     return this.eating.active;
   }
 
-  /** spot は { dish, look, who? }。look は店や食卓のある所。 */
+  /** spot は { dish, look, who?, onEaten? }。look は店や食卓のある所。onEaten は、途中でやめずに食べ終えたときに呼ぶ。 */
   start(spot, leader, friends) {
     const { price } = DISHES[spot.dish];
     const refused = mealRefusal(this.state()) ?? (this.shop.wallet.money < price ? `お金が足りないよ（${price}円）` : null);
@@ -159,12 +174,13 @@ export class MealView {
       if (dish) this.finish(dish);
     }
     const { x, z } = leader.position;
-    return { focus: { x, y: 0.6, z }, distance: CAMERA.distance };
+    return { focus: { x, y: groundAt(x, z) + 0.6, z }, distance: CAMERA.distance };
   }
 
   finish(dish) {
     this.clear();
     if (!this.shop.dine(dish)) return this.say("お金が足りないよ");
+    this.table.spot.onEaten?.();
     this.speak("full", `ごちそうさま！ ${EFFECTS[DISHES[dish].effect].note}。`);
   }
 }

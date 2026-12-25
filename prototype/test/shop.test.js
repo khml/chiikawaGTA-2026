@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { HALF_SIZE } from "../src/layout.js";
+import { HALF_SIZE } from "../src/layout.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { GOODS, isDecor, ITEMS, SHELVES, Shop, SNACK_SECONDS } from "../src/shop.ts";
 import { driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";

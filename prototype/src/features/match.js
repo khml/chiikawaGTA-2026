@@ -6,6 +6,7 @@ import { rod } from "../props/shapes.js";
 import { element } from "../sheet.js";
 import { place, Sculpture } from "../style.js";
 import { isTouchMode } from "../touch.js";
+import { groundAt } from "../terrain.ts";
 
 // 遊び場からこれだけ離れたら、おしまいにする
 const LEAVE = 7;
@@ -24,7 +25,7 @@ function createFlags(scene, field) {
   const flags = [-1, 1].flatMap((end) => [-1, 1].map((side) => {
     const flag = createFlag(end < 0 ? "#5d9fd0" : "#f0708a");
     const p = pointIn(field, (end * field.length) / 2, side * field.half);
-    flag.position.set(p.x, 0, p.z);
+    flag.position.set(p.x, groundAt(p.x, p.z), p.z);
     scene.add(flag);
     return flag;
   }));
@@ -43,7 +44,7 @@ export function createPlayground(town, { isClear, onFinish }) {
 
   function start(id) {
     // 遊び場は地上なので、上から始めると仲間だけが引き戻される
-    const reason = town.features.get("tower")?.aloft ? "展望台を降りてから遊ぼう" : refusal();
+    const reason = ["tower", "treehouse"].some((id) => town.features.get(id)?.aloft) ? "高い所を降りてから遊ぼう" : refusal();
     if (reason) return town.say(reason);
     const leader = town.leader;
     const shapes = GAMES.find((g) => g.id === id).shapes;
@@ -54,7 +55,7 @@ export function createPlayground(town, { isClear, onFinish }) {
     const friends = town.characters.filter((c) => c !== leader);
     const match = createMatch(id, { field, friends: friends.map((c) => c.name) });
     const put = (c, { x, z }) => {
-      c.position.set(x, 0, z);
+      c.position.set(x, groundAt(x, z), z);
       c.object.rotation.y = Math.atan2(field.x - x, field.z - z);
       c.object.visible = true;
     };
@@ -96,8 +97,8 @@ export function createPlayground(town, { isClear, onFinish }) {
       }
       const out = match.update(dt, leader.position, friends.map((c) => c.position));
       now.moves = out.moves;
-      if (out.playerTo) leader.position.set(out.playerTo.x, 0, out.playerTo.z);
-      out.places?.forEach((p, i) => p && friends[i].position.set(p.x, 0, p.z));
+      if (out.playerTo) leader.position.set(out.playerTo.x, groundAt(out.playerTo.x, out.playerTo.z), out.playerTo.z);
+      out.places?.forEach((p, i) => p && friends[i].position.set(p.x, groundAt(p.x, p.z), p.z));
       if (out.say) town.say(out.say);
       const text = `${match.game.title} 残り${Math.ceil(out.left)}秒 ${out.status}${isTouchMode() ? "" : "（Fでやめる）"}`;
       if (status.textContent !== text) status.textContent = text;

@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { coarsePart, rememberCoarse } from "./coarse.js";
 import { addInk, Sculpture, toon } from "./style.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CarDamage } from "./damage.ts";
 import { CAR_TYPES, plainStyle } from "./car-types.ts";
+import { BOULEVARD_BOOST } from "./tuning.ts";
 import { bodyShapeOf, dressCar, LIGHT_TONES } from "./props/car-parts.js";
 import { setHeadlightTone } from "./props/night.js";
 import { gradeAlong, groundAt } from "./terrain.ts";
@@ -34,6 +36,12 @@ const wheelShapes = new Map();
 const wheelPaint = toon({ vertexColors: true });
 const shared = (geometry) => [boxes, bundles, wheelShapes].some((shapes) => [...shapes.values()].includes(geometry));
 
+const joinShapes = (shapes) => mergeGeometries(shapes.map(({ geometry, matrix }) => {
+  const shape = geometry.index ? geometry.toNonIndexed() : new THREE.BufferGeometry().copy(geometry);
+  shape.deleteAttribute("uv");
+  return shape.applyMatrix4(matrix);
+}));
+
 /** 動かさない部品を、素材ごとに1つの形にまとめる。1台を50近い部品のまま描くと、車の多い町では描く回数の大半を占める。 */
 function bundleParts(car, parts, look) {
   const groups = new Map();
@@ -45,13 +53,14 @@ function bundleParts(car, parts, look) {
     if (group.length < 2) return;
     const key = `${look} ${i}`;
     if (!bundles.has(key)) {
-      bundles.set(key, mergeGeometries(group.map((part) => {
-        const { geometry } = part;
-        const shape = geometry.index ? geometry.toNonIndexed() : new THREE.BufferGeometry().copy(geometry);
-        shape.deleteAttribute("uv");
+      const shapes = group.map((part) => {
         part.updateMatrix();
-        return shape.applyMatrix4(part.matrix);
-      })));
+        return { geometry: part.geometry, matrix: part.matrix.clone() };
+      });
+      const bundle = joinShapes(shapes);
+      // 束ねると丸みの作り方が失われ、遠くの車だけが細かいまま残る
+      rememberCoarse(bundle, () => joinShapes(shapes.map(({ geometry, matrix }) => ({ geometry: coarsePart(geometry), matrix }))));
+      bundles.set(key, bundle);
     }
     const mesh = new THREE.Mesh(bundles.get(key), group[0].material);
     mesh.castShadow = group[0].castShadow;
@@ -209,6 +218,10 @@ export class Car {
     this.roofed = roofed;
     /** @type {number | undefined} ターボなどで変えた最高速。undefined なら MAX_SPEED。 */
     this.topSpeed = undefined;
+    /** 速く走れる道にいる間の、最高速の倍率。town/driving.js が決める。 */
+    this.boost = 1;
+    /** 直前の運転で、速く走れる道の分だけ元の最高速を超えていた倍率。超えていなければ1。 */
+    this.overspeed = 1;
     /** @type {number | undefined} 路面の滑りにくさ。雨や雪の日に features/weather.js が下げる。 */
     this.grip = undefined;
     /** 組み立てた姿を比べるための控え。 */
@@ -242,8 +255,13 @@ export class Car {
     this.model.body.color.set(color);
   }
 
+  /** 1刻みに何度も聞かれるので、動くまでは同じ並びを返す。受け取った側で書き換えない。 */
   get circles() {
-    return ownedCircles(carCircles(this.state), "car", this);
+    const { x, z, heading } = this.state;
+    const { standing } = this;
+    if (standing?.x === x && standing.z === z && standing.heading === heading) return standing.circles;
+    this.standing = { x, z, heading, circles: ownedCircles(carCircles(this.state), "car", this) };
+    return this.standing.circles;
   }
 
   distanceTo({ x, z }) {
@@ -261,8 +279,11 @@ export class Car {
       return;
     }
     const { offroad, plow } = this.traits;
+    // 下の damage.apply の上限には倍率を掛けない。掛けると、大通りでの衝突だけ傷みが大きくなる
+    const top = Math.min((this.topSpeed ?? MAX_SPEED) * this.boost, BOULEVARD_BOOST.max);
+    this.overspeed = Math.max(1, Math.abs(this.state.speed) / (this.topSpeed ?? MAX_SPEED));
     const driven = driveCar(this.state, this.damage.restrict(input), dt,
-      (this.topSpeed ?? MAX_SPEED) * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
+      top * this.damage.speedFactor * (this.onRough ? offroad : 1), this.traits, this.grip);
     // 壊れる速さは変えず、失う速さだけを種類で変える
     const plowed = fragilityOf && ((obstacle) => {
       const fragility = fragilityOf(obstacle);

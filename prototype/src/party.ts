@@ -13,6 +13,11 @@ interface Member { id: unknown; goal: Point; sat: number; phase: "go" | "sit"; d
 export const FOLLOW_SLOTS = [[-1.1, 0.3], [1.1, 0.3], [-2.1, 0.6]];
 const SWAP_MARGIN = 0.4;
 
+export const PERSONAL_SPACE = 0.38;
+
+/** 立っているキャラがふさぐ所。 */
+export const circleOf = ({ position }: { position: Point }) => ({ x: position.x, z: position.z, r: PERSONAL_SPACE });
+
 const permutations = <T>(items: T[]): T[][] => (items.length < 2 ? [items] : items.flatMap((item, i) =>
   permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])));
 const ORDERS = permutations(FOLLOW_SLOTS.map((_, i) => i));

@@ -59,3 +59,32 @@ blocks: []
 ## チケットステータス
 
 未着手
+
+## 残っていること
+
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、5件のうち3件（基準2、3、4）。全部はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/areas/meadow/outskirts.js:45` | `prototype/test/wide-town.test.js:165`、`prototype/test/wide-town.test.js:176` | `docs/product/product-2.2.md:19` | 617945c、c0993c1 | 昼と夜の写真で確かめた（`docs/looks.md:41`、b7c3c46、2026-12-24）。6つの地区とも見分けられる。そろう |
+| 2 | `prototype/src/areas/meadow/outskirts.js:21` | `prototype/test/areas.test.js:44`、`prototype/test/areas.test.js:77`、`prototype/test/wide-town.test.js:144` | `prototype/README.md:279` | 617945c、2068125 | 3つそろう |
+| 3 | `prototype/src/car-types.ts:28` | `prototype/test/car-types.test.js:189`、`prototype/test/missions.test.js:84`、`prototype/e2e/errand.mjs:51` | `prototype/README.md:385` | 2068125 | 時間内に間に合うことは計算の見積もりで確かめ、errand-* は全件の後半で合格。お花のお届けなど、通しで遊んでいない依頼がある。3つそろうが、実際に遊んだ確認ではない |
+| 4 | `prototype/src/features/town-works.js:19` | `prototype/e2e/works.mjs:140`、`prototype/test/shop.test.js:68`、`prototype/test/shop.test.js:209` | `prototype/README.md:345` | 2068125 | 育てた町は works の確認が開き直して確かめる（全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない））。3つそろう |
+| 5 | `prototype/src/bench-plan.ts:65` | `prototype/test/bench.test.js:35` | `docs/measurements.md:25` | なし | d7fb381で、住宅地・夜35、大通り・夜37、商店街・夜34、公園35（昼夜）fps。外側の昼（公園以外）、水辺、畑は`#bench=wide`（2840280）で測れるようにした。実機の値は待っている |
+
+### 確かめた結果
+
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- ブラウザ: errand-* は全件の後半（21254f4、171本中169本合格。不合格はdailyの2本だけで、道具の日付が原因。b7c3c46で22/22）で合格。mission と works は全件の前半171本（9c70888）に含まれて合格（別の担当の報告。手元にlogはない）
+- 写真: 古い版の昼と夜の一覧は枝の作業場所にあるが、今の版のものではなく、見ていない
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準1: 写真
+- 基準5: 今の版の外側の昼と水辺、畑の実機の値（利用者のスマートフォンで `#bench=wide` を開く）
+
+### 再開の条件
+
+- 写真を撮って見る: 住宅地、公園、水辺、畑の昼と夜（8枚、390×844）（2026-12-24に済み。`docs/looks.md`）
+- 数字を測る: 今の版の外側の昼と、水辺、畑を、利用者のスマートフォンで測る

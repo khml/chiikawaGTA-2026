@@ -1,5 +1,5 @@
 // 描画に依存しない、仲間が立ち止まってよい場所と、遊べる広さの決まり。
-import { halfOf, ROAD_WIDTH } from "./layout.js";
+import { halfOf } from "./layout.ts";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 /** 細長い遊び場。dir は奥行きの向き、half は幅の半分。 */
@@ -10,7 +10,7 @@ interface BusyArea {
   center?: Point; missions?: { start: Point }[]; residents?: Point[]; meals?: Point[];
   shop?: Point; notice?: Point;
 }
-interface AreaWithRoads { center: Point; half?: number; distanceToRoad(p: Point): number }
+interface AreaWithRoads { center: Point; half?: number; roadGap(p: Point): number }
 
 const BODY = 0.36;
 // 道の端で止まっても、車の端に触れない余裕
@@ -54,7 +54,7 @@ export function makeClear({ world, obstacles, keepOut }: {
     if (!area) return undefined;
     let room = Math.min(
       halfOf(area) - 1 - Math.max(Math.abs(p.x - area.center.x), Math.abs(p.z - area.center.z)),
-      area.distanceToRoad(p) - ROAD_WIDTH / 2 - SHOULDER);
+      area.roadGap(p) - SHOULDER);
     for (let i = 0; i < keepOut.length && room >= enough; i++) room = Math.min(room, Math.hypot(p.x - keepOut[i].x, p.z - keepOut[i].z) - keepOut[i].r);
     for (let i = 0; i < obstacles.length && room >= enough; i++) room = Math.min(room, gapTo(obstacles[i], p));
     return room;

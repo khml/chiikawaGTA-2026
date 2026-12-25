@@ -120,7 +120,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   await ok("のりばで、観覧車に乗れる", `${prompt}.includes('観覧車に乗る')`);
   await press();
   await adv(18);
-  await ok("ゴンドラと一緒に、高く上がる", "game.camera.position.y>9&&!game.characters[game.active].object.visible");
+  await ok("ゴンドラに座った姿のまま、高く上がる", "game.camera.position.y>9&&game.characters[game.active].object.visible&&game.characters[game.active].position.y>6");
   await picture("wheel-ride");
   await adv(30);
   await ok("一周すると、おりる", `game.characters[game.active].object.visible&&!${works}.busy`);

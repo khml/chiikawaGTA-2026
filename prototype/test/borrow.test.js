@@ -3,11 +3,11 @@ import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { AWAY_SECONDS, Lending } from "../src/borrow.ts";
 import { CarDamage, WRECKED } from "../src/damage.ts";
-import { ROAD_WIDTH } from "../src/layout.js";
+import { ROAD_WIDTH } from "../src/layout.ts";
 import { Traffic } from "../src/traffic.ts";
 import { carCircles, forwardOf } from "../src/vehicle.ts";
 import { VILLAGER_RADIUS } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const DT = 1 / 30;

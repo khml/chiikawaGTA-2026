@@ -1,20 +1,22 @@
-// 広げた草原の外側の街並みの見た目。配置は outskirts.js が決める。
+// 広げた草原の外側の街並みの見た目。配置は outskirts.ts が決める。
 // 描く回数を抑えるため、同じ形は地区ごとにまとめて描き、建物は近くどうしを1つの形にする。
 // 起動が延びるので、角の丸い箱は使わず、部品の形は1つを使い回す。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { coarseOf, rememberCoarse } from "../../coarse.js";
-import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.js";
-import { PASSAGE_HALF } from "../../scenery.js";
+import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.ts";
+import { PASSAGE_HALF } from "../../scenery.ts";
 import { InkMaterial } from "../../materials.js";
 import { flat, growGrass, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, toon } from "../../style.js";
+import { boulevardGround } from "./boulevard-view.js";
 import { buildNooks } from "./nooks-view.js";
 import { busStopSigns } from "./bus-view.js";
-import { districtOf } from "./outskirts.js";
+import { districtOf } from "./outskirts.ts";
 import { buildShopping } from "./shopping-view.js";
 import { buildTower } from "./tower-view.js";
 
@@ -112,12 +114,12 @@ function scatterShape(scene, geometry, spots, { ink, shadow = false } = {}) {
   mesh.computeBoundingSphere();
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  scene.add(keepStill(mesh));
   if (!ink) return;
   const line = new THREE.InstancedMesh(geometry, new InkMaterial(ink), spots.length);
   line.instanceMatrix = mesh.instanceMatrix;
   line.boundingSphere = mesh.boundingSphere;
-  scene.add(line);
+  scene.add(keepStill(line));
 }
 
 /** 置き場所の違う形を1つにまとめる。items は [形, 行列] の並び。遠くで使う粗い形も引き継ぐ。 */
@@ -159,16 +161,19 @@ function neighbours(houses) {
   return groups;
 }
 
-function houses(spots, scene) {
+function* houses(spots, scene) {
   const shapes = new Map();
   const shapeOf = (color) => shapes.get(color) ?? shapes.set(color, house({ color })).get(color);
   const panes = houseLights().geometry;
-  return neighbours(spots).map((group) => {
+  const meshes = [];
+  for (const group of neighbours(spots)) {
     const matrices = group.map(({ x, z, face }) => matrixOf({ x, z, turn: face }));
     const mesh = place(joined(group.map(({ color }, i) => [shapeOf(color), matrices[i]])), scene);
     mesh.add(litPane(mergeGeometries(matrices.map((matrix) => panes.clone().applyMatrix4(matrix)))));
-    return mesh;
-  });
+    meshes.push(mesh);
+    yield;
+  }
+  return meshes;
 }
 
 // 大きな建物。正面は +Z
@@ -425,7 +430,7 @@ function openSpaces(outskirts, scene) {
       flat(slab({ minX: x, maxX: x + 0.14, minZ: lot.minZ + 0.5, maxZ: lot.minZ + 3.8 }), WHITE, 0.0135, scene, 0.5);
     }
   }
-  const { shopping, tower, busStops, boulevard, alleys } = reserved;
+  const { shopping, tower, busStops, alleys } = reserved;
   flat(slab(shopping), "#ead9ae", 0.0115, scene, 0.5);
   for (const { x, z, r } of flowerbeds) flat(puddle({ x, z, rx: r, rz: r }, 0.05), "#cfae86", 0.0118, scene);
   flat(puddle({ ...tower, rx: tower.r, rz: tower.r }, 0.03), "#ead9ae", 0.0118, scene);
@@ -439,21 +444,11 @@ function openSpaces(outskirts, scene) {
       flat(puddle({ ...at, rx: 0.45, rz: 0.45 }, 0.1, i), STONE, 0.0122, scene, 0.6);
     }
   }
-  // 大通りになる直線の、中央の点線
-  for (let x = boulevard.from.x + 2; x < boulevard.to.x; x += 3.4) {
-    if (Math.abs(x - boulevard.junction.x) < 4) continue;
-    flat(slab({ minX: x, maxX: x + 1.6, minZ: boulevard.from.z - 0.08, maxZ: boulevard.from.z + 0.08 }), WHITE, 0.021, scene, 0.5);
-  }
-
   const ring = (center, r, count) => Array.from({ length: count }, (_, i) => {
     const a = (i / count) * Math.PI * 2;
     return { x: center.x + Math.cos(a) * r, z: center.z + Math.sin(a) * r, turn: i };
   });
-  const beds = [
-    ...flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]),
-    ...[2.9, -2.9].flatMap((side) => Array.from({ length: 26 }, (_, i) => ({ x: boulevard.from.x + 2 + i * 2.9, z: boulevard.from.z + side * 1.35, turn: i }))
-      .filter(({ x }) => Math.abs(x - boulevard.junction.x) > 4.5)),
-  ];
+  const beds = flowerbeds.flatMap((bed) => [...ring(bed, bed.r - 0.4, Math.round(bed.r * 6)), ...ring(bed, bed.r - 1.2, Math.round(bed.r * 3))]);
   scatterShape(scene, flowerTuft(["#f59aae", "#ffd65c"]), beds);
 }
 
@@ -463,14 +458,14 @@ function openSpaces(outskirts, scene) {
  */
 function shadowGround(half, scene) {
   flat(slab({ minX: -half, maxX: half, minZ: -half, maxZ: half }), "#cbe0a2", 0.0015, scene);
-  for (const side of Object.keys(SIDES)) {
+  for (const side of /** @type {import("../../layout.ts").Side[]} */ (Object.keys(SIDES))) {
     const [a, b] = [outward(side, half, -PASSAGE_HALF), outward(side, half + PASSAGE_LENGTH, PASSAGE_HALF)];
     flat(slab({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }), "#cbe0a2", 0.0015, scene);
   }
 }
 
 /** 外側の街並みを置き、キャラクターを隠したら半透明にする物を返す。 */
-export function buildOutskirts(area, scene) {
+export function* buildOutskirts(area, scene) {
   const { outskirts } = area;
   const outside = (p) => Math.max(Math.abs(p.x), Math.abs(p.z)) > HALF_SIZE - 2;
   shadowGround(area.half, scene);
@@ -483,24 +478,36 @@ export function buildOutskirts(area, scene) {
     const spot = { x: Math.cos(a) * r, z: Math.sin(a) * r, rx: size * 1.4, rz: size };
     if (outside(spot)) flat(puddle(spot, 0.1, i), i % 3 ? "#bfd894" : "#d8e8b4", 0.003 + (i % 3) * 0.0015, scene);
   }
+  yield;
   // いまの草原の草の生え方を変えないよう、外側だけに別に生やす
   const grows = (p) => outside(p) && !paved.some(({ minX, maxX, minZ, maxZ }) => p.x > minX && p.x < maxX && p.z > minZ && p.z < maxZ);
   growGrass(area, scene, grows, { reach: area.half - 3, tufts: Math.round(area.half * 30), daisies: 0 });
+  yield;
 
   flat(ribbon(outskirts.creek, 0.95, 0.2), "#7fa6a0", 0.0112, scene, 0);
   flat(ribbon(outskirts.creek, 0.7, 0.15), "#9fd8e6", 0.0116, scene, 0);
   openSpaces(outskirts, scene);
+  boulevardGround(area, scene);
+  yield;
   fields(outskirts.fields, scene);
   reeds(outskirts.ponds, scene);
+  yield;
   for (const [district, group] of byDistrict(outskirts.trees)) {
     scatterShape(scene, shape(TREES[district]), group, { ink: "#6f8f5c", shadow: true });
+    yield;
   }
   for (const [district, group] of byDistrict(outskirts.flowers)) scatterShape(scene, flowerTuft(BLOOMS[district]), group);
+  yield;
   lamps(outskirts, scene);
   busStopSigns(outskirts.reserved.busStops, scene);
-  transitions(outskirts.transitions, scene);
-  return [
-    ...houses(outskirts.houses, scene), ...props(outskirts.props, scene), ...buildShopping(scene),
-    ...buildTower(outskirts.reserved.tower, scene), ...buildNooks(scene),
-  ];
+  // 森への通路は川をまたぐので、飾りが水の中に立たないようにする
+  transitions(outskirts.transitions.filter((spot) => !(area.toRiver?.(spot) < 1.5)), scene);
+  yield;
+  const tall = [...(yield* houses(outskirts.houses, scene)), ...props(outskirts.props, scene)];
+  yield;
+  tall.push(...(yield* buildShopping(scene)));
+  yield;
+  tall.push(...buildTower(outskirts.reserved.tower, scene));
+  yield;
+  return [...tall, ...buildNooks(scene)];
 }

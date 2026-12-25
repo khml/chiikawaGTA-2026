@@ -1,4 +1,4 @@
-// 描画に依存しない、食事の決まり。品と値段、効き目、食べられる条件を持つ。場所は各エリアの area.js にある。
+// 描画に依存しない、食事の決まり。品と値段、効き目、食べられる条件を持つ。場所は各エリアの area.ts にある。
 
 import type { Point } from "./movement.ts";
 
@@ -23,6 +23,10 @@ export const DISHES: Record<string, Dish> = {
   candy: { name: "わたあめ", price: 40, effect: "jump" },
   apple: { name: "りんごあめ", price: 40, effect: "jump" },
   crepe: { name: "クレープ", price: 40, effect: "jump" },
+  // 里の石がまで自分で焼いた物。材料を集めるので、代金はかからない
+  petalbread: { name: "花びらパン", price: 0, effect: "reach" },
+  teacookie: { name: "お茶のクッキー", price: 0, effect: "speed" },
+  flowercake: { name: "花茶ケーキ", price: 0, effect: "jump" },
 };
 
 export const EFFECTS: Record<EffectKind, { label: string; note: string }> = {

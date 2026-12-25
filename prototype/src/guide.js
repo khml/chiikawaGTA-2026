@@ -1,5 +1,5 @@
 // タッチ画面の操作の案内。初めての操作のときに短く出し、「☰」から見直せる。
-import { drivingInput, isTouchMode } from "./touch.js";
+import { drivingInput, isTouchMode, onPress } from "./touch.js";
 
 export const TIP_SECONDS = 10;
 /** なぞったとみなす指の移動。触れただけの揺れで、案内が消えないようにする。 */
@@ -44,7 +44,7 @@ function watchFingers(canvas, done) {
 }
 
 /** addItem は「☰」に項目を足す関数。返す update を毎フレーム呼ぶ。 */
-export function createGuide(canvas, addItem) {
+export function createGuide(canvas, addItem, trailing) {
   const card = byId("guide");
   const all = byId("guide-all");
   const tips = new Tips();
@@ -56,13 +56,22 @@ export function createGuide(canvas, addItem) {
     group.append(Object.assign(document.createElement("b"), { textContent: heading }), ...Object.values(TIPS[mode]).map(line));
     all.append(group);
   }
+  // 「☰」は、背の低い画面で項目がちょうど収まっている。1つでも足すと右のボタンに重なるので、ここに置く
+  const camera = document.createElement("button");
+  const describe = () => (camera.textContent = `視点が付いてくる：${trailing.on ? "入" : "切"}`);
+  onPress(camera, () => {
+    trailing.toggle();
+    describe();
+  });
+  describe();
+  all.append(camera);
   // 見直しは依頼の1行の場所に重ねるので、開いている間は1行を隠す
   const review = (open) => {
     all.hidden = !open;
     document.body.classList.toggle("reviewing", open);
   };
   addItem(() => review(true)).textContent = "操作の説明";
-  addEventListener("pointerdown", () => review(false), true);
+  addEventListener("pointerdown", (event) => event.target === camera || review(false), true);
 
   let shown = "";
   return {

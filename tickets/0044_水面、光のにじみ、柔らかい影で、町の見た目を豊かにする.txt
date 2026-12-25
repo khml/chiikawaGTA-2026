@@ -45,3 +45,29 @@ blocks: []
 
 ## チケットステータス
 未着手
+
+## 残っていること
+
+2026-12-24に、版15472fcで受け入れ基準と証拠を突き合わせ直した。行番号はこの版のもの。実装、テスト、文書がそろうのは、4件のうち1件（基準3）。全部はそろっていないので、基準の欄は変えていない。
+
+| 基準 | 実装 | テスト | 文書 | commit | 状況 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | `prototype/src/drawing.js:63`、`prototype/src/water-surface.js:36` | なし | `prototype/README.md:210` | 6712b73 | 写真で確かめた（`docs/looks.md:22`、2026-12-24）。影とにじむ光を見分けられる |
+| 2 | `prototype/src/style.js:13` | なし | `docs/product/product-2.0.md:39` | 6712b73 | 写真で確かめた（`docs/looks.md:11`、`docs/looks.md:25`、2026-12-24）。1.2と同じ |
+| 3 | `prototype/src/quality.ts:13` | `prototype/test/quality.test.js:19`、`prototype/test/quality.test.js:53` | `prototype/README.md:203` | 6712b73 | 3つそろう。「遊びは変わらない」は、画質の段階（`Level`）が画素の倍率、影、にじみだけを持つことによる |
+| 4 | `prototype/src/drawing.js:2` | なし | `prototype/README.md:211` | なし | 効果ごとの1コマの時間の記録がない |
+
+### 確かめた結果
+
+- 計算（15472fc、2026-12-24）: `npm test` の全件1609件、不合格0、exit 0。`npm run typecheck` はexit 0
+- 今のmainはこのあと0091〜0094が入り、b7c3c46で144本、2732件が合格（名前の内訳は手元にない）。手元ではブラウザの確認を流していない
+
+### 足りないもの
+
+- 基準1と2: 写真
+- 基準4: 効果ごとの時間の記録
+
+### 再開の条件
+
+- 写真を撮って見る: 海辺、お祭り広場、大きな森の昼と夜を、`#quality=0` と `#quality=3` で390×844（12枚）。輪郭線は同じ場面を1.2の版でも撮る（2026-12-24に済み。`docs/looks.md`）
+- 数字を測る: にじみ、影、画素の倍率を1つずつ切り替えて、1コマの時間を記録する

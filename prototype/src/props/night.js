@@ -3,12 +3,19 @@
 import * as THREE from "three";
 import { LIGHT_TONES } from "./car-parts.js";
 
+/** 車の後ろの灯りの、夜の色。 */
+export const TAIL_LIGHT = "#ff5a50";
+
 const lamps = new Set();
 const color = new THREE.Color();
+/** 塗り終えた明るさと、そのときの灯りの数。町は後から建つので、数も見る。 */
+const painted = { amount: NaN, count: 0 };
 
 function lamp(night, day, options) {
   const material = new THREE.MeshBasicMaterial(options);
   material.userData.glow = true;
+  // 同じ色に移り変わる灯りを、まとめて描く側が見分ける
+  material.userData.tones = `${night} ${day}`;
   material.visible = false;
   lamps.add({ material, night: new THREE.Color(night), day: new THREE.Color(day) });
   return material;
@@ -16,6 +23,8 @@ function lamp(night, day, options) {
 
 /** 夜の深さ（0〜1）に合わせて、灯りをともす。 */
 export function setLamps(amount) {
+  if (painted.amount === amount && painted.count === lamps.size) return;
+  Object.assign(painted, { amount, count: lamps.size });
   for (const { material, night, day } of lamps) {
     material.visible = amount > 0.02;
     material.color.copy(day).lerp(color.copy(night), amount);
@@ -26,6 +35,9 @@ export function setLamps(amount) {
 /** 窓のように、昼の色から灯りの色へ変わる面。 */
 export const litPane = (geometry, night = "#ffd57a", day = "#a9dcec") =>
   new THREE.Mesh(geometry, lamp(night, day));
+
+/** 灯りの色を頂点に持つ形のための素材。色の違う灯りを、まとめて描く。 */
+export const paintedLamp = () => lamp("#ffffff", "#ffffff", { vertexColors: true });
 
 /** 地面や壁にこぼれる、まるい明かり。縁へ向かって消える。 */
 export function glowDisc(rx, rz, tone = "#6b5224") {
@@ -46,7 +58,7 @@ const lensOf = (night, day, pool) => ({ lens: lamp(night, day), pool: glowDisc(1
 
 function prepare() {
   lights ??= {
-    tail: lamp("#ff5a50", "#e0474c"),
+    tail: lamp(TAIL_LIGHT, "#e0474c"),
     lensShape: new THREE.SphereGeometry(0.135, 12, 8),
     tailShape: new THREE.SphereGeometry(0.1, 10, 6),
     tones: Object.fromEntries(Object.entries(LIGHT_TONES).map(([id, { night, lens, pool }]) => [id, lensOf(night, lens, pool)])),

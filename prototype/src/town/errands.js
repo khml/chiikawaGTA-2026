@@ -10,7 +10,7 @@ import { groundAt } from "../terrain.ts";
 /**
  * 依頼をやめるボタンと、「☰」の項目。依頼の途中でなければ、同じボタンは掲示板の案内をやめる。
  * @param {{
- *   around: import("./surroundings.js").Surroundings, notice: ReturnType<typeof import("../notice-panel.js").createNotice>,
+ *   around: import("./surroundings.ts").Surroundings, notice: ReturnType<typeof import("../notice-panel.js").createNotice>,
  *   hud: import("../hud.js").MissionHud, addItem: (action: () => void) => HTMLElement,
  * }} parts
  */
@@ -38,7 +38,7 @@ const MAP_SECONDS = 1 / 20 - 0.001;
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, screens: import("./screens.js").Screens,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, screens: import("./screens.ts").Screens,
  *   scene: import("three").Scene, camera: any, clock: import("../daytime.ts").DayClock, shop: import("../shop.ts").Shop,
  *   hud: import("../hud.js").MissionHud, markers: import("../markers.js").Markers, minimap: import("../minimap.js").Minimap,
  *   guide: ReturnType<typeof import("../guide.js").createGuide>, held: any,
