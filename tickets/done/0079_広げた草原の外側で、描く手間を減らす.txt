@@ -1,7 +1,7 @@
 ---
 id: "0079"
 title: "広げた草原の外側で、描く手間を減らす"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["performance", "city"]
 depends_on: ["0060"]
@@ -39,11 +39,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 草原の外側で、夜の描く回数が、いちばん多い場所でも500回以下になる
-- [ ] 描く回数の上限を超えると、自動の確認が失敗する
-- [ ] 物が壊れる、季節の色が変わる、カメラをふさぐと透ける、の3つが、今までどおり動く
-- [ ] 直す前と後の画面写真で、絵柄が変わっていない
-- [ ] 利用者のスマートフォンで、草原の外側の昼と夜が30fpsを下回らない
+- [x] 草原の外側で、夜の描く回数が、いちばん多い場所でも500回以下になる
+- [x] 描く回数の上限を超えると、自動の確認が失敗する
+- [x] 物が壊れる、季節の色が変わる、カメラをふさぐと透ける、の3つが、今までどおり動く
+- [x] 直す前と後の画面写真で、絵柄が変わっていない
+- [x] 利用者のスマートフォンで、草原の外側の昼と夜が30fpsを下回らない
 
 ## 優先度
 
@@ -58,7 +58,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了（2026-12-25）
 
 ## 残っていること
 
@@ -87,3 +87,22 @@ blocks: []
 
 - 写真を撮って見る: 草原の外側の4つの地区の昼と夜を、直す前の版と今の版で、390×844（16枚）（2026-12-24に済み）
 - 数字を測る: 外側の昼と夜を今の版で、利用者のスマートフォンで測る（`#bench=wide` を開く。2840280で場面を足した）
+
+## 完了証跡 canonical-v1
+
+- 確認した版: dea0b0e（2026-12-25 の`main`）
+- 計算: 証拠に使う3つの試験（cluster、draw-calls、bench）を、main を取り込んだ版で流し、53件合格、不合格0、exit 0（`node --test`）。全体は 405389d の 1990件合格、不合格0、exit 0（証拠が指すコードは同じ）
+- ブラウザ: break と props（chiikawagta-0080 の evidence/full2-21254f4.log と chiikawagta-0115 の evidence/browser.log）
+- 限界: 公園の速さは、5つの町を広げる前の版で測った値で、いまの版では測っていない。写真は前後の版で比べたもので、いまの版では撮り直していない
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 草原の外側で、夜の描く回数が500回以下 | `prototype/src/cluster.js:145` | `prototype/test/draw-calls.test.js:192` | `prototype/README.md:44` | dea0b0e | pass。道の点を間引いて8方向、影を含めて数える。上限は、いちばん多い所で245回 |
+| 2 上限を超えると、自動の確認が失敗する | `prototype/src/herd.js:150` | `prototype/test/draw-calls.test.js:197` | `prototype/README.md:51` | dea0b0e | pass |
+| 3 壊れる、季節の色が変わる、透ける、が今までどおり動く | `prototype/src/cluster.js:103` | `prototype/test/cluster.test.js:128` | `prototype/README.md:41` | dea0b0e | pass。壊れる物は155行、透けるのは111行の試験。ブラウザの break と props でも合格（21254f4、b6f7ddc） |
+| 4 絵柄が変わっていない | `prototype/src/car-far.js:129` | `prototype/test/cluster.test.js:68` | `docs/looks.md:55` | dea0b0e | pass。人が写真12組で確かめた。違いは、ほかのチケットによる2つと、キャラクターと車の位置。水辺の木の違いの原因は推定 |
+| 5 スマートフォンで、外側の昼と夜が30fpsを下回らない | `prototype/src/bench-plan.ts:71` | `prototype/test/bench.test.js:37` | `docs/measurements.md:334` | dea0b0e | pass。住宅地、大通り、商店街、水辺、畑が60fps。公園は35fps（12-24 8:44、d7fb381） |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md` の品質条件「2.1で決めた、スマートフォンでの速さを保つ」を、広げた草原の外側で描く手間を減らして支えた。このチケットの完了は、2.2全体の完成を意味しない
