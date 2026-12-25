@@ -130,6 +130,7 @@ function enter(scene, game, crew) {
   const weather = game.features.get("weather");
   // 測る日の季節で景色が変わらないようにする
   weather.choose(scene.season ?? "summer");
+  weather.leaveOut(scene.bare ?? []);
   weather.set(scene.sky ?? "sunny");
   game.clock.set(scene.night ? NIGHT_TIME : 0);
   game.characters.forEach((c, i) => c.position.set(x + (i % 2) * 0.9, 0, z + (i >> 1) * 0.9));
@@ -227,14 +228,14 @@ export function createBench(kind, seconds) {
         if (!quality.pinned) quality.restore({ level: startLevel, coarse });
         quality.reset();
         const scene = scenes[run.index];
-        if (!plan.adapts) leaveOut(scene.without);
+        if (!plan.adapts) leaveOut(scene);
         if (scene.draws) quality.apply(scene.draws);
         drive = enter(scene, game, crew);
       }
 
-      /** 比べる間に画質が変わると、抜いた仕事の分か画質の分か分からないので、いちばん低い段階にそろえる。 */
-      function leaveOut(without) {
-        quality.pin(LEVELS.length - 1);
+      /** 比べる間に画質が変わると、抜いた仕事の分か画質の分か分からないので、段階を固定する。 */
+      function leaveOut({ without, level = LEVELS.length - 1, coarse }) {
+        quality.pin(level, coarse);
         frames.without = without;
       }
 
