@@ -3,7 +3,7 @@ import { nook, type NookTown } from "../../nook-types.ts";
 
 export const FOREST_NOOKS: NookTown = {
   id: "forest",
-  name: "森",
+  name: "大きな森",
   places: [
     nook("forest-post", -45, -25.5, "葉っぱのゆうびん箱", "葉っぱのお便りが、届いていた。", "木の上の家の、北のほう"),
     nook("forest-moss", -38.5, 30, "こけのおふとん", "ふかふかの苔が、だれかを待ってる。", "光るきのこの谷の、北がわ"),

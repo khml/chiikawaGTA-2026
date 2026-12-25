@@ -23,7 +23,7 @@ export const NOOKS: Nook[] = [
 
 export const MEADOW_NOOKS: NookTown = {
   id: "meadow",
-  name: "草原",
+  name: "まんなか町",
   places: NOOKS,
   // 前の版で配ったお礼なので、数と家具の id は変えない
   rewards: [
