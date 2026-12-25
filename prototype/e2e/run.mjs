@@ -24,6 +24,9 @@ const SCREENS = [
   [390, 664],
   [750, 330],
 ];
+// 遊びの流れの全部は、パソコンと縦のスマートフォンで確かめる。同じ流れをほかの画面で繰り返すと、全件の時間の多くを占める。
+// 印の付いた確認は、その画面でしか起きない不具合（はみ出し、重なり、指の操作）までを見て終える。画面ごとの差は、各ファイルの brief の所にある
+const brief = (phone) => Boolean(phone) && ![PHONES[0], SCREENS[0]].includes(phone);
 const extra = PAGE === "index" ? [] : Object.values(await import(`../src/areas/${PAGE}/index.js`));
 
 export const SUITES = [
@@ -33,10 +36,10 @@ export const SUITES = [
   { name: "shop" },
   { name: "villagers" },
   { name: "residents" },
-  ...[undefined, ...PHONES].map((phone) => ({ name: ["quests", phone?.join("x")].filter(Boolean).join("-"), file: "quests", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["quests", phone?.join("x")].filter(Boolean).join("-"), file: "quests", phone, brief: brief(phone) })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["room", phone?.join("x")].filter(Boolean).join("-"), file: "room", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["rooms", phone?.join("x")].filter(Boolean).join("-"), file: "rooms", phone })),
-  ...[undefined, ...PHONES].map((phone) => ({ name: ["works", phone?.join("x")].filter(Boolean).join("-"), file: "works", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["works", phone?.join("x")].filter(Boolean).join("-"), file: "works", phone, brief: brief(phone) })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["nooks", phone?.join("x")].filter(Boolean).join("-"), file: "nooks", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["decor", phone?.join("x")].filter(Boolean).join("-"), file: "decor", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["hunt", phone?.join("x")].filter(Boolean).join("-"), file: "hunt", phone, hash: "#area=field" })),
@@ -102,7 +105,7 @@ export const SUITES = [
   { name: "borrow-mission-meadow", file: "borrow-mission", hash: "#area=meadow" },
   { name: "borrow-errand-forest", file: "borrow-mission", hash: "#area=forest&do=errand" },
   { name: "night" },
-  ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone })),
+  ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone, brief: brief(phone) })),
   ...[...Object.values(AREAS), ...extra].flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({
     name: ["budget", id, phone?.join("x")].filter(Boolean).join("-"), file: "budget", phone, hash: `#to=${id}`,
   }))),
@@ -135,8 +138,8 @@ export const SUITES = [
     name: ["sea-play-beach", phone?.join("x")].filter(Boolean).join("-"), file: "sea-play", phone, hash: "#area=beach",
   })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["clothes", phone?.join("x")].filter(Boolean).join("-"), file: "clothes", phone })),
-  ...[undefined, ...SCREENS, PHONES[1], PHONES[2]].map((phone) => ({ name: ["photo", phone?.join("x")].filter(Boolean).join("-"), file: "photo", phone })),
-  ...[undefined, ...PHONES].map((phone) => ({ name: ["notice", phone?.join("x")].filter(Boolean).join("-"), file: "notice", phone })),
+  ...[undefined, ...SCREENS, PHONES[1], PHONES[2]].map((phone) => ({ name: ["photo", phone?.join("x")].filter(Boolean).join("-"), file: "photo", phone, brief: brief(phone) })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["notice", phone?.join("x")].filter(Boolean).join("-"), file: "notice", phone, brief: brief(phone) })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["field-guide", phone?.join("x")].filter(Boolean).join("-"), file: "field-guide", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["friends", phone?.join("x")].filter(Boolean).join("-"), file: "friends", phone })),
   // 1本が長くならないよう、話す相手ごとに分ける。小さい画面は収まりだけを見る
@@ -150,9 +153,9 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["daily", phone?.join("x")].filter(Boolean).join("-"), file: "daily", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["welcome", phone?.join("x")].filter(Boolean).join("-"), file: "welcome", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["resume", phone?.join("x")].filter(Boolean).join("-"), file: "resume", phone })),
-  ...[undefined, ...PHONES].map((phone) => ({ name: ["route", phone?.join("x")].filter(Boolean).join("-"), file: "route", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["route", phone?.join("x")].filter(Boolean).join("-"), file: "route", phone, brief: brief(phone) })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["routine", phone?.join("x")].filter(Boolean).join("-"), file: "routine", phone })),
-  ...[undefined, ...PHONES].map((phone) => ({ name: ["save", phone?.join("x")].filter(Boolean).join("-"), file: "save", phone })),
+  ...[undefined, ...PHONES].map((phone) => ({ name: ["save", phone?.join("x")].filter(Boolean).join("-"), file: "save", phone, brief: brief(phone) })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["loose", phone?.join("x")].filter(Boolean).join("-"), file: "loose", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tumble", phone?.join("x")].filter(Boolean).join("-"), file: "tumble", phone, hash: "#area=field" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["weather", phone?.join("x")].filter(Boolean).join("-"), file: "weather", phone })),
@@ -235,16 +238,18 @@ async function main() {
   const queue = [...suites];
   async function work() {
     for (let next; (next = queue.shift());) {
-      const { name, file = name, phone, hash = "" } = next;
+      const { name, file = name, phone, brief: short, hash = "" } = next;
       const { default: suite } = await import(`./${file}.mjs`);
       const shots = options.shots && at(`../test-results/${name}/`);
-      const { results, seconds } = await runSuite(suite, { page: game.href + hash, shots, phone });
+      const { results, seconds } = await runSuite(suite, { page: game.href + hash, shots, phone, brief: short });
       const bad = results.filter((result) => !result.passed);
       passed += results.length - bad.length;
       failed += bad.length;
       // 写真を撮ると遅くなるので、目安には撮らないときの時間だけを使う
       if (!shots) times[name] = seconds;
-      console.log(`${bad.length ? "✖" : "✔"} ${name}（${results.length - bad.length}/${results.length}、${seconds}秒）`);
+      console.log(`${bad.length ? "✖" : "✔"} ${name}（${results.length - bad.length}/${results.length}、${seconds}秒${short ? "、表示と操作だけ" : ""}）`);
+    // 絞った画面に何が残っているかを、記録だけで確かめられるようにする
+    if (short) console.log(`  見た項目: ${results.filter(({ passed }) => passed).map(({ name }) => name).join("／")}`);
       bad.forEach((result) => console.log(`  ✖ ${result.name}\n    ${result.detail}`));
     }
   }

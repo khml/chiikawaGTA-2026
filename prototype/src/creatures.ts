@@ -13,10 +13,10 @@ type Entry = [name: string, place: string, time: Time, hint: string, shape: stri
 export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい", ...TIDE_KIND };
 
 export const PLACES: Record<string, string> = {
-  pond: "草原の池",
+  pond: "町の池",
   sea: "海辺の岸",
   pier: "海辺の桟橋",
-  meadow: "草原の草木",
+  meadow: "町の草木",
   field: "野原の草木",
   forest: "森の草木",
   sand: "貝ひろい",

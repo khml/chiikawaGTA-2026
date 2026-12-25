@@ -27,11 +27,11 @@ export const TOUR_SPEED = 5;
 /** 停まる順。x, z は町の中心から。草原のバス停（outskirts.ts）と離し、2台が同じ所で待ち合わないようにする。 */
 const STOPS = [
   { id: "tour-field", town: "field", name: "草むしりの野原", x: 4.7, z: 28.8, heading: Math.PI },
-  { id: "tour-north", town: "meadow", name: "草原の北口", x: 6.5, z: -39.8, heading: Math.PI / 2 },
+  { id: "tour-north", town: "meadow", name: "まんなか町の北口", x: 6.5, z: -39.8, heading: Math.PI / 2 },
   { id: "tour-festival", town: "festival", name: "お祭り広場", x: -32.2, z: 4.7, heading: Math.PI / 2 },
   { id: "tour-beach", town: "beach", name: "海辺", x: -4.7, z: -27.6, heading: 0 },
-  { id: "tour-south", town: "meadow", name: "草原の南口", x: -6.8, z: 42, heading: -1.64 },
-  { id: "tour-forest", town: "forest", name: "森", x: 27.9, z: -2.7, heading: -Math.PI / 2 },
+  { id: "tour-south", town: "meadow", name: "まんなか町の南口", x: -6.8, z: 42, heading: -1.64 },
+  { id: "tour-forest", town: "forest", name: "大きな森", x: 27.9, z: -2.7, heading: -Math.PI / 2 },
 ];
 
 /** 乗り場の、世界の場所と、ある町（town）。 */

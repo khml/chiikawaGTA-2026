@@ -1,13 +1,14 @@
 // 掲示板で依頼を選び、案内に従って始めて終えるまでを操作で確かめる。続けて、自動操縦で5つの級を受ける。
 import { meadow } from "../src/areas/meadow/area.ts";
 import { RANKS } from "../src/notice-board.ts";
+import { covered, spilled } from "./fits.mjs";
 import { createPilot } from "./pilot.mjs";
 
 const { notice: BOARD } = meadow;
 const WEEDING = "草むしり";
 
 export default async function (tools) {
-  const { adv, check, ev, go, ok, phone, reload, shot, wait, middleOf, cmd } = tools;
+  const { adv, brief, check, ev, go, ok, phone, reload, shot, wait, middleOf, cmd } = tools;
   const pilot = createPilot(tools);
   const press = async (selector, index = 0) => {
     await ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].scrollIntoView({block:'nearest'})`);
@@ -46,6 +47,10 @@ export default async function (tools) {
     return game.areas.every(a=>a.missions.every(m=>shown.includes(m.title)))&&shown.includes('ラーメン屋のお手伝い')})()`);
   await ok("夜だけの依頼は、理由を示して選べない", "(()=>{const b=document.querySelector('[aria-label=\"案内する：夜の宝探し\"]');return b.disabled&&b.closest('li').textContent.includes('暗くなると')})()");
   await ok("ボタンは40px以上で、横にはみ出さない", `[...document.querySelectorAll('#notice button')].every(b=>{const r=b.getBoundingClientRect(),p=document.getElementById('notice').getBoundingClientRect();return r.height>=39.5&&r.left>=p.left&&r.right<=p.right+1})`);
+  const hidden = await ev(covered("#notice button"));
+  check("どのボタンも、送ると、ほかの部品に隠れずに押せる", !hidden, hidden);
+  const wide = await ev(spilled("#notice"));
+  check("文字が枠からはみ出さない", !wide, wide);
   await shot("1board");
 
   await choose(`案内する：${WEEDING}`);
@@ -61,6 +66,8 @@ export default async function (tools) {
     await press("#menu [data-e2e=notice]");
     await ok("「☰」からも掲示板を開ける", "game.notice.open");
   } else await open();
+  // 依頼を終えるまでの道のりと、級の時間は、画面の大きさを使わない
+  if (brief) return;
   await choose(`案内する：${WEEDING}`);
 
   const start = await ev(`game.areas[0].missions.find(m=>m.title==='${WEEDING}').start`);

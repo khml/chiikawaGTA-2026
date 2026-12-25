@@ -105,7 +105,7 @@ const books = [[9, 4], [10, -2], [3, 12], [-13, 4], [-5, -14], [16, -4]].map(([x
 missions.push({
   title: "迷子の本さがし", from: "bookseller", start: atStall, seconds: 200, reward: 250,
   stages: [
-    { text: "草原に落ちた本を6冊、歩いてひろおう", short: "本を6冊ひろう", kind: "book", onFoot: true, radius: 0.9, targets: books },
+    { text: "まんなか町に落ちた本を6冊、歩いてひろおう", short: "本を6冊ひろう", kind: "book", onFoot: true, radius: 0.9, targets: books },
     { text: "本屋さんへ返そう", short: "本屋へ返す", carry: true, onFoot: true, targets: [atStall] },
   ],
 });
@@ -167,7 +167,7 @@ const solids = [
 
 /** 草原の真ん中の60m四方。広げた草原でも、この中身はそのまま残る。 */
 export const baseMeadow = {
-  id: "meadow", name: "草原", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
+  id: "meadow", name: "まんなか町", ...network, circuits, parking, shop, notice, ponds: [pond], log, arch,
   /** よそのエリアから届く荷物の受け取り場所。 */
   doorstep: roadside("E", "F", 0.76, -0.8),
   landmarks: [...landmarks, bookshop], plants, solids, residents, meals, quests, missions, villagers: 8, traffic: 4,

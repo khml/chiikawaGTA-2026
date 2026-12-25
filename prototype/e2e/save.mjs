@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CREATURES } from "../src/creatures.ts";
 import { ALL_SPOTS } from "../src/decor.ts";
+import { covered, spilled } from "./fits.mjs";
 
 const LOAD_TRIES = 120;
 
@@ -19,7 +20,7 @@ async function serve() {
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => (server.closeAllConnections(), server.close()) };
 }
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, wait }) {
+export default async function ({ adv, brief, check, cmd, ev, middleOf, ok, phone, shot, wait }) {
   const work = mkdtempSync(join(tmpdir(), "chiikawa-save-"));
   const [first, second] = [await serve(), await serve()];
 
@@ -69,11 +70,17 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await press("#save-press");
     await ev("document.getElementById('save-press')?.removeAttribute('id')").catch(() => {});
   };
-  const fits = () => ok("画面からはみ出さず、押す所は40px以上", `(() => {
+  const fits = async () => {
+    const hidden = await ev(covered("#save button"));
+    check("どのボタンも、送ると、ほかの部品に隠れずに押せる", !hidden, hidden);
+    const wide = await ev(spilled("#save"));
+    check("文字が枠からはみ出さない", !wide, wide);
+    await ok("画面からはみ出さず、押す所は40px以上", `(() => {
     const panel = document.getElementById('save'), box = panel.getBoundingClientRect();
     return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight + .5 && panel.scrollWidth <= panel.clientWidth
       && [...panel.querySelectorAll('button')].filter(b => b.getClientRects().length)
         .every(b => { const r = b.getBoundingClientRect(); return r.width >= 40 && r.height >= 39.5 }) })()`);
+  };
 
   // キーの順番は読み込みで変わるので、並べ直して比べる
   const records = () => ev(`JSON.stringify(Object.keys(localStorage).filter(k => k.startsWith('chiikawa-town')).sort()
@@ -126,7 +133,7 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
 
     const before = await records();
     const bad = join(work, "bad.json");
-    for (const [label, text] of [["こわれたファイル", "{"], ["新しい版のファイル", JSON.stringify({ format: "chiikawa-town-save", version: 99 })]]) {
+    for (const [label, text] of brief ? [] : [["こわれたファイル", "{"], ["新しい版のファイル", JSON.stringify({ format: "chiikawa-town-save", version: 99 })]]) {
       writeFileSync(bad, text);
       await ev("document.querySelector('#save [role=status]').textContent = ''");
       await choose(bad);
@@ -143,6 +150,12 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await fits();
     await shot("3confirm");
     check("確かめる前は、記録が変わらない", await records() === before);
+    // 記録の中身は、画面の大きさを使わない
+    if (brief) {
+      await button("やめる");
+      await ok("「やめる」を押すと、確かめる画面が閉じる", "document.getElementById('save-confirm').hidden && document.querySelector('#save [role=status]').textContent.includes('何も変えなかった')");
+      return;
+    }
 
     // 開き直す直前に古い状態を書き戻す遊びがあっても、読み込んだ記録が残ること
     await ev("addEventListener('pagehide', () => game.shop.save()); window.__before = true");
