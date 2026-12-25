@@ -85,6 +85,38 @@ export default async function (tools) {
       cars:game.cars.map((c,i)=>[i,...place(c.state),Math.round(c.damage.amount)]),
       traffic:game.traffic.circles.filter(near).map(place),people:game.villagers.circles.filter(near).map(place)})})()`);
 
+  /**
+   * 住人が気付いてから、ボタンに「依頼をきく」が出るまでの、いちばん長い秒数。測れなければ null。
+   * 時間だけを進める確認は、最後の刻みで間引きをやめるので、止めないと、何秒おきに写しても0秒になる。
+   */
+  async function answered(from, start, ask) {
+    const place = (dz) => ev(`game.characters[game.active].position.set(${start.x},0,${start.z + dz})`);
+    const seen = `[${ask},game.views.some(v=>v.villagers.list.some(o=>o.who===${JSON.stringify(from)}&&o.talking))]`;
+    const once = async (offset) => {
+      await place(4);
+      await adv(0.5);
+      for (let tick = 0; tick < offset; tick++) await adv(1 / 60);
+      if ((await ev(seen))[0]) return null;
+      await place(0);
+      let since = null;
+      for (let tick = 0; tick < 60; tick++) {
+        await adv(1 / 60);
+        const [shown, noticed] = await ev(seen);
+        if (noticed) since ??= tick;
+        if (shown) return since === null ? null : (tick - since) / 60;
+      }
+      return null;
+    };
+    await ev("game.features.hurry=()=>{}");
+    const waits = [];
+    // 写す番のどこで気付くかで待ち時間が変わる
+    for (let offset = 0; offset < 6; offset++) waits.push(await once(offset));
+    await ev("delete game.features.hurry");
+    await place(4);
+    await adv(0.2);
+    return waits.includes(null) ? null : Math.max(...waits);
+  }
+
   /** 受けた依頼を、画面の操作でやめる。 */
   async function quit() {
     const money = await ev("game.board.money");
@@ -119,7 +151,14 @@ export default async function (tools) {
     await adv(0.2);
     await go(start.x, start.z + 4);
     const ask = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";
+    if (!n) {
+      const seconds = await answered(from, start, ask);
+      check("住人が気付いてから0.2秒以内に、ボタンが「依頼をきく」になる", seconds !== null && seconds <= 0.2, `${seconds}秒`);
+    }
     await pilot.go(start, { until: ask });
+    await adv(0.1);
+    const [asks, line] = await ev(`[${ask},document.getElementById('mission-title').textContent]`);
+    check(`「${title}」の案内の1行は、ボタンと同じ住人を指す`, asks && line === `${voice.name}の依頼：${title}`, line);
     await ok(`「${title}」は、光に入っただけでは始まらない`, "!game.board.active");
     await take(from);
     const began = await toast();
