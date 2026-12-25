@@ -1,4 +1,5 @@
 import { DUSK_TIME, NIGHT_TIME } from "../src/daytime.ts";
+import { LEVELS } from "../src/quality.ts";
 
 // 見えない物を飛ばして描いた絵が、町じゅうの物を計算し直して描いた絵と、1点も違わない。
 const TURNS = 24;
@@ -8,7 +9,7 @@ const SPREAD = Array.from({ length: 15 }, (_, i) => [Math.sin(i * 2.4) * (5 + i 
 // 走る車は、カメラの目の前にいる間、もとから隠れる（src/town/frames.js の CAMERA_CLEARANCE）
 const CLEARANCE = 2.6;
 
-export default async function ({ check, draw, ev, wait }) {
+export default async function ({ check, draw, ev, rough, wait }) {
   await ev(`(()=>{
     let root=game.cars[0].object;while(root.parent)root=root.parent;
     const skip=root.updateMatrixWorld,usual=Object.getPrototypeOf(game.cars[0].object).updateMatrixWorld;
@@ -33,7 +34,7 @@ export default async function ({ check, draw, ev, wait }) {
   };
 
   // 日が暮れると、数十コマかけて準備してから、光がにじむ描き方へ移る。先に移しておくと、下の見比べの途中に重ならない
-  await ev(`game.clock.set(${DUSK})`);
+  await ev(`game.quality.apply(${JSON.stringify(rough(LEVELS[0]))});game.clock.set(${DUSK})`);
   await draw();
   const calls = [];
   for (let i = 0; i < 60; i++) {
@@ -41,6 +42,9 @@ export default async function ({ check, draw, ev, wait }) {
     calls.push(await ev("game.drawn.calls"));
   }
   check("日が暮れて描き方が変わる間、1コマも景色が消えない", Math.min(...calls) > Math.max(...calls) / 2, `${Math.min(...calls)}〜${Math.max(...calls)}回`);
+
+  // 粗い絵では、端だけ欠けた車を見落とす
+  await ev(`game.quality.apply(${JSON.stringify(LEVELS[0])})`);
 
   // 夕方は影がいちばん長く、夜は車が前の地面を照らす
   for (const [time, clock] of [["夕方", DUSK], ["夜", 300]]) {
