@@ -119,3 +119,11 @@ test("時間の目安は、記録がなければ不明、一部だけなら不�
   assert.equal(estimate(suites, { a: 600, b: 600 }, 2), "約10分");
   assert.equal(estimate([], {}, 2), "0分");
 });
+
+test("表示と操作だけを見る確認には、同じ流れの全部を行うスマートフォンの画面がある", () => {
+  const briefs = SUITES.filter(({ brief }) => brief);
+  assert.deepEqual([...new Set(briefs.map(({ file }) => file))].sort(), ["night", "notice", "photo", "quests", "route", "save", "works"]);
+  for (const { name, file } of briefs) {
+    assert.ok(SUITES.some((suite) => suite.file === file && suite.phone && !suite.brief), name);
+  }
+});

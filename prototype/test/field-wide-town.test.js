@@ -1,7 +1,7 @@
 // 90m四方にした野原を町に置いたときの決まり。
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BASE, byDistance, GOAL, SIZES } from "../src/area-sizes.ts";
+import { BASE, byDistance, SIZES } from "../src/area-sizes.ts";
 import { fieldArea } from "../src/areas/field/area.ts";
 import { MAZE, OUTER_SPOTS, PEN, WIDE_PARKING } from "../src/areas/field/wide-plan.ts";
 import * as AREAS from "../src/areas/index.js";
@@ -117,7 +117,7 @@ test("野原との配達の時間は、町が広がった道のりの分だけ�
   const { errand } = fieldArea;
   const delivery = field.missions.find(({ title }) => title === errand.title);
   assert.equal(delivery.seconds, byDistance(errand.seconds, ["field", "beach"]));
-  assert.ok(byDistance(errand.seconds, ["field", "beach"], { ...BASE, field: GOAL.field }) > errand.seconds);
+  assert.ok(byDistance(errand.seconds, ["field", "beach"], { ...BASE, field: SIZES.field }) > errand.seconds);
 });
 
 test("川は野原にかからず、西の道から船着き場まで歩いて行ける", () => {

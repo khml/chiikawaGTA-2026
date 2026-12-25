@@ -103,15 +103,21 @@ const YIELD_OVERLAP = 0.15;
 // 戻った車がすぐ走り出して向きがそろうよう、一番近い点より少し先をねらう
 const REJOIN_AHEAD = 1.5;
 
+/** 車線の作り方。offsetAt は道の中心の点ごとの左へのずれ、early と late は始まりと終わりで曲がり道へ余分にゆずる長さ。 */
+interface LaneShape { offsetAt?: (p: Point) => number; early?: number; late?: number }
+
 /** 道の真ん中の線 points から作る、左側の車線。分かれ目の手前で終わり、その先は曲がり道につなぐ。 */
-export function laneAlong(points: Point[]) {
+export function laneAlong(points: Point[], { offsetAt = () => LANE_OFFSET, early = 0, late = 0 }: LaneShape = {}) {
   const road = polyline(points);
-  const steps = Math.ceil((road.length - TURN_START * 2) / 0.4);
+  const from = TURN_START + early;
+  const span = road.length - from - TURN_START - late;
+  const steps = Math.ceil(span / 0.4);
   return polyline(Array.from({ length: steps + 1 }, (_, i) => {
-    const distance = TURN_START + ((road.length - TURN_START * 2) * i) / steps;
+    const distance = from + (span * i) / steps;
     const p = pointOn(road, distance);
     const left = leftOf(headingOn(road, distance));
-    return { x: p.x + left.x * LANE_OFFSET, z: p.z + left.z * LANE_OFFSET };
+    const offset = offsetAt(p);
+    return { x: p.x + left.x * offset, z: p.z + left.z * offset };
   }), { kind: "lane" as const });
 }
 

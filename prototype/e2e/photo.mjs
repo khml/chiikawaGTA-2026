@@ -1,6 +1,7 @@
 // カメラを構えて撮り、見返し、消し、おうちに飾る。PCはキーとマウス、スマホは指で行う。
 import { meadow } from "../src/areas/meadow/area.ts";
 import { PHOTO_MAX } from "../src/photos.ts";
+import { covered, crowding, spilled } from "./fits.mjs";
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };
@@ -21,13 +22,7 @@ const develop = (data) => `(async()=>{const i=new Image();i.src=${data};await i.
   for(let k=0;k<p.length;k+=4){const [r,g,b]=p.slice(k,k+3);colors.add((r>>4)*256+(g>>4)*16+(b>>4));if(r>220&&b>220&&g<40)marked++;if(r+g+b<30)dark++}
   return {width:i.width,height:i.height,colors:colors.size,marked,dark:dark/(p.length/4)}})()`;
 
-/** 表示中の部品のはみ出しと、押す部品どうしの重なり。 */
-const crowding = (root) => `(()=>{const shown=[...document.querySelectorAll('${root} button')].filter(b=>b.getClientRects().length);
-  const rects=shown.map(b=>[b.getAttribute('aria-label')||b.textContent,b.getBoundingClientRect()]);
-  return [...rects.filter(([,r])=>r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5).map(([n])=>n+'がはみ出す'),
-    ...rects.flatMap(([n,a],i)=>rects.slice(i+1).filter(([,b])=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5).map(([m])=>n+'と'+m))].join()})()`;
-
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, tap, up, wait }) {
+export default async function ({ adv, brief, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, tap, up, wait }) {
   const press = async (selector, index = 0) => {
     await ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].scrollIntoView({block:'nearest'})`);
     const [x, y] = await middleOf(selector, index);
@@ -69,7 +64,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await ok("構えると、操作中のキャラがカメラのほうを向く",
     "Math.abs(Math.atan2(Math.sin(game.characters[game.active].object.rotation.y-game.view.yaw),Math.cos(game.characters[game.active].object.rotation.y-game.view.yaw)))<0.1");
   await ok("構えている間は、地図や案内が消える", "['map','mission','help','characters','menu-button'].every(id=>!document.getElementById(id).getClientRects().length)");
-  check("構えているときの部品は、はみ出さず、重ならない", !(await ev(crowding("#photo"))), await ev(crowding("#photo")));
+  check("構えているときの部品は、はみ出さず、重ならない", !(await ev(crowding("#photo button"))), await ev(crowding("#photo button")));
   await shot("0camera");
 
   const view = () => ev("JSON.stringify([game.view.yaw.toFixed(2),game.view.distance.toFixed(2)])");
@@ -124,7 +119,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await press("#photo-shoot");
   await ok("12枚のときに撮ると、消す1枚を選ぶ画面になる", "!document.getElementById('album').hidden&&document.getElementById('album-guide').textContent.includes('消す1枚')");
   check("選ぶまでは、どれも消えない", (await ids()) === before.join());
-  check("アルバムの部品は、はみ出さず、重ならない", !(await ev(crowding("#album"))), await ev(crowding("#album")));
+  check("アルバムの部品は、はみ出さず、重ならない", !(await ev(crowding("#album button"))), await ev(crowding("#album button")));
   await shot("3full");
   await press("#album-list button", 2);
   await press("#album-replace");
@@ -134,7 +129,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await press("#photo-album");
   await press("#album-list button", 1);
   await ok("選んだ写真を大きく見られて、端末へ保存するボタンがある", "document.getElementById('album-image').getClientRects().length>0&&document.getElementById('album-download').getClientRects().length>0");
-  check("大きい写真の画面も、はみ出さず、重ならない", !(await ev(crowding("#album"))), await ev(crowding("#album")));
+  check("大きい写真の画面も、はみ出さず、重ならない", !(await ev(crowding("#album button"))), await ev(crowding("#album button")));
   await shot("4one");
   await press("#album-delete");
   check("写真を消せる", (await count()) === PHOTO_MAX - 1);
@@ -158,6 +153,10 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await adv(0.3);
   const button = (panel, name) => ev(`[...document.querySelectorAll('${panel} button')].findIndex(b=>b.querySelector('b')?.textContent==='${name}')`);
   await press("#decor-items button", await button("#decor-items", "左の壁"));
+  const hidden = await ev(covered("#decor button"));
+  check("写真の入った一覧のどのボタンも、送ると、ほかの部品に隠れずに押せる", !hidden, hidden);
+  const wide = await ev(spilled("#decor"));
+  check("写真の入った一覧の文字が枠からはみ出さない", !wide, wide);
   await press("#decor-items button", await button("#decor-items", "写真1"));
   const hung = () => ev("!!game.characters[game.active].object.parent.getObjectByName('photo-wall-left')");
   check("壁に写真を飾れる", (await hung()) && (await ev("game.album.walls['wall-left']===game.album.list[0].id")));
@@ -167,9 +166,12 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await draw();
   await shot("5wall");
 
-  await reload();
-  await adv(0.2);
-  check("開き直しても、撮った写真と飾りが残る", (await count()) === PHOTO_MAX && (await ev("game.album.walls['wall-left']===game.album.list[0].id")));
+  // 記録が残るかどうかは、画面の大きさを使わない
+  if (!brief) {
+    await reload();
+    await adv(0.2);
+    check("開き直しても、撮った写真と飾りが残る", (await count()) === PHOTO_MAX && (await ev("game.album.walls['wall-left']===game.album.list[0].id")));
+  }
   check("撮る、残す、飾る間に、外への通信が起きない", (await ev("window.__sent.join()")) === "", await ev("window.__sent.join()"));
 
   if (!phone) {
@@ -188,6 +190,10 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await raise();
   await press("#photo-shoot");
   await ok("保存を使えなくても撮れて、消えることを知らせる", "game.album.list.length===1&&document.getElementById('photo-note').textContent.includes('閉じると写真が消えます')");
+  const note = await ev(crowding("#photo-note,#photo button"));
+  check("消えることの知らせが、はみ出さず、ボタンに重ならない", !note, note);
   await press("#photo-album");
   await ok("保存を使えなくても、撮った写真を見返せる", "document.querySelectorAll('#album-list img').length===1&&!document.getElementById('album-unsaved').hidden");
+  const album = await ev(crowding("#album button,#album-unsaved"));
+  check("消えることの一文が増えても、アルバムの部品は、はみ出さず、重ならない", !album, album);
 }

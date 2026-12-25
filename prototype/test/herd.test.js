@@ -6,6 +6,7 @@ import { coarseOf } from "../src/coarse.js";
 import { Destruction } from "../src/destruction.ts";
 import { oneOfEachShader } from "../src/drawing.js";
 import { createGathering, Herd, SHADOW_LAYER } from "../src/herd.js";
+import { createLooseLooks } from "../src/props/loose.js";
 import { PlantBreak } from "../src/props/plant-break.js";
 import { plantAll } from "../src/props/plants.js";
 import { createPainter } from "../src/props/weather.js";
@@ -213,4 +214,31 @@ test("木が透ける間は、飾りも木ごとに描く", () => {
   assert.deepEqual(hung(), [stood(trees[1])]);
   assert.equal(ornaments[0].layers.test(camera.layers), true);
   assert.equal(ornaments[1].layers.test(camera.layers), false);
+});
+
+test("転がる物は、種類ごとに1回で、転がった先に、転がった傾きで描く", () => {
+  const scene = new THREE.Scene();
+  const look = createLooseLooks(scene);
+  const things = ["crate", "crate", "barrel"].map((kind, i) => {
+    const thing = look(kind);
+    thing.position.set(i - 1, 0.3, -6);
+    return thing;
+  });
+  const herd = new Herd(things);
+  scene.add(herd.object);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  const gather = createGathering(camera, new THREE.DirectionalLight());
+  things[0].position.set(2, 1, -7);
+  things[0].quaternion.setFromEuler(new THREE.Euler(0.7, 0.2, 1.1));
+  gather([{ herd }]);
+  const fills = herd.batches.map(({ mesh }) => mesh).filter((mesh) => mesh.visible && mesh.material.side !== THREE.BackSide);
+  assert.deepEqual(fills.map(({ count }) => count).sort(), [1, 2]);
+  const crate = new THREE.Matrix4();
+  fills.find(({ count }) => count === 2).getMatrixAt(0, crate);
+  things[0].updateMatrixWorld();
+  things[0].matrixWorld.elements.forEach((v, i) => assert.ok(Math.abs(v - crate.elements[i]) < 1e-6));
+
+  things[2].visible = false;
+  gather([{ herd }]);
+  assert.equal(herd.batches.filter(({ mesh }) => mesh.visible && mesh.count === 1).length, 0);
 });

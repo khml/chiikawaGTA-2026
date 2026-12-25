@@ -64,7 +64,10 @@ export function placeRamp(parent, { x, z, heading, width, length, height }) {
   return place(shape.geometry(), parent, { x, y: base, z, turn: heading });
 }
 
-/** 種類ごとに形を1つだけ作り、置くたびに使い回す。 */
+/**
+ * 種類ごとに形を1つだけ作り、置くたびに使い回す。
+ * @returns {(kind: string) => THREE.Mesh}
+ */
 export function createLooseLooks(parent) {
   const made = {};
   return (kind) => place((made[kind] ??= SHAPES[kind]().geometry()), parent);

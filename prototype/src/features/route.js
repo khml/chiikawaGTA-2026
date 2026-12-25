@@ -49,6 +49,11 @@ body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; widt
 #route-map .choices { max-height: 90px; overflow: auto; }
 #route-map .choices:empty { display: none; }
 #route-map .tools .go { flex: 1; }
+/* 印を置くと「印を消す」が増える。1段のままだと「ここへ案内」が縮み、文字が3行に折れる */
+@media (max-width: 359px) {
+  #route-map .tools .go { flex-basis: 100%; }
+  #route-map .tools button:not(.go) { flex: 1 0 auto; }
+}
 @media (max-height: 480px) {
   #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 268px; }
   #route-map .chips { flex-wrap: nowrap; }
@@ -70,6 +75,8 @@ function arrowMesh(scene, size, material, y) {
   mesh.position.y = y;
   mesh.frustumCulled = false;
   mesh.count = 0;
+  // 0個でも見せておくと、描く準備の計算が1つ分かかる
+  mesh.visible = false;
   scene.add(mesh);
   return mesh;
 }
@@ -105,6 +112,7 @@ function createArrows(scene) {
       }
       for (const mesh of meshes) {
         mesh.count = count;
+        mesh.visible = count > 0;
         mesh.instanceMatrix.needsUpdate = true;
       }
     },
@@ -429,7 +437,7 @@ export function create(town) {
       return [box.left + x, box.top + y];
     },
     get pin() { return pin; },
-    get arrows() { return arrows.meshes[1].count; },
+    get arrows() { return arrows.meshes.every(({ visible }) => visible) ? arrows.meshes[1].count : 0; },
     get open() { return sheet.open; },
     get box() { return sheet.box; },
     close: () => sheet.hide(),

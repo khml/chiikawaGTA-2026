@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { whenCoarse } from "../coarse.js";
 import { roadHalfOf } from "../layout.ts";
-import { addInk, Sculpture, toon } from "../style.js";
+import { addInk, rememberColors, Sculpture, toon } from "../style.js";
 import { groundAt, isHilly, slopeAt } from "../terrain.ts";
 import { dropAt } from "../weather.ts";
 
@@ -80,6 +80,7 @@ export function createPainter(groups) {
       if (normal.getY(i) > 0.55 && m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13] > SNOW_HEIGHT) tops.push(at);
     }
     if (!leaves.length && !tops.length) return;
+    rememberColors(color, base);
     const target = { color, base, leaves, tops };
     targets.push(target);
     if (now) recolor(target, now);
@@ -130,6 +131,12 @@ function instances(geometry, material, count) {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/** 0個でも見せておくと、描く準備の計算が1つ分かかる。 */
+function showOnly(mesh, count) {
+  mesh.count = count;
+  mesh.visible = count > 0;
 }
 
 /** 地面から y だけ上に、坂に沿わせて置く。origin は、x と z の原点の、町の座標での位置。 */
@@ -207,7 +214,7 @@ const printMaterial = () => new THREE.MeshBasicMaterial({ color: "#b4c6de", tran
 /** 雪の上の足跡。古いものから順に使い回す。 */
 export function createFootprints(scene, capacity = 90) {
   const mesh = instances(flatDisc(0.085, 5), printMaterial(), capacity);
-  mesh.count = 0;
+  showOnly(mesh, 0);
   scene.add(mesh);
   const walkers = new Map();
   let next = 0;
@@ -226,13 +233,14 @@ export function createFootprints(scene, capacity = 90) {
         last.side *= -1;
         put(mesh, next, x + Math.cos(turn) * 0.11 * last.side, 0.04, z - Math.sin(turn) * 0.11 * last.side, { turn, stretch: 1.5 });
         next = (next + 1) % capacity;
-        mesh.count = Math.min(capacity, mesh.count + 1);
+        showOnly(mesh, Math.min(capacity, mesh.count + 1));
         mesh.instanceMatrix.needsUpdate = true;
       }
       Object.assign(last, { x, z });
     },
     clear() {
-      mesh.count = next = 0;
+      next = 0;
+      showOnly(mesh, 0);
       walkers.clear();
     },
   };
@@ -242,7 +250,7 @@ export function createFootprints(scene, capacity = 90) {
 export function createTracks(scene, capacity = 240) {
   const stripe = new THREE.PlaneGeometry(0.16, 0.62).rotateX(-Math.PI / 2);
   const mesh = instances(stripe, printMaterial(), capacity);
-  mesh.count = 0;
+  showOnly(mesh, 0);
   scene.add(mesh);
   const last = new Map();
   let next = 0;
@@ -262,11 +270,12 @@ export function createTracks(scene, capacity = 240) {
         put(mesh, next, x + Math.cos(turn) * 0.55 * side, 0.035, z - Math.sin(turn) * 0.55 * side, { turn, stretch: far / 0.6 });
         next = (next + 1) % capacity;
       }
-      mesh.count = Math.min(capacity, mesh.count + 2);
+      showOnly(mesh, Math.min(capacity, mesh.count + 2));
       mesh.instanceMatrix.needsUpdate = true;
     },
     clear() {
-      mesh.count = next = 0;
+      next = 0;
+      showOnly(mesh, 0);
       last.clear();
     },
   };
@@ -279,7 +288,7 @@ export function createBurial(groups) {
   groups.forEach(add);
   return Object.assign((cover) => {
     for (const { mesh, all } of beds) {
-      mesh.count = Math.round(all * (1 - cover));
+      showOnly(mesh, Math.round(all * (1 - cover)));
       // 映る分だけを選ぶ物（scattered.js）は、本数を毎コマ決め直す
       mesh.userData.buried = cover;
     }

@@ -110,11 +110,10 @@ export function create(town) {
 
   let time = 0;
   for (const view of town.views) {
-    view.whenBuilt(({ area, detail, far, herd }) => {
+    view.whenBuilt(({ area, detail, herd }) => {
       bury.add(detail);
       // 飾りは元の色のまま見せるので、足す前に塗る
       paint.add(detail);
-      paint.add(far);
       if (UNDECORATED.has(area.id)) return;
       puddles.push(createPuddles(area.local, detail, area.center));
       scatters.push(createScatter(area.local, detail, area.center));
@@ -123,6 +122,7 @@ export function create(town) {
       lights.push(...hung);
       decorate();
     });
+    view.whenWhole(paint.add);
   }
   dress();
 

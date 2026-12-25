@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
-import { SCENES, WHY_SCENES, WIDE_SCENES } from "../src/bench-plan.ts";
+import { GOAL_SCENES, SCENES, WHY_SCENES } from "../src/bench-plan.ts";
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };
@@ -32,6 +32,7 @@ const WATCH = `(() => {
     requestAnimationFrame(watch);
     const name = document.getElementById("bench-progress")?.textContent.match(/\\/\\d+ (\\S+)/)?.[1];
     if (!name || !window.game) return;
+    if (document.getElementById("toast").getClientRects().length) window.__told = name;
     const car = game.cars[0].state;
     const scene = (seen[name] ??= { from: [car.x, car.z] });
     Object.assign(scene, {
@@ -116,6 +117,8 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
     check("望遠鏡の場面だけ、望遠鏡をのぞいている",
       SCENES.every((s) => !scenes[s.name] || scenes[s.name].peeking === Boolean(s.scope)));
 
+    check("測っている間、町に着いた知らせなどが画面に出ない", !(await ev("window.__told ?? ''")), await ev("window.__told"));
+
     const [width, height] = phone;
     for (const [w, h] of [[width, height], [390, 664], [750, 330]]) {
       await cmd("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: true });
@@ -147,11 +150,16 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
 
     await cmd("Page.navigate", { url: `${url}seed` });
     await until("location.pathname === '/seed'", 10);
-    await cmd("Page.navigate", { url: `${url}#bench=wide&benchseconds=${SCENE_SECONDS}` });
-    check("街の外側の測定も、操作しなくても結果が出る", await until("!!document.getElementById('bench-result')", LIMIT_SECONDS));
-    const wide = await ev("window.__scenes");
-    check("展望台の場面だけ、上に昇っている",
-      WIDE_SCENES.every((s) => wide[s.name]?.aloft === Boolean(s.deck) && (wide[s.name].night > 0.5) === Boolean(s.night)), JSON.stringify(wide));
+    // 草原の外側と展望台の組（wide）は、この組にすべて入っている
+    await cmd("Page.navigate", { url: `${url}#bench=goal&benchseconds=${SCENE_SECONDS}` });
+    check("速さの達成を確かめる測定も、操作しなくても結果が出る", await until("!!document.getElementById('bench-result')", LIMIT_SECONDS));
+    const seen = await ev("window.__scenes");
+    check("どの町も、決めたエリアと昼夜で測り、展望台の場面だけ、上に昇っている",
+      GOAL_SCENES.every((s) => seen[s.name]?.area === s.area && seen[s.name].aloft === Boolean(s.deck)
+        && (seen[s.name].night > 0.5) === Boolean(s.night)), JSON.stringify(seen));
+    await ok("すべての場面を測り終えている",
+      "[...document.querySelectorAll('#bench-result tr')].filter((row) => row.querySelector('td')).length === " + GOAL_SCENES.length
+        + " && !document.getElementById('bench-result').textContent.includes('未測定')");
   } finally {
     server.closeAllConnections();
     server.close();
