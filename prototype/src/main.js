@@ -184,7 +184,10 @@ async function start() {
     drawing.shadows = shadows;
     drawing.glow = glow;
   }, levels.read(), (settled) => levels.write(settled));
-  for (const view of views) view.whenBuilt(({ detail, far, ground, herd, clusters }) => [detail, far, ground, herd.object, clusters.object].forEach((o) => drawing.join(o)));
+  for (const view of views) {
+    view.whenBuilt(({ detail, ground, herd, clusters }) => [detail, ground, herd.object, clusters.object].forEach((o) => drawing.join(o)));
+    view.whenWhole((far) => drawing.join(far));
+  }
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
