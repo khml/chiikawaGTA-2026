@@ -127,3 +127,18 @@ test("表示と操作だけを見る確認には、同じ流れの全部を行�
     assert.ok(SUITES.some((suite) => suite.file === file && suite.phone && !suite.brief), name);
   }
 });
+
+test("受け持ちに分けると、どの確認も、ちょうど1つの受け持ちに入る", () => {
+  const parts = ["1/3", "2/3", "3/3"].map((part) => names(run(`--level 全件 --part ${part}`).suites));
+  assert.deepEqual(parts.flat().sort(), names(SUITES).sort());
+  assert.ok(Math.max(...parts.map(({ length }) => length)) - Math.min(...parts.map(({ length }) => length)) <= 1);
+});
+
+test("ほかの受け持ちの確認は、走らせなかった確認として残す", () => {
+  const { suites, skipped } = run("--level 全件 --part 2/2");
+  assert.equal(suites.length + skipped.length, SUITES.length);
+});
+
+test("受け持ちの書き方が違えば止める", () => {
+  for (const part of ["0/2", "3/2", "1", "a/b"]) assert.throws(() => run(`--level 全件 --part ${part}`), /1\/2 のように/);
+});

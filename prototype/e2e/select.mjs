@@ -182,7 +182,7 @@ export function recommend(changed) {
   return code.every((path) => /^prototype\/test\/|\.test\.js$/.test(path)) ? "unit" : "related";
 }
 
-const VALUES = ["level", "kind", "screen", "base"];
+const VALUES = ["level", "kind", "screen", "base", "part"];
 const FLAGS = ["list", "shots"];
 
 /** 打たれた言葉を読む。知らない指定を黙って捨てると、確かめたつもりの漏れになるので、止める。 */
@@ -208,14 +208,20 @@ export function parse(args) {
     if (!level) throw new Error(`知らない段階です: ${options.level}（${LEVELS.map(({ name }) => name).join("、")}）`);
     options.level = level.id;
   }
+  if (options.part) {
+    const [part, parts] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(options.part)?.slice(1).map(Number) ?? [];
+    if (!(part <= parts)) throw new Error(`--part は 1/2 のように書きます: ${options.part}`);
+    options.part = { part, parts };
+  }
   return options;
 }
 
 /**
  * 走らせる物を決める。名前か札だけを指定したら、すべての確認から絞る。
  * 段階も指定したら、その段階の中で絞る。何も指定しなければ関係分。
+ * part は、何台かに分けて流すときの受け持ち。前回の時間で釣り合わせると、機械ごとに分け方が変わり、どちらも流さない確認が出るので、並びの順だけで決める。
  */
-export function choose(suites, { level, words, kind, screen }, changed) {
+export function choose(suites, { level, words, kind, screen, part }, changed) {
   const narrowed = words.length || kind || screen;
   const base = narrowed && !level ? { unit: false, suites, unknown: [] } : atLevel(suites, level ?? "related", changed);
   const picked = base.suites.filter((suite) => {
@@ -224,7 +230,8 @@ export function choose(suites, { level, words, kind, screen }, changed) {
       && (!kind || kind.split(",").includes(tags.kind)) && (!screen || screen.split(",").includes(tags.screen));
   });
   if (narrowed && !picked.length) throw new Error("該当する確認がありません");
-  return { ...base, suites: picked, skipped: suites.filter((suite) => !picked.includes(suite)) };
+  const mine = part ? picked.filter((_, i) => i % part.parts === part.part - 1) : picked;
+  return { ...base, suites: mine, skipped: suites.filter((suite) => !mine.includes(suite)) };
 }
 
 /** 前回の時間から出す目安。同時に走らせる数で割る。1本でも記録がなければ、その本数も添える。 */

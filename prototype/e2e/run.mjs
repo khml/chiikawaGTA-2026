@@ -240,7 +240,7 @@ async function main() {
   if (unit || suites.length) stopIfMissing({ browser: suites.length > 0 });
   let failed = 0;
   if (unit) {
-    const { status } = spawnSync(process.execPath, ["--test", "--test-reporter=dot"], { cwd: at(".."), stdio: "inherit" });
+    const { status } = spawnSync(process.execPath, ["--test", "--test-reporter=dot", ...(options.part ? [`--test-shard=${options.part.part}/${options.part.parts}`] : [])], { cwd: at(".."), stdio: "inherit" });
     console.log(status ? "✖ 計算のテスト" : "✔ 計算のテスト");
     if (status) failed++;
   }
