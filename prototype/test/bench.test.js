@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import {
-  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, GOAL_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
+  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, GOAL_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, RAIN_SCENES, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -165,6 +165,30 @@ test("細かさを比べる組は、同じ場面を、画素の細かさだけ�
   }
   assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
   assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
+});
+
+test("雨の日を切り分ける組は、画質をそろえたまま、影、雨粒、傘のどれか、または雨粒と傘を抜いた姿と、粗い刻みの姿を測る", () => {
+  const rain = RAIN_SCENES.find(({ name }) => name === "雨");
+  const { name: _, ...original } = scene("雨の日");
+  const changes = RAIN_SCENES.filter(({ name, sky }) => sky === "rain" && !name.endsWith("2回目")).map(({ name: _, level, draws, coarse, bare, ...same }) => {
+    assert.deepEqual(same, original);
+    assert.equal(level, rain.level);
+    return { shadows: draws?.shadows, pixelRatio: draws?.pixelRatio, coarse, bare };
+  });
+  const plain = { shadows: undefined, pixelRatio: undefined, coarse: undefined, bare: undefined };
+  assert.deepEqual(changes, [
+    plain, { ...plain, coarse: true }, { ...plain, shadows: false, pixelRatio: 2 },
+    { ...plain, bare: ["drops"] }, { ...plain, bare: ["umbrellas"] }, { ...plain, bare: ["drops", "umbrellas"] },
+  ]);
+});
+
+test("雨の日を切り分ける組は、2回目を逆の順に、重ならない名前で測り、2分以内に終わって1枚の画面写真に収まる", () => {
+  const names = RAIN_SCENES.map(({ name }) => name);
+  const half = names.length / 2;
+  assert.deepEqual(names.slice(half), names.slice(0, half).map((name) => `${name}・2回目`).reverse());
+  assert.equal(new Set(names).size, names.length);
+  assert.ok(new Run(names.length, 5).remaining(5) <= 120);
+  assert.ok(HEAD_PIXELS + ROW_PIXELS * (names.length + 1) + FOOT_PIXELS <= 664);
 });
 
 test("速さの達成を確かめる組は、ふだんの場面、草原の外側と展望台、広げた5つの町を1回で回り、3分以内に終わって1枚の画面写真に収まる", () => {
