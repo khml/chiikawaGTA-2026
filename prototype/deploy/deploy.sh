@@ -13,7 +13,7 @@ bench=
 if [ "${1:-}" = --bench ]; then
   # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
   bench=${BENCH:-why}; APP=$APP-bench; shift
-  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
+  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp|rain) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp、rain のどれかにしてください" >&2; exit 2 ;; esac
 fi
 
 mode=replace
