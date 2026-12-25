@@ -114,7 +114,8 @@ function behind() {
     getDrawingBufferSize: (size) => size.set(4, 4), getRenderTarget: () => target, setRenderTarget: (next) => { target = next; },
     getMRT: () => null, setMRT() {},
     compileAsync: async (object, camera) => {
-      const drawn = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+      // three.js は、見えない物と、見えない素材の物を、頼まれても作らない
+      const drawn = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return o.material.visible; };
       const only = [];
       object.traverse((o) => o.isMesh && !o.isQuadMesh && o.layers.test(camera.layers) && drawn(o) && only.push(o));
       if (only.length) orders.push({ material: only[0].material, alone: only.length === 1, glowing: Boolean(target), culled: only[0].frustumCulled });
@@ -174,6 +175,15 @@ test("いまは隠してある物の分も、隠したまま、昼と夜の両�
   await run();
   assert.deepEqual(orders.filter(({ material }) => material === meshes[4].material).map(({ glowing }) => glowing), [false, true]);
   assert.ok(!winter.visible && !meshes[4].visible);
+});
+
+test("昼の間は素材ごと見えない灯りの分も、見えないまま、昼と夜の両方を頼む", async () => {
+  const { orders, meshes, run } = behind();
+  meshes[4].material = new THREE.MeshLambertMaterial();
+  meshes[4].material.visible = false;
+  await run();
+  assert.deepEqual(orders.filter(({ material }) => material === meshes[4].material).map(({ glowing }) => glowing), [false, true]);
+  assert.equal(meshes[4].material.visible, false);
 });
 
 test("カメラの手前で透ける物は、透けないときと透けたときの両方を頼み、元の物が替わっても捨てられないよう、別の素材で頼む", async () => {

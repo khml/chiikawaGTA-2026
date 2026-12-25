@@ -179,7 +179,7 @@ export const forest = {
   exits: EXITS,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "middle", 0.6, 0.8),
-  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "草原へ出前", start: counter, seconds: 95, reward: 250 },
+  errand: { to: "meadow", item: "熱々のラーメン", title: "森からの遠い出前", from: "cook", cycled: true, short: "町へ出前", start: counter, seconds: 95, reward: 250 },
   circuits: walks, parking: [...parking, ...parkingOf(wide)], ponds: [], landmarks: [...landmarks, ...LANDMARKS], plants, signs, solids, residents, missions, kitchen, villagers: 5, traffic: 2,
   lines: [
     "木が、おっきいね〜", "どこかで、くすくす聞こえた？", "きのこのおうち、住んでみたいな",

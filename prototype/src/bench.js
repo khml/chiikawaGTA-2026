@@ -14,7 +14,9 @@ const DRIVE_METERS_PER_SECOND = 7;
 const DRIVE_FROM = 20;
 const QUALITY_KEY = "chiikawa-town:quality";
 
+/** 数秒ごとに町を移るので、着いた知らせなどを出すと、前の場面の町の名前が残って見える。 */
 const STYLE = `
+#toast { display: none; }
 #bench-cover { position: fixed; inset: 0; z-index: 101; touch-action: none; }
 #bench-progress { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 4px); transform: translateX(-50%); width: max-content; max-width: 96vw; padding: 4px 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; text-align: center; color: #fff; background: #000b; white-space: pre-line; }
 #bench-result { position: fixed; inset: 0; z-index: 101; overflow: auto; background: #fff; color: #111; font: 12px/1.4 system-ui, sans-serif; }

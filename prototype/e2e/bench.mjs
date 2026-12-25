@@ -32,6 +32,7 @@ const WATCH = `(() => {
     requestAnimationFrame(watch);
     const name = document.getElementById("bench-progress")?.textContent.match(/\\/\\d+ (\\S+)/)?.[1];
     if (!name || !window.game) return;
+    if (document.getElementById("toast").getClientRects().length) window.__told = name;
     const car = game.cars[0].state;
     const scene = (seen[name] ??= { from: [car.x, car.z] });
     Object.assign(scene, {
@@ -115,6 +116,8 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
     check("雨の日と雪の日は、その天気になる", scenes["雨の日"]?.weather === "rain" && scenes["雪の日"]?.weather === "snow");
     check("望遠鏡の場面だけ、望遠鏡をのぞいている",
       SCENES.every((s) => !scenes[s.name] || scenes[s.name].peeking === Boolean(s.scope)));
+
+    check("測っている間、町に着いた知らせなどが画面に出ない", !(await ev("window.__told ?? ''")), await ev("window.__told"));
 
     const [width, height] = phone;
     for (const [w, h] of [[width, height], [390, 664], [750, 330]]) {

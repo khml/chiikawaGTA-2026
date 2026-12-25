@@ -3,7 +3,7 @@ import { nook, type NookTown } from "../../nook-types.ts";
 
 export const FIELD_NOOKS: NookTown = {
   id: "field",
-  name: "野原",
+  name: "草むしりの野原",
   places: [
     nook("field-acorns", -34, -33, "どんぐりの集会所", "どんぐりが、輪になって相談中。", "北西の、大きな木のもっと奥"),
     nook("field-milk", 34, -15, "牧場のミルク置き場", "ミルクの缶が、ぴかぴか並んでる。", "牧場の柵の、北側"),
