@@ -28,6 +28,8 @@ test("役割のある4人全員に、朝昼夕夜の予定がある", () => {
   }
 });
 
+const sinceOf = (time, start) => (time - start + CYCLE_SECONDS) % CYCLE_SECONDS;
+
 test("1日のどの時刻でも、その時刻を含むこまと、その前にいたこまを示す", () => {
   const split = new Routine(world.areas.flatMap((area) => area.local.residents ?? []));
   const spots = routine.stopsOf("cook").slice(0, 3);
@@ -37,11 +39,8 @@ test("1日のどの時刻でも、その時刻を含むこまと、その前に�
     for (const who of WHO) {
       const stops = plan.stopsOf(who);
       for (let time = 0; time < CYCLE_SECONDS; time += 0.25) {
-        const { stop, from, elapsed } = plan.due(who, time);
-        const i = stops.findIndex(({ slot, start }) => slot === stop.slot && start === stop.start);
-        assert.ok(elapsed >= 0 && elapsed <= stop.seconds + 1e-6, `${who}の${time}秒`);
-        assert.deepEqual(stop, stops[i]);
-        assert.deepEqual(from, stops.at(i - 1), `${who}の${time}秒の、前のこま`);
+        const i = stops.findIndex(({ start, seconds }) => sinceOf(time, start) < seconds);
+        assert.deepEqual(plan.due(who, time), { stop: stops[i], from: stops.at(i - 1), elapsed: sinceOf(time, stops[i].start) }, `${who}の${time}秒`);
       }
     }
   }
