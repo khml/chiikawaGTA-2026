@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { confirm, judge, LIMITS, median } from "../measure/judge.ts";
+import { confirm, incomparable, judge, LIMITS, median } from "../measure/judge.ts";
 import { fpsOf, forecast, loadOf, PHONE } from "../measure/phone.ts";
 import { SCENES } from "../src/bench-plan.ts";
 
@@ -98,5 +98,27 @@ describe("実機での速さの見込み", () => {
 
   it("1コマに重なった計算を、1刻みあたりに直す", () => {
     near(loadOf(30, 20, 5).tick, 10, 0.01);
+  });
+});
+
+describe("2つの版で、同じ物を測れる場面か", () => {
+  const peak = { at: [2.5, -241.8], scope: true };
+  const standing = { center: { x: 0, z: -235 }, scope: true };
+
+  it("町の中心と、使う物がそろっていれば、比べられる", () => {
+    assert.equal(incomparable(peak, standing, standing), undefined);
+  });
+
+  it("決まった座標の場面は、町が動いていたら比べられず、両方の中心を理由に残す", () => {
+    assert.equal(incomparable(peak, { ...standing, center: { x: 0, z: -205 } }, standing), "町の中心が違う（0,-205 → 0,-235）");
+  });
+
+  it("道の途中を使う場面は、町が動いても比べられる", () => {
+    assert.equal(incomparable({}, { center: { x: 0, z: 94 }, scope: false }, { center: { x: 0, z: 124 }, scope: false }), undefined);
+  });
+
+  it("町や望遠鏡がない版の名前を、理由に残す", () => {
+    assert.equal(incomparable({}, { center: null, scope: false }, standing), "比べる版に、この町がない");
+    assert.equal(incomparable(peak, standing, { ...standing, scope: false }), "いまの版の、測る場所に望遠鏡がない");
   });
 });

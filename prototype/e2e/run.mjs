@@ -10,6 +10,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as AREAS from "../src/areas/index.js";
+import { stopIfMissing } from "../needs.mjs";
 import { runSuite, SLOTS } from "./browser.mjs";
 import { atLevel, choose, estimate, LEVELS, parse, recommend, tagsOf } from "./select.mjs";
 
@@ -225,6 +226,8 @@ async function main() {
     return;
   }
 
+  // three が無いと、このファイルは読み込めない。部品は npm run の前に package.json の pretest:browser で見る
+  if (unit || suites.length) stopIfMissing({ browser: suites.length > 0 });
   let failed = 0;
   if (unit) {
     const { status } = spawnSync(process.execPath, ["--test", "--test-reporter=dot"], { cwd: at(".."), stdio: "inherit" });

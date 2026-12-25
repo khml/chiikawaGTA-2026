@@ -1,21 +1,14 @@
 // 画面なしのChromeでゲームを開き、実際のキーやタッチを送って確かめるための土台。
 import { spawn } from "node:child_process";
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findChrome } from "../needs.mjs";
 
 // 画面なしのChromeではWebGPUが使えず、WebGLで描く。そのお知らせは不具合ではない
 const EXPECTED = /WebGPU is not available, running under WebGL2 backend/;
 
 const LOAD_TRIES = 60;
-
-function findChrome() {
-  const [found] = process.env.CHROME
-    ? [process.env.CHROME]
-    : globSync(join(homedir(), ".cache/ms-playwright/*/*/{chrome-,}headless{-,_}shell"));
-  if (!found) throw new Error("Chromeが見つかりません。環境変数 CHROME に実行ファイルの場所を指定してください");
-  return found;
-}
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -85,7 +78,9 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
   const release = await takeSlot();
   const start = Date.now();
   const profile = kept ?? mkdtempSync(join(tmpdir(), "chiikawa-e2e-"));
-  const chrome = spawn(findChrome(), [
+  const file = findChrome();
+  if (!file) throw new Error("Chromeが見つかりません。環境変数 CHROME に実行ファイルの場所を指定してください");
+  const chrome = spawn(file, [
     "--remote-debugging-port=0",
     "--no-sandbox",
     "--use-angle=swiftshader",

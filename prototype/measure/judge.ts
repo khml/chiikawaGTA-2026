@@ -4,6 +4,23 @@ export const LIMITS = { time: 0.1, count: 0.05 };
 // 差の向きがこの割合だけそろわないと、たまたまの揺れとみなす
 const AGREEMENT = 0.8;
 
+/** 場面で使う町の、ある版での姿。 */
+export interface Stage { center: { x: number; z: number } | null; scope: boolean }
+
+/** 2つの版で、同じ場所の同じ物を測れない理由。測れるなら undefined。 */
+export function incomparable({ at, scope }: { at?: [number, number]; scope?: boolean }, base: Stage, now: Stage) {
+  const lacking = (has: (stage: Stage) => boolean) => [!has(base) && "比べる版", !has(now) && "いまの版"].filter(Boolean).join("と");
+  const townless = lacking(({ center }) => center !== null);
+  if (townless) return `${townless}に、この町がない`;
+  // 道の途中を使う場面は町と一緒に動くが、決まった座標の場面は、町が動くと別の場所を映す
+  if (at && Math.hypot(base.center.x - now.center.x, base.center.z - now.center.z) > 0) {
+    const [was, is] = [base, now].map(({ center }) => `${center.x},${center.z}`);
+    return `町の中心が違う（${was} → ${is}）`;
+  }
+  const scopeless = scope && lacking((stage) => stage.scope);
+  return scopeless ? `${scopeless}の、測る場所に望遠鏡がない` : undefined;
+}
+
 export type Verdict = "重くなった" | "軽くなった" | "変わらない" | "測れなかった";
 export interface Judged { base: number; now: number; ratio: number; verdict: Verdict }
 

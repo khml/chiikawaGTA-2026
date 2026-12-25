@@ -10,7 +10,8 @@ import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { runSuite } from "../e2e/browser.mjs";
 import { TICK_SECONDS } from "../src/ticks.ts";
-import { confirm, judge, LIMITS, spread } from "./judge.ts";
+import { stopIfMissing } from "../needs.mjs";
+import { confirm, incomparable, judge, LIMITS, spread } from "./judge.ts";
 import { PLANS } from "../src/bench-plan.ts";
 import { forecast, PHONE, VERSION } from "./phone.ts";
 
@@ -111,6 +112,13 @@ async function boot({ cmd, ev, wait }, url) {
   return { "起動": shown, "起動のうち取り寄せ": arrived, "起動のうち組み立て": shown - arrived };
 }
 
+/** 場面で使う町と望遠鏡が、いま開いている版にあるか。 */
+const stageOf = ({ ev }, { area, at, scope }) => ev(`(() => {
+  const { center } = game.areas.find(({ id }) => id === "${area}") ?? {};
+  const [x, z] = ${JSON.stringify(at ?? [0, 0])};
+  return { center: center ? { x: center.x, z: center.z } : null, scope: ${Boolean(scope)} && Boolean(game.features.get("mountain")?.target({ x, z, indoors: false })) };
+})()`);
+
 async function enter({ ev, adv, tap, down }, { area, at, look, yaw, scope, night, sky, season = "summer", driving }) {
   await ev(`(() => {
     const mountain = game.features.get("mountain");
@@ -182,6 +190,7 @@ async function look(browser, scene) {
 
 async function measure(url, scenes) {
   const values = {};
+  const stages = {};
   const { results } = await runSuite(async (browser) => {
     const { cmd, ev } = browser;
     await cmd("Network.enable");
@@ -190,10 +199,13 @@ async function measure(url, scenes) {
     await cmd("Page.addScriptToEvaluateOnNewDocument", { source: PREPARE });
     Object.assign(values, await boot(browser, url));
     await ev(`window.__render = false; game.quality.pin(${QUALITY}); game.advance(0.1)`);
-    for (const scene of scenes) Object.assign(values, await look(browser, scene));
+    for (const scene of scenes) {
+      const stage = stages[scene.name] = await stageOf(browser, scene);
+      if (stage.center && (stage.scope || !scene.scope)) Object.assign(values, await look(browser, scene));
+    }
   }, { page: url, phone: SCREEN });
   const failed = results.filter(({ passed }) => !passed);
-  return { values, failed };
+  return { values, failed, stages };
 }
 
 const kindOf = (name) => (/描く回数|三角形/.test(name) ? "count" : "time");
@@ -202,11 +214,13 @@ const show = (name, value) => (/起動/.test(name) ? `${(value / 1000).toFixed(2
 async function main() {
   if (!options.base) throw new Error("--base に、比べる版の dist/site を指定してください");
   for (const folder of [options.base, options.site]) if (!existsSync(resolve(folder, "index.html"))) throw new Error(`${folder} に index.html がありません`);
+  stopIfMissing({ browser: true });
   if (busy() && !options.force) throw new Error(`負荷平均が${loadavg()[0].toFixed(1)}で、正しく測れません。空いたVMで測るか、--force を付けてください`);
   if (!Object.hasOwn(PLANS, options.set)) throw new Error(`--set は ${Object.keys(PLANS).join("、")} のどれかにしてください`);
   const scenes = options.boot ? [] : PLANS[options.set].scenes.filter(({ name }) => !options.only || new RegExp(options.only).test(name));
   const versions = [await serve(options.base), await serve(options.site)];
   const errors = [];
+  const stages = [{}, {}];
   let crowded = false;
   const before = { at: Date.now(), stolen: stolenSeconds() };
   const take = async (chosen) => {
@@ -214,8 +228,9 @@ async function main() {
     for (let pair = 0; pair < Number(options.times); pair++) {
       // 先に測る版が得をしないよう、対ごとに入れ替える
       for (const side of pair % 2 ? [1, 0] : [0, 1]) {
-        const { values, failed } = await measure(versions[side].url, chosen);
+        const { values, failed, stages: found } = await measure(versions[side].url, chosen);
         taken[side].push(values);
+        Object.assign(stages[side], found);
         errors.push(...failed.map(({ name, detail }) => `${side ? "いまの版" : "比べる版"} ${pair + 1}回目: ${name} ${detail}`));
       }
       crowded ||= overloaded();
@@ -225,7 +240,13 @@ async function main() {
   };
   const pairsOf = (taken, name) => taken.map((side) => side.map((values) => values[name] ?? NaN));
   const taken = await take(scenes);
-  const rows = [...new Set(taken.flat().flatMap(Object.keys))].map((name) => {
+  const apart = scenes.flatMap((scene) => {
+    const [base, now] = stages.map((side) => side[scene.name]);
+    const reason = base && now && incomparable(scene, base, now);
+    return reason ? [{ name: scene.name, reason }] : [];
+  });
+  const matched = (name) => !apart.some((scene) => name.startsWith(`${scene.name} `));
+  const rows = [...new Set(taken.flat().flatMap(Object.keys))].filter(matched).map((name) => {
     const [base, now] = pairsOf(taken, name);
     return { name, ...judge(base, now, LIMITS[kindOf(name)]), spread: spread(base, now) };
   });
@@ -246,6 +267,7 @@ async function main() {
   for (const { name, base, now, ratio, verdict, spread: wobble } of rows) {
     console.log(`${verdict}\t${name}\t${show(name, base)} → ${show(name, now)}（${ratio.toFixed(2)}倍、揺れ${(wobble * 100).toFixed(1)}%）`);
   }
+  apart.forEach(({ name, reason }) => console.log(`比べられない\t${name}\t${reason}`));
   if (options.phone) {
     console.log(`実機での見込み（比べる版が ${VERSION} のときだけ正しい。計算の刻みの長さは変わらないものとする）`);
     for (const [scene, load] of Object.entries(PHONE)) {
@@ -254,16 +276,18 @@ async function main() {
     }
   }
   const count = (verdict) => rows.filter((row) => row.verdict === verdict).length;
-  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `　画質の段階${QUALITY}、起動の間の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);
+  console.log(["重くなった", "軽くなった", "変わらない", "測れなかった"].map((verdict) => `${verdict} ${count(verdict)}`).join("、") + `、比べられない ${apart.length}場面　画質の段階${QUALITY}、起動の間の遅さ${options.rate}倍、負荷平均${loadavg()[0].toFixed(1)}、ほかのVMに奪われたCPU ${stolen.toFixed(2)}コア分`);
   errors.forEach((error) => console.log(error));
   if (crowded) console.log("途中で負荷が高くなったので、測り直してください");
   if (stolen > MOST_STOLEN) console.log("ほかのVMにCPUを奪われていて、時間は当てになりません。描く回数と三角形だけを見てください");
   await mkdir(options.out, { recursive: true });
   const file = resolve(options.out, `${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, taken, retaken, errors }, null, 1));
+  await writeFile(file, JSON.stringify({ ...options, quality: QUALITY, crowded, stolen, rows, apart, taken, retaken, errors }, null, 1));
   console.log(file);
   if (count("重くなった")) process.exitCode = 1;
-  if (count("測れなかった") || errors.length || crowded || stolen > MOST_STOLEN) process.exitCode = 2;
+  // 比べられない場面は、測り直しても同じなので、残りの結果を生かす
+  const nothing = scenes.length > 0 && apart.length === scenes.length;
+  if (nothing || count("測れなかった") || errors.length || crowded || stolen > MOST_STOLEN) process.exitCode = 2;
 }
 
 await main().catch((error) => {
