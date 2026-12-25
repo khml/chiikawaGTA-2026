@@ -8,6 +8,8 @@ export const TAIL_LIGHT = "#ff5a50";
 
 const lamps = new Set();
 const color = new THREE.Color();
+/** 塗り終えた明るさと、そのときの灯りの数。町は後から建つので、数も見る。 */
+const painted = { amount: NaN, count: 0 };
 
 function lamp(night, day, options) {
   const material = new THREE.MeshBasicMaterial(options);
@@ -21,6 +23,8 @@ function lamp(night, day, options) {
 
 /** 夜の深さ（0〜1）に合わせて、灯りをともす。 */
 export function setLamps(amount) {
+  if (painted.amount === amount && painted.count === lamps.size) return;
+  Object.assign(painted, { amount, count: lamps.size });
   for (const { material, night, day } of lamps) {
     material.visible = amount > 0.02;
     material.color.copy(day).lerp(color.copy(night), amount);

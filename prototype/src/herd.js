@@ -66,10 +66,14 @@ class Look {
  * 壊れる動き、隠す、透ける、粗い形への差し替えは、これまでどおり元の物に行えばよい。
  */
 export class Herd {
-  /** @param {THREE.Mesh[]} originals */
-  constructor(originals) {
+  /**
+   * @param {THREE.Mesh[]} originals
+   * @param {{ gather(view: THREE.Frustum, shade: THREE.Frustum | null): void }[]} [scattered] 同じときに選り分ける、散らした物（scattered.js）
+   */
+  constructor(originals, scattered = []) {
+    this.scattered = scattered;
     this.object = new THREE.Group();
-    this.members = originals.map((mesh) => ({ mesh, line: /** @type {any} */ (mesh.children.find((o) => /** @type {any} */ (o).material?.side === THREE.BackSide)), kind: null }));
+    this.members = originals.map((mesh) => ({ mesh, line: /** @type {any} */ (mesh.children.find((o) => /** @type {any} */ (o).material?.side === THREE.BackSide)), kind: null, /** @type {{ ornament: THREE.Mesh, batch: Batch } | null} */ hung: null }));
     const kinds = new Map();
     for (const member of this.members) {
       const { mesh: { geometry }, line } = member;
@@ -92,17 +96,36 @@ export class Herd {
   }
 
   /**
+   * まとめて描く物に下げた、同じ形の飾りも、一緒にまとめて描く。隠す、透けるは、元の飾りと下げた先のとおりになる。
+   * @param {THREE.Mesh[]} ornaments 下げた先の子で、置き方は下げた先と同じ物
+   */
+  hang(ornaments) {
+    if (!ornaments.length) return;
+    const [{ geometry, material }] = ornaments;
+    // 元の素材は、下げた先が透けるときに書き換わる
+    const batch = new Batch(geometry, /** @type {THREE.Material} */ (material).clone(), ornaments.length);
+    const worn = new Map(ornaments.map((ornament) => [ornament.parent, ornament]));
+    for (const member of this.members) {
+      const ornament = worn.get(member.mesh);
+      if (ornament) member.hung = { ornament, batch };
+    }
+    this.batches.push(batch);
+    this.object.add(batch.mesh);
+  }
+
+  /**
    * いま映る物を集め直す。
    * @param {THREE.Frustum} view カメラに映る範囲
    * @param {THREE.Frustum | null} shade 影の範囲。影を描かないなら null
    */
   gather(view, shade) {
     for (const batch of this.batches) batch.clear();
-    for (const { mesh, line, kind } of this.members) {
+    for (const { mesh, line, kind, hung } of this.members) {
       // 1つずつ違う濃さで透けるので、その間だけは元の物を描く
       const faded = mesh.userData.opacity < 1;
       mesh.layers.set(faded ? 0 : ORIGINAL_LAYER);
       line?.layers.set(faded ? 0 : ORIGINAL_LAYER);
+      hung?.ornament.layers.set(faded ? 0 : ORIGINAL_LAYER);
       if (faded || !mesh.visible) continue;
       // 壊れて動く物を、1コマ遅らせない
       mesh.updateWorldMatrix(false, false);
@@ -110,10 +133,12 @@ export class Herd {
       if (view.intersectsObject(mesh)) {
         look.fill.put(mesh.matrixWorld);
         if (line?.visible) look.ink.put(mesh.matrixWorld);
+        if (hung?.ornament.visible) hung.batch.put(mesh.matrixWorld);
       }
       if (shade?.intersectsObject(mesh)) look.shadow.put(mesh.matrixWorld);
     }
     for (const batch of this.batches) batch.close();
+    for (const scattered of this.scattered) scattered.gather(view, shade);
   }
 }
 

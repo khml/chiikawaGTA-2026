@@ -221,7 +221,6 @@ async function start() {
     stepDriving: createDriving({ crew, around, spare, destruction, shake, listener, hud, view, held }),
     stepShopping: createShoppingShot({ crew, view, stepOnFoot: walking.stepOnFoot }),
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
-    showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
   const later = new Later();
   later.add(around.buildRest());
@@ -237,6 +236,7 @@ async function start() {
       applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
+  features.add(createStatus({ crew, screens, flight, shop, repair, actions, features }));
   for (const create of FEATURES) features.add(await create(town));
 
   around.visit(crew.leader.position);

@@ -125,6 +125,8 @@ export function fadeOccluders(occluders, camera, view, dt) {
   raycaster.set(view.target, direction);
   raycaster.far = camera.position.distanceTo(view.target);
   for (const group of occluders) {
+    // 地面に広く置いた低い物をまとめた形は、囲みが大きくてカメラがいつも内側になり、ずっと薄くなる
+    if (group.userData.low) continue;
     // raycaster は見えない物にも当たる。壊れて消えた物は透かさず、生え直しが薄いまま始まらないように戻す
     if (!group.visible) {
       if (group.userData.opacity < 1) setOpacity(group, 1);

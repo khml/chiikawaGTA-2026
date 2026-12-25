@@ -14,6 +14,8 @@ import { water } from "../../water-surface.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { SIZES } from "../../area-sizes.ts";
 import { islet, LADDER_HALF, rope, shoreAt } from "./area.ts";
+import { buildCape, buildOrnaments, buildSnackBar } from "./cape-view.js";
+import { coastAt } from "./cape.ts";
 
 const WIDE = 150;
 
@@ -344,9 +346,10 @@ function seahouseLights() {
 
 /** 海面のかすかな光。波より沖に、細い光の筋を散らす。 */
 function glimmer(scene) {
-  const streaks = Array.from({ length: 36 }, (_, i) => {
-    const x = -34 + ((i * 29) % 68);
-    return { i, x, z: shoreAt(x) + 3 + ((i * 13) % 17) };
+  // 36本目までは、いまの60m四方の前の海。残りは、広げた東西の沖
+  const streaks = Array.from({ length: 56 }, (_, i) => {
+    const x = i < 36 ? -34 + ((i * 29) % 68) : (i % 2 ? 1 : -1) * (36 + ((i * 7) % 22));
+    return { i, x, z: coastAt(shoreAt, x) + 3 + ((i * 13) % 17) };
   }).filter(({ x, z }) => Math.hypot((x - islet.x) / (islet.rx + 1.4), (z - islet.z) / (islet.rz + 0.8)) > 1)
     .map(({ i, x, z }) => new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(0.3 + (i % 4) * 0.16, 1, 0.05).translate(x, 0, z));
   const mesh = litPane(mergeGeometries(streaks), "#7fa9c9", "#000000");
@@ -386,12 +389,16 @@ export const build = inSteps(function* (area, scene) {
   scene.add(.../** @type {THREE.Mesh[]} */ (meadow.children).filter((o) => o.geometry.computeBoundingBox() ?? o.geometry.boundingBox.max.z < -2));
   paths(area, { trail: "#eadfb4", parking: "#e4cfa2", edge: "#cfab7c", road: "#f1dfbd" }, scene);
   yield;
-  growGrass(area, scene, ({ z }) => z < -2, { reach: area.half + 3 });
+  growGrass(area, scene, ({ z }) => z < -2, { reach: area.half + 3, tufts: 1800, daisies: 480 });
   yield;
   const waves = surf(scene);
   const shine = glimmer(scene);
   const moonlight = moonPath(scene);
   forest(area, scene, ({ z }) => z < 2);
+  yield;
+  buildCape(shoreAt, scene);
+  buildSnackBar(scene);
+  buildOrnaments(scene);
   yield;
 
   const { pier, bridge } = area;

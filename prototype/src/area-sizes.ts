@@ -10,15 +10,8 @@ export type Sizes = Record<TownId, number>;
 export const BASE: Sizes = {
   meadow: TOWN_HALF, field: HALF_SIZE, mountain: 45, forest: HALF_SIZE, village: HALF_SIZE, beach: HALF_SIZE, festival: HALF_SIZE,
 };
-/** 2.6で目指す広さ。 */
-export const GOAL: Sizes = { ...BASE, field: 45, forest: 60, village: 45, beach: 60, festival: 45 };
-
-declare const WIDE_TOWNS: boolean;
-/** 広さを試す版か。環境変数 WIDE_TOWNS=1 で作る。ビルドでは build.mjs が値を埋め込む。 */
-export const TRIAL = typeof WIDE_TOWNS === "undefined" ? globalThis.process?.env.WIDE_TOWNS === "1" : WIDE_TOWNS;
-
-/** いまの広さ。里は森より後に広げる。先に広げると、草原との間に川の通る幅が残らない。 */
-export const SIZES: Sizes = TRIAL ? GOAL : BASE;
+/** いまの広さ。里を広げるなら、森を先に広げる。里だけだと、草原との間に川の通る幅が残らない。 */
+export const SIZES: Sizes = { ...BASE, field: 45, forest: 60, village: 45, beach: 60, festival: 45 };
 
 export interface Seat extends Point { half: number }
 /** 町の中心と広さ。world.ts がつなぎ方から決める位置と同じになる。川は世界を作る前に引くので、ここで先に決める。 */

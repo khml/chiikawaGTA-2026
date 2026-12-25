@@ -1,14 +1,16 @@
 // 図鑑に残る生き物の一覧と、いま出会えるものの決まり。描画は扱わない。
 // 天気や季節の条件を足すときは、種類に欄を足して availableAt で調べる。欄の無い種類は、いつでも出会える。
 
-type Kind = "fish" | "bug" | "shell";
+import { TIDE_CREATURES, TIDE_KIND, TIDE_PLACE } from "./areas/beach/tidepool.ts";
+
+type Kind = "fish" | "bug" | "shell" | "tide";
 type Time = "day" | "night" | "any";
 /** 図鑑の絵と町の形で共通の、形の名前と2色。 */
 export interface Look { shape: string; main: string; sub: string }
 export interface Creature { id: string; kind: Kind; name: string; place: string; time: Time; hint: string; look: Look }
 type Entry = [name: string, place: string, time: Time, hint: string, shape: string, main: string, sub: string];
 
-export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい" };
+export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい", ...TIDE_KIND };
 
 export const PLACES: Record<string, string> = {
   pond: "草原の池",
@@ -23,6 +25,7 @@ export const PLACES: Record<string, string> = {
   mountain: "山の林",
   river: "川",
   riverside: "水車の里の水辺",
+  ...TIDE_PLACE,
 };
 
 export const TIMES: Record<Time, string> = { day: "ひる", night: "よる", any: "いつでも" };
@@ -33,7 +36,7 @@ const fish = (id: string, ...rest: Entry) => creature(id, "fish", ...rest);
 const bug = (id: string, ...rest: Entry) => creature(id, "bug", ...rest);
 const shell = (id: string, ...rest: Entry) => creature(id, "shell", ...rest);
 
-export const CREATURES = [
+export const CREATURES: Creature[] = [
   fish("funa", "ころころブナ", "pond", "any", "まるいおなかで、のんびり泳ぐ", "round", "#c9a25e", "#f2dca0"),
   fish("medaka", "しましまメダカ", "pond", "day", "明るい水面に集まる", "slim", "#f2b84b", "#7a5436"),
   fish("koi", "ももいろゴイ", "pond", "day", "ひなたが好き", "round", "#f59fb4", "#fff1f3"),
@@ -90,6 +93,8 @@ export const CREATURES = [
   shell("niji", "にじいろがい", "dive", "any", "水の中で色が変わる", "fan", "#8fd0e8", "#d7a8f0"),
   shell("shinju", "しんじゅがい", "dive", "any", "まるい粒を抱いている", "pearl", "#c3aee6", "#ffffff"),
   shell("uzumaki", "うずしおがい", "dive", "any", "耳に当てると波の音", "spiral", "#6fc6b8", "#fff4d6"),
+
+  ...TIDE_CREATURES,
 ];
 
 export const creatureOf = (id: string) => CREATURES.find((c) => c.id === id);

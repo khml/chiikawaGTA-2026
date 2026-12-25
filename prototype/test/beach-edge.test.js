@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as AREAS from "../src/areas/index.js";
-import { rope } from "../src/areas/beach/area.ts";
+import { rope, shoreAt } from "../src/areas/beach/area.ts";
+import { coastAt } from "../src/areas/beach/cape.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { createWorld } from "../src/world.ts";
 
@@ -9,7 +10,7 @@ const world = createWorld(Object.values(AREAS));
 const beach = world.areas.find(({ id }) => id === "beach");
 const CELL = 0.5;
 
-test("海辺を端まで歩いても泳いでも、囲いの外の海へは回り込めない", () => {
+test("海辺を端まで歩いても泳いでも、岬の上のほかは、囲いの外の海へは回り込めない", () => {
   const { center, half } = beach;
   // 泳ぐキャラを止めない、水の印の付いた物は除く
   const walls = beach.obstacles.filter((o) => !o.water);
@@ -27,7 +28,7 @@ test("海辺を端まで歩いても泳いでも、囲いの外の海へは回�
     if (seen.has(`${i},${k}`) || z < -half) continue;
     seen.add(`${i},${k}`);
     if (!free({ x: center.x + x, z: center.z + z })) continue;
-    if (z > 18) {
+    if (z > 18 && !(Math.abs(x) > 30 && z < coastAt(shoreAt, x) + 1)) {
       swam = true;
       assert.ok(Math.abs(x) < rope.x && z < rope.z, `(${x}, ${z})まで出られる`);
     }

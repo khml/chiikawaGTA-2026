@@ -1,4 +1,4 @@
-// 広さを試す版（WIDE_TOWNS=1）で、舟で山から海まで下れること、どの船着き場からも町へ歩けること、草原からどの町へも車と歩きで行けることを確かめる。
+// 舟で山から海まで下れること、どの船着き場からも町へ歩けること、草原からどの町へも車と歩きで行けることを確かめる。
 import { SIZES } from "../src/area-sizes.ts";
 import { LANDINGS, nearestOnRiver, onRiver } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";

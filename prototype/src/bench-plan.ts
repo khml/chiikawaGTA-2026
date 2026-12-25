@@ -1,6 +1,8 @@
 // 実機の速さを自動で測るときの、場面、時間の割り当て、進み方、まとめ方。描画なしで確かめられるよう、画面は扱わない。
 
-import { seatsOf, SIZES } from "./area-sizes.ts";
+import { seatsOf, SIZES, type TownId } from "./area-sizes.ts";
+import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
+import { GARDEN, TEA } from "./areas/village/farm-plan.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -35,7 +37,7 @@ type Place = Omit<Scene, "night">;
 const dayAndNight = (place: Place): Scene[] => [{ ...place, name: `${place.name}・昼` }, { ...place, name: `${place.name}・夜`, night: true, heavy: true }];
 
 const AREAS = [["草原", "meadow"], ["野原", "field"], ["お祭り広場", "festival"], ["海辺", "beach"], ["森", "forest"]];
-const peak = seatsOf(SIZES).mountain;
+const { mountain: peak } = seatsOf(SIZES);
 const MOUNTAIN: Place[] = [
   { name: "頂上", area: "mountain", at: [0, peak.z - 6], yaw: 3.14 },
   { name: "望遠鏡", area: "mountain", at: [2.5, peak.z - 6.8], yaw: 3.14, scope: true },
@@ -70,6 +72,55 @@ export const WIDE_SCENES: Scene[] = [
     { name: "商店街", at: [8, 44], look: [22, 30] }, { name: "水辺", at: [-34, 30], look: [-46, 40] }, { name: "畑", at: [40, 24], look: [50, 36] },
   ].flatMap((place) => dayAndNight({ ...place, area: "meadow" })).map((scene) => ({ ...scene, heavy: true })),
   ...dayAndNight({ name: "展望台", area: "meadow", deck: true }),
+];
+
+/** 町の中心からの位置で書いた場所を、世界の座標にする。 */
+const inTown = (area: TownId, places: (Place & { at: number[]; look: number[] })[]) => {
+  const { x, z } = seatsOf(SIZES)[area];
+  return places.map((place) => ({ ...place, area, at: [x + place.at[0], z + place.at[1]], look: [x + place.look[0], z + place.look[1]] }));
+};
+
+/** 広げた海辺の組。いまの場面の値と前後を比べられるよう、SCENES には足さない。 */
+export const BEACH_SCENES: Scene[] = inTown("beach", [
+  { name: "岬", area: "beach", at: [-40, 8], look: [-44, 40] },
+  { name: "岬の先", area: "beach", at: [-43.5, 36], look: [0, 14] },
+  { name: "東の浜", area: "beach", at: [40, 0], look: [52, 16] },
+  { name: "北の林", area: "beach", at: [-20, -34], look: [-50, -50] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げたお祭り広場の組。 */
+export const FESTIVAL_SCENES: Scene[] = inTown("festival", [
+  { name: "回転木馬", area: "festival", at: [21, -7], look: [29, -12] },
+  { name: "遊歩道", area: "festival", at: [-31, -24], look: [-37, 1] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げた野原の組。 */
+export const FIELD_SCENES: Scene[] = inTown("field", [
+  { name: "牧場", area: "field", at: [24, 4], look: [34, 0] },
+  { name: "迷路", area: "field", at: [6, 23], look: [20, 32] },
+  { name: "西の外側", area: "field", at: [-30, -12], look: [-38, 14] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げた森の組。 */
+export const FOREST_SCENES: Scene[] = inTown("forest", [
+  { name: "きのこの谷", area: "forest", at: [VALLEY.x + 8, VALLEY.z - 8], look: [VALLEY.x, VALLEY.z] },
+  { name: "森の泉", area: "forest", at: [SPRING.x - 8, SPRING.z], look: [SPRING.x, SPRING.z] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げた里の組。 */
+export const VILLAGE_SCENES: Scene[] = inTown("village", [
+  { name: "里の花畑", area: "village", at: [2, GARDEN.maxZ + 6], look: [-2, GARDEN.minZ] },
+  { name: "里の茶畑", area: "village", at: [TEA.maxX + 5, 4], look: [TEA.minX, 0] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/**
+ * 決めた速さを満たすかを、実機の1回の測定で確かめる組。町ごとの組を何度も開いてもらわずに済ませる。
+ * 結果が画面写真1枚に収まる数に絞ったので、広げた町は、重い夜だけを1か所ずつ見る。
+ */
+export const GOAL_SCENES: Scene[] = [
+  ...SCENES.filter(({ name }) => ["草原・昼", "草原・夜", "森・夜", "頂上・昼", "頂上・夜", "運転中", "雨の日"].includes(name)),
+  ...WIDE_SCENES,
+  ...[BEACH_SCENES, FESTIVAL_SCENES, FIELD_SCENES, FOREST_SCENES, VILLAGE_SCENES].map((scenes) => scenes.find(({ night }) => night)),
 ];
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
@@ -280,6 +331,12 @@ export const WHY_COLUMNS = ["場面", "fps", "計算ms", "支度ms", "描くms",
 export const PLANS = {
   on: { scenes: SCENES, columns: COLUMNS, rowsOf, adapts: true },
   wide: { scenes: WIDE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  beach: { scenes: BEACH_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  festival: { scenes: FESTIVAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  field: { scenes: FIELD_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  forest: { scenes: FOREST_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  village: { scenes: VILLAGE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  goal: { scenes: GOAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

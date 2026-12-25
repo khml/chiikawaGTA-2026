@@ -12,13 +12,28 @@ const CLEARING = 9.5;
 const RIVERSIDE = 4;
 
 /**
+ * エリアを囲む輪の形を、方角ごとに分けて置く。1つの形だと、背中側の分まで、いつも全部を描くことになる。
+ * at は、その座標の物を足す形を返す。
+ */
+export function ring() {
+  const quarters = Array.from({ length: 4 }, () => new Sculpture());
+  return {
+    at: (/** @type {number} */ x, /** @type {number} */ z) => quarters[(x < 0 ? 1 : 0) + (z < 0 ? 2 : 0)],
+    /** @param {THREE.Object3D} scene @param {string} ink */
+    settle(scene, ink) {
+      for (const quarter of quarters) if (quarter.parts.length) place(quarter.geometry(), scene, { ink }).castShadow = false;
+    },
+  };
+}
+
+/**
  * エリアのすぐ外を囲む森。通路のところは空ける。grows は、そこに木が生えるか（エリアの座標）。
  * @param {any} area
  * @param {THREE.Object3D} scene
  * @param {(p: { x: number, z: number }) => boolean} [grows]
  */
 export function forest(area, scene, grows = () => true) {
-  const woods = new Sculpture();
+  const trees = ring();
   const half = halfOf(area);
   // 広いエリアでは、囲いの角にかからない所まで輪を広げ、木の間が空かないよう本数も増やす
   const grow = (half - HALF_SIZE) * 1.2;
@@ -30,13 +45,13 @@ export function forest(area, scene, grows = () => true) {
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
     if (!grows({ x, z }) || area.toRiver?.({ x, z }) < RIVERSIDE || area.passages.some((line) => distanceToLine({ x, z }, line) < CLEARING)) continue;
     const color = i % 2 ? "#7fa68a" : "#8bb092";
+    const woods = trees.at(x, z);
     for (const [k, y] of [[1, 0.36], [0.76, 0.6], [0.5, 0.84]]) {
       woods.add(new THREE.ConeGeometry(h * 0.27 * k, h * 0.42, 8), color, [x, h * y, z]);
     }
     woods.add(rod(0.16, 0.2, h * 0.2, 6), DARK_WOOD, [x, h * 0.08, z]);
   }
-  const trees = place(woods.geometry(), scene, { ink: "#56735f" });
-  trees.castShadow = false;
+  trees.settle(scene, "#56735f");
 }
 
 // 丘のいちばん長い半径

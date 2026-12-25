@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import {
-  DEADLINE_SECONDS, FOOT_PIXELS, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, WHY_SCENES, WIDE_SCENES, whyRowsOf,
+  BEACH_SCENES, DEADLINE_SECONDS, FESTIVAL_SCENES, FIELD_SCENES, FOOT_PIXELS, FOREST_SCENES, GOAL_SCENES, HEAD_PIXELS, memoryStorage, missesFps, missesStartup, PLANS, ROW_PIXELS, rowsOf, Run, SCENES, SHARP_SCENES, slowFrame, summarize, textOf, VILLAGE_SCENES, WHY_SCENES, WIDE_SCENES, whyRowsOf,
 } from "../src/bench-plan.ts";
 
 const SPENT = { steps: 10, prepare: 2, draw: 8 };
@@ -165,3 +166,34 @@ test("細かさを比べる組は、同じ場面を、画素の細かさだけ�
   assert.equal(new Set(SHARP_SCENES.map(({ name }) => name)).size, SHARP_SCENES.length);
   assert.ok(new Run(SHARP_SCENES.length, 5).remaining(5) <= 120);
 });
+
+test("速さの達成を確かめる組は、ふだんの場面、草原の外側と展望台、広げた5つの町を1回で回り、3分以内に終わって1枚の画面写真に収まる", () => {
+  const { scenes } = PLANS.goal;
+  assert.equal(scenes, GOAL_SCENES);
+  assert.equal(new Set(scenes.map(({ name }) => name)).size, scenes.length);
+  assert.deepEqual(new Set(scenes.map(({ area }) => area)), new Set(["meadow", "forest", "mountain", "beach", "festival", "field", "village"]));
+  for (const scene of WIDE_SCENES) assert.ok(scenes.includes(scene), scene.name);
+  assert.ok(scenes.some(({ sky }) => sky === "rain") && scenes.some(({ driving }) => driving));
+  assert.ok(new Run(scenes.length, 5).remaining(5) <= 165);
+  assert.ok(HEAD_PIXELS + ROW_PIXELS * (scenes.length + 1) + FOOT_PIXELS <= 664);
+});
+
+for (const [id, scenes, places] of [
+  ["beach", BEACH_SCENES, ["岬", "岬の先", "東の浜", "北の林"]],
+  ["festival", FESTIVAL_SCENES, ["回転木馬", "遊歩道"]],
+  ["field", FIELD_SCENES, ["牧場", "迷路", "西の外側"]],
+  ["forest", FOREST_SCENES, ["きのこの谷", "森の泉"]],
+  ["village", VILLAGE_SCENES, ["里の花畑", "里の茶畑"]],
+]) {
+  test(`広げた町の組 ${id} は、町の中の場所を昼と夜に回り、1枚の画面写真に収まり、今の場面は増えない`, () => {
+    const { x, z, half } = seatsOf(SIZES)[id];
+    assert.equal(PLANS[id].scenes, scenes);
+    assert.deepEqual(scenes.map(({ name }) => name), places.flatMap((place) => [`${place}・昼`, `${place}・夜`]));
+    for (const { area, at, look } of scenes) {
+      assert.equal(area, id);
+      for (const [px, pz] of [at, look]) assert.ok(Math.max(Math.abs(px - x), Math.abs(pz - z)) < half);
+    }
+    assert.ok(HEAD_PIXELS + ROW_PIXELS * (scenes.length + 1) + FOOT_PIXELS <= 664);
+    assert.ok(!SCENES.some(({ name }) => scenes.some((s) => s.name === name)));
+  });
+}

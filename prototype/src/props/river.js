@@ -1,5 +1,6 @@
 // 川の見た目。長いので、区切りごとに作る。橋もここに置く。
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BRIDGE_PILLARS, BRIDGE, BRIDGE_TERRAIN, nearBridge, nearestOnRiver, onRiver, RIVER } from "../river.ts";
 import { plainGround } from "../snowy-ground.js";
 import { place, Sculpture } from "../style.js";
@@ -76,25 +77,17 @@ function dressBanks(from, to, group, clear) {
 }
 
 /**
- * clear は、岸の飾りを置かない所か。
+ * 岸の飾り。clear は、置かない所か。
  * @param {(spot: import("../movement.ts").Point) => boolean} [clear]
  */
-export function createStretch(from, to, clear = () => false) {
+export function createBanks(from, to, clear = () => false) {
   const group = new THREE.Group();
-  const points = pointsBetween(from, to);
-  const bank = new THREE.Mesh(ribbon(points, (p) => p.half + SHORE * 0.5, 0.35), plainGround("#dccb9f"));
-  bank.position.y = HEIGHTS.bank;
-  bank.receiveShadow = true;
-  group.add(bank);
-  water(ribbon(points, (p) => p.half, 0), "#a5e0e6", HEIGHTS.shallow, group);
-  water(ribbon(points, (p) => p.half - 1.3, 0.3), "#74cbdc", HEIGHTS.deep, group);
   dressBanks(from, to, group, clear);
   return group;
 }
 
 /** 水車の里の水路が、川へ注ぐまでの流れ。from は里の囲いの外へ出る所。 */
-export function createBrook(from) {
-  const group = new THREE.Group();
+function brookFrom(from) {
   const { x, z } = nearestOnRiver(from);
   // 下流へ曲げながら注ぐ。まっすぐ突き当てると、流れ込む水に見えない
   const mouth = { x: x + (from.x - x) * 0.15, z: z + 4 };
@@ -103,11 +96,28 @@ export function createBrook(from) {
     return { x: from.x + (mouth.x - from.x) * t, z: from.z + (mouth.z - from.z) * t * t, half: 1 + t * t * 0.9 };
   });
   // 川の岸の砂より上、川の浅瀬より下に張ると、注ぎ口が川の水とつながって見える
-  const edge = new THREE.Mesh(ribbon(points, (p) => p.half + 0.4, 0.1), plainGround("#dccb9f"));
-  edge.position.y = HEIGHTS.bank - 0.004;
-  edge.receiveShadow = true;
-  group.add(edge);
-  water(ribbon(points, (p) => p.half, 0.06), "#a5e0e6", HEIGHTS.bank + 0.003, group);
+  return {
+    bank: ribbon(points, (p) => p.half + 0.4, 0.1).translate(0, HEIGHTS.bank - 0.004, 0),
+    shallow: ribbon(points, (p) => p.half, 0.06).translate(0, HEIGHTS.bank + 0.003, 0),
+  };
+}
+
+/**
+ * 川全体の、岸の砂と水面。1枚は数百三角形しかないので、区切って隠すより、続けて1回で描くほうが軽い。
+ * @param {[number, number][]} stretches 岸の線のゆらぎをそろえる区切り
+ * @param {import("../movement.ts").Point} [outlet] 里の水路の出口
+ */
+export function createWater(stretches, outlet) {
+  const group = new THREE.Group();
+  const brook = outlet && brookFrom(outlet);
+  const whole = (half, wobble, y, extra) => mergeGeometries([
+    ...stretches.map(([from, to]) => ribbon(pointsBetween(from, to), half, wobble).translate(0, y, 0)), ...(extra ? [extra] : []),
+  ]);
+  const bank = new THREE.Mesh(whole((p) => p.half + SHORE * 0.5, 0.35, HEIGHTS.bank, brook?.bank), plainGround("#dccb9f"));
+  bank.receiveShadow = true;
+  group.add(bank);
+  water(whole((p) => p.half, 0, HEIGHTS.shallow, brook?.shallow), "#a5e0e6", 0, group);
+  water(whole((p) => p.half - 1.3, 0.3, HEIGHTS.deep), "#74cbdc", 0, group);
   return group;
 }
 

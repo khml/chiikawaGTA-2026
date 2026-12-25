@@ -12,10 +12,10 @@ export default async function (tools) {
   const { adv, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
-  // 番人と花育ての4つは mountain-life、里の住人の4つは village-life で確かめる
+  // 番人と花育ての4つは mountain-life、粉屋と舟大工の4つは village-life で確かめる
   const quests = await ev(`game.areas.flatMap((a,i)=>a.missions.filter(m=>m.from&&!['hutkeeper','grower','miller','shipwright'].includes(m.from))
     .map(({title,from,start,reward,seconds,stages,ask,thanks})=>({i,title,from,start,reward,seconds,ask,thanks,play:stages.some(s=>s.play)})))`);
-  check("住人の依頼が12ある", quests.length === 12, quests.map((q) => q.title).join());
+  check("住人の依頼が13ある", quests.length === 13, quests.map((q) => q.title).join());
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
@@ -35,6 +35,12 @@ export default async function (tools) {
   async function take(from) {
     await pilot.use();
     await adv(0.2);
+    // スティックを倒した直後のタップは、描画を止めている間だけ届かないことがある。遊びの不具合と見分けられるよう、押し直したことを残す
+    if (phone && from !== "cook" && !(await ev("game.board.active"))) {
+      console.log(`  ${from}: 1回目のタップで始まらず、押し直した`);
+      await pilot.use();
+      await adv(0.2);
+    }
     if (from !== "cook") return;
     await press("#ramen-items button");
     // スティックを倒した直後の1回目のタップは、描画を止めている間だけクリックにならないことがある

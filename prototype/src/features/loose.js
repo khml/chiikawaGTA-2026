@@ -1,5 +1,6 @@
 // 物理エンジンで動く物と、車の傾きと横転。置き場所と重さは loose.js、動きは physics.ts と car-body.ts、形は props/loose.js。
 import { CarBody } from "../car-body.ts";
+import { Herd } from "../herd.js";
 import { LooseThings, looseIn, rampHeight, rampsIn } from "../loose.ts";
 import { DEBRIS_LIMITS } from "../props/debris.js";
 import { ChipPool, createWreckage } from "../wreckage.js";
@@ -28,6 +29,8 @@ export async function create(town) {
   const things = new LooseThings(physics, town.areas.flatMap(looseIn));
   const look = createLooseLooks(town.scene);
   for (const thing of things.list) thing.object = look(thing.kind);
+  const herd = new Herd(things.list.map(({ object }) => object));
+  town.scene.add(herd.object);
   town.propBreak.toss = createWreckage(physics);
   town.debris.moveWith("chunk", new ChipPool(physics, DEBRIS_LIMITS.chunk));
   for (const area of town.areas) if (area.heightAt) physics.addTerrain(area);
@@ -124,6 +127,7 @@ export async function create(town) {
     ramps,
     /** 1刻みの計算にかかった時間（ミリ秒）。 */
     cost: 0,
+    herd,
     moving: things.list.map(({ object }) => object),
     get busy() {
       const body = drivenBody();

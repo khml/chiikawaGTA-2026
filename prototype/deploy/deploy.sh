@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # 決まった名前のアプリを差し替えて出し、アドレスと進み具合の記録を保つ。手順の説明は README.md。
-#   deploy.sh [--bench | --wide] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
+#   deploy.sh [--bench] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
 #   --bench は、開くだけで速さの測定が始まる版を、別のアプリとして出す。BENCH=sharp のように、測る組を選べる
-#   --wide は、町を2.6で目指す広さにして試す版を、別のアプリとして出す（src/area-sizes.ts）
 #   TTL=3d deploy.sh agent-a                        期限を指定する
 set -euo pipefail
 
@@ -14,10 +13,7 @@ bench=
 if [ "${1:-}" = --bench ]; then
   # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
   bench=${BENCH:-why}; APP=$APP-bench; shift
-  case "$bench" in on|wide|why|sharp) ;; *) echo "BENCH は on、wide、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
-elif [ "${1:-}" = --wide ]; then
-  # 遊ぶ版と同じアドレスで出すと、続きの記録の場所が、広い町の中の別の所になる
-  export WIDE_TOWNS=1; APP=$APP-wide; shift
+  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
 fi
 
 mode=replace

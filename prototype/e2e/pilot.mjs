@@ -155,15 +155,17 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
     await finger("stick", [x + tilt[0] * STICK, y + tilt[1] * STICK]);
   }
 
-  /** 画面の向きから左へ turn だけ回った方へ走る。null で止まる。 */
-  async function walk(turn) {
-    if (phone) return stick(turn === null ? null : [-Math.sin(turn), -Math.cos(turn)]);
+  /** 画面の向きから左へ turn だけ回った方へ走る。stroll を付けると走らずに歩く。null で止まる。 */
+  async function walk(turn, { stroll = false } = {}) {
+    // この傾きは、walk-feel.ts で歩きの速さになる幅の中
+    const tilt = stroll ? 0.52 : 1;
+    if (phone) return stick(turn === null ? null : [-Math.sin(turn) * tilt, -Math.cos(turn) * tilt]);
     if (turn === null) return hold();
     // キーは8方向のうち、いちばん近いものを押す
     const eighth = Math.round(turn / (Math.PI / 4));
     const keys = [Math.abs(eighth) < 2 && "KeyW", Math.abs(eighth) > 2 && "KeyS",
       eighth > 0 && eighth < 4 && "KeyA", eighth < 0 && eighth > -4 && "KeyD"];
-    return hold(...keys.filter(Boolean), "ShiftLeft");
+    return hold(...keys.filter(Boolean), ...(stroll ? [] : ["ShiftLeft"]));
   }
   /** pedal は "gas" / "brake" / "back"、steer は左が正で -1〜1。 */
   async function drive(pedal, steer = 0, speed = 0) {
@@ -212,10 +214,12 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
   // 斜めを向いて置いてあるので、長さに沿って並べた円で表す
   const RAMPS = `(game.features.get('loose')?.ramps??[]).flatMap(({x,z,heading,width,length})=>[-1,0,1].map(k=>(
     {x:x+Math.sin(heading)*k*length/3,z:z+Math.cos(heading)*k*length/3,r:width/2})))`;
+  // 町めぐりバスは町の車の一覧にない。知らずに向かい合うと、互いに譲らず押し合い続ける
+  const BUSES = `['bus','tour-bus'].flatMap(id=>game.features.get(id)?.vehicles??[])`;
   const map = (moving, swim) => ev(`(()=>{const walking=game.driving<0;return {bounds:game.bounds,
     obstacles:[...game.areas.flatMap(a=>a.obstacles).filter(o=>!${swim}||!o.water),...${RAMPS},
       ...game.cars.filter((c,i)=>i!==game.driving).flatMap(c=>c.circles),
-      ...(${moving}?[...game.traffic.circles,...(walking?game.villagers.circles:[])]:[])],
+      ...(${moving}?[...game.traffic.circles,...${BUSES},...(walking?game.villagers.circles:[])]:[])],
     lines:game.areas.flatMap(a=>[...a.roads.map(r=>r.points),...a.passages])}})()`);
   const state = (until = "false") => ev(`(()=>{window.__watch?.();const c=game.cars[game.driving]?.state;const p=c??game.characters[game.active].position;
     return {x:p.x,z:p.z,heading:c?.heading,speed:c?.speed,yaw:game.view.yaw,driving:Boolean(c),done:Boolean(${until})}})()`);

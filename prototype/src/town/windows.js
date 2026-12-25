@@ -39,9 +39,13 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     },
     obstacles: () => around.obstacles(),
     movers: () => around.movers(),
+    /** spot は meal-view.js の start と同じ。操作中の子と、いっしょにいる仲間が食べる。 */
+    eat: (spot) => screens.meal.start(spot, crew.leader, crew.companions),
     /** ほかの遊びは features.get(id) で呼ぶ。 */
     features,
     say: (text) => hud.say(text),
+    /** いま出ている知らせの文字。出ていなければ null。 */
+    get said() { return hud.shown; },
     /** お金と買った物を残す。遊びの記録は drawer.ts に残す。 */
     save: () => shop.save(),
     /** 「☰」に項目を足し、ボタンを返す。PCには「☰」がないので、addKey も使う。 */

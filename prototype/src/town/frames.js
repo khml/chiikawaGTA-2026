@@ -33,6 +33,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   const meter = bench ? bench.meter(rendererName, drawn, quality) : measuring ? createMeter(rendererName, drawn, quality) : () => {};
   const gather = createGathering(camera, sun);
   const farCars = new FarCars((object) => drawing.join(object));
+  scene.add(farCars.glows);
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),
@@ -97,7 +98,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
       farCars.look(camera, [cars, ...around.near.map((view) => view.cars)], prepared ? Infinity : undefined);
       const until = performance.now() + (prepared ? Infinity : share.coarse ? CLUSTER_MILLISECONDS : 0);
       for (const { clusters } of around.near) clusters.look(until);
-      const { view, shade } = gather(around.near);
+      const { view, shade } = gather([...around.near, ...features.herded]);
       const bodies = (list) => list.map(({ object }) => object);
       unseen = [
         ...hideUnseen(bodies([...cars, ...around.near.flatMap((v) => v.cars)]), CAR_REACH, view, shade),
