@@ -53,6 +53,9 @@ const PAUSABLE_RENDERING = `(() => {
   let waiting = [];
   let last = 0;
   window.__render = true;
+  // 外から止めるのを待つと、その間に重いコマをいくつも描き、起動が何倍も長くなる
+  let game;
+  Object.defineProperty(window, "game", { configurable: true, get: () => game, set: (made) => { game = made; window.__render = false; } });
   window.requestAnimationFrame = (callback) => {
     if (!window.__render) return waiting.push(callback);
     return request((now) => {
