@@ -8,7 +8,7 @@ const SPREAD = Array.from({ length: 15 }, (_, i) => [Math.sin(i * 2.4) * (5 + i 
 // 走る車は、カメラの目の前にいる間、もとから隠れる（src/town/frames.js の CAMERA_CLEARANCE）
 const CLEARANCE = 2.6;
 
-export default async function ({ check, cmd, draw, ev }) {
+export default async function ({ check, draw, ev, wait }) {
   await ev(`(()=>{
     let root=game.cars[0].object;while(root.parent)root=root.parent;
     const skip=root.updateMatrixWorld,usual=Object.getPrototypeOf(game.cars[0].object).updateMatrixWorld;
@@ -20,10 +20,16 @@ export default async function ({ check, cmd, draw, ev }) {
       usual(){root.updateMatrixWorld=function(...how){window.__stage.left=shown().filter(o=>!o.visible).length;skip.apply(this,how)}},
       whole(){root.updateMatrixWorld=()=>{for(const o of shown())o.visible=true;usual.call(root,true)}}};
     game.quality.pin(0,false)})()`);
+  // 画面写真は1枚に2秒以上かかるので、ページの中で点の色を比べる。描いた絵は、描いた命令の中でしか読めない
+  await ev(`(()=>{
+    const from=document.querySelector("canvas"),to=Object.assign(document.createElement("canvas"),{width:from.width,height:from.height});
+    const pen=to.getContext("2d",{willReadFrequently:true});
+    __stage.take=how=>{__stage[how]();if(!__frame())return false;
+      pen.drawImage(from,0,0);__stage[how+"Dots"]=new Uint32Array(pen.getImageData(0,0,to.width,to.height).data.buffer);return true};
+    __stage.odd=()=>__stage.usualDots.reduce((n,dot,i)=>n+(dot!==__stage.wholeDots[i]),0);
+    __stage.colors=()=>new Set(__stage.usualDots).size})()`);
   const picture = async (how) => {
-    await ev(`__stage.${how}()`);
-    await draw();
-    return (await cmd("Page.captureScreenshot", { format: "png" })).data;
+    while (!(await ev(`__stage.take("${how}")`))) await wait(100);
   };
 
   // 日が暮れると、数十コマかけて準備してから、光がにじむ描き方へ移る。先に移しておくと、下の見比べの途中に重ならない
@@ -46,13 +52,19 @@ export default async function ({ check, cmd, draw, ev }) {
     for (let i = 0; i < 4; i++) await draw();
     const odd = [];
     let left = 0;
+    let colors = Infinity;
     for (let turn = 0; turn < TURNS; turn++) {
       await ev(`game.view.yaw=${(turn * 2 * Math.PI) / TURNS}`);
-      const first = await picture("usual");
+      await picture("usual");
       left += await ev("__stage.left");
-      if (first !== await picture("whole")) odd.push(`${(turn * 360) / TURNS}度`);
+      await picture("whole");
+      const [dots, seen] = await ev("[__stage.odd(),__stage.colors()]");
+      colors = Math.min(colors, seen);
+      if (dots) odd.push(`${(turn * 360) / TURNS}度（${dots}点）`);
     }
     check(`${time}、どの向きへ回した1コマ目も、車、人、影が欠けない`, !odd.length, odd.join("、"));
+    // 何も写っていない絵どうしは、いつも同じになる
+    check(`${time}の見比べに、町の絵が写っている`, colors > 1000, `${colors}色`);
     check(`${time}、画面にも影にも入らない車と人を飛ばしている`, left > 0, `${left}`);
   }
 }
