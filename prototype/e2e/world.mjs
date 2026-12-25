@@ -13,6 +13,9 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
   const here = () => ev("game.area.id");
   const state = (rider) => (rider ? "game.cars[0].state" : "game.characters[game.active].position");
 
+  // 着いた知らせは、進んでいる間に出て、ほかの案内に替わることもある
+  let told = [];
+
   /** 前へ進むキーを押し続け、中心線の上を along まで進む。行きは outward が 1、帰りは -1。 */
   async function travel(side, along, sign, rider) {
     const { x, z } = SIDES[side];
@@ -22,8 +25,10 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     if (!rider) await down("ShiftLeft", "Shift");
     await down("KeyW", "w");
     let done = false;
+    told = [];
     for (let i = 0; i < 60 && !done; i++) {
       await adv(0.5);
+      told.push(await ev("document.getElementById('toast').hidden?'':document.getElementById('toast').textContent"));
       done = await ev(`(${state(rider)}.x*${x}+${state(rider)}.z*${z}-${along})*${sign}>0`);
     }
     await up("KeyW", "w");
@@ -42,8 +47,9 @@ export default async function ({ adv, check, down, ev, ok, shot, tap, up }) {
     await ev(`(()=>{if(game.together!==${party})document.getElementById('gather').click();
       game.characters.forEach((c,i)=>c.position.set(${start.x}+(i?${Math.abs(z)}*(i-2)*1:0),0,${start.z}+(i?${Math.abs(x)}*(i-2)*1:0)));game.view.target=null})()`);
     check(`${name}へ${label}行ける`, (await travel(side, FAR, 1, false)) && (await here()) === id, await here());
-    // お祭りを開いている広場では、着いた知らせのすぐあとに、お祭りの案内に替わる
-    await ok(`${name}に着いたことを知らせる（${label}）`, `['${name}に着いた','を開いているよ'].some(t=>document.getElementById('toast').textContent.includes(t))`);
+    // 1秒では読めない。近くのバス停の案内や、お祭りの案内に、すぐ替わらないことも確かめる
+    const seconds = told.filter((text) => text.includes(`${name}に着いた`)).length / 2;
+    check(`${name}に着いたことを、2秒以上知らせる（${label}、${seconds}秒）`, seconds >= 2);
     await ok(`${name}の依頼を案内する（${label}）`, `document.getElementById('mission-title').textContent.includes(game.areas.find(a=>a.id==='${id}').missions[0].title)`);
     if (party) await ok(`${name}に仲間もそろっている`, `game.characters.every(c=>c.position.distanceTo(game.characters[game.active].position)<6)`);
     else await shot(`${id}-walk`);

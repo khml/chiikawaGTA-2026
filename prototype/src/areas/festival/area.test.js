@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { BASE, GOAL } from "../../area-sizes.ts";
+import { BASE, SIZES } from "../../area-sizes.ts";
 import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.ts";
 import { MissionBoard } from "../../missions.ts";
 import { BODY_RADIUS } from "../../movement.ts";
@@ -231,6 +231,6 @@ test("前からある木や花は、足した道にかかるものを除いて�
 });
 
 test("お祭り広場は90m四方で、広げた所にも木や花がある", () => {
-  assert.equal(data.half, GOAL.festival);
+  assert.equal(data.half, SIZES.festival);
   assert.ok(data.plants.filter((p) => !p.fence && Math.max(Math.abs(p.x), Math.abs(p.z)) > BASE.festival).length >= 20);
 });

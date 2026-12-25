@@ -77,6 +77,12 @@ export const RESIDENT_VOICES: Record<string, Voice> = {
     lines: ["木の香りがすきなんだ", "板は、よく乾かすんだ", "流れを読むのがこつさ", "橋の下は、ゆっくりね"],
     night: "灯りがあれば、安心だ",
   },
+  farmer: {
+    name: "畑の手伝い", ask: "畑の仕事を、手伝ってくれる？", thanks: "いっしょだと、はかどるね！",
+    greeting: "畑へようこそ",
+    lines: ["花はやさしく摘んでね", "茶葉は、若い芽がいいんだ", "摘んでも、またのびるよ", "粉屋の石がま、もう使った？"],
+    night: "お茶をのんで、あったまろう",
+  },
 };
 
 const WEATHER_REMARKS: Record<string, string> = {

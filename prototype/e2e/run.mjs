@@ -6,7 +6,6 @@
 //   npm run test:browser -- --kind night --screen 390x844   種類と画面で絞る
 //   npm run test:browser -- car --shots           写真も撮る
 //   PAGE=_template npm run test:browser -- world   npm run build -- _template で作った版で確かめる
-import { TRIAL } from "../src/area-sizes.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -72,8 +71,7 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["village-life", phone?.join("x")].filter(Boolean).join("-"), file: "village-life", phone, hash: "#area=village" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["slope", phone?.join("x")].filter(Boolean).join("-"), file: "slope", phone, hash: "#slope" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["wide", phone?.join("x")].filter(Boolean).join("-"), file: "wide", phone })),
-  // 広さを試す版をビルドしたときだけ。いまの広さの版では、見る物が無い
-  ...(TRIAL ? [undefined, PHONES[0]] : []).map((phone) => ({ name: ["wide-river", phone?.join("x")].filter(Boolean).join("-"), file: "wide-river", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["wide-river", phone?.join("x")].filter(Boolean).join("-"), file: "wide-river", phone })),
   { name: "shake-390x844", file: "shake", phone: PHONES[0] },
   { name: "menu-pc", file: "menu" },
   ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
@@ -95,6 +93,7 @@ export const SUITES = [
   ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({ name: ["cape-beach", phone?.join("x")].filter(Boolean).join("-"), file: "cape", phone, hash: "#area=beach" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["tower", phone?.join("x")].filter(Boolean).join("-"), file: "tower", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["field-play", phone?.join("x")].filter(Boolean).join("-"), file: "field-play", phone, hash: "#area=field" })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["bakery", phone?.join("x")].filter(Boolean).join("-"), file: "bakery", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["treehouse", phone?.join("x")].filter(Boolean).join("-"), file: "treehouse", phone })),
   // カメラの距離と描く量は、チケットで基準にする縦横の画面で確かめる
   ...SCREENS.map((phone) => ({ name: `camera-${phone.join("x")}`, file: "camera", phone })),
@@ -159,6 +158,7 @@ export const SUITES = [
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["weather", phone?.join("x")].filter(Boolean).join("-"), file: "weather", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["talents", phone?.join("x")].filter(Boolean).join("-"), file: "talents", phone })),
   ...[undefined, ...PHONES].map((phone) => ({ name: ["storefronts", phone?.join("x")].filter(Boolean).join("-"), file: "storefronts", phone })),
+  ...[undefined, PHONES[0]].map((phone) => ({ name: ["tour-bus", phone?.join("x")].filter(Boolean).join("-"), file: "tour-bus", phone })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["bus", phone?.join("x")].filter(Boolean).join("-"), file: "bus", phone })),
   ...[undefined, PHONES[0], PHONES[2]].map((phone) => ({ name: ["park", phone?.join("x")].filter(Boolean).join("-"), file: "park", phone, hash: "#area=festival" })),
   ...[undefined, PHONES[0]].map((phone) => ({ name: ["season-festival", phone?.join("x")].filter(Boolean).join("-"), file: "season-festival", phone, hash: "#area=festival" })),

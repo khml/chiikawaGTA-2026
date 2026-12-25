@@ -41,6 +41,7 @@ const LOOKS = {
   grower: { data: villagerPlain, voice: RESIDENT_VOICES.grower, hat: "#f28cb1" },
   miller: { data: villagerPlain, voice: RESIDENT_VOICES.miller, hat: "#f1ead8" },
   shipwright: { data: villagerHorn, voice: RESIDENT_VOICES.shipwright, hat: "#2f6f86" },
+  farmer: { data: villagerEars, voice: RESIDENT_VOICES.farmer, hat: "#8fbf5a" },
 };
 
 export const VILLAGERS = VILLAGER_LOOKS.map((name) => LOOKS[name]);

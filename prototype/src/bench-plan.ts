@@ -2,6 +2,7 @@
 
 import { seatsOf, SIZES, type TownId } from "./area-sizes.ts";
 import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
+import { GARDEN, TEA } from "./areas/village/farm-plan.ts";
 import type { Level } from "./quality.ts";
 
 export interface Scene {
@@ -62,7 +63,7 @@ export const SCENES: Scene[] = [
 ];
 
 /**
- * 草原の外側と、街を見渡す展望台と、広げた森の奥の組。
+ * 草原の外側と、街を見渡す展望台の組。
  * SCENES に足すと1場面が短くなって値がぶれるので、分けて測る。
  */
 export const WIDE_SCENES: Scene[] = [
@@ -105,6 +106,22 @@ export const FOREST_SCENES: Scene[] = inTown("forest", [
   { name: "きのこの谷", area: "forest", at: [VALLEY.x + 8, VALLEY.z - 8], look: [VALLEY.x, VALLEY.z] },
   { name: "森の泉", area: "forest", at: [SPRING.x - 8, SPRING.z], look: [SPRING.x, SPRING.z] },
 ]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/** 広げた里の組。 */
+export const VILLAGE_SCENES: Scene[] = inTown("village", [
+  { name: "里の花畑", area: "village", at: [2, GARDEN.maxZ + 6], look: [-2, GARDEN.minZ] },
+  { name: "里の茶畑", area: "village", at: [TEA.maxX + 5, 4], look: [TEA.minX, 0] },
+]).flatMap(dayAndNight).map((scene) => ({ ...scene, heavy: true }));
+
+/**
+ * 決めた速さを満たすかを、実機の1回の測定で確かめる組。町ごとの組を何度も開いてもらわずに済ませる。
+ * 結果が画面写真1枚に収まる数に絞ったので、広げた町は、重い夜だけを1か所ずつ見る。
+ */
+export const GOAL_SCENES: Scene[] = [
+  ...SCENES.filter(({ name }) => ["草原・昼", "草原・夜", "森・夜", "頂上・昼", "頂上・夜", "運転中", "雨の日"].includes(name)),
+  ...WIDE_SCENES,
+  ...[BEACH_SCENES, FESTIVAL_SCENES, FIELD_SCENES, FOREST_SCENES, VILLAGE_SCENES].map((scenes) => scenes.find(({ night }) => night)),
+];
 
 const LACKS: Record<Without, string> = { steps: "計算なし", coarse: "細かい刻み" };
 const compared = (name: string, lacks: Without[]): Scene[] => {
@@ -318,6 +335,8 @@ export const PLANS = {
   festival: { scenes: FESTIVAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   field: { scenes: FIELD_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   forest: { scenes: FOREST_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  village: { scenes: VILLAGE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
+  goal: { scenes: GOAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };

@@ -72,3 +72,14 @@ test("平らな町では、水たまりは地面に水平に置かれる", () =>
   createPuddles({ roads: [{ points: road }], plants: [] }, group, CENTER)(1);
   for (const matrix of placed(group.children[0])) assert.ok(gapOf(group.children[0], matrix).every((gap) => Math.abs(gap - 0.027) < 1e-6));
 });
+
+test("足跡と車の跡は、付いている間だけ描く", () => {
+  for (const [marks, step] of [[createFootprints(new THREE.Scene()), "walk"], [createTracks(new THREE.Scene()), "roll"]]) {
+    assert.equal(marks.mesh.visible, false);
+    marks[step]("a", { x: 0, z: 0 });
+    marks[step]("a", { x: 1, z: 0 });
+    assert.ok(marks.mesh.visible && marks.mesh.count > 0);
+    marks.clear();
+    assert.equal(marks.mesh.visible, false);
+  }
+});

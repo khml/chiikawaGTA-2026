@@ -1,9 +1,9 @@
 // 90m四方に広げた野原の配置。座標はエリアの中心が原点で、-z が北。いまの60m四方の中の物は動かさない。
-import { GOAL } from "../../area-sizes.ts";
+import { SIZES } from "../../area-sizes.ts";
 import type { Box, Circle, Point, Rect } from "../../movement.ts";
 import { mazeAt } from "./maze.ts";
 
-export const WIDE_HALF = GOAL.field;
+export const WIDE_HALF = SIZES.field;
 
 /** 牧場の柵の内側。道のない東の端に置く。 */
 export const PEN: Rect = { minX: 28, maxX: 39, minZ: -11, maxZ: 11 };

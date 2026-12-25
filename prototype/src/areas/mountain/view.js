@@ -8,6 +8,7 @@ import { plantAll } from "../../props/plants.js";
 import { placeThings } from "../../props/residents.js";
 import { ball, box, CREAM, DARK_WOOD, rod, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { SEASONS } from "../../weather.ts";
 import { flowerField } from "./area.ts";
@@ -101,7 +102,7 @@ const DECOR_SPOTS = [[-6.2, 22.5], [6.2, 22.5], [-7.5, 28], [7.5, 28], [-9, -10]
 const BLOOMS = { spring: "#f7a9c4", summer: "#ffd94f", autumn: "#e98ab8", winter: null };
 
 /**
- * 外周と通路の茂み。壊れず動かないので、区画ごとに1回で描く。
+ * 外周と通路の茂み。壊れず動かないので、まとめて1回で描く。
  * ほかのエリアの茂みを1本ずつ置くと、頂上から見渡したときに三角形が上限を超える。
  */
 function hedgerow(plants, scene) {
@@ -111,23 +112,16 @@ function hedgerow(plants, scene) {
   for (const [x, z] of [[0.6, 0.2], [-0.5, 0.45], [-0.15, -0.65]]) s.add(leaf, "#a3c384", [x, 0.25, z], { scale: [0.5, 0.45, 0.5] });
   s.add(leaf, "#b8d298", [0.1, 0.9, 0], { scale: [0.45, 0.35, 0.45] });
   const geometry = s.geometry();
-  const material = toon({ vertexColors: true });
   const pose = new THREE.Object3D();
-  // 映らない区画は描かないように、4つに分ける
-  for (const [west, north] of [[true, true], [true, false], [false, true], [false, false]]) {
-    const group = plants.filter(({ x, z }) => (x < 0) === west && (z < 0) === north);
-    const mesh = new THREE.InstancedMesh(geometry, material, group.length);
-    group.forEach(({ x, z, r, turn }, i) => {
-      pose.position.set(x, 0, z);
-      pose.rotation.y = turn;
-      pose.scale.setScalar(r);
-      pose.updateMatrix();
-      mesh.setMatrixAt(i, pose.matrix);
-    });
-    // 既定では1株分の大きさで画面の外と判断され、区画ごと消える
-    mesh.computeBoundingSphere();
-    scene.add(mesh);
-  }
+  const mesh = new THREE.InstancedMesh(geometry, toon({ vertexColors: true }), plants.length);
+  plants.forEach(({ x, z, r, turn }, i) => {
+    pose.position.set(x, 0, z);
+    pose.rotation.y = turn;
+    pose.scale.setScalar(r);
+    pose.updateMatrix();
+    mesh.setMatrixAt(i, pose.matrix);
+  });
+  scene.add(keepStill(mesh));
 }
 
 /** 花の株。数が多いので、まとめて描く。 */

@@ -9,13 +9,15 @@ import { createSheet, element } from "../sheet.js";
 import { onPress } from "../touch.js";
 import { RESIDENT_VOICES } from "../voices.ts";
 
+// chip は、一緒に消したり出したりする種類。種類ごとにボタンを足すと、横長の小さい画面に収まらない
 const KINDS = {
   shop: { name: "店", glyph: "店", color: "#17707c" },
   room: { name: "部屋", glyph: "部", color: "#b0587a" },
   resident: { name: "住人", glyph: "人", color: "#2f8f5a" },
   quest: { name: "依頼", glyph: "依", color: "#d02f6a" },
   fishing: { name: "釣り場", glyph: "釣", color: "#2f6fd0" },
-  boat: { name: "舟", glyph: "舟", color: "#1f8a99" },
+  bus: { name: "バス停", glyph: "バ", color: "#c06a1e", chip: "boat" },
+  boat: { name: "舟", chipName: "乗り場", glyph: "舟", color: "#1f8a99" },
   pin: { name: "印", glyph: "印", color: "#5b4636" },
 };
 const MARK_RADIUS = 11;
@@ -68,6 +70,8 @@ function arrowMesh(scene, size, material, y) {
   mesh.position.y = y;
   mesh.frustumCulled = false;
   mesh.count = 0;
+  // 0個でも見せておくと、描く準備の計算が1つ分かかる
+  mesh.visible = false;
   scene.add(mesh);
   return mesh;
 }
@@ -103,6 +107,7 @@ function createArrows(scene) {
       }
       for (const mesh of meshes) {
         mesh.count = count;
+        mesh.visible = count > 0;
         mesh.instanceMatrix.needsUpdate = true;
       }
     },
@@ -114,6 +119,7 @@ export function create(town) {
   const guidance = new Guidance(router);
   const fixed = [
     ...placesIn(town.areas),
+    ...["bus", "tour-bus"].flatMap((id) => town.features.get(id)?.stands ?? []).map(({ id, name, x, z }) => ({ id: `bus:${id}`, kind: "bus", label: name, x, z })),
     ...town.world.landings.map(({ id, name, from }) => ({ id: `boat:${id}`, kind: "boat", label: `${name}の船着き場`, ...from })),
   ];
   const arrows = createArrows(town.scene);
@@ -159,7 +165,7 @@ export function create(town) {
   const hidden = new Set();
   /** 地図に出す行き先。今の場所を x, z に持つ。 */
   const places = () => [...fixed.map(fixedPoint), ...residents(), ...quests(), ...pinPlace()]
-    .filter(({ kind }) => !hidden.has(kind))
+    .filter(({ kind }) => !hidden.has(KINDS[kind].chip ?? kind))
     .flatMap((place) => {
       const at = place.point();
       return at ? [{ ...place, x: at.x, z: at.z }] : [];
@@ -168,9 +174,9 @@ export function create(town) {
   element("style", STYLE, document.head);
   const sheet = createSheet({ id: "route-map", title: "地図" });
   const chips = element("div", "", sheet.body, { className: "chips" });
-  for (const [kind, { name }] of Object.entries(KINDS)) {
-    if (kind === "pin") continue;
-    const chip = element("button", name, chips, { type: "button" });
+  for (const [kind, { name, chip: under, chipName = name }] of Object.entries(KINDS)) {
+    if (kind === "pin" || under) continue;
+    const chip = element("button", chipName, chips, { type: "button" });
     chip.dataset.kind = kind;
     chip.setAttribute("aria-pressed", true);
     chip.addEventListener("click", () => {
@@ -426,7 +432,7 @@ export function create(town) {
       return [box.left + x, box.top + y];
     },
     get pin() { return pin; },
-    get arrows() { return arrows.meshes[1].count; },
+    get arrows() { return arrows.meshes.every(({ visible }) => visible) ? arrows.meshes[1].count : 0; },
     get open() { return sheet.open; },
     get box() { return sheet.box; },
     close: () => sheet.hide(),

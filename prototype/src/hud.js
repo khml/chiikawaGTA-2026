@@ -47,6 +47,11 @@ export class MissionHud {
     this.toastLeft = TOAST_SECONDS;
   }
 
+  /** いま出ている知らせの文字。出ていなければ null。 */
+  get shown() {
+    return this.toastLeft > 0 ? byId("toast").textContent : null;
+  }
+
   /** 急がない知らせ。出ている案内を上書きせず、消えてから出す。 */
   notice(type) {
     this.waiting = type;
