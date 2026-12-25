@@ -75,6 +75,17 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await ok("やめると、陸に立って、遊びの表示が消える", `!${boat}&&!${play}.playing&&document.getElementById('river-status').hidden`);
   check("途中でやめても、お金は変わらない", (await money()) === before);
 
+  // 旗の外側を通りすぎたところへ舟を置く。こいで外すと、流れと岸の押し戻しで通ってしまうことがある
+  await openRack("fast");
+  await choose("いそぎの川下り");
+  await adv(0.3);
+  await ev(`(()=>{const {middle:m,poles:[p]}=${play}.race.gates[0],{sin,cos}=Math,h=Math.atan2(p.x-m.x,p.z-m.z)-Math.PI/2;Object.assign(${boat},{x:p.x+(p.x-m.x)*.3+sin(h)*.8,z:p.z+(p.z-m.z)*.3+cos(h)*.8})})()`);
+  await adv(0.3);
+  await ok("旗を通りそこねても、続けられる", `${play}.playing&&${play}.race.missed===1`);
+  check("旗を通りそこねても、お金は減らない", (await money()) === before);
+  await pilot.use();
+  await adv(0.5);
+
   let had = before;
   for (const [id, name, limit] of [["easy", "のんびり川下り", 90], ["fast", "いそぎの川下り", 120]]) {
     await openRack(id);
