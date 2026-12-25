@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
+import * as AREAS from "../src/areas/index.js";
 import { SUITES } from "../e2e/run.mjs";
-import { atLevel, choose, estimate, parse, recommend, related, tagsOf } from "../e2e/select.mjs";
+import { atLevel, choose, estimate, LISTED, parse, recommend, related, tagsOf } from "../e2e/select.mjs";
 
 const names = (suites) => suites.map(({ name }) => name);
 const kinds = (suites) => [...new Set(suites.map((suite) => tagsOf(suite).kind))].sort();
@@ -56,6 +58,30 @@ test("広く関わるファイルを変えると、あとから足した種類�
   const { suites } = related(added, ["prototype/src/main.js"]);
   assert.ok(names(suites).includes("new-kind"));
   assert.deepEqual(kinds(suites).filter((kind) => ["play", "area", "errand"].includes(kind)), []);
+});
+
+test("1つ変えただけで200本以上を呼ぶファイルは、15件以下", () => {
+  // 試験用の仮想マシンには git の記録を送らないので、フォルダーから数える
+  const root = join(import.meta.dirname, "../..");
+  const below = (folder) => readdirSync(join(root, folder), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile()).map(({ parentPath, name }) => join(parentPath, name).slice(root.length + 1));
+  const top = readdirSync(join(root, "prototype"), { withFileTypes: true }).filter((entry) => entry.isFile()).map(({ name }) => `prototype/${name}`);
+  const files = [...top, ...["src", "e2e", "test", "measure", "deploy"].flatMap((name) => below(`prototype/${name}`)), ...below("assets")];
+  const wide = files.filter((path) => related(SUITES, [path]).suites.length >= 200);
+  assert.ok(files.length > 300, `${files.length}`);
+  assert.ok(wide.length <= 15, wide.join(" "));
+});
+
+test("選び方の一覧には、実在する確認の種類と名前だけがある", () => {
+  const known = new Set(SUITES.flatMap((suite) => [suite.name, tagsOf(suite).kind]));
+  assert.deepEqual(LISTED.filter((word) => !known.has(word)), []);
+});
+
+test("町の置き方や景色のもとを変えると、7つの町を1度ずつ見る", () => {
+  for (const file of ["layout.ts", "scenery.ts", "area-sizes.ts", "style.js", "coarse.js", "piecemeal.ts", "near-walls.ts", "areas/index.js"]) {
+    const picked = related(SUITES, [`prototype/src/${file}`]).suites.map(({ name }) => name);
+    for (const { id } of Object.values(AREAS)) assert.ok(picked.includes(id === "meadow" ? "wide" : `area-${id}`), `${file} ${id}`);
+  }
 });
 
 test("文書とテストだけの変更では、ブラウザの確認を選ばず、結び付かないファイルにも数えない", () => {
