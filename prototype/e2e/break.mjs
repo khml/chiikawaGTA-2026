@@ -35,7 +35,7 @@ export const approach = (filter) => `(()=>{
         }
         return best})()`;
 
-export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
+export default async function ({ adv, check, draw, ev, ok, rough, shot, tap }) {
   const { name, id: area, side, center, spots } = await ev(`(()=>{
     const {id,name,side,center,roads}=game.areas.find(({id})=>location.hash.endsWith('='+id));
     return{id,name,side,center,spots:[0,1,2,3,4,5].map(i=>roads[Math.floor(i*roads.length/6)].points[20])}})()`);
@@ -43,7 +43,7 @@ export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
     ? spots.map(({ x, z }, i) => [x, z, Math.atan2(x - center.x, z - center.z) + (i % 3 - 1) * 0.7, 0.3])
     : MEADOW_VIEWS;
   // 混んだ機械では影が切られ、影の分だけ少なく数えて通ってしまうので、影を付けたまま固定する
-  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(LEVELS[0])})`);
+  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(rough(LEVELS[0]))})`);
   // 町の車が割り込むと、ねらった植物に当たらない
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   await ev(`window.breakable=${JSON.stringify(Object.keys(BREAK_STYLES))};

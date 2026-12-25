@@ -181,6 +181,7 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
       }
     };
     const tools = {
+      photos: Boolean(shots),
       cmd,
       ev,
       check,

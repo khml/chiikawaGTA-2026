@@ -1,12 +1,20 @@
 // どの確認からも同じ物を使う、画面の操作。押し方や待ち方を直すときは、ここだけを直す。
 
+import { LEVELS } from "../src/quality.ts";
+
 // タッチは、画面の更新に合わせて少し遅れてクリックになる
 const SETTLE = 80;
 /** 町の眺めで描いてよい三角形の数。エリアを分ける前の草原の平均の1.2倍。 */
 export const SCENE_LIMIT = 745_774 * 1.2;
 const STICK_REACH = 90;
 
-export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone, shot, tap, up, wait }) {
+export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone, photos, shot, tap, up, wait }) {
+  /**
+   * 描く量を数えるだけなら、粗い絵で足りる。三角形と描画の数は、画面の細かさで変わらない。
+   * GPUのない環境では、細かい絵1枚に1秒以上かかる。写真を撮るときは、細かいままにする。
+   */
+  const rough = (level) => (photos ? level : { ...level, pixelRatio: 0.1 });
+
   /** 指を動かす。points は [番号, x, y] の並び。続けて何度も送る操作は、settle を 0 にして待ちを省く。 */
   const touch = async (type, points, settle = SETTLE) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
@@ -47,6 +55,7 @@ export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone
   };
 
   return {
+    rough,
     touch,
     mouse,
     pressing,
@@ -82,10 +91,13 @@ export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone
 
     /** いまの眺めを写し、描く量が上限に収まるかを見る。limit を null にすると、量は表示だけにする。 */
     scene: async (name, limit = SCENE_LIMIT) => {
+      const level = LEVELS[await ev("game.quality.level")];
+      await ev(`game.quality.apply(${JSON.stringify(rough(level))})`);
       await draw();
       await shot(name);
       const [triangles, calls] = await ev("[game.drawn.triangles,game.drawn.calls]");
       console.log(`  ${name}: 三角形${triangles}、描画${calls}回`);
+      await ev(`game.quality.apply(${JSON.stringify(level)})`);
       if (limit !== null) check(`${name}で描く三角形が上限以内`, triangles <= limit, `${triangles}`);
     },
 
