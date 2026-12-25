@@ -49,6 +49,11 @@ body.touch #route-map:not([hidden]) { left: 0; right: 0; top: 0; bottom: 0; widt
 #route-map .choices { max-height: 90px; overflow: auto; }
 #route-map .choices:empty { display: none; }
 #route-map .tools .go { flex: 1; }
+/* 印を置くと「印を消す」が増える。1段のままだと「ここへ案内」が縮み、文字が3行に折れる */
+@media (max-width: 359px) {
+  #route-map .tools .go { flex-basis: 100%; }
+  #route-map .tools button:not(.go) { flex: 1 0 auto; }
+}
 @media (max-height: 480px) {
   #route-map > div { grid-template: "view chips" auto "view bar" minmax(0, 1fr) / minmax(0, 1fr) 268px; }
   #route-map .chips { flex-wrap: nowrap; }
