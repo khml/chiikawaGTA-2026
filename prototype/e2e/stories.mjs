@@ -225,13 +225,13 @@ export default async function (tools) {
     // 移る前と後の場所がどちらも映らない、遠いエリアで待つ
     await approach({ area: "beach", x: 0, z: 0 }, "true");
     await clockTo(time);
-    await ok(`${label}は草原に出かけている`, `game.features.get('routine').stateOf('${name}').area==='草原'`);
+    await ok(`${label}はまんなか町に出かけている`, `game.features.get('routine').stateOf('${name}').area==='まんなか町'`);
     await approach(TALK_SPOTS[name], `document.getElementById('prompt').textContent.includes('${label}を呼ぶ')`);
     check(`持ち場で「${label}を呼ぶ」が出る`, (await prompt()).includes(`${label}を呼ぶ`), await prompt());
     await useAction();
     await adv(1);
     await ok("呼ぶと持ち場に戻り、依頼を受ける相手になる",
-      `(()=>{const s=game.features.get('routine').stateOf('${name}');return !s.walking&&s.area!=='草原'&&game.villagers.list.some(v=>v.who==='${name}')&&Boolean(game.board.questOf('${name}'))})()`);
+      `(()=>{const s=game.features.get('routine').stateOf('${name}');return !s.walking&&s.area!=='まんなか町'&&game.villagers.list.some(v=>v.who==='${name}')&&Boolean(game.board.questOf('${name}'))})()`);
     await shot(`called-${name}`);
   };
 

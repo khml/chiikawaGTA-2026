@@ -1,22 +1,33 @@
 // 海辺。南にあり、砂浜と桟橋、沖に島が見える。
+import { SIZES } from "../../area-sizes.ts";
 import type { Mission } from "../../missions.ts";
-import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
+import type { Point } from "../../movement.ts";
+import { distanceToLine, HALF_SIZE, PARKING_OFFSET, createCircuits, createNetwork, outward, ROAD_WIDTH } from "../../layout.ts";
 import { across, hedge, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 import { WADE_WIDTH } from "../../sea.ts";
 import { shellDiving } from "./diving.ts";
 import { isletTreasure } from "./islet.ts";
 import { treasureHunt } from "./treasure.ts";
+import {
+  coastAt, coastWalls, PARKING, POOLS, ROAD_LINKS, ROAD_NODES, ROCKS, SEAT_RADIUS, SEATS, STALL, STROLLS, TRAIL,
+} from "./cape.ts";
+import { ORNAMENTS } from "./outer.ts";
 import { lingering, NEEDS } from "../../talents.ts";
 
 const side = "south";
+const half = SIZES.beach;
 const entry = outward(side, -21);
 
-const network = createNetwork({
+const nodes = {
   entry: [entry.x, entry.z], northeast: [20, -13], southeast: [19, 4], middle: [0, 3], southwest: [-19, 4], northwest: [-20, -13],
-}, [
+};
+const links: [from: string, to: string, bend: number][] = [
   ["entry", "northeast", -1.6], ["northeast", "southeast", 1.4], ["southeast", "middle", -1.2],
   ["middle", "southwest", 1.2], ["southwest", "northwest", 1.4], ["northwest", "entry", 1.6], ["entry", "middle", 1.3],
-]);
+];
+// 真ん中の草木は、この道と散歩道だけをよけて散らす。海沿いの道を混ぜると、真ん中の草木の並びまで変わる
+const network = createNetwork(nodes, links);
+const wide = createNetwork({ ...nodes, ...ROAD_NODES }, [...links, ...ROAD_LINKS]);
 const { roadside } = network;
 
 /** 波打ち際の位置。ここから南は海。 */
@@ -27,6 +38,12 @@ const pier = { x: 10, half: 1.5, from: 15, to: 25 };
 export const LADDER_HALF = 0.8;
 /** 泳げる範囲の端。浮きの付いたロープを張る。両わきは、囲いの茂みのすき間から裏へ回れない位置にする。 */
 export const rope = { x: 25.6, z: 28.2 };
+/**
+ * 泳げる範囲の外をふさぐ帯の厚みと、その外側の端。海の全部を1つの四角でふさぐと、海辺を広げたときに、
+ * 近くの物だけを調べる当たりの計算（near-walls.ts）が届く広さを超える。
+ */
+const SEA_WALL = 4.4;
+const seaWall = { x: Math.min(half, rope.x + SEA_WALL), z: Math.min(half, rope.z + SEA_WALL) };
 /** 沖の小島。海の家で浮き輪を借りてすぐ渡れるよう、桟橋の東側に置く。 */
 export const islet = { x: 19.5, z: 24.8, rx: 4, rz: 2.4 };
 const isletPlants = [
@@ -40,11 +57,13 @@ export const digSpots = [
 ];
 
 /** 通路の途中の小川と、そこに渡した橋。 */
-const bridge = { x: entry.x, z: -40, half: 4.8, length: 9 };
+const bridge = { x: entry.x, z: -(half + 10), half: 4.8, length: 9 };
 
-const circuits = createCircuits([
+const loops = [
   { x: 9.6, z: -7.4, rx: 4.4, rz: 3.6 }, { x: -11, z: -7.2, rx: 4.4, rz: 3.6 }, { x: -11.5, z: 10.6, rx: 5, rz: 1.8 },
-]);
+];
+const inner = createCircuits(loops);
+const circuits = createCircuits([...loops, ...STROLLS]);
 const parking = [roadside("middle", "southeast", 0.5, PARKING_OFFSET), roadside("northwest", "entry", 0.5, -PARKING_OFFSET)];
 
 const landmarks = [
@@ -120,7 +139,7 @@ missions.push({
   }],
 });
 
-const land = { ...network, circuits, landmarks };
+const land = { ...network, circuits: inner, landmarks };
 const inland = scatter(land, [
   { kind: "bush", count: 34, r: 0.95 }, { kind: "tree", count: 14, r: 0.9, solid: 0.32 },
 ], clear).filter(({ z }) => z < -1);
@@ -128,20 +147,43 @@ const palms = scatter(land, [
   { kind: "palm", count: 24, r: 0.85, solid: 0.26 }, { kind: "hibiscus", count: 26, r: 0.55 }, { kind: "rock", count: 8, r: 0.45 },
 ], [...clear, ...inland]).filter(({ x, z }) => z < shoreAt(x) - 1.6);
 
+const seats = SEATS.map((seat) => ({ ...seat, r: SEAT_RADIUS }));
+const stall = { x: STALL.x, z: STALL.z, r: STALL.r };
+const furniture = [...ROCKS, stall, ...seats, ...ORNAMENTS.map(({ x, z, r }) => ({ x, z, r }))];
+const allParking = [...parking, ...PARKING.map(([from, to, t, left]) => wide.roadside(from, to, t, left))];
+
+/** 足した道、散歩道、置物に重なる草木を除く。 */
+const clearOfAdded = <T extends Point & { r: number }>(list: T[]) => list.filter((p) =>
+  wide.roadGap(p) > p.r + 0.45
+  && circuits.slice(inner.length).every(({ points }) => distanceToLine(p, points) > p.r + 0.8)
+  && distanceToLine(p, TRAIL as Point[]) > p.r + ROAD_WIDTH / 2
+  && [...furniture, ...POOLS].every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + p.r + 0.3)
+  && allParking.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > p.r + 2));
+
+/** いまの60m四方より外の、大きな木と岩と草花。北の通路と、岬の外の海には植えない。 */
+const outer = scatter({ ...wide, circuits, landmarks, half }, [
+  { kind: "tree", count: 90, r: 1.1, solid: 0.35 }, { kind: "palm", count: 60, r: 0.85, solid: 0.26 },
+  { kind: "rock", count: 30, r: 0.8 }, { kind: "bush", count: 60, r: 0.9 }, { kind: "hibiscus", count: 40, r: 0.55 },
+], [...furniture, ...POOLS, ...allParking.map((p) => ({ ...p, r: 2 }))]).filter(({ x, z }) =>
+  Math.max(Math.abs(x), Math.abs(z)) > HALF_SIZE && z < coastAt(shoreAt, x) - 2.5 && !(Math.abs(x - entry.x) < 8 && z < entry.z));
+
 const plants = [
   // 海の側は、茂みの代わりに波打ち際で止める
-  ...hedge().filter(({ x, z }) => z < shoreAt(x) + 1),
-  ...passageHedge(side).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
-  ...inland, ...palms, ...isletPlants,
+  ...hedge(half).filter(({ x, z }) => z < coastAt(shoreAt, x) + 1),
+  ...passageHedge(side, half).filter(({ z }) => Math.abs(z - bridge.z) > bridge.length / 2),
+  ...clearOfAdded([...inland, ...palms]), ...isletPlants, ...clearOfAdded(outer),
 ];
 
 const solids = [
   ...solidsOf(landmarks),
   // 海の中に円を並べた壁。桟橋のところだけ空ける。water の印で、だれを通すかが決まる（sea.ts）
-  ...([["shore", 0], ["deep", WADE_WIDTH]] as const).flatMap(([water, out]) => across(61, 30)
+  // 泳げるのは、いまの60m四方の幅だけ。外まで並べると、岬へ歩いて出られない
+  ...([["shore", 0], ["deep", WADE_WIDTH]] as const).flatMap(([water, out]) => across(HALF_SIZE * 2 + 1, HALF_SIZE)
     .filter((x) => Math.abs(x - pier.x) > pier.half + 0.6).map((x) => ({ x, z: shoreAt(x) + out + 0.9, r: 0.9, water }))),
-  { minX: -30, maxX: 30, minZ: rope.z, maxZ: 30 },
-  ...[[-30, -rope.x], [rope.x, 30]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: 30 })),
+  { minX: -seaWall.x, maxX: seaWall.x, minZ: rope.z, maxZ: seaWall.z },
+  ...[[-seaWall.x, -rope.x], [rope.x, seaWall.x]].map(([minX, maxX]) => ({ minX, maxX, minZ: 17, maxZ: seaWall.z })),
+  ...coastWalls(shoreAt),
+  ...furniture,
   ...[-1, 1].flatMap((edge) => across(21, (pier.to - pier.from) / 2).map((d) => ({
     x: pier.x + edge * (pier.half + 0.2), z: (pier.from + pier.to) / 2 + d, r: 0.3,
   })).filter(({ x, z }) => z > shoreAt(x) - 0.6)),
@@ -158,27 +200,33 @@ const rental = {
 };
 
 export const beach = {
-  id: "beach", name: "海辺", side, entry: "entry", ...network,
+  id: "beach", name: "海辺", side, entry: "entry", ...wide, half,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("entry", "northeast", 0.55, 0.8),
   errand: { to: "festival", item: "貝がらの飾り", title: "海からのおみやげ", start: roadside("entry", "middle", 0.35, -0.8), seconds: 150, reward: 330 },
-  circuits, parking, ponds: [], landmarks, plants, solids, missions, pier, bridge, sea: { shoreAt, pier, rental, islet }, villagers: 6, traffic: 3,
+  circuits, parking: allParking, ponds: [], landmarks, plants, solids, missions, pier, bridge, villagers: 8, traffic: 3,
+  // 深さと釣りは岬をふくめた波打ち際で見る。いまの波打ち際のままだと、岬の上を泳いでしまう
+  sea: { shoreAt: (x: number) => coastAt(shoreAt, x), pier, rental, islet },
   lines: [
     "海だ〜！", "貝がら、きれいだね", "桟橋の先まで行ってみた？",
     "島が見えるね", "すなのお城、つくったよ", "うきわ、ほしいなあ",
+    "岬の先まで行ってみよう", "かき氷、食べたいね",
   ],
   mapColor: "#c4dd9b",
   paintMap(c: CanvasRenderingContext2D, disc: (...args: any[]) => void) {
+    const xs = across(half * 2 + 1, half);
+    const coast = (x: number) => coastAt(shoreAt, x);
     const strip = (from, to, color) => {
       c.beginPath();
-      across(41, 30).forEach((x) => c.lineTo(x, from(x)));
-      across(41, 30).reverse().forEach((x) => c.lineTo(x, to(x)));
+      xs.forEach((x) => c.lineTo(x, from(x)));
+      xs.toReversed().forEach((x) => c.lineTo(x, to(x)));
       c.fillStyle = color;
       c.fill();
     };
-    strip(() => 0, shoreAt, "#f6e6bd");
-    strip(shoreAt, () => 60, "#6fcbd9");
+    strip(() => 0, coast, "#f6e6bd");
+    strip(coast, () => half, "#6fcbd9");
     disc(islet.x, islet.z, islet.rx, islet.rz, "#f6e6bd");
+    for (const pool of POOLS) disc(pool.x, pool.z, pool.r, pool.r, "#6fcbd9");
     c.fillStyle = "#b98a5c";
     c.fillRect(pier.x - pier.half, pier.from, pier.half * 2, pier.to - pier.from);
     c.fillStyle = "#8fd0e2";

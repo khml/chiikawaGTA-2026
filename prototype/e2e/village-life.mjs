@@ -2,12 +2,14 @@
 // 掲示板と地図に里の住人が出ること、止めた舟の上から川の魚が釣れることも確かめる。
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { LANDINGS, nearestOnRiver, onRiver } from "../src/river.ts";
+import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 
 export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
   const { hold, steer } = createRower({ cmd, down, phone, up });
+  const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   const boat = "game.features.get('boat')";
   const press = async (selector) => {
     const [x, y] = await middleOf(selector);
@@ -176,7 +178,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
     await ev("[...document.querySelectorAll('#menu button, button')].find(b=>b.textContent==='依頼の掲示板').click()");
   } else await ev("game.notice.show()");
   await adv(0.1);
-  await ok("掲示板に、里の住人2人が出る", "document.querySelectorAll('#notice li[data-village]').length===2");
+  await ok("掲示板に、里の住人3人が出る", "['miller','shipwright','farmer'].every(id=>document.querySelector('#notice li[data-village='+id+']'))&&document.querySelectorAll('#notice li[data-village]').length===3");
   await ok("掲示板に、里の4つの依頼が出る",
     "['水車の歯車さがし','粉ぶくろの川の便','流された帽子','夜の川の見回り'].every(t=>[...document.querySelectorAll('#notice b')].some(b=>b.textContent===t))");
   await ev("document.querySelector('#notice li[data-village=miller]').scrollIntoView({block:'center'})");
@@ -191,4 +193,26 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await at(3.4, -1.2);
   await look(0.3, 0.35, 6);
   await see("miller");
+
+  const [passage] = await ev("game.area.passages");
+  const me = "game.characters[game.active].position";
+  /** 森の北の出口（里への通路の始まり）から、歩きか車で里の中へ向かう。 */
+  const fromForest = async (by) => {
+    await ok(`${by}で里へ向かう前は、森にいる`, "game.area.id==='forest'");
+    const entered = await pilot.go({ x: center.x, z: center.z + 22 }, { reach: by === "車" ? 3 : 1, seconds: 120 });
+    await pilot.stop();
+    check(`森から${by}で里に入れる`, entered && (await ev("game.area.id")) === "village", JSON.stringify(await pilot.state()));
+  };
+  await ev(`game.views.forEach(v=>v.traffic.cars.length=0);${me}.set(${passage[0].x},0,${passage[0].z});game.view.target=null`);
+  await adv(0.5);
+  await fromForest("歩き");
+
+  await ev(`Object.assign(game.cars[0].state,{x:${passage[0].x},z:${passage[0].z},heading:Math.PI,speed:0,steer:0})`);
+  await ev(`${me}.set(${passage[0].x + 1.4},0,${passage[0].z});game.view.target=null`);
+  await adv(0.5);
+  await pilot.use();
+  await pilot.release();
+  await adv(1);
+  await ok("森で車に乗れる", "game.driving===0");
+  await fromForest("車");
 }

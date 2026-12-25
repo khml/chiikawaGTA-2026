@@ -1,4 +1,5 @@
 // 草むしりの野原。北にあり、中央の草むしり場を道が囲み、奥に風車が立つ。
+import { SIZES } from "../../area-sizes.ts";
 import type { Mission } from "../../missions.ts";
 import { caveSolids } from "../../homes.ts";
 import { PARKING_OFFSET, createCircuits, createNetwork, outward } from "../../layout.ts";
@@ -7,8 +8,10 @@ import { hedge, missionSpots, residentSpots, passageHedge, scatter, solidsOf } f
 import { bossMission } from "./boss.ts";
 import { hunting } from "./hunting.ts";
 import { weeding } from "./weeding.ts";
+import { MAZE, OUTER_SPOTS, PEN, penSolids, penThings, WIDE_LOOPS, WIDE_PARKING } from "./wide-plan.ts";
 
 const side = "north";
+const half = SIZES.field;
 const entry = outward(side, -21);
 
 const network = createNetwork({
@@ -36,10 +39,12 @@ export const spots = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
   };
 });
 
-const circuits = createCircuits([
+const innerLoops = [
   { x: -14.6, z: 0, rx: 1.5, rz: 4.2 }, { x: 15, z: 2.4, rx: 1.8, rz: 4 }, { x: -1, z: -12.4, rx: 6, rz: 1.3 },
-]);
-const parking = [roadside("entry", "west", 0.5, -PARKING_OFFSET), roadside("east", "entry", 0.5, -PARKING_OFFSET)];
+];
+const circuits = createCircuits([...innerLoops, ...WIDE_LOOPS]);
+const innerParking = [roadside("entry", "west", 0.5, -PARKING_OFFSET), roadside("east", "entry", 0.5, -PARKING_OFFSET)];
+const parking = [...innerParking, ...WIDE_PARKING];
 
 const landmarks = [
   { kind: "cave", x: -15, z: 19.8, r: 3.5, face: 0.5 },
@@ -102,10 +107,11 @@ const quests = [{
 
 const clear = [
   ...quests.map(({ start }) => ({ ...start, r: 1.3 })),
-  ...parking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
+  ...innerParking.map((p) => ({ ...p, r: 2 })), ...missionSpots(missions.slice(1)).map((p) => ({ ...p, r: 1.1 })),
   { ...missions[0].start, r: 2 }, ...flags.map(({ x, z }) => ({ x, z, r: 0.3 })), ...residentSpots(residents),
 ];
-const scattered = scatter({ ...network, circuits, landmarks }, [
+// 前からの草木の位置を変えないよう、広げた分の広さ、散歩道、駐車場所は渡さない
+const scattered = scatter({ ...network, circuits: circuits.slice(0, innerLoops.length), landmarks }, [
   { kind: "stump", count: 16, r: 0.6 }, { kind: "rock", count: 16, r: 0.6 },
   { kind: "tree", count: 9, r: 0.95, solid: 0.32 }, { kind: "bush", count: 14, r: 0.9 },
 ], clear).filter((p) => Math.abs(p.x) > field.halfX + p.r || Math.abs(p.z) > field.halfZ + p.r);
@@ -114,16 +120,18 @@ const scattered = scatter({ ...network, circuits, landmarks }, [
 missions.push(weedingJob);
 
 // いちばん外の茂みと通路の茂みは、外へ抜けられないようにするために必ず入れる
-const plants = [...hedge(), ...passageHedge(side), ...scattered];
+const plants = [...hedge(half), ...passageHedge(side, half), ...scattered];
 
 export const fieldArea = {
-  id: "field", name: "草むしりの野原", side, entry: "entry", ...network,
+  id: "field", name: "草むしりの野原", side, entry: "entry", ...network, half,
   // 北の分かれ目から、この先のエリアへ通路が伸びる
   exits: { north: "north" },
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("east", "entry", 0.5, 0.8),
   errand: { to: "beach", item: "草のかんむり", title: "野原からの贈り物", start: roadside("entry", "west", 0.5, 0.8), seconds: 165, reward: 290 },
-  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions, villagers: 6, traffic: 3,
+  circuits, parking, ponds: [], landmarks, plants, residents, quests, missions,
+  // 歩く5人を散歩道5本に1人ずつ。増やすと、持ち場のない姿が一巡して、同じ道を回る2人が同じ姿になる
+  villagers: 6, traffic: 3,
   adventures: (places) => {
     // ボス戦は討伐を終えると開くので、討伐が無ければ出さない
     const hunt = places.find(({ id }) => id === "field").missions.find(({ from }) => from === "explorer");
@@ -133,6 +141,7 @@ export const fieldArea = {
     ...residents.map(({ thing: { x, z, r } }) => ({ x, z, r })),
     // 洞窟は中へ入れるので、全体を1つの円にせず、壁と家具ごとに判定する
     ...landmarks.flatMap((mark) => (mark.kind === "cave" ? caveSolids(mark) : solidsOf([mark]))), ...solidsOf(flags),
+    ...penSolids(), ...penThings(), ...MAZE.walls, ...OUTER_SPOTS.map(({ x, z, r }) => ({ x, z, r })),
   ],
   lines: [
     "草むしり、がんばろうね", "金色の草、見た？", "検定に受かりたいなあ",
@@ -142,5 +151,8 @@ export const fieldArea = {
   paintMap(c: CanvasRenderingContext2D) {
     c.fillStyle = "#e3dc9a";
     c.fillRect(-field.halfX, -field.halfZ, field.halfX * 2, field.halfZ * 2);
+    c.fillRect(PEN.minX, PEN.minZ, PEN.maxX - PEN.minX, PEN.maxZ - PEN.minZ);
+    c.fillStyle = "#7fb356";
+    for (const { minX, maxX, minZ, maxZ } of MAZE.walls) c.fillRect(minX, minZ, maxX - minX, maxZ - minZ);
   },
 };

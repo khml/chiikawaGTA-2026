@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
+import { BASE, SIZES } from "../../area-sizes.ts";
 import { distanceToLine, polyline, ROAD_WIDTH } from "../../layout.ts";
 import { MissionBoard } from "../../missions.ts";
 import { BODY_RADIUS } from "../../movement.ts";
@@ -8,7 +9,7 @@ import { carCircles } from "../../vehicle.ts";
 import { VILLAGER_RADIUS } from "../../villagers.ts";
 import { createWorld } from "../../world.ts";
 import { meadow } from "../meadow/index.js";
-import { flagRace, LAPS, poles, stage } from "./area.ts";
+import { festival as data, flagRace, LAPS, poles, stage } from "./area.ts";
 import { PLACES, SEATS } from "./concert.ts";
 import { festival } from "./index.js";
 import { ferrisWheel } from "./view.js";
@@ -166,4 +167,70 @@ test("演奏する4体は舞台の上に並び、開始の場所と客席は物�
   for (const spot of [concert.start, ...seats]) {
     for (const o of /** @type {import("../../movement.ts").Circle[]} */ (area.obstacles)) assert.ok(Math.hypot(spot.x - o.x, spot.z - o.z) - o.r > VILLAGER_RADIUS, JSON.stringify({ spot, o }));
   }
+});
+
+/** 広げる前（2918dce）の、町の中心から見た位置。 */
+const BEFORE = {
+  nodes: {
+    entry: [-21, 1],
+    northwest: [-15, -15],
+    north: [2, -18],
+    northeast: [16, -13],
+    southeast: [16, 13],
+    south: [1, 18],
+    southwest: [-15, 16],
+  },
+  landmarks: [
+    ["stage", 1.5, -11.5], ["circus", 0.5, -0.5], ["ferris", 23.5, 0], ["cart", -9, 2.6], ["booth", -8.4, -3.8],
+    ["booth", 9.3, -6.6], ["booth", -2.2, 10], ["tent", -8, -23.2], ["tent", 10.5, -22.6], ["tent", -22.6, -12],
+    ["tent", -7, 23.6], ["tent", 11, 22.6], ["tent", -22.4, 13.5], ["tent", 8.4, 2.4], ["tent", 6, -12], ["tent", 7, 12.6],
+  ],
+  missions: [
+    ["旗めぐりレース", [[-15.5, 0.6], [-5.01, -18.13], [17.67, -5.27], [10.45, 16.26], [-17.57, 12.76], [-18.44, -9.96]]],
+    ["風船あつめ", [[-7.2, 3.6], [-12.5, -6], [-3, -12.5], [11.5, -0.5], [4.5, 9.5], [-5.5, 6], [-9.5, 14], [12.5, 13], [-12, -10.5], [-7.6, 1.8]]],
+    ["演奏会", [[1.5, -8.2], [1.5, -8.2]]],
+    ["ひっかかった風船", [[-11.5, 4], [-6, 4], [-10, -1], [-6, -6], [6, 6.5], [11, 2.5], [0, 8]]],
+  ],
+  meals: [[-6.71, -3.17], [7.82, -5.57], [-1.75, 8.26]],
+  parking: [[-16.85, -3.45], [-6.01, 14.69]],
+  doorstep: [-6.88, -18.67],
+  errand: [-20.25, -7.84],
+  circuits: [[-6.1, 9], [12.92, 8], [-5.87, -10.6]],
+  plants: [
+    ["tree", 21.85, 7.2], ["tree", -10.43, -21.06], ["tree", -4.32, -22.14], ["tree", 22.85, -7.37], ["tree", 4, 24.18],
+    ["tree", 0.73, 24.05], ["tree", -2.43, 23.48], ["tree", 21.27, -9.18], ["tree", 15.35, 19.75], ["tree", 6.08, 22.89],
+    ["tree", 6.57, -24.17], ["tree", 23.37, 10.25], ["bush", 10.63, -11.88], ["bush", 11.59, -9.9],
+    ["bush", 1.99, -24.57], ["bush", 24.48, 5.7], ["bush", -13.36, -21.82], ["bush", -0.35, -23.83], ["balloons", 2.78, -14.52],
+    ["balloons", 20.66, 10.03], ["balloons", 2.29, 11.19], ["balloons", 0.71, 10.41], ["balloons", -13.32, 6.52],
+    ["balloons", 7.6, -8.6], ["balloons", -10.76, 21.39], ["balloons", 1.64, -21.97], ["balloons", 11.61, 8.03],
+    ["balloons", 9.86, 8.97], ["tub", 11.81, -5.46], ["tub", 3.71, 21.55], ["tub", 8.11, -21.88], ["tub", 11.61, -3.58],
+    ["tub", 10.73, -20.19], ["tub", 10.18, 12.44], ["tub", -9.88, -7.16], ["tub", -8.16, -7.77], ["tub", 3.91, 13.35],
+    ["tub", 1.97, 12.95], ["tub", -12.51, 13.02], ["tub", 0.22, 12.24], ["tub", -13.66, 10.86], ["tub", -14.44, 8.62],
+    ["tub", 8.35, -11.18], ["tub", 9.2, -9.39], ["tub", 5.76, -21.72], ["tub", -14.54, -19.59], ["tub", -2.33, -22.43],
+    ["tub", 21.96, -11.72],
+  ],
+};
+
+const spot = (p) => [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100];
+
+test("広げても、前からある道の角、置物、依頼、屋台の前、駐車場所、住人の散歩道は、町の中の同じ場所にある", () => {
+  const own = data.landmarks;
+  assert.deepEqual(Object.fromEntries(Object.keys(BEFORE.nodes).map((id) => [id, spot(data.nodes[id])])), BEFORE.nodes);
+  assert.deepEqual(own.map((m) => [m.kind, ...spot(m)]), BEFORE.landmarks);
+  assert.deepEqual(data.missions.map(({ title, start, stages }) => [title, [start, ...stages.flatMap((s) => s.targets)].map(spot)]), BEFORE.missions);
+  assert.deepEqual(data.meals.map(spot), BEFORE.meals);
+  assert.deepEqual(data.parking.slice(0, BEFORE.parking.length).map(spot), BEFORE.parking);
+  assert.deepEqual(spot(data.doorstep), BEFORE.doorstep);
+  assert.deepEqual(spot(data.errand.start), BEFORE.errand);
+  assert.deepEqual(data.circuits.slice(0, BEFORE.circuits.length).map((c) => spot(c.points[0])), BEFORE.circuits);
+});
+
+test("前からある木や花は、足した道にかかるものを除いて、同じ場所にある", () => {
+  const now = new Set(data.plants.map((p) => JSON.stringify([p.kind, ...spot(p)])));
+  for (const plant of BEFORE.plants) assert.ok(now.has(JSON.stringify(plant)), JSON.stringify(plant));
+});
+
+test("お祭り広場は90m四方で、広げた所にも木や花がある", () => {
+  assert.equal(data.half, SIZES.festival);
+  assert.ok(data.plants.filter((p) => !p.fence && Math.max(Math.abs(p.x), Math.abs(p.z)) > BASE.festival).length >= 20);
 });

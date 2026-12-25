@@ -1,31 +1,65 @@
 // 描画に依存しない、川の形。山のふもとから草原の西を通って海へ出る。
 // 見た目、舟、つり、地図が同じ値を使う。座標は世界の座標で、エリアには属さない。
-import { headingOn, pointOn, polyline } from "./layout.ts";
-
+import { seatsOf, SIZES, type Sizes } from "./area-sizes.ts";
+import { headingOn, type Line, pointOn, polyline } from "./layout.ts";
 import type { Point } from "./movement.ts";
 import type { HeightAt } from "./terrain.ts";
 
-/** 川の曲がり角。どのエリアの四角にも岸がかからない所を選んである。half は水面の幅の半分。 */
-const BENDS: [x: number, z: number, half: number][] = [
-  [-56, -236, 4.6], [-56, -222, 4.2], [-54.5, -196, 4], [-53, -170, 4], [-45, -143, 4], [-40, -114, 4.4], [-52, -88, 4.6],
-  [-68, -66, 4.4], [-70.5, -34, 4.4], [-70, 1, 4.4], [-70, 36, 4.8], [-63, 74, 5], [-46, 100, 5.2], [-39, 118, 5.4], [-39, 134, 7],
-];
+type Bend = [x: number, z: number, half: number];
+
+/** 波打ち際までの、海辺の中心からの距離。 */
+export const SHORE = 17;
+
+/**
+ * 川の曲がり角。どの町の広さでも岸が町にかからないよう、近くの町の端から測って置く。half は水面の幅の半分。
+ * 許す広さの並びは test/river-course.test.js にある。角を動かしたら、急に折れる並びが出ないかを確かめる。
+ */
+function bendsOf(sizes: Sizes): Bend[] {
+  const { field, mountain, village, beach } = seatsOf(sizes);
+  const peak = mountain.x - mountain.half;
+  const meadowland = field.x - field.half;
+  const mill = { east: village.x + village.half, south: village.z + village.half };
+  const coast = beach.x - beach.half;
+  const sea = beach.z + SHORE;
+  // 森を広げると里が西へ離れる。里の岸まで寄ると折れ曲がるので、野原から草原の西へ斜めに下る
+  const apart = mill.east < -90;
+  const north = apart ? { x: meadowland - 14, z: field.z - 8 } : { x: meadowland - 10, z: field.z - 4 };
+  const south = apart ? { x: -75, z: mill.south - 7 } : { x: mill.east + 12, z: mill.south - 16 };
+  const between = apart ? { x: 3.5, z: -0.5 } : { x: 2, z: 2 };
+  return [
+    [peak - 11, mountain.z - 31, 4.6], [peak - 11, mountain.z - 17, 4.2], [peak - 9.5, mountain.z + 9, 4], [peak - 8, mountain.z + 35, 4],
+    [meadowland - 15, field.z - field.half - 3, 4], [north.x, north.z, 4.4],
+    [(north.x + south.x) / 2 + between.x, (north.z + south.z) / 2 + between.z, 4.6], [south.x, south.z, 4.4],
+    // 草原の西と森の橋。草原の広さは変えないので動かない
+    [-70.5, -34, 4.4], [-70, 1, 4.4], [-70, 36, 4.8], [Math.min(-63, coast - 12), 74, 5],
+    [Math.max(coast - 16, -70), sea - 27, 5.2], [coast - 9, sea - 9, 5.4], [coast - 9, sea + 7, 7],
+  ];
+}
+/** 曲がり角の間を分ける数と、分けた1つの、いちばん長い長さ。長いと、角ばって見え、舟の当たり判定も粗くなる。 */
 const STEPS = 12;
+const LONGEST = 3.3;
 
 const smooth = (a: number, b: number, c: number, d: number, t: number) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3);
 
-const course = BENDS.slice(1).flatMap((_, i) => {
-  const [a, b, c, d] = [BENDS[Math.max(0, i - 1)], BENDS[i], BENDS[i + 1], BENDS[Math.min(BENDS.length - 1, i + 2)]];
-  const steps = i === BENDS.length - 2 ? STEPS + 1 : STEPS;
-  return Array.from({ length: steps }, (_, k) => {
-    const [x, z, half] = [0, 1, 2].map((n) => smooth(a[n], b[n], c[n], d[n], k / STEPS));
-    return { x, z, half };
-  });
-});
+export interface Course extends Line { points: (Point & { half: number })[] }
 
 /** 川の真ん中の線。始まりが山のふもと、終わりが海。 */
-export const RIVER: { points: (Point & { half: number })[]; lengths: number[]; length: number } = { ...polyline(course), points: course };
+export function courseOf(sizes: Sizes): Course {
+  const bends = bendsOf(sizes);
+  const last = bends.length - 1;
+  const points = bends.slice(1).flatMap((c, i) => {
+    const [a, b, d] = [bends[Math.max(0, i - 1)], bends[i], bends[Math.min(last, i + 2)]];
+    const steps = Math.max(STEPS, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / LONGEST));
+    return Array.from({ length: i === last - 1 ? steps + 1 : steps }, (_, k) => {
+      const [x, z, half] = [0, 1, 2].map((n) => smooth(a[n], b[n], c[n], d[n], k / steps));
+      return { x, z, half };
+    });
+  });
+  return { ...polyline(points), points };
+}
+
+export const RIVER = courseOf(SIZES);
 
 /** 山のふもとから along 進んだ所の、川の真ん中と、海へ向かう向き。 */
 export const onRiver = (along: number) => ({ ...pointOn(RIVER, along), heading: headingOn(RIVER, along) });
@@ -96,13 +130,14 @@ const landing = (id: string, name: string, at: Point, fromX: number): Landing =>
   const length = near.gap + near.half;
   return { id, name, from: { x: fromX, z: at.z }, to: { x: near.x + ((at.x - near.x) / length) * reach, z: near.z + ((at.z - near.z) / length) * reach } };
 };
+const seats = seatsOf(SIZES);
 /** 上流から順に並べる。陸の側は、どれも歩ける所か、そのすぐ外。 */
 export const LANDINGS: Landing[] = [
-  landing("mountain", "山のふもと", { x: -46, z: -190 }, -45),
-  landing("field", "野原", { x: -31, z: -112 }, -30),
-  landing("village", "水車の里", { x: -79, z: -60 }, -80),
+  landing("mountain", "山のふもと", { x: seats.mountain.x - seats.mountain.half - 1, z: seats.mountain.z + 15 }, seats.mountain.x - seats.mountain.half),
+  landing("field", "野原", { x: seats.field.x - seats.field.half - 1, z: seats.field.z - 2 }, seats.field.x - seats.field.half),
+  landing("village", "水車の里", { x: seats.village.x + seats.village.half + 1, z: seats.village.z + seats.village.half - 10 }, seats.village.x + seats.village.half),
   landing("bridge", "森の橋", { x: -61, z: 11 }, -60),
-  landing("beach", "海辺", { x: -31, z: 112 }, -30),
+  landing("beach", "海辺", { x: seats.beach.x - seats.beach.half - 1, z: seats.beach.z + 2 }, seats.beach.x - seats.beach.half),
 ];
 
 /** 橋を支える柱。水の中にも立つので、舟はよける。 */

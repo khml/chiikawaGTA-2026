@@ -4,6 +4,7 @@ import { WebGPURenderer } from "three/webgpu";
 import { mixAt } from "./daytime.ts";
 import { ORIGINAL_LAYER, SHADOW_LAYER } from "./herd.js";
 import { shadeUnlit, skyColor, softShadow, unlitShade } from "./materials.js";
+import { skipHidden } from "./onstage.js";
 import { SKY } from "./style.js";
 import { clearHeight, isHilly } from "./terrain.ts";
 
@@ -24,6 +25,7 @@ export async function createScene({ forceWebGL = false } = {}) {
   const scene = new THREE.Scene();
   // 町の全体は動かない。毎コマ計算し直すと、変わらない物の位置まで、すべて計算し直すことになる
   scene.matrixAutoUpdate = false;
+  skipHidden(scene);
   scene.background = new THREE.Color(SKY);
   // 天気が空の色を変えても、そのまま水面に映るようにする
   skyColor.value = scene.background;
@@ -123,6 +125,8 @@ export function fadeOccluders(occluders, camera, view, dt) {
   raycaster.set(view.target, direction);
   raycaster.far = camera.position.distanceTo(view.target);
   for (const group of occluders) {
+    // 地面に広く置いた低い物をまとめた形は、囲みが大きくてカメラがいつも内側になり、ずっと薄くなる
+    if (group.userData.low) continue;
     // raycaster は見えない物にも当たる。壊れて消えた物は透かさず、生え直しが薄いまま始まらないように戻す
     if (!group.visible) {
       if (group.userData.opacity < 1) setOpacity(group, 1);

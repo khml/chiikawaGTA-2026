@@ -56,7 +56,7 @@ blocks: []
 | 1 | `prototype/src/camera.js:18` | なし | `docs/product/product-2.0.md:39` | 8773d21、101811c | 写真で確かめた（`docs/looks.md:11`、`docs/looks.md:12`、2026-12-24）。5つのエリアとおうちの昼夜とも、絵柄は同じ。自動の確認はない |
 | 2 | `prototype/src/camera.js:17` | `prototype/e2e/browser.mjs:8` | `prototype/README.md:174` | 8773d21 | `prototype/e2e/site.mjs` の「WebGPUを使えない機器では、WebGLで描いて始まる」で確かめる（9d1aff0）。そろう |
 | 3 | `prototype/src/meter.js:34` | なし | `prototype/README.md:182` | 8773d21 | WebGPUの機器で表示を見た記録がない |
-| 4 | `prototype/src/meter.js:34` | なし | `docs/measurements.md:131` | なし | 1.2（0385f3a）と8c54c20を比べた記録がある。結果は、CPUの時間が画質0で1.21〜1.63倍と長い。基準の「記録がある」は満たすが、2.0の成功条件「長くならない」は、この測り方では満たしていない |
+| 4 | `prototype/src/meter.js:34` | なし | `docs/measurements.md:131` | なし | 1.2（0385f3a）と8c54c20を比べた記録がある。結果は、CPUの時間が画質0で1.21〜1.63倍と長い。0096のあとに比べ直すと、画質0で0.99〜1.32倍、画質3で0.81〜1.12倍（`docs/measurements.md:234`）。基準の「記録がある」は満たすが、2.0の成功条件「長くならない」は、この測り方では満たしていない |
 | 5 | `prototype/src/camera.js:18` | `prototype/e2e/photo.mjs:113` | `prototype/README.md:20` | 8773d21 | WebGLでは通っている。WebGPUでは確かめていない |
 
 ### 確かめた結果

@@ -2,15 +2,18 @@
 import { isTouchMode, onPress } from "../touch.js";
 
 const byId = (id) => document.getElementById(id);
+// 文字は、毎秒10回写せば遅れを感じない。1刻みごとに写すと、町の計算の1割を占める
+const SHOW_SECONDS = 0.1;
 
 /**
  * @param {{
  *   crew: import("./crew.js").Crew, screens: import("./screens.ts").Screens, flight: import("../flying.ts").Flight,
  *   shop: import("../shop.ts").Shop, repair: ReturnType<typeof import("../repair.js").createRepair>,
- *   actions: ReturnType<typeof import("./actions.js").createActions>,
+ *   actions: ReturnType<typeof import("./actions.js").createActions>, features: import("../features.ts").Features,
  * }} parts
+ * @returns {import("../features.ts").Feature}
  */
-export function createStatus({ crew, screens, flight, shop, repair, actions }) {
+export function createStatus({ crew, screens, flight, shop, repair, actions, features }) {
   const prompt = byId("prompt");
   const help = byId("help");
   const snack = byId("snack");
@@ -19,7 +22,7 @@ export function createStatus({ crew, screens, flight, shop, repair, actions }) {
   const jumpButtons = [byId("jump"), byId("space-does")];
   onPress(prompt, actions.use);
 
-  return function showStatus() {
+  function show() {
     const { indoors } = screens;
     const { driving } = crew;
     const touching = isTouchMode();
@@ -48,5 +51,14 @@ export function createStatus({ crew, screens, flight, shop, repair, actions }) {
     byId("speed").hidden = !driving;
     if (driving) byId("speed-value").textContent = `${Math.round(Math.abs(driving.state.speed) * 3.6)} km/h`;
     document.body.dataset.mode = help.dataset.mode = driving ? "car" : "foot";
+  }
+
+  return {
+    id: "status",
+    every: SHOW_SECONDS,
+    step() {
+      // 町ごと止めて読む画面の間は、下に残る文字も止めておく
+      if (!features.open && !screens.notice.open) show();
+    },
   };
 }

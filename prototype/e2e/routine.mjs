@@ -1,10 +1,13 @@
 // 住人が時間で移り、地図と掲示板で居場所が分かり、夜は呼び鈴で起こして会えることを、
 // 行動ボタン（PCはキー、スマートフォンはタッチ）で確かめる。
 import { NIGHT_TIME } from "../src/daytime.ts";
+import { SLOTS } from "../src/routine.ts";
+import { createPilot } from "./pilot.mjs";
 
 const routine = "game.features.get('routine')";
 
-export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, phone, shot, tap, wait }) {
+export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
+  const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   const press = async (selector) => {
     const [x, y] = await middleOf(selector);
     await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
@@ -55,6 +58,53 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   await ok("地図の行き先に、4人が今の居場所で並ぶ",
     // 山の住人は持ち場を離れないので、居場所を添えずに並ぶ
     "(()=>{const r=game.features.get('routine');const p=game.features.get('route').places().filter(p=>p.kind==='resident'&&r.stateOf(p.id.slice(9)));return p.length===4&&p.every(p=>p.label.includes('（'))})()");
+
+  const openNotice = async () => {
+    if (phone) {
+      await press("#menu-button");
+      await ev("[...document.querySelectorAll('#menu button, button')].find(b=>b.textContent==='依頼の掲示板').click()");
+    } else await ev("game.notice.show()");
+    await adv(0.1);
+  };
+  /** 足元の案内が指す先へ視点を向けて、案内が終わるまで歩く。8方向のキーだけで向かうと、丸い食卓に正面から押し当たって回り込めない。 */
+  const follow = async () => {
+    for (let i = 0; i < 600; i++) {
+      const next = await ev(`(()=>{const g=game.features.get('route').guidance,p=game.characters[game.active].position;
+        const t=g.points?.find(o=>Math.hypot(o.x-p.x,o.z-p.z)>1)??g.goal;return g.destination&&t&&{x:t.x,z:t.z}})()`);
+      if (!next) break;
+      const s = await pilot.state();
+      await ev(`game.view.yaw=${Math.atan2(s.x - next.x, s.z - next.z)};game.view.sinceDrag=0`);
+      await pilot.walk(0);
+      await adv(0.15);
+    }
+    await pilot.release();
+    await adv(0.3);
+  };
+
+  for (const [slot, who] of [["morning", "gourmet"], ["evening", "bookseller"]]) {
+    const { name, start } = SLOTS.find((s) => s.slot === slot);
+    await ev(`game.clock.set(${start + 5})`);
+    await go(-4, -3);
+    await adv(20);
+    await openNotice();
+    await ok(`${name}の掲示板に、4人のいまの居場所が出る`, `(()=>{const r=game.features.get('routine');
+      const items=[...document.querySelectorAll('#notice li[data-resident]')];
+      return items.length===4&&items.every(li=>{const s=r.stateOf(li.dataset.resident);return !s||li.textContent.includes(s.doing)})})()`);
+    await ok(`${name}の地図に、4人が今の居場所で並ぶ`, `(()=>{const r=game.features.get('routine');
+      const p=game.features.get('route').places().filter(p=>p.kind==='resident'&&r.stateOf(p.id.slice(9)));
+      return p.length===4&&p.every(p=>{const s=r.stateOf(p.id.slice(9));return p.label.includes('（'+s.doing+'）')})})()`);
+    await ev(`document.querySelector('#notice li[data-resident=${who}]').scrollIntoView()`);
+    await shot(`routine-notice-${slot}`);
+    await ev(`document.querySelector('#notice li[data-resident=${who}] button').click()`);
+    await adv(0.3);
+    await follow();
+    const met = await ev(`(()=>{const v=game.features.get('route').places().find(p=>p.id==='resident:${who}');
+      const p=game.characters[game.active].position;
+      return {gap:Math.hypot(v.x-p.x,v.z-p.z),slot:game.features.get('routine').stateOf('${who}').slot,
+        prompt:document.getElementById('prompt').textContent}})()`);
+    check(`${name}に案内に沿って行くと、住人に会える`, met.slot === slot && /依頼をきく|おはなし/.test(met.prompt), JSON.stringify(met));
+    await shot(`routine-met-${slot}`);
+  }
 
   await ev(`game.clock.set(${NIGHT_TIME})`);
   await go(30, 30);

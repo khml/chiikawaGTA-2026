@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { POOLS } from "../src/areas/beach/cape.ts";
 import * as AREAS from "../src/areas/index.js";
 import { bugSpots, BUG_LIMIT } from "../src/bug-catching.ts";
 import { ART_SHAPES, creatureSvg } from "../src/creature-art.ts";
@@ -31,18 +32,19 @@ function exists(place) {
   if (place === "pier") return at(pier.x, pier.to - 0.5) === "pier";
   if (place === "river") return BANKS.every((bank) => fishingSpot(bank, areas)?.place === "river");
   if (place === "riverside") return bugSpots(areaOf("village")).length >= 5;
+  if (place === "tidepool") return POOLS.every(({ x, z, r }) => z + r < beach.sea.shoreAt(x));
   if (BUG_LIMIT[place]) return bugSpots(areaOf(place)).length >= 5;
   return Object.entries(SHELL_MISSIONS).some(([title, p]) => p === place && beach.missions.some((m) => m.title === title));
 }
 
-test("図鑑は、魚と虫と貝を合わせた50種類", () => {
-  assert.equal(CREATURES.length, 50);
-  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 50);
-  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 50);
+test("図鑑は、魚と虫と貝と磯の生き物を合わせた56種類", () => {
+  assert.equal(CREATURES.length, 56);
+  assert.equal(new Set(CREATURES.map(({ id }) => id)).size, 56);
+  assert.equal(new Set(CREATURES.map(({ name }) => name)).size, 56);
   for (const kind of Object.keys(KINDS)) assert.ok(CREATURES.some((c) => c.kind === kind), kind);
 });
 
-test("50種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
+test("56種類すべてに、町にある場所と、出会える時間があり、選ばれることがある", () => {
   for (const creature of CREATURES) {
     const { id, place, time } = creature;
     assert.ok(PLACES[place] && TIMES[time], id);

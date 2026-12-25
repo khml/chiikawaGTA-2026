@@ -1,5 +1,6 @@
 // 町に足した遊びのまとめ役。main.js が遊びを1つずつ知らなくて済むよう、同じ窓口で受け持つ。
 import { nearest } from "./action.ts";
+import type { Herd } from "./herd.js";
 import type { Circle, Point } from "./movement.ts";
 
 interface ButtonRole { label: string; use(...args: any[]): unknown }
@@ -26,6 +27,8 @@ export interface Feature {
   vehicles?: Circle[];
   /** 毎刻み動く見た目。描く速さが刻みと違っても、なめらかに見せる。 */
   moving?: any[];
+  /** 同じ形の物をまとめて描く物。描く直前に、映る分を集め直す。 */
+  herd?: Herd;
   /** カメラの映す所。ふだんは null。 */
   shot?: { focus: any; distance: number } | null;
   /** 呼んでいない仲間の動きを引き受ける。引き受けないなら null。 */
@@ -98,6 +101,10 @@ export class Features {
 
   get moving(): any[] {
     return this.list.flatMap(({ moving = [] }) => moving);
+  }
+
+  get herded(): { herd: Herd }[] {
+    return this.list.flatMap(({ herd }) => (herd ? [{ herd }] : []));
   }
 
   first<K extends "busy" | "action" | "shot">(name: K): Feature[K] | null {

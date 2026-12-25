@@ -4,7 +4,7 @@ export interface Book { id: string; title: string; color: string; text: string }
 export const BOOKS: Book[] = [
   {
     id: "pudding", title: "大きなプリンの話", color: "#e8a24a",
-    text: "草原の大きなプリンは、むかし雨上がりの朝に、ぽこんと現れたといわれています。町のみんなはびっくりしたあと、まわりに道を作りました。今でも道に迷ったら、まずプリンを探すのが町の合言葉です。",
+    text: "まんなか町の大きなプリンは、むかし雨上がりの朝に、ぽこんと現れたといわれています。町のみんなはびっくりしたあと、まわりに道を作りました。今でも道に迷ったら、まずプリンを探すのが町の合言葉です。",
   },
   {
     id: "windmill", title: "風車の独りごと", color: "#8fc3e6",

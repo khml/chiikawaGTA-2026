@@ -1,32 +1,41 @@
 // お祭り広場。東にあり、サーカス小屋を囲む輪の道で旗めぐりレースをする。
+import { BASE, SIZES } from "../../area-sizes.ts";
 import type { Point } from "../../movement.ts";
 import type { Mission, Play, Player } from "../../missions.ts";
-import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, outward } from "../../layout.ts";
+import { ARCH_HALF, PARKING_OFFSET, ROAD_WIDTH, SIDES, createCircuits, createNetwork, distanceToLine, outward } from "../../layout.ts";
+import { VILLAGER_RADIUS } from "../../villagers.ts";
 import { FRONT, PAY, perform, SONGS } from "./concert.ts";
-import { across, hedge, type Landmark, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
+import { across, clearOf, hedge, type Landmark, missionSpots, passageHedge, scatter, solidsOf } from "../../scenery.ts";
 import { lingering, NEEDS } from "../../talents.ts";
+import { boardingSpot, SOLID_RADIUS } from "./carousel.ts";
+import { CAROUSEL, LAMPS, parkingOf, parkNetwork, PROMENADE, RESTS, WALKS } from "./park.ts";
 
 const side = "east";
+const half = SIZES.festival;
 const entry = outward(side, -21);
 
-const network = createNetwork({
+/** 広げる前からある道。前からある植物の並びを変えないよう、散らすときはこの道だけを見る。 */
+const core = createNetwork({
   entry: [entry.x, entry.z], northwest: [-15, -15], north: [2, -18], northeast: [16, -13],
   southeast: [16, 13], south: [1, 18], southwest: [-15, 16],
 }, [
   ["entry", "northwest", 1.6], ["northwest", "north", 1.4], ["north", "northeast", 1.4], ["northeast", "southeast", 2],
   ["southeast", "south", 1.4], ["south", "southwest", 1.3], ["southwest", "entry", 1.6],
 ]);
+const network = parkNetwork(core);
 const { roadside } = network;
 
 export const plaza = { x: 0.5, z: -0.5, r: 9.6 };
 export const ferris = { x: 23.5, z: 0, radius: 6, hub: 7.7, gondolas: 8 };
 /** 通路の上に立てる入口の門。柱が茂みに食い込まないよう、通路の茂みどうしの間に立てる。 */
-export const gate = { ...outward(side, -32.2), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
+export const gate = { ...outward(side, -(half + 2.2)), heading: Math.atan2(SIDES[side].x, SIDES[side].z), half: ARCH_HALF };
 
 const circuits = createCircuits([
   { x: -9.5, z: 9, rx: 3.4, rz: 3 }, { x: 10, z: 8, rx: 2.8, rz: 3.4 }, { x: -8.8, z: -10.6, rx: 2.8, rz: 1.8 },
 ]);
-const parking = [roadside("entry", "northwest", 0.3, -PARKING_OFFSET), roadside("south", "southwest", 0.45, -PARKING_OFFSET)];
+const parking = [
+  roadside("entry", "northwest", 0.3, -PARKING_OFFSET), roadside("south", "southwest", 0.45, -PARKING_OFFSET), ...parkingOf(network),
+];
 
 const facingPlaza = (x, z) => Math.atan2(plaza.x - x, plaza.z - z);
 const stalls = [
@@ -154,7 +163,7 @@ missions.push({
   }],
 });
 
-const land = { ...network, circuits, landmarks };
+const land = { ...core, circuits, landmarks };
 const outer = scatter(land, [
   { kind: "tree", count: 16, r: 0.9, solid: 0.32 }, { kind: "bush", count: 6, r: 0.9 },
 ], [...clear, plaza, { x: -2, z: 0, r: 15 }]);
@@ -162,24 +171,46 @@ const trimmings = scatter(land, [
   { kind: "balloons", count: 10, r: 0.55, solid: 0.18 }, { kind: "tub", count: 20, r: 0.5 },
 ], [...clear, ...outer, { x: plaza.x, z: plaza.z, r: 9 }, { x: -15.5, z: 0.6, r: 5 }]);
 
-const plants = [...hedge(), ...passageHedge(side), ...outer, ...trimmings];
+/** 遊歩道の道筋を、植物がふさがないための点。 */
+const trail = PROMENADE.points.flatMap((a, i) => {
+  const b = PROMENADE.points[Math.min(i + 1, PROMENADE.points.length - 1)];
+  return [0, 0.25, 0.5, 0.75].map((t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, r: 1.2 }));
+});
+const park = [
+  { x: CAROUSEL.x, z: CAROUSEL.z, r: SOLID_RADIUS }, { ...boardingSpot(CAROUSEL, CAROUSEL.face), r: 1.6 }, ...LAMPS, ...RESTS,
+];
+const allCircuits = [...circuits, ...WALKS];
+const newRoads = network.roads.filter((road) => !core.roads.includes(road));
+const kept = newRoads.reduce((left, { points }) => clearOf(left, points), [...outer, ...trimmings])
+  .filter((p) => [...park, ...trail].every((o) => Math.hypot(o.x - p.x, o.z - p.z) > o.r + p.r)
+    && allCircuits.every(({ points }) => distanceToLine(p, points) > p.r + VILLAGER_RADIUS + 0.2));
+/** 草原からの通路を降りて、入口の分かれ目まで走る所。 */
+const approach = Array.from({ length: half - (BASE.festival - 9) + 1 }, (_, i) => ({ ...outward(side, -(BASE.festival - 9 + i)), r: 4 }));
+/** 広げた所の木立と花。通りと通りの間が、芝だけにならないようにする。 */
+const grove = scatter({ ...network, half, circuits: allCircuits, landmarks }, [
+  { kind: "tree", count: 22, r: 1, solid: 0.35 }, { kind: "bush", count: 12, r: 0.9 }, { kind: "tub", count: 8, r: 0.5 },
+  // 中の丸は、いまの広場を丸ごと覆う。植物を足すと、前からの眺めが変わる
+], [...clear, ...park, ...trail, ...kept, ...approach, { x: 0, z: 0, r: BASE.festival + 2 }]);
+
+const plants = [...hedge(half), ...passageHedge(side, half), ...kept, ...grove];
 
 const solids = [
   // 観覧車は細長いので、円を並べて囲む
   ...solidsOf(landmarks.filter(({ kind }) => kind !== "ferris")),
   ...across(5, 3).map((d) => ({ x: ferris.x, z: ferris.z + d, r: 1.6 })),
   ...poles.map((p) => ({ ...p, r: 0.16 })),
+  ...[...LAMPS, ...RESTS].map(({ x, z, r }) => ({ x, z, r })),
   ...[-1, 1].map((edge) => ({
     x: gate.x + Math.cos(gate.heading) * gate.half * edge, z: gate.z - Math.sin(gate.heading) * gate.half * edge, r: 0.22,
   })),
 ];
 
 export const festival = {
-  id: "festival", name: "お祭り広場", side, entry: "entry", ...network,
+  id: "festival", name: "お祭り広場", side, entry: "entry", ...network, half,
   /** よそのエリアから届く荷物の受け取り場所と、よそのエリアへの配達。 */
   doorstep: roadside("northwest", "north", 0.5, 0.8),
   errand: { to: "field", item: "りんごあめ", title: "お祭りの差し入れ", start: roadside("entry", "northwest", 0.5, 0.8), seconds: 160, reward: 190 },
-  circuits, parking, ponds: [], landmarks, plants, solids, meals, missions, villagers: 6, traffic: 2,
+  circuits: allCircuits, parking, ponds: [], landmarks, plants, solids, meals, missions, villagers: 6, traffic: 2,
   lines: [
     "お祭りだ〜！", "わたあめ、ふわふわだよ", "観覧車、まわってるね",
     "レース、がんばって！", "サーカス、はじまるかな", "風船、とんじゃった",

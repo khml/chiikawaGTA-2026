@@ -1,4 +1,5 @@
 // 車を運転する。
+import { roadHelp } from "../drive-feel.ts";
 import { hitSounds } from "../impact-sounds.ts";
 import { distanceToLine } from "../layout.ts";
 import { turnToward } from "../movement.ts";
@@ -38,7 +39,9 @@ export function createDriving({ crew, around, spare, destruction, shake, listene
       { walls, bounds, weight: driving.traits.weight, roadGap: toCenterLine, others: solid.filter((o) => o.owner && o.owner !== contact.target.owner) });
     driving.onRough = (world.areaAt(driving.state)?.roadGap(driving.state) ?? 0) > 0;
     driving.boost = boostAt(world.areaAt(driving.state), driving.state);
-    driving.update(dt, crew.leaving ? { brake: true } : drivingInput(held), solid, bounds, destruction.fragilityOf, yields);
+    const area = world.areaAt(driving.state);
+    const help = (x) => (area ? roadHelp(driving.state, [...area.roads.map(({ points }) => points), ...area.passages], x) : 0);
+    driving.update(dt, crew.leaving ? { brake: true } : drivingInput(held, help), solid, bounds, destruction.fragilityOf, yields);
     // 壊れた物は、離れた所にある部分ごと片付けるので、近くの物だけの一覧では足りない
     if (driving.state.hits.length) destruction.apply(driving.state.hits, [...around.obstacles(), ...cars]);
     shake.hit(driving.state.hits);

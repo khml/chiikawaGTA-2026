@@ -115,10 +115,13 @@ export default async function (tools) {
     await adv(1.5);
     const begin = await ev(`${me}.position.clone()`);
     let shown = false;
+    // かけっこは往復するので、終わりの位置だけを見ると、出発点へ戻ったときに動いていないことになる
+    let moved = 0;
     for (let n = 0; n < 24 && await ev(`!!${match}`); n++) {
       const target = id === "tag" ? await nearestFriend() : await goalOf(id === "race" && n % 2 ? -1 : 1);
       if (!target) break;
       await pilot.go(target, { until: `!${match}||Math.hypot(${me}.position.x-(${target.x}),${me}.position.z-(${target.z}))<.8`, seconds: 3 });
+      moved = Math.max(moved, await ev(`${me}.position.distanceTo({x:${begin.x},y:0,z:${begin.z}})`));
       if (!shown && n >= 1) {
         await shot(`3${id}`);
         shown = true;
@@ -126,7 +129,7 @@ export default async function (tools) {
       await adv(1);
       if (n > 5) break;
     }
-    await ok(`「${title}」の間、操作で動ける`, `${me}.position.distanceTo({x:${begin.x},y:0,z:${begin.z}})>.3`);
+    check(`「${title}」の間、操作で動ける`, moved > 0.3, `${moved}`);
     // 知らせは後のもので上書きされるので、時間を刻んで進めながら集める
     const said = await ev(`(()=>{const said=[];for(let t=0;t<${limit * 2};t++){game.advance(.5);said.push(document.getElementById('toast').textContent)}return [...new Set(said)]})()`);
     await ok(`「${title}」が時間で終わり、残り時間が消える`, `!${match}&&${status}.hidden`);

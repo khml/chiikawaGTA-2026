@@ -3,6 +3,7 @@ import { after, before, describe, it } from "node:test";
 import { heightAt, HOLLOW, KNOLL, TOP } from "../src/areas/_slope/hills.ts";
 import { slope } from "../src/areas/_slope/area.ts";
 import { meadow } from "../src/areas/meadow/area.ts";
+import * as AREAS from "../src/areas/index.js";
 import { Vector3 } from "three";
 import { CarBody, REST_HEIGHT } from "../src/car-body.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
@@ -185,15 +186,15 @@ describe("坂を走る車", () => {
 });
 
 /** features/loose.js と同じ順で、物理の車と組にして走らせる。 */
-function simulate(from, input, seconds, tick = TICK_SECONDS) {
-  const physics = new Physics(world.bounds);
+function simulate(from, input, seconds, tick = TICK_SECONDS, land = { bounds: world.bounds, area }) {
+  const physics = new Physics(land.bounds);
   physics.seconds = tick;
-  physics.addTerrain(area);
+  physics.addTerrain(land.area);
   let state = { speed: 0, steer: 0, ...from };
   const body = new CarBody(physics, state);
   const poses = [];
   for (let i = 0; i < seconds / tick; i++) {
-    state = driveCar(state, typeof input === "function" ? input(i * tick) : input, tick);
+    state = driveCar(state, typeof input === "function" ? input(i * tick, state) : input, tick);
     physics.step((part, first) => (first ? body.follow(state, tick, part) : body.keepOn(part)));
     body.settle();
     const { x, z, heading, shift } = body.pose;
@@ -204,6 +205,11 @@ function simulate(from, input, seconds, tick = TICK_SECONDS) {
 }
 
 const TIRES = [[-0.62, 0.8], [0.62, 0.8], [-0.62, -0.8], [0.62, -0.8]];
+/** 4つのタイヤのうち、地面からいちばん深く下がった所の高さ。負なら沈んで見える。 */
+const sunk = ({ x, z, shift, nose }) => Math.min(...TIRES.map(([left, front]) => {
+  const tire = new Vector3(left, 0, front).applyQuaternion(nose).add({ x: x + shift.x, y: shift.y, z: z + shift.z });
+  return tire.y - height(tire);
+}));
 
 describe("物理の車と坂", () => {
   it("止めておくと、その場の地面の高さに乗る", () => {
@@ -237,10 +243,7 @@ describe("物理の車と坂", () => {
       [{ ...at(20, -10), heading: SOUTH }, { forward: true, left: true }, 2],
     ]) {
       const { poses } = simulate(from, input, seconds);
-      const deepest = Math.min(...poses.slice(60).flatMap(({ x, z, shift, nose }) => TIRES.map(([left, front]) => {
-        const tire = new Vector3(left, 0, front).applyQuaternion(nose).add({ x: x + shift.x, y: shift.y, z: z + shift.z });
-        return tire.y - height(tire);
-      })));
+      const deepest = Math.min(...poses.slice(60).map(sunk));
       assert.ok(deepest > -0.05, `${deepest}`);
     }
   });
@@ -259,6 +262,49 @@ describe("物理の車と坂", () => {
     }
     assert.ok(!body.tumbling && Math.abs(body.pose.z - began) > 2, `${body.pose.z - began}`);
   });
+});
+
+describe("山の道を走る車", () => {
+  const town = createWorld(Object.values(AREAS));
+  const mountain = town.areas.find(({ id }) => id === "mountain");
+  // 道は、ふもとの入口から頂上を回って戻る順に書いてある
+  const loop = mountain.roads.flatMap(({ points }) => points);
+  const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  before(() => useGround(town.heightAt));
+  after(() => useGround(world.heightAt));
+
+  /** 道の少し先へハンドルを向け続けて、cruise の速さまで踏む。reached は、道のどこまで来たか。 */
+  function follow(route, cruise) {
+    const driver = { reached: 0 };
+    driver.input = (_, car) => {
+      while (driver.reached < route.length - 1 && gap(car, route[driver.reached]) < 3.5) driver.reached++;
+      const aim = route[driver.reached];
+      const off = Math.atan2(aim.x - car.x, aim.z - car.z) - car.heading;
+      const turn = Math.atan2(Math.sin(off), Math.cos(off));
+      if (driver.reached === route.length - 1 && gap(car, aim) < 4) return { brake: true };
+      return { forward: car.speed < cruise, steer: Math.max(-1, Math.min(1, turn * 2)) };
+    };
+    return driver;
+  }
+
+  for (const [pace, cruise] of [["ゆっくり", 3.5], ["踏み続けて", MAX_SPEED]]) {
+    for (const [name, tick] of [["いつもの刻み", TICK_SECONDS], ["粗い刻み", COARSE_TICK_SECONDS]]) {
+      it(`${name}で、頂上への道を${pace}両回りに上り下りしても、タイヤが地面に5cmより深く沈んで見えない`, () => {
+        for (const route of [loop, [...loop].reverse()]) {
+          assert.ok(route.every((p, i) => !i || gap(p, route[i - 1]) < 4), "道の点が、つながった順に並んでいない");
+          const [start, next] = [route[0], route[3]];
+          const driver = follow(route, cruise);
+          const from = { ...start, heading: Math.atan2(next.x - start.x, next.z - start.z) };
+          const { poses } = simulate(from, driver.input, 90, tick, { bounds: town.bounds, area: mountain });
+          assert.equal(driver.reached, route.length - 1, `道を回りきれない ${driver.reached}/${route.length}`);
+          assert.ok(Math.max(...poses.map(height)) > 8, "頂上まで上っていない");
+          assert.ok(poses.every((p) => !p.tumbling), "横転した");
+          const deepest = Math.min(...poses.slice(Math.round(1 / tick)).map(sunk));
+          assert.ok(deepest > -0.05, `${deepest}`);
+        }
+      });
+    }
+  }
 });
 
 describe("坂のカメラ", () => {

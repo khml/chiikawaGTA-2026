@@ -43,7 +43,8 @@ export class InkMaterial extends ShadedBasicMaterial {
     return "InkMaterial";
   }
 
-  constructor(color) {
+  // 複製するときは、色を渡さずに作られ、あとから写される
+  constructor(color = "#000") {
     super({ color, side: THREE.BackSide });
   }
 
