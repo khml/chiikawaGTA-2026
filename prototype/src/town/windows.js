@@ -44,6 +44,8 @@ export function openTown({ crew, around, screens, features, clock, flight, hud, 
     /** ほかの遊びは features.get(id) で呼ぶ。 */
     features,
     say: (text) => hud.say(text),
+    /** いま出ている知らせの文字。出ていなければ null。 */
+    get said() { return hud.shown; },
     /** お金と買った物を残す。遊びの記録は drawer.ts に残す。 */
     save: () => shop.save(),
     /** 「☰」に項目を足し、ボタンを返す。PCには「☰」がないので、addKey も使う。 */

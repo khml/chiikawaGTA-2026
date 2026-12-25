@@ -26,7 +26,8 @@ export default async function ({ adv, draw, ev, go, middleOf, ok, phone, cmd, re
   const start = stands.findIndex(({ id }) => id === "tour-north");
   await together();
   await go(stands[start].x, stands[start].z);
-  await adv(0.8);
+  // 仲間を呼んだ知らせを読み終わるまで、案内は待つ
+  await until(hint, 5);
   await ok("乗り場に初めて近づくと、無料で乗れることを知らせる", hint);
   await draw();
   await shot("0stop");

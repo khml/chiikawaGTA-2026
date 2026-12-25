@@ -1,5 +1,5 @@
 // 押す、積む、崩すができる物。人が押し、車で崩し、町の外へは出ない。
-export default async function ({ adv, check, down, ev, put, shot, up }) {
+export default async function ({ adv, check, down, draw, ev, put, shot, up }) {
   await ev("game.traffic.cars.length=0");
   // 仲間が反対側から押すと、1人で押した結果が分からない
   const alone = () => ev("game.characters.slice(1).forEach((c,i)=>c.position.set(18+i,0,12))");
@@ -46,6 +46,14 @@ export default async function ({ adv, check, down, ev, put, shot, up }) {
   await shot("3after");
   check("車が突っ込むと、箱の山が崩れる", await ev(`kinds("crate").filter((t)=>away(t)>.5).length>=4`));
   check("いちばん上の箱も、低い所へ落ちる", await ev(`Math.max(...kinds("crate").map((t)=>t.body.translation().y))<1.3`));
+  // 物を集めるのは描くときだけで、画面の外の物は集めない。1コマ描いて、映っている箱だけを調べる
+  await draw();
+  const drawn = await ev(`(()=>{const spots=things.herd.batches.filter(({mesh})=>mesh.visible&&!mesh.castShadow).flatMap(({mesh})=>
+    Array.from({length:mesh.count},(_,i)=>mesh.instanceMatrix.array.slice(i*16,i*16+16)));
+    const eye=game.camera;eye.updateMatrixWorld();
+    const seen=kinds("crate").filter(({object:o})=>{const p=o.position.clone().project(eye);return o.visible&&Math.abs(p.x)<.9&&Math.abs(p.y)<.9&&p.z<1});
+    return {seen:seen.length,right:seen.filter(({object:o})=>spots.some((m)=>o.matrixWorld.elements.every((v,i)=>Math.abs(v-m[i])<.01))).length}})()`);
+  check(`崩れた箱は、転がった先に、転がった傾きで描かれる（${drawn.right}/${drawn.seen}個）`, drawn.seen > 0 && drawn.right === drawn.seen);
   check("どの物も、町の中にある", await ev("things.list.every((t)=>things.physics.isInside(t.body.translation()))"));
   // 平均だと、ほかの処理に割り込まれた数コマで決まってしまうので、中央値を見る
   const cost = await ev("(()=>{const s=[];for(let i=0;i<120;i++){game.advance(1/60);s.push(things.cost)}return s.sort((a,b)=>a-b)[60]})()");

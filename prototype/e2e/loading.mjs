@@ -59,6 +59,11 @@ export default async function ({ check, cmd, ev, ok, wait }) {
     check(`進み具合は、後ろへ戻らない（${shares.join("、")}）`, shares.length > 5 && shares.every((share, i) => !i || share >= shares[i - 1]));
     check("始まる前に、100%で止まって見えない", Math.max(...shares) < 100);
     check(`町を描いてから、ロード画面が消える（1コマに${drawn}回）`, drawn > TOWN_DRAWS);
+    const early = await ev(`(() => {
+      const marks = performance.getEntriesByType("mark"), ready = marks.find(({ name }) => name === "ready").startTime;
+      return marks.filter(({ name, startTime }) => name.startsWith("built-") && startTime < ready).map(({ name }) => name).join();
+    })()`);
+    check("起動中に景色を作るのは、始める町だけ", early === "built-meadow", early);
     await ok("始まったあとは、ロード画面が残らない", "document.getElementById('loading').getClientRects().length === 0");
 
     // ここから先の失敗は、わざと起こした物なので、エラーに数えない
