@@ -33,6 +33,7 @@ export function startFrames({ town, around, screens, features, parcel, step, qua
   const meter = bench ? bench.meter(rendererName, drawn, quality) : measuring ? createMeter(rendererName, drawn, quality) : () => {};
   const gather = createGathering(camera, sun);
   const farCars = new FarCars((object) => drawing.join(object));
+  scene.add(farCars.glows);
   const ticker = new Ticker();
   const between = new Between();
   const movingObjects = () => [camera, sun, sun.target, sky, parcel, ...characters.map(({ object }) => object), ...cars.map(({ object }) => object),

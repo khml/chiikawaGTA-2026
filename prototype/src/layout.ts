@@ -33,6 +33,13 @@ export const halfOf = ({ half = HALF_SIZE }: Halved) => half;
 export const TOWN_HALF = 60;
 /** 広い草原でも遠くまで見えるよう、霧と町の車の出し入れの距離に掛ける倍率。 */
 export const viewStretch = (half: number) => 1 + (half - HALF_SIZE) / 120;
+/** 広い通路の道を、となりの町の端から町の道の幅へ戻すまでの長さ。 */
+const PASSAGE_TAPER = 6;
+/** となりのエリア area への通路の道の、点 p での幅の半分。p は area の中心からの位置。area の端で町の道の幅に戻り、中の置物にかからない。 */
+export function passageHalfAt(area: Halved, p: Point) {
+  const outside = (Math.max(Math.abs(p.x), Math.abs(p.z)) - halfOf(area)) / PASSAGE_TAPER;
+  return ROAD_WIDTH / 2 + (PASSAGE_ROAD_HALF - ROAD_WIDTH / 2) * Math.max(0, Math.min(1, outside));
+}
 /** 隣り合うエリアの、中心どうしの間隔。 */
 export const pitchBetween = (a: Halved, b: Halved) => halfOf(a) + PASSAGE_LENGTH + halfOf(b);
 /** 草原から見た方角。gate は草原の出口の分かれ目、at は通路の中心線の位置（進む向きと直角の座標）。 */

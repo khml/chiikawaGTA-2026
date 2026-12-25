@@ -19,13 +19,20 @@ const DOUBLE_TAP_SECONDS = 0.5;
 const seconds = (time) => `${time.toFixed(1)}秒`;
 
 /**
- * place は置く場所。center はエリアの中心（世界の座標）、parent はエリアの中心を原点にした描画の親、
- * sails は風車の羽を返す関数。垣根と柵の当たり判定は、エリアの solids に入れておく。
+ * center はエリアの中心（世界の座標）。whenBuilt は、野原の景色（detail）ができたら渡してくれる関数。
+ * 景色をすぐに求めると、ほかの町で始めたときも野原を丸ごと作り、起動が延びる。
+ * 垣根と柵の当たり判定は、エリアの solids に入れておく。
  */
-export function create(town, { center, parent, sails = () => [] }) {
+export function create(town, { center, whenBuilt }) {
   const local = ({ x, z }) => ({ x: x - center.x, z: z - center.z });
   const ranch = new Ranch(PEN, penThings());
-  const flock = createFlock(parent, ranch);
+  let flock = null;
+  /** 風車の羽。 */
+  let sails = [];
+  whenBuilt(({ detail }) => {
+    flock = createFlock(detail, ranch);
+    sails = detail.userData.sails ?? [];
+  });
   const run = new MazeRun(MAZE);
   const book = new MazeBook(openDrawer(town.storage, "maze"));
   const windmill = new Windmill();
@@ -101,7 +108,7 @@ export function create(town, { center, parent, sails = () => [] }) {
       ...town.movers().map((o) => ({ ...local(o), r: o.r })),
     ];
     ranch.update(dt, visitor, others);
-    flock.update();
+    flock?.update();
   }
 
   return {
@@ -133,7 +140,7 @@ export function create(town, { center, parent, sails = () => [] }) {
     step(dt, { indoors, paused }) {
       if (indoors || paused) return;
       windmill.update(dt, town.features.get("weather")?.weather);
-      for (const sail of sails()) sail.rotation.z = windmill.angle;
+      for (const sail of sails) sail.rotation.z = windmill.angle;
       stepMaze(dt);
       if (!away()) stepRanch(dt);
     },

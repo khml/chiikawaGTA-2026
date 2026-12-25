@@ -68,9 +68,7 @@ export const FEATURES = [
   weather,
   (town) => {
     const view = town.views.find(({ area }) => area.id === "field");
-    return view
-      ? fieldPlay(town, { center: view.area.center, parent: view.detail, sails: () => view.detail.userData.sails ?? [] })
-      : { id: "field-play" };
+    return view ? fieldPlay(town, { center: view.area.center, whenBuilt: (use) => view.whenBuilt(use) }) : { id: "field-play" };
   },
   forestTouch,
   village,
