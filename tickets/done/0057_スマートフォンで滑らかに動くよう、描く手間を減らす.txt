@@ -104,12 +104,12 @@ blocks: []
 
 | 基準 | 実装 | テスト | 文書 | commit | 結果 |
 | ---: | --- | --- | --- | --- | --- |
-| 1 直す前と後の、実機での1コマの時間と描く回数の記録 | `prototype/src/bench-plan.ts:120` | `prototype/test/bench.test.js:106` | `docs/measurements.md:332` | ec718b2 | pass。利用者のスマートフォンで測った。直す前は36fps、36ms、217回、b44a555で49fps、25ms、160回。前の版にも粗い形は入っていて、場面の記録がない |
+| 1 直す前と後の、実機での1コマの時間と描く回数の記録 | `prototype/src/bench-plan.ts:120` | `prototype/test/bench.test.js:106` | `docs/measurements.md:334` | ec718b2 | pass。利用者のスマートフォンで測った。直す前は36fps、36ms、217回、b44a555で49fps、25ms、160回。前の版にも粗い形は入っていて、場面の記録がない |
 | 2 決めた速さを、決めた機種と場面で満たす | `prototype/src/bench-plan.ts:120` | `prototype/test/bench.test.js:92` | `docs/measurements.md:336` | ec718b2 | pass。32651afの24場面が、画質2で全部届いた。起動5秒は0076で扱う |
 | 3 遠い区画が簡単な形に替わり、替わる所が目立たない | `prototype/src/coarse.js:6` | `prototype/test/coarse.test.js:48` | `docs/looks.md:45` | ec718b2 | pass。写真18組。いちばん多い所で画面の1.0% |
 | 4 夜の大きな森の三角形が、元の草原の1.1倍以内 | `prototype/src/coarse.js:11` | `prototype/e2e/budget.mjs:8` | `prototype/README.md:39` | ec718b2 | pass。budget-forest が3つの画面で合格、0.72〜0.99倍 |
 | 5 絵柄が変わっていない | `prototype/src/coarse.js:15` | `prototype/test/coarse.test.js:15` | `docs/looks.md:53` | ec718b2 | pass。人が写真で確かめた。試験が守るのは、大きさと置き場所だけ |
-| 6 仲間が遊ぶ場所を探すときに、目に見えて止まらない | `prototype/src/party.ts:128` | `prototype/test/pastime.test.js:84` | `docs/measurements.md:101` | ec718b2 | pass。いちばん長いコマで6.4ms（手元のChrome） |
+| 6 仲間が遊ぶ場所を探すときに、目に見えて止まらない | `prototype/src/party.ts:128` | `prototype/test/pastime.test.js:84` | `docs/measurements.md:103` | ec718b2 | pass。いちばん長いコマで6.4ms（手元のChrome） |
 
 ### 目標への貢献
 
