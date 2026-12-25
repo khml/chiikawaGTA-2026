@@ -50,6 +50,14 @@ const PAUSABLE_RENDERING = `(() => {
   // 外から止めるのを待つと、その間に重いコマをいくつも描き、起動が何倍も長くなる
   let game;
   Object.defineProperty(window, "game", { configurable: true, get: () => game, set: (made) => { game = made; window.__render = false; } });
+  // 起動の間の絵は誰も見ないのに、描く仕事が何秒分もたまり、次の操作や開き直しを待たせる。配る版の確認（http）では、本物の起動のまま描く
+  if (location.protocol === "file:") {
+    const { prototype } = WebGL2RenderingContext;
+    for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = prototype[name];
+      prototype[name] = function (...args) { if (game) draw.apply(this, args); };
+    }
+  }
   window.requestAnimationFrame = (callback) => {
     if (!window.__render) return waiting.push(callback);
     return request((now) => {
