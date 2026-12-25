@@ -13,13 +13,7 @@ const PICTURES = [
 ];
 
 export default async function (tools) {
-  const { adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap } = tools;
-  const press = async (selector, index) => {
-    const [x, y] = await middleOf(selector, index);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await tools.wait(80);
-  };
+  const { adv, check, cmd, draw, ev, ok, phone, press, reload, shot, tap } = tools;
   const open = async () => {
     if (!phone) return tap("KeyT", "t");
     await press("#menu-button");
@@ -76,11 +70,11 @@ export default async function (tools) {
 
   // 4体と道と住人と目的地の光が入る所から撮る
   const at = meadow.missions[0].start;
-  const look = () => ev(`game.characters.forEach((c, i) => c.position.set(${at.x} - 0.8 + i * 0.6, 0, ${at.z} + 1.5));
+  const gatherInView = () => ev(`game.characters.forEach((c, i) => c.position.set(${at.x} - 0.8 + i * 0.6, 0, ${at.z} + 1.5));
     Object.assign(game.view, { yaw: 0.35, pitch: 0.36, distance: 7.5, target: null })`);
   for (const [sky, season, clock] of PICTURES) {
     await ev(`${weather}.choose('${season}'); ${weather}.set('${sky}'); game.clock.set(${clock})`);
-    await look();
+    await gatherInView();
     await adv(1.5);
     await shot(`${sky}-${season}-${clock ? "night" : "day"}`);
   }
@@ -122,7 +116,7 @@ export default async function (tools) {
 
   const triangles = async (sky) => {
     await ev(`${weather}.set('${sky}')`);
-    await look();
+    await gatherInView();
     await adv(0.1);
     await draw();
     return ev("game.drawn.triangles");

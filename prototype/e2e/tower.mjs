@@ -6,15 +6,9 @@ import { RESERVED } from "../src/areas/meadow/outskirts.ts";
 // 描く三角形の上限は、基準の1.2倍
 const TRIANGLES = 745774 * 1.2;
 
-export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, phone, shot, tap, wait }) {
+export default async function ({ adv, check, cmd, draw, ev, go, look, middleOf, ok, phone, press, shot, tap, touch, wait }) {
   const center = RESERVED.tower;
   const tower = "game.features.get('tower')";
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(60);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -28,10 +22,9 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   const promptIs = async (name, label) => check(name, (await ev("document.getElementById('prompt').textContent")).includes(label),
     await ev("document.getElementById('prompt').textContent"));
   const all = (condition) => `game.characters.every(c=>{const r=Math.hypot(c.position.x-(${center.x}),c.position.z-(${center.z}));return ${condition}})`;
-  const look = async (angle, pitch = 0.22) => {
+  const faceFromTower = async (angle, pitch = 0.22) => {
     // 塔の側から angle の向きを見る
-    await ev(`Object.assign(game.view,{yaw:${angle + Math.PI},pitch:${pitch},target:null})`);
-    await adv(0.3);
+    await look(angle + Math.PI, pitch, "game.view.distance", 0.3);
   };
   const measure = async (name) => {
     await draw();
@@ -55,7 +48,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   for (const [time, clock] of [["day", 0], ["night", 300]]) {
     await ev(`game.clock.set(${clock})`);
     for (const [name, angle] of [["town", FACE], ["north", Math.PI], ["west", -Math.PI / 2]]) {
-      await look(angle);
+      await faceFromTower(angle);
       await shot(`tower-${name}-${time}`);
       await measure(`上 ${name} ${time}`);
     }
@@ -63,14 +56,12 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   await ev("game.clock.set(0)");
 
   // 外へ歩き続けても落ちない
-  await look(0);
+  await faceFromTower(0);
   // スマートフォンの幅でキーを押すと、部品の置き方がPC向けに替わるので、スティックで歩く
   if (phone) {
     const [x, y] = await middleOf("#stick");
-    const touch = (type, touchPoints) => cmd("Input.dispatchTouchEvent", { type, touchPoints });
-    await touch("touchStart", [{ id: 3, x, y }]);
-    await touch("touchMove", [{ id: 3, x, y: y - 45 }]);
-    await wait(60);
+    await touch("touchStart", [[3, x, y]]);
+    await touch("touchMove", [[3, x, y - 45]]);
     await adv(5);
     await touch("touchEnd", []);
   } else {
@@ -92,7 +83,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
     await ev(`game.clock.set(${clock})`);
     // となりのエリアは、真ん中の位置を向く
     for (const [name, x, z] of [["town", 0, 0], ["field", 0, -110], ["forest", -110, 0], ["beach", 0, 110], ["festival", 110, 0]]) {
-      await look(Math.atan2(x - center.x, z - center.z), 0.1);
+      await faceFromTower(Math.atan2(x - center.x, z - center.z), 0.1);
       await shot(`tower-scope-${name}-${time}`);
       await measure(`望遠鏡 ${name} ${time}`);
     }
@@ -115,7 +106,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   // キーで交代すると部品の置き方がPC向けになるので、画面に一度触れて戻す
   if (phone) await press("#stick");
   await adv(0.3);
-  await look(FACE);
+  await faceFromTower(FACE);
   await jump();
   await ok("モモンガは滑空で飛び出せる", `Boolean(${tower}.gliding)`);
   await adv(3);

@@ -1,10 +1,9 @@
 // エリアをまたぐ配達を、車のキー（PC）かタッチ（スマートフォン）の操作だけで、開始から報酬まで行う。
 import { createPilot, watchDamage } from "./pilot.mjs";
-import { press } from "./ramen.mjs";
 
 /** takeCar を渡すと、依頼を受けたあと、車へ向かう前に呼ぶ。 */
 export default async function (tools) {
-  const { adv, check, ev, ok, shot, takeCar } = tools;
+  const { adv, check, ev, ok, press, shot, takeCar } = tools;
   const pilot = createPilot(tools);
   const judgeDamage = await watchDamage({ check, ev });
   // 町の車は、待たされる時間が毎回変わるので走らせない
@@ -26,7 +25,7 @@ export default async function (tools) {
     await pilot.use();
     await adv(0.3);
     // 料理番だけは、話しかけたあとに出前を選ぶと始まる
-    if (from_ === "cook") await press(tools, "#ramen-items button");
+    if (from_ === "cook") await press("#ramen-items button");
   }
 
   if (takeCar) {

@@ -22,21 +22,8 @@ const develop = (data) => `(async()=>{const i=new Image();i.src=${data};await i.
   for(let k=0;k<p.length;k+=4){const [r,g,b]=p.slice(k,k+3);colors.add((r>>4)*256+(g>>4)*16+(b>>4));if(r>220&&b>220&&g<40)marked++;if(r+g+b<30)dark++}
   return {width:i.width,height:i.height,colors:colors.size,marked,dark:dark/(p.length/4)}})()`;
 
-export default async function ({ adv, brief, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, tap, up, wait }) {
-  const press = async (selector, index = 0) => {
-    await ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].scrollIntoView({block:'nearest'})`);
-    const [x, y] = await middleOf(selector, index);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-      }
-    }
-    await wait(80);
-    await adv(0.1);
-  };
+export default async function ({ adv, brief, check, cmd, down, draw, ev, ok, phone, pressing, reload, shot, tap, up }) {
+  const press = pressing({ scroll: "nearest", advance: 0.1 });
   const raise = async () => {
     if (!phone) await tap("KeyP", "p");
     else {

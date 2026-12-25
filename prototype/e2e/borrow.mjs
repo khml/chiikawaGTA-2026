@@ -2,8 +2,8 @@
 import { borrowCar } from "./borrow-car.mjs";
 
 export default async function (tools) {
-  const { adv, check, down, ev, ok, shot, tap, up, middleOf } = tools;
-  const count = await borrowCar(tools, middleOf);
+  const { adv, check, down, ev, ok, shot, tap, up } = tools;
+  const count = await borrowCar(tools);
   await tap("KeyF", "f");
   await ev(`(()=>{const s=game.lending.spare;const [p]=s.exits();game.characters[game.active].position.set(p.x,0,p.z)})()`);
   await adv(0.5);

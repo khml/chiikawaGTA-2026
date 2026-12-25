@@ -5,7 +5,7 @@ const RECORD = "chiikawa-town:resume";
 const NARROW = [[320, 568], [568, 320]];
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, tap, wait } = tools;
+  const { adv, check, cmd, ev, go, ok, phone, pressing, reload, shot, tap, wait } = tools;
   const pilot = createPilot(tools);
   const me = "game.characters[game.active].position";
   const hidden = "document.getElementById('resume').hidden";
@@ -13,17 +13,9 @@ export default async function (tools) {
   const state = () => ev(`({ title: game.board.current?.title, active: game.board.active, stage: game.board.stageIndex,
     left: game.board.targets.length, time: game.board.timeLeft, money: game.shop.wallet.money })`);
 
-  async function press(text) {
-    const index = await ev(`[...document.querySelectorAll('#resume button')].findIndex(b => b.textContent === '${text}')`);
-    const [x, y] = await middleOf("#resume button", index);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.3);
-  }
+  const click = pressing({ advance: 0.3 });
+  const choose = async (text) =>
+    click("#resume button", await ev(`[...document.querySelectorAll('#resume button')].findIndex(b => b.textContent === '${text}')`));
 
   /** 依頼の開始の光に、外から入る。 */
   async function begin(area, title) {
@@ -99,13 +91,13 @@ export default async function (tools) {
   let before = await state();
   await reload();
   await asked("貝ひろい", "1ask");
-  await press("続きから");
+  await choose("続きから");
   await shot("2resumed");
   let now = await state();
   check("集めた数と残り時間を引き継いで再開する",
     now.active && now.left === before.left && now.time <= before.time && now.time > before.time - 2, JSON.stringify([before, now]));
   await reload();
-  await press("続きから");
+  await choose("続きから");
   check("開き直しを繰り返しても、残り時間は増えない", (await state()).time <= now.time, JSON.stringify([now, await state()]));
   await finish("貝ひろい");
   await reload();
@@ -126,7 +118,7 @@ export default async function (tools) {
   const driven = await ev("game.driving");
   await reload();
   if (phone) await ev("dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))");
-  await press("続きから");
+  await choose("続きから");
   now = await state();
   check("届け先の残りを引き継いで再開する", now.stage === 1 && now.left === before.left, JSON.stringify([before, now]));
   const car = await ev(`(() => { const car = game.cars[${driven}];
@@ -144,7 +136,7 @@ export default async function (tools) {
   before = await state();
   check("1つ目の貝を取る", before.left === 7, JSON.stringify(before));
   await reload();
-  await press("続きから");
+  await choose("続きから");
   now = await state();
   check("play を持つ依頼は、段階の始めから、残り時間はそのままで再開する",
     now.active && now.left === 8 && now.time <= before.time && now.time > before.time - 2, JSON.stringify([before, now]));
@@ -153,7 +145,7 @@ export default async function (tools) {
   // 選んで「やめる」
   before = await state();
   await reload();
-  await press("やめる");
+  await choose("やめる");
   now = await state();
   check("「やめる」を選ぶと、報酬も罰もなく町を歩ける",
     !now.active && now.money === before.money && await ev(hidden) && await record() === null, JSON.stringify(now));
@@ -167,7 +159,7 @@ export default async function (tools) {
   await adv(1.5);
   await ok("演奏会が始まる", "game.concert.active");
   await reload();
-  await press("続きから");
+  await choose("続きから");
   await adv(0.5);
   await ok("演奏会は、曲の始めから再開する", "game.concert.active && game.board.active && game.concert.play.results.length === 0");
   await shot("5concert");

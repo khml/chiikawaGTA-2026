@@ -1,25 +1,14 @@
 // 町めぐりバスに草原で乗り、となりの4つの町で順に降りる。乗り場の案内と、地図からの道案内も見る。
-export default async function ({ adv, draw, ev, go, middleOf, ok, phone, cmd, reload, shot, tap, together }) {
+export default async function ({ adv, draw, ev, go, ok, phone, pressing, reload, shot, tap, together, until }) {
   const tour = "game.features.get('tour-bus')";
   const bus = `${tour}.bus`;
   const label = "document.getElementById('prompt').textContent";
   const stands = JSON.parse(await ev(`JSON.stringify(${tour}.stands.map(({ id, name, x, z }) => ({ id, name, x, z })))`));
-  const press = async (x, y) => {
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.2);
-  };
+  const press = pressing({ advance: 0.2 });
   const action = async () => {
-    if (phone) await press(...await middleOf("#prompt"));
+    if (phone) await press("#prompt");
     else await tap("KeyE", "e");
     await adv(0.2);
-  };
-  const until = async (condition, seconds = 150) => {
-    for (let i = 0; i < seconds && !(await ev(condition)); i++) await adv(1);
   };
   const hint = "document.body.innerText.includes('バスは無料')";
 
@@ -74,19 +63,19 @@ export default async function ({ adv, draw, ev, go, middleOf, ok, phone, cmd, re
 
   await go(2, -22);
   if (phone) {
-    await press(...await middleOf("#map"));
-    await press(...await middleOf("#route-open"));
+    await press("#map");
+    await press("#route-open");
   } else await tap("KeyV", "v");
   await adv(0.3);
   const route = "game.features.get('route')";
   await ok("地図に、草原のバスと町めぐりバスの乗り場が出る", `${route}.open && ${route}.places().filter(({ kind }) => kind === 'bus').length === 11`);
   await draw();
   await shot("2map");
-  await press(...await ev(`${route}.screenOf({ x: ${stands[start].x}, z: ${stands[start].z} })`));
+  await press(await ev(`${route}.screenOf({ x: ${stands[start].x}, z: ${stands[start].z} })`));
   // 近くの印と重なる大きさの画面では、一覧から選ぶ
   await ev(`[...document.querySelectorAll('#route-map .choices button')].find((b) => b.textContent.includes('${stands[start].name}'))?.click()`);
   await ok("乗り場の印を押すと、その名前が出る", `document.querySelector('#route-map .info').textContent.includes('バス停：${stands[start].name}')`);
-  await press(...await middleOf("#route-map .go"));
+  await press("#route-map .go");
   await adv(0.3);
   await ok("「ここへ案内」で、足元の矢印が出る", `${route}.guidance.destination?.label === '${stands[start].name}' && ${route}.arrows > 0`);
   await shot("3guide");

@@ -7,7 +7,7 @@ export default async function (tools) {
   const borrow = async () => {
     // 町の車を待つ時間は毎回変わるので、受けている依頼の残り時間には数えない
     const left = await tools.ev("game.board.active?game.board.timeLeft:null");
-    await borrowCar(tools, tools.middleOf);
+    await borrowCar(tools);
     if (left !== null) await tools.ev(`game.board.timeLeft=${left}`);
     // 停めてある車をどけて、依頼の操縦役が借りた車を選ぶようにする
     await tools.ev("game.cars.filter(c=>c!==game.lending.spare).forEach(c=>{c.state.x+=1000;c.place()})");

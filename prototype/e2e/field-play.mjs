@@ -32,7 +32,7 @@ function wayThrough() {
 }
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, tap, together, wait } = tools;
+  const { adv, check, ev, go, look, ok, phone, press, reload, shot, tap, together } = tools;
   const pilot = createPilot(tools);
   const field = "game.features.get('field-play')";
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
@@ -43,12 +43,6 @@ export default async function (tools) {
   const here = () => ev("(({x,z})=>({x,z}))(game.characters[game.active].position)");
   const friends = () => ev("game.characters.filter((c,i)=>i!==game.active&&c.object.visible).map(({position:{x,z}})=>({x,z}))");
   const label = (id) => ev(`document.getElementById('${id}').textContent`);
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(60);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -59,11 +53,10 @@ export default async function (tools) {
     else await tap("Space", " ");
     await adv(0.2);
   };
-  const look = async (p, yaw, pitch = 0.45, distance = 9) => {
+  const lookFrom = async (p, yaw, pitch = 0.45, distance = 9) => {
     const q = world(p);
     await go(q.x, q.z);
-    await ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.6);
+    await look(yaw, pitch, distance, 0.6);
   };
   const beside = async (index) => {
     const a = await ev(`(({x,z})=>({x,z}))(${field}.ranch.animals[${index}])`);
@@ -73,7 +66,7 @@ export default async function (tools) {
   };
 
   // 牧場
-  await look({ x: (PEN.minX + PEN.maxX) / 2 - 3, z: 0 }, -Math.PI / 2);
+  await lookFrom({ x: (PEN.minX + PEN.maxX) / 2 - 3, z: 0 }, -Math.PI / 2);
   await beside(0);
   check("動物のそばで「なでる」が出る", (await label("prompt")).includes("なでる"), await label("prompt"));
   check("ジャンプのボタンが「草をあげる」になる", (await label("jump")) === "草をあげる", await label("jump"));
@@ -87,7 +80,7 @@ export default async function (tools) {
 
   // 迷路を歩いて抜ける
   const start = world({ x: MAZE.entrance.outside.x - 1, z: MAZE.entrance.outside.z });
-  await look(local(start), -Math.PI / 2, 0.75, 9);
+  await lookFrom(local(start), -Math.PI / 2, 0.75, 9);
   await adv(3);
   const way = wayThrough().map(world);
   for (const [i, p] of way.slice(0, 4).entries()) check(`迷路の中へ歩ける（${i}）`, await pilot.go(p, { reach: 0.45 }));
@@ -114,7 +107,7 @@ export default async function (tools) {
   check("抜けたあと、仲間が追いつく", others.every((p) => gap(p, me) < 6 && !insideMaze(MAZE, local(p))), JSON.stringify(others.map((p) => gap(p, me))));
 
   // 途中でやめる
-  await look(local(start), -Math.PI / 2, 0.75, 9);
+  await lookFrom(local(start), -Math.PI / 2, 0.75, 9);
   await adv(2);
   for (const p of way.slice(0, 4)) await pilot.go(p, { reach: 0.45 });
   await pilot.stop();
@@ -145,18 +138,18 @@ export default async function (tools) {
 
   // 風車と眺め
   await ev("game.features.get('weather').set('rain')");
-  await look({ x: -6, z: -15 }, 0, 0.35, 10);
+  await lookFrom({ x: -6, z: -15 }, 0, 0.35, 10);
   await adv(12);
   const sails = "game.views.find(v=>v.area.id==='field').detail.userData.sails";
   await ok("風車の羽は天気に合わせて回る", `${sails}.length===1&&${field}.windmill.speed>1&&${sails}[0].rotation.z===${field}.windmill.angle`);
   await ev("game.features.get('weather').set('sunny')");
   for (const [time, clock] of [["day", 0], ["night", 300]]) {
     await ev(`game.clock.set(${clock})`);
-    await look({ x: 8, z: 22 }, -0.75, 0.65, 14);
+    await lookFrom({ x: 8, z: 22 }, -0.75, 0.65, 14);
     await shot(`maze-${time}`);
-    await look({ x: 24, z: 3 }, -Math.PI / 2, 0.5, 12);
+    await lookFrom({ x: 24, z: 3 }, -Math.PI / 2, 0.5, 12);
     await shot(`pen-${time}`);
-    await look({ x: -33, z: -6 }, 0.9, 0.35, 11);
+    await lookFrom({ x: -33, z: -6 }, 0.9, 0.35, 11);
     await shot(`west-${time}`);
   }
 

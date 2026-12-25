@@ -7,18 +7,6 @@ const BASELINE = 745_774;
 const GROWTH = 1.2;
 const ASK = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";
 
-/** ボタンの真ん中を、指かマウスで押す。 */
-export async function press({ adv, cmd, middleOf, phone }, selector, index = 0) {
-  const [x, y] = await middleOf(selector, index);
-  if (phone) {
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 9, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  } else {
-    for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-  }
-  await adv(0.1);
-}
-
 /** 画面の外へのはみ出し、隠れた中身、押す部品どうしの重なり、ほかの画面の部品の写り込みを並べる。 */
 const LAYOUT = `(()=>{const bad=[],panel=document.getElementById('ramen'),outer=panel.getBoundingClientRect();
   if(panel.scrollHeight>panel.clientHeight+1||panel.scrollWidth>panel.clientWidth+1)bad.push('画面に収まらず'+(panel.scrollHeight-panel.clientHeight)+'px隠れる');
@@ -36,7 +24,7 @@ const LAYOUT = `(()=>{const bad=[],panel=document.getElementById('ramen'),outer=
   return bad})()`;
 
 export default async function (tools) {
-  const { adv, check, draw, ev, ok, phone, shot, tap } = tools;
+  const { adv, check, draw, ev, ok, phone, press, shot, tap } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   // 混んだ機械で影が切られると、三角形を少なく数えてしまうので、budget.mjs と同じく固定する
@@ -58,7 +46,7 @@ export default async function (tools) {
   async function choose(text) {
     const index = (await items()).findIndex((label) => label.startsWith(text));
     if (index < 0) throw new Error(`「${text}」のボタンがありません: ${await items()}`);
-    await press(tools, "#ramen-items button", index);
+    await press("#ramen-items button", index);
   }
 
   /** 麺を上げるのは、ゆで加減の棒が、ちょうどよい所の中ほどへ来たとき。 */
@@ -169,7 +157,7 @@ export default async function (tools) {
   });
   check("具が3つのラーメンは、60円もらえる", await money() === before + 210, await money() - before);
 
-  await press(tools, "#ramen-close");
+  await press("#ramen-close");
   check("途中でやめると、作った杯数と稼いだお金が出る", await step() === "over" && /4杯.*210円/.test(await guide()), await guide());
   check("やめても、それまでの報酬が残る", await money() === before + 210);
   await layout("終わりの");
@@ -189,8 +177,8 @@ export default async function (tools) {
   await choose("もう一度");
   check("時間切れのあとも、すぐにもう一度始められる", await step() === "soup");
 
-  await press(tools, "#ramen-close");
-  await press(tools, "#ramen-close");
+  await press("#ramen-close");
+  await press("#ramen-close");
   check("閉じると町へ戻る", !(await open()) && !(await ev("document.body.classList.contains('cooking')")));
   await adv(0.3);
   await ask();

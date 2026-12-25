@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { createActions } from "./actions.mjs";
 
 // 画面なしのChromeではWebGPUが使えず、WebGLで描く。そのお知らせは不具合ではない
 const EXPECTED = /WebGPU is not available, running under WebGL2 backend/;
@@ -179,7 +180,7 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
         await wait(250);
       }
     };
-    await suite({
+    const tools = {
       cmd,
       ev,
       check,
@@ -221,7 +222,8 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
         const { data } = await cmd("Page.captureScreenshot");
         writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
       },
-    });
+    };
+    await suite({ ...tools, ...createActions(tools) });
     check("ブラウザのエラーや警告が出ない", errors.length === 0, errors.join("\n"));
   } catch (error) {
     results.push({ name: "最後まで実行できる", passed: false, detail: error.stack });

@@ -2,7 +2,7 @@
 import { createPilot } from "../../../e2e/pilot.mjs";
 
 export default async function (tools) {
-  const { adv, ev, go, ok, shot, phone } = tools;
+  const { adv, ev, go, ok, phone, shot } = tools;
   await ok("海辺から始まる", "game.area.id==='beach'");
   await ev("game.traffic.cars.length=0");
   const missions = await ev("game.area.missions.map(({start,stages})=>({start,stages:stages.map(s=>s.targets)}))");
@@ -51,7 +51,7 @@ async function treasureNight({ adv, check, ev, go, ok, shot }, pilot) {
   await adv(0.3);
   await ok("夜になると宝探しを案内する", `game.night===1&&${title}.includes('宝探し')`);
 
-  const walk = async (to, options) => {
+  const moveTo = async (to, options) => {
     if (pilot) return pilot.go(to, options);
     await go(to.x, to.z);
     await adv(0.1);
@@ -65,7 +65,7 @@ async function treasureNight({ adv, check, ev, go, ok, shot }, pilot) {
   };
 
   const start = await ev("game.board.mission.start");
-  await walk(start, { until: "game.board.active" });
+  await moveTo(start, { until: "game.board.active" });
   await ok("たき火のそばから始まる", `game.board.active&&${title}.includes('夜の宝探し')`);
   await adv(0.3);
   await ok("しんごうが出る", `/しんごう [●○]{5}/.test(${text})`);
@@ -78,7 +78,7 @@ async function treasureNight({ adv, check, ev, go, ok, shot }, pilot) {
   const before = await ev("game.board.money");
   const buried = await ev("game.board.play.buried.map(({x,z})=>({x,z}))");
   for (const [i, treasure] of buried.entries()) {
-    const arrived = await walk(treasure, { reach: 0.9 });
+    const arrived = await moveTo(treasure, { reach: 0.9 });
     if (i === 0) {
       await adv(0.3);
       await ok("宝のそばでは、しんごうが最大になる", `${text}.includes('●●●●●')`);
@@ -88,7 +88,7 @@ async function treasureNight({ adv, check, ev, go, ok, shot }, pilot) {
     await adv(1.2);
     check(`${i + 1}こめの宝を掘り出せる`, arrived && (await ev(`game.board.play?.buried.length===${2 - i}`)), await ev(text));
     if (i === 1) {
-      await walk({ x: treasure.x - 1.8, z: treasure.z });
+      await moveTo({ x: treasure.x - 1.8, z: treasure.z });
       await ev("Object.assign(game.view,{yaw:Math.PI,pitch:0.45,distance:5,target:null})");
       await adv(0.3);
       await ok("掘り出した宝箱は見えたまま", "game.board.targets.length===2");

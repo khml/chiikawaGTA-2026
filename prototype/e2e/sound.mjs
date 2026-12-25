@@ -6,19 +6,7 @@ const { missions: [delivery, , weeding], shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const WAIT_TRIES = 20;
 
-export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, reload, tap, up, wait }) {
-  const touch = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
-  const click = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    for (const type of ["mousePressed", "mouseReleased"]) {
-      await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-  };
+export default async function ({ adv, check, cmd, down, ev, go, ok, phone, press, reload, tap, up, wait }) {
   const running = async () => {
     for (let i = 0; i < WAIT_TRIES; i++) {
       if (await ev("game.audio.state === 'running'")) return true;
@@ -41,28 +29,28 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await ok("操作するまでは、音を始めない", "game.audio.state === 'waiting' && game.audio.log.length === 0");
 
   if (phone) {
-    await touch("#menu-button");
+    await press("#menu-button");
     check("画面に触れると、音が始まる", await running());
     await adv(0.5);
     await heard();
-    await touch("#menu-button");
+    await press("#menu-button");
     await adv(0.1);
     once("ボタンに触れると、1回だけ鳴る", await heard(), "tap");
-    await touch("#menu-button");
+    await press("#menu-button");
     await ev("[...document.querySelectorAll('#menu button')].find((b)=>b.textContent==='音を消す').id='sound-item'");
     await ok("「☰」に「音を消す」がある", "[...document.querySelectorAll('#menu button')].some((b) => b.textContent === '音を消す')");
-    await touch("#sound-item");
+    await press("#sound-item");
     await adv(0.5);
     await heard();
-    await touch("#jump");
+    await press("#jump");
     await adv(2);
     const silent = await heard();
     check("「☰」で消すと、鳴らない", !(await ev("game.audio.on")) && silent.length === 0, silent.join());
-    await touch("#menu-button");
-    await touch("#sound-item");
+    await press("#menu-button");
+    await press("#sound-item");
     await adv(0.5);
     await heard();
-    await touch("#jump");
+    await press("#jump");
     await adv(2);
     once("「☰」で戻すと、また鳴る", await heard(), "jump");
     return;
@@ -133,7 +121,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await tap("KeyE", "e");
   await adv(0.5);
   await heard();
-  await click("#shop-items li:not([hidden]) button:not(:disabled):not(.try)");
+  await press("#shop-items li:not([hidden]) button:not(:disabled):not(.try)");
   await adv(0.5);
   const bought = await heard();
   check("買い物では、ボタンとお金の音が1回ずつ鳴る", bought.join() === "tap,coin", bought.join());
@@ -182,7 +170,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   check("Mキーで消すと、鳴らない", !(await ev("game.audio.on")) && muted.length === 0, muted.join());
   await reload();
   await ok("消したことは、開き直しても残る", "!game.audio.on && document.getElementById('sound').getAttribute('aria-label').startsWith('音を鳴らす')");
-  await click("#sound");
+  await press("#sound");
   check("画面のボタンで戻せる", await ev("game.audio.on") && await running());
 
   await adv(0.5);

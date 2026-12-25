@@ -5,7 +5,7 @@ import { meadow } from "../src/areas/meadow/area.ts";
 const { roadside, missions: [mission] } = meadow;
 const TIMES = [["day", 0], ["night", 300]];
 
-export default async function ({ adv, check, cmd, ev, go, ok, phone, put, shot, tap, together, wait }) {
+export default async function ({ adv, check, ev, go, ok, phone, press, put, shot, tap, together }) {
   await together();
   await ev("game.traffic.cars.length=0");
   const board = async () => {
@@ -55,9 +55,7 @@ export default async function ({ adv, check, cmd, ev, go, ok, phone, put, shot, 
   await ok("車が壊れたと知らせる", "document.getElementById('toast').textContent==='車がこわれた！'&&!document.getElementById('toast').hidden");
   // キーを押すとPCの並びに切り替わるので、画面に触れて戻してから測る
   if (phone) {
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x: phone[0] / 2, y: phone[1] / 3 }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
+    await press([phone[0] / 2, phone[1] / 3]);
     await ok("スマホの並びで測る", "document.body.classList.contains('touch')");
   }
   const bad = await ev(`(()=>{const boxes=["mission","side","characters","toast","turn","prompt","help","stick","jump"]

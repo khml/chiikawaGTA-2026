@@ -7,29 +7,13 @@ import { BASELINE, GROWTH } from "./budget.mjs";
 
 const { shop: SHOP, ponds: [pond] } = meadow;
 
-export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, reload, shot, tap, up, wait }) {
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(60);
-  };
-  const press = async (selector, index) => {
-    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
-    await touch("touchEnd", []);
-  };
+export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, press, reload, shot, tap, touch, until, up, wait }) {
   const act = () => (phone ? press("#prompt") : tap("KeyE", "e"));
   const jump = () => (phone ? press("#jump") : tap("Space", " "));
   const text = (id) => ev(`document.getElementById('${id}').textContent`);
   const money = () => ev("game.board.money");
   const count = () => ev("game.features.get('field-guide').guide.size");
   const phase = () => ev("game.features.get('fishing').phase");
-  /** condition が成り立つまで、ゲームの時間を少しずつ進める。 */
-  const until = async (condition, seconds = 20) => {
-    for (let t = 0; t < seconds; t += 0.1) {
-      if (await ev(condition)) return true;
-      await adv(0.1);
-    }
-    return false;
-  };
   const me = "game.characters[game.active]";
 
   await ev("game.clock.set(0);game.views.forEach(v=>v.traffic.cars.length=0);game.board.money=1000");
@@ -61,12 +45,12 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await ok("浮きを待つ間は、歩けない", `(()=>{const p=${me}.position.clone();game.held.forward=true;game.advance(0.5);game.held.forward=false;return ${me}.position.distanceTo(p)<0.01})()`);
   await shot("1fishing");
   const before = await money();
-  check("浮きが沈む", await until("game.features.get('fishing').phase==='bite'"));
+  check("浮きが沈む", await until("game.features.get('fishing').phase==='bite'", 20, 0.1));
   await shot("2bite");
   await adv(2);
   check("引かないと逃げられ、竿は出したままで、お金も図鑑も変わらない",
     (await phase()) === "waiting" && (await money()) === before && (await count()) === 0 && (await text("toast")).includes("にげられ"));
-  check("もう一度、浮きが沈む", await until("game.features.get('fishing').phase==='bite'"));
+  check("もう一度、浮きが沈む", await until("game.features.get('fishing').phase==='bite'", 20, 0.1));
   await jump();
   await adv(0.9);
   check("沈んだときに引くと釣れて、図鑑に残る", (await count()) === 1 && (await phase()) === null, await text("toast"));
@@ -81,7 +65,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
 
   // 虫とり
   await go(9, 9);
-  check("網を持っていると、草木のそばに虫が出る", await until("game.features.get('bugs').list.length>0"));
+  check("網を持っていると、草木のそばに虫が出る", await until("game.features.get('bugs').list.length>0", 20, 0.1));
   /** 虫まで何にもふさがれずに歩ける 3.2m 先に立ち、正面に見る。 */
   const approach = async () => {
     // 好きに歩いている仲間が、道をふさがないようにする
@@ -96,7 +80,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
       Object.assign(game.view,{yaw:a,pitch:0.45,target:null,sinceDrag:0});window.__bug=b})()`);
     await adv(0.1);
   };
-  const walk = async (run) => {
+  const startWalking = async (run) => {
     if (!phone) {
       if (run) await down("ShiftLeft", "Shift");
       await down("KeyW", "w");
@@ -112,8 +96,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   };
   await approach();
   check("離れている間は、ジャンプのボタンのまま", (await text(phone ? "jump" : "space-does")) === "ジャンプ");
-  let stop = await walk(false);
-  const reached = await until("game.features.get('bugs').action", 6);
+  let stop = await startWalking(false);
+  const reached = await until("game.features.get('bugs').action", 6, 0.1);
   await stop();
   await adv(0.1);
   check("歩くと逃げずに近づけて、ボタンが「網をふる」になる", reached && (await text(phone ? "jump" : "space-does")) === "網をふる");
@@ -130,11 +114,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await shot("5swing");
   check("捕まえたあと、ボタンはジャンプに戻る", (await text(phone ? "jump" : "space-does")) === "ジャンプ");
 
-  check("しばらくすると、また虫が出る", await until("game.features.get('bugs').list.some(b=>b.fled===null)", 30));
+  check("しばらくすると、また虫が出る", await until("game.features.get('bugs').list.some(b=>b.fled===null)", 30, 0.1));
   await approach();
   const kept = [await money(), await count()];
-  stop = await walk(true);
-  const fled = await until("window.__bug.fled!==null", 4);
+  stop = await startWalking(true);
+  const fled = await until("window.__bug.fled!==null", 4, 0.1);
   await stop();
   check("走って近づくと逃げられ、お金も図鑑も減らない",
     fled && (await money()) === kept[0] && (await count()) === kept[1], await text("toast"));
@@ -145,7 +129,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await go(shellStart.x, shellStart.z - 3);
   await adv(0.3);
   await go(shellStart.x, shellStart.z);
-  check("貝ひろいが始まる", await until("game.board.active&&game.board.mission.title==='貝ひろい'", 3));
+  check("貝ひろいが始まる", await until("game.board.active&&game.board.mission.title==='貝ひろい'", 3, 0.1));
   const shells = await count();
   await ev(`(()=>{const t=game.board.targets[0];${me}.position.set(t.x,0,t.z)})()`);
   await adv(0.3);
@@ -157,7 +141,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   const forest = await ev("(({center,roads})=>({center,at:roads[0].points[20]}))(game.areas.find(a=>a.id==='forest'))");
   await go(forest.at.x, forest.at.z);
   await adv(0.3);
-  check("大きな森にも虫が出る", await until("game.features.get('bugs').list.length>0", 20));
+  check("大きな森にも虫が出る", await until("game.features.get('bugs').list.length>0", 20, 0.1));
   await adv(8);
   await ok("大きな森の虫は、1匹まで", "game.features.get('bugs').list.filter(b=>b.fled===null).length<=1");
   await ev(`(()=>{const b=game.features.get('bugs').list[0];${me}.position.set(b.x+1,0,b.z+1);Object.assign(game.view,{yaw:0.8,pitch:0.4,target:null})})()`);

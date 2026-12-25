@@ -16,7 +16,7 @@ async function sky(tools) {
 }
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, middleOf, ok, draw, phone, shot, tap, wait } = tools;
+  const { adv, check, ev, middleOf, ok, phone, press, shot, tap, wait } = tools;
   if (await ev("location.hash.startsWith('#to=')")) return sky(tools);
   const limits = await ev("location.hash==='#limits'");
   const pilot = createPilot(tools);
@@ -32,12 +32,7 @@ export default async function (tools) {
     const [x, y] = await middleOf(selector, index);
     await ev("window.__clicked=false;addEventListener('click',()=>(window.__clicked=true),{capture:true,once:true})");
     for (let i = 0; i < 3 && !(await ev("window.__clicked")); i++) {
-      if (phone) {
-        await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 9, x, y }] });
-        await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      } else {
-        for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-      }
+      await press([x, y]);
       await wait(300);
     }
     await adv(0.1);

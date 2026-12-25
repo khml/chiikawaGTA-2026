@@ -41,7 +41,7 @@ const OVER_CAR = `(()=>{game.camera.updateMatrixWorld();const car=game.cars[0],o
 /** PCでは、依頼の名前、残り時間、本文が、開く操作なしで見えている。 */
 const PC_SHOWN = "['mission-title','timer','mission-text'].every(i=>{const e=document.getElementById(i);return e.getClientRects().length&&e.textContent})";
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, wait }) {
+export default async function ({ adv, check, ev, ok, phone, press, shot }) {
   if (!phone) {
     const start = "game.board.active=true;game.board.enterStage(0);game.board.timeLeft=90";
     await ev(start);
@@ -52,12 +52,6 @@ export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot,
     await adv(0.1);
     return ok("タッチからキー操作に替えても、依頼の本文まで見える", `!document.body.classList.contains('touch')&&${PC_SHOWN}`);
   }
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const scene = async (name, limit) => {
     const covered = await ev(COVERED);
     const bad = await ev(OVERLAPS);

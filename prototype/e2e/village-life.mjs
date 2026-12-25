@@ -7,16 +7,10 @@ import { createRower } from "./rower.mjs";
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 
-export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
-  const { hold, steer } = createRower({ cmd, down, phone, up });
+export default async function ({ adv, check, cmd, down, draw, ev, go, look, middleOf, ok, phone, press, shot, tap, touch, up }) {
+  const { hold, steer } = createRower({ down, phone, touch, up });
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   const boat = "game.features.get('boat')";
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -26,10 +20,6 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
     if (phone) await press("#jump");
     else await tap("Space", " ");
     await adv(0.3);
-  };
-  const look = async (yaw, pitch, distance) => {
-    await ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.8);
   };
   const see = async (name) => {
     await draw();
@@ -78,7 +68,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await act();
   await ok("里の陸に上がる", `!${boat}.riding`);
   await at(20.4, 21.6);
-  await look(-2.2, 0.35, 7);
+  await look(-2.2, 0.35, 7, 0.8);
   await ok("舟大工に、依頼を聞ける", promptHas("依頼"));
   await see("shipwright");
 
@@ -102,7 +92,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
       if (!shown) {
         shown = true;
         await go(target.x + 2.5, target.z + 2.5);
-        await look(0.79, 0.5, 7);
+        await look(0.79, 0.5, 7, 0.8);
         await see(name);
       }
       await go(target.x, target.z);
@@ -191,7 +181,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await ok("地図の行き先に、粉ひきと舟大工が出る",
     "['resident:miller','resident:shipwright'].every(id=>game.features.get('route').places().some(q=>q.id===id))");
   await at(3.4, -1.2);
-  await look(0.3, 0.35, 6);
+  await look(0.3, 0.35, 6, 0.8);
   await see("miller");
 
   const [passage] = await ev("game.area.passages");

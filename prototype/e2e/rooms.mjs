@@ -5,58 +5,14 @@ import { doorsOf } from "../src/rooms.ts";
 
 const DOORS = doorsOf([{ center: { x: 0, z: 0 }, local: meadow }]).filter(({ room }) => room.id !== "home");
 
-export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
-  const touch = async (x, y) => {
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
-  const asPhone = async () => {
-    if (!phone) return;
-    // 前の操作でキーを送ると画面がキーボード向けの配置になるので、先に触れてスマホの配置へ戻す
-    await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
-    await adv(0.1);
-  };
-  const press = async () => {
-    if (!phone) await tap("KeyE", "e");
-    else {
-      await asPhone();
-      await touch(...await middleOf("#prompt"));
-    }
-    await adv(0.5);
-  };
-  const walk = async (key, seconds) => {
-    const code = `Key${key.toUpperCase()}`;
-    if (phone) {
-      await asPhone();
-      const [x, y] = await middleOf("#stick");
-      const dy = key === "w" ? -90 : 90;
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ id: 1, x, y: y + dy }] });
-      await wait(80);
-      await adv(seconds);
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      await wait(80);
-    } else {
-      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code, key });
-      await adv(seconds);
-      await cmd("Input.dispatchKeyEvent", { type: "keyUp", code, key });
-    }
-    await adv(0.3);
-  };
+export default async function ({ adv, asPhone, check, draw, ev, ok, phone, press, reload, shot, tap, use, walk }) {
   /** 押せる大きさで画面に収まっているボタンを、文字で選んで押す。 */
   const push = async (panel, name) => {
     const at = await ev(`(()=>{const b=[...document.querySelectorAll('${panel} button')].find(b=>(b.querySelector('b')??b).textContent.startsWith('${name}'));
       if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
       return b.contains(document.elementFromPoint(x,y))&&(${!phone}||r.height>=40)?[x,y]:null})()`);
     if (!at) return false;
-    if (phone) await touch(...at);
-    else {
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await cmd("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: 1 });
-      }
-      await wait(50);
-    }
+    await press(at);
     await adv(0.1);
     return true;
   };
@@ -91,7 +47,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
     await place(door);
     await adv(0.5);
     await ok(`${room.name}の扉の前で、入る案内が出る`, `document.getElementById('prompt').textContent.includes('${room.enterLabel}')`);
-    await press();
+    await use();
     await ok(`${room.name}に入れる`, `game.indoors&&game.room==='${room.id}'`);
     await draw();
     await shot(`inside-${room.id}`);
@@ -132,7 +88,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
     if (room.shelf) {
       await ok("本棚の前で、本を読む案内が出る", "document.getElementById('prompt').textContent.includes('本を読む')");
       await ok("本屋には、もようがえがない", "!document.getElementById('decorate').getClientRects().length");
-      await press();
+      await use();
       await ok("本の一覧が開き、8冊が並ぶ", "!document.getElementById('books').hidden&&document.querySelectorAll('#books li').length===8");
       check("本の一覧が画面に収まる", await fits("#books"));
       await draw();
@@ -149,7 +105,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
 
     await walk("s", 7);
     await ok(`${room.name}の扉の前で、外に出る案内が出る`, "document.getElementById('prompt').textContent.includes('外に出る')");
-    await press();
+    await use();
     await ok(`${room.name}から外へ出る`, "!game.indoors");
     await ok(`${room.name}を出た所で、物にめり込んでいない`,
       "game.characters.every(k=>game.obstacles.every(o=>!('r' in o)||Math.hypot(k.position.x-o.x,k.position.z-o.z)>=o.r-1e-6))");
@@ -163,11 +119,11 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   for (const [id, spot] of [["chiikawa", "左の奥"], ["hachiware", "右の奥"]]) {
     await place(DOORS.find(({ room }) => room.id === id));
     await adv(0.5);
-    await press();
+    await use();
     if (!phone) await tap("KeyG", "g");
     else {
       await asPhone();
-      await touch(...await middleOf("#decorate"));
+      await press("#decorate");
     }
     await adv(0.1);
     check(`${id}の部屋を飾れる`, (await push("#decor", spot)) && (await push("#decor-items", "花びん")));
@@ -178,7 +134,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
     await push("#decor", "閉じる");
     await place({ x: 0, z: 2.6 });
     await adv(0.3);
-    await press();
+    await use();
   }
   await reload();
   await adv(0.3);
@@ -186,10 +142,10 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   for (const [id, side] of [["chiikawa", -1], ["hachiware", 1], ["usagi", 0]]) {
     await place(DOORS.find(({ room }) => room.id === id));
     await adv(0.5);
-    await press();
+    await use();
     check(`開き直しても、${id}の部屋の飾りは自分の分だけ残る`, (await where()) === side, await where());
     await place({ x: 0, z: 2.6 });
     await adv(0.3);
-    await press();
+    await use();
   }
 }

@@ -9,7 +9,7 @@ const OUTER = from.z - 3.75;
 const EAST = Math.PI / 2;
 
 export default async function (tools) {
-  const { adv, ev, go, ok, check, put, shot, together } = tools;
+  const { adv, check, ev, go, ok, put, shot, together } = tools;
   const pilot = createPilot(tools);
   const car = "game.cars[0].state";
   await together();
