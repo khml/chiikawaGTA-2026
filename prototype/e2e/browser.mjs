@@ -94,6 +94,8 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
     "--no-sandbox",
     "--use-angle=swiftshader",
     "--enable-unsafe-swiftshader",
+    // GPUのない環境では、進めるたびに描き直す地図が、CPUの4分の3を使ってしまう
+    "--disable-accelerated-2d-canvas",
     "--window-size=800,500",
     `--user-data-dir=${profile}`,
     "about:blank",
