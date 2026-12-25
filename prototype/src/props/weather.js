@@ -163,22 +163,33 @@ export function createFalling(scene, { width, height, turn = 0, color, opacity =
   mesh.visible = false;
   scene.add(mesh);
   const ahead = new THREE.Vector3();
+  const center = { x: 0, z: 0 };
+  const drop = { x: 0, y: 0, z: 0 };
+  const facing = new THREE.Matrix4();
+  const { array } = mesh.instanceMatrix;
   return {
     mesh,
+    // 毎刻み、数百の粒を置き直す。向きは全部の粒で同じなので、1粒ずつの姿の計算はせず、行列へ直に書く
     update(time, camera, count) {
       mesh.count = Math.min(count, capacity);
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) return;
       camera.getWorldDirection(ahead).setY(0).normalize();
-      const center = { x: camera.position.x + ahead.x * 7, z: camera.position.z + ahead.z * 7 };
+      const { x: eyeX, y: eyeY, z: eyeZ } = camera.position;
+      center.x = eyeX + ahead.x * 7;
+      center.z = eyeZ + ahead.z * 7;
+      const { elements } = facing.makeRotationFromQuaternion(camera.quaternion);
       for (let i = 0; i < mesh.count; i++) {
-        const { x, y, z } = dropAt(i, time, center, fall);
-        pose.position.set(x, y + groundAt(x, z), z);
-        pose.quaternion.copy(camera.quaternion);
+        const { x, y: above, z } = dropAt(i, time, center, fall, drop);
+        const y = above + groundAt(x, z);
         // 目の前を通る粒は、画面をふさぐほど大きく映るので消す
-        pose.scale.setScalar(camera.position.distanceToSquared(pose.position) < 14 ? 0 : 1);
-        pose.updateMatrix();
-        mesh.setMatrixAt(i, pose.matrix);
+        const size = (x - eyeX) ** 2 + (y - eyeY) ** 2 + (z - eyeZ) ** 2 < 14 ? 0 : 1;
+        const at = i * 16;
+        for (let k = 0; k < 11; k++) array[at + k] = elements[k] * size;
+        array[at + 12] = x;
+        array[at + 13] = y;
+        array[at + 14] = z;
+        array[at + 15] = 1;
       }
       mesh.instanceMatrix.needsUpdate = true;
     },
