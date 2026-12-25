@@ -222,6 +222,17 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
   await click(await screenOf(goal));
   await ok("何もない所を押すと、印が置ける", `Boolean(${route}.pin)`);
   await shot("5pin");
+  if (phone) {
+    // 印を置くとボタンが増え、並びが変わる
+    for (const [width, height] of [[320, 568], [568, 320], phone]) {
+      await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await ev("dispatchEvent(new Event('resize'))");
+      await wait(200);
+      await fits(`印を置いたあとの${width}x${height}`);
+      if (width === 320) await ok("印を置いたあとの320x568：下のボタンの文字が、どれも1行に収まる",
+        "[...document.querySelectorAll('#route-map .tools button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height<=44)");
+    }
+  } else await fits("印を置いたあと");
   await press("#route-map .tools .go");
   await adv(0.3);
   await shot("6drive");
