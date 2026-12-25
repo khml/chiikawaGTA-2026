@@ -88,7 +88,8 @@ async function treasureNight({ adv, check, ev, go, ok, shot }, pilot) {
     await adv(1.2);
     check(`${i + 1}こめの宝を掘り出せる`, arrived && (await ev(`game.board.play?.buried.length===${2 - i}`)), await ev(text));
     if (i === 1) {
-      await moveTo({ x: treasure.x - 1.8, z: treasure.z });
+      // 写真のために離れるだけ。住人が立っていると着けず、待ち続けると宝探しの時間が切れる
+      await moveTo({ x: treasure.x - 1.8, z: treasure.z }, { seconds: 5 });
       await ev("Object.assign(game.view,{yaw:Math.PI,pitch:0.45,distance:5,target:null})");
       await adv(0.3);
       await ok("掘り出した宝箱は見えたまま", "game.board.targets.length===2");
