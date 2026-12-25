@@ -95,6 +95,12 @@ export function mergeParts(recipes) {
   return merged;
 }
 
+const beforePaint = new WeakMap();
+/** 季節の色などに塗り替える前の色を覚える。 */
+export const rememberColors = (attribute, colors) => beforePaint.set(attribute, colors);
+/** 塗り替える前の、頂点の色。書き換えないこと。 */
+export const firstColors = (attribute) => beforePaint.get(attribute) ?? attribute.array;
+
 /** 色の違う部品を1つの形にまとめる。部品ごとに描くと、草原全体では描画の回数が多すぎる。 */
 export class Sculpture {
   constructor() {

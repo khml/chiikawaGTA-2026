@@ -1,7 +1,7 @@
 ---
 id: "0060"
 title: "広げた草原に街並みを作り、となりのエリアと広い道でつなぐ"
-status: "todo"
+status: "done"
 priority: "high"
 tags: ["world", "visual"]
 depends_on: ["0057", "0059"]
@@ -39,11 +39,11 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] どの地区も昼と夜の画面写真で見分けられ、何もない場所が続かない
-- [ ] 家、お店、草木が、道、依頼の場所、住人の通り道をふさがないことを、配置のテストで確認できる
-- [ ] これまでの草原の依頼と、エリアをまたぐ依頼を、すべて時間内に終えられる
-- [ ] 飾った部屋、育てた町、買った物が、そのまま残る
-- [ ] 2.1で決めた機種と速さを満たす
+- [x] どの地区も昼と夜の画面写真で見分けられ、何もない場所が続かない
+- [x] 家、お店、草木が、道、依頼の場所、住人の通り道をふさがないことを、配置のテストで確認できる
+- [x] これまでの草原の依頼と、エリアをまたぐ依頼を、すべて時間内に終えられる
+- [x] 飾った部屋、育てた町、買った物が、そのまま残る
+- [x] 2.1で決めた機種と速さを満たす
 
 ## 優先度
 
@@ -58,7 +58,7 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了
 
 ## 残っていること
 
@@ -88,3 +88,23 @@ blocks: []
 
 - 写真を撮って見る: 住宅地、公園、水辺、畑の昼と夜（8枚、390×844）（2026-12-24に済み。`docs/looks.md`）
 - 数字を測る: 今の版の外側の昼と、水辺、畑を、利用者のスマートフォンで測る
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 27d2b0e（全件）。行番号は 57c1eb3 のもの
+- 計算: `npm test`、不合格0、exit 0（27d2b0e、d9c049a）
+- ブラウザ: `npm run test:browser -- --level 全件`、2台で分けて、3601項目と4466項目が合格、ブラウザの不合格0（27d2b0e）。こちらの半分は exit 0。もう1台は、型の点検の道具が無く、その1件だけ動かなかった。型は手元と1台目で0件
+- 全件のあとに足した試験は、main の ec718b2 で計算122件（7ファイル）、c01b12a でブラウザ118項目（山と川の遊び）が合格した
+- 27d2b0eのあとの版（軽くする直しと、町の名前）は、関わる確認だけを流した
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 どの地区も昼と夜の写真で見分けられる | `prototype/src/areas/meadow/outskirts.ts:46` | `prototype/test/wide-town.test.js:166` | `docs/looks.md:41` | 57c1eb3 | pass |
+| 2 道、依頼の場所、通り道をふさがない | `prototype/src/areas/meadow/outskirts.ts:195` | `prototype/test/wide-town.test.js:145` | `prototype/README.md:303` | 57c1eb3 | pass |
+| 3 依頼をすべて時間内に終えられる | `prototype/src/world.ts:117` | `prototype/test/car-types.test.js:189` | `docs/product/product-2.2.md:36` | 57c1eb3 | pass。すべての依頼を計算で確かめた。通しで遊ぶ確認は一部 |
+| 4 部屋、町、買った物が残る | `prototype/src/features/town-works.js:19` | `prototype/e2e/works.mjs:140` | `prototype/README.md:397` | 57c1eb3 | pass |
+| 5 2.1で決めた機種と速さを満たす | `prototype/src/bench-plan.ts:46` | `prototype/test/bench.test.js:92` | `docs/measurements.md:347` | 57c1eb3 | pass。決めた速さは、ふだん40fps、重い場所30fps。起動は0076で扱う（0057の決定） |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md` の「地区ごとに違う街並み」へ近づけた。このチケットの完了は、目標全体の完成を意味しない

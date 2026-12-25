@@ -79,8 +79,8 @@ const FINISH_TRANSITIONS = `document.getAnimations()
   .filter((animation) => Number.isFinite(animation.effect.getComputedTiming().endTime))
   .forEach((animation) => animation.finish())`;
 
-/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。shots がなければ写真を撮らない。profile を渡すと、遊んだ記録をそのフォルダーに残す。 */
-export async function runSuite(suite, { page, shots, phone, profile: kept }) {
+/** ゲームを開いて suite を実行し、確認の結果と、順番待ちを除いた秒数を返す。phone は [幅, 高さ]。brief なら、確認は表示と操作までで終える。shots がなければ写真を撮らない。profile を渡すと、遊んだ記録をそのフォルダーに残す。 */
+export async function runSuite(suite, { page, shots, phone, brief = false, profile: kept }) {
   if (shots) mkdirSync(shots, { recursive: true });
   const release = await takeSlot();
   const start = Date.now();
@@ -183,6 +183,7 @@ export async function runSuite(suite, { page, shots, phone, profile: kept }) {
       down,
       up,
       phone,
+      brief,
       wait,
       ok: async (name, expression) => check(name, await ev(expression)),
       tap: async (code, text) => {

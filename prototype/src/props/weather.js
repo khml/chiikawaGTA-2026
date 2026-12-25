@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { whenCoarse } from "../coarse.js";
 import { roadHalfOf } from "../layout.ts";
-import { addInk, Sculpture, toon } from "../style.js";
+import { addInk, rememberColors, Sculpture, toon } from "../style.js";
 import { groundAt, isHilly, slopeAt } from "../terrain.ts";
 import { dropAt } from "../weather.ts";
 
@@ -80,6 +80,7 @@ export function createPainter(groups) {
       if (normal.getY(i) > 0.55 && m[1] * position.getX(i) + m[5] * position.getY(i) + m[9] * position.getZ(i) + m[13] > SNOW_HEIGHT) tops.push(at);
     }
     if (!leaves.length && !tops.length) return;
+    rememberColors(color, base);
     const target = { color, base, leaves, tops };
     targets.push(target);
     if (now) recolor(target, now);
