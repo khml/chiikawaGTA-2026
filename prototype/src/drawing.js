@@ -84,19 +84,22 @@ function standInFor(object, fade) {
   return standIn;
 }
 
-/** 隠してある物も、画面の外の物も、町で描く物として扱わせて act を行う。 */
+/** 隠してある物も、画面の外の物も、町で描く物として扱わせて act を行う。灯りの素材は昼の間は見えず、そのまま頼むと何も作られない。 */
 function shown(object, town, act) {
-  const { frustumCulled } = object;
+  const { frustumCulled, material } = object;
+  const { visible } = material;
   const joined = !object.parent;
   if (joined) town.add(object);
   const hidden = [];
   for (let o = object; o; o = o.parent) if (!o.visible) hidden.push(o);
   object.frustumCulled = false;
+  material.visible = true;
   for (const o of hidden) o.visible = true;
   try {
     return act();
   } finally {
     object.frustumCulled = frustumCulled;
+    material.visible = visible;
     for (const o of hidden) o.visible = false;
     if (joined) town.remove(object);
   }
