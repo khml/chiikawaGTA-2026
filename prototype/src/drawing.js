@@ -214,15 +214,18 @@ export function createDrawing(renderer, town, camera, sun) {
   /** next で描く準備を、見えない形で少し進める。すぐあとに今の描き方で上から描くので、画面には出ない。 */
   function warm(next) {
     unready ??= drawablesOf(town, camera);
+    // 最後の分を描いたコマでは移らない。にじみの元の絵は1コマに1回しか作られず、少しだけ描いた絵が画面に出る
+    if (!unready.length) {
+      current = next;
+      unready = undefined;
+      return;
+    }
     const some = new Set(takeSome(unready, camera));
     // 影は1コマに1回しか作られない。欠けた影が残らないよう、ここでは作らせない
     const { autoUpdate } = sun.shadow;
     sun.shadow.autoUpdate = false;
     withOnly(some, next);
     sun.shadow.autoUpdate = autoUpdate;
-    if (unready.length) return;
-    current = next;
-    unready = undefined;
   }
 
   return {
