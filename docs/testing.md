@@ -56,7 +56,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
   async function stamp(town) { return (await import("./stamp/index.js")).create(town); },
 ```
 
-残りは `src/features/stamp/` にまとめる。名前が `_` で始まるフォルダーは画面と確認の収集から外れる。
+この例では `src/features/` の中に `stamp` フォルダーを新しく作り、残りのファイルをまとめる。名前が `_` で始まるフォルダーは画面と確認の収集から外れる。
 
 - `index.js` から `create(town)` を公開し、`id` が `"stamp"` の遊びを返す。画面の部品もここで作る。共通の窓口は `src/features.ts`、画面の枠は `src/sheet.js` にある。画面を使わない計算はTypeScriptで書く。
 - 必要に応じて `style.css` にその遊び専用の見た目を書く。共通の枠の直後に適用する指定は `sheet.css`、縦持ちのときだけ効かせる指定は `portrait.css` に書く。それぞれの場所でフォルダー名順に組み込まれる。
