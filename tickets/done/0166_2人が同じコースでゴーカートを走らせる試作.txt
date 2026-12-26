@@ -1,0 +1,51 @@
+---
+id: "0166"
+title: "2人が同じコースでゴーカートを走らせる試作"
+status: "done"
+priority: "medium"
+tags: ["レース", "試作"]
+depends_on: []
+blocks: []
+---
+Ticket Number: 0166
+Title: 2人が同じコースでゴーカートを走らせる試作
+
+---
+
+## Summary
+2人のプレイヤーが同じコース上で、自分のカートを操作しながら互いの走りを見て競走できる独立した試作を作る。
+
+## Background
+既存のレースの相手はCPUで、もう1人のプレイヤーとは走れない。まずは人どうしの入力と進行がそろうことを確かめたい。
+
+## プロダクト目標との関係
+docs/product/product-3.0.md の走行、周回と順位の計算を活用する。通信対戦は3.0の対象外なので、別の入口で検証する。
+
+## Scope
+- ブラウザで2人が参加し、色の違うカートを1台ずつ操作する。キーボードとタッチに対応する。
+- 準備、スタート、走行、決着、再戦、退出時の処理と試験手順を用意する。
+- 既存の町と1人用レースは維持する。キャラクター素材、一般公開、Androidの変更は対象外。
+
+## Acceptance Criteria
+- [x] 2人が別々の操作で走り、同じコースに2台が同期して見える。3人目は割り込めない。
+- [x] 2人が準備した後に同時に発走し、周回、順位、ゴール結果がそろい、再戦できる。
+- [x] 途中で1人が抜けたときにも、残った人と次の参加者が遊び直せる。既存ゲームと別に起動できる手順がある。
+
+## Priority
+Medium
+
+## Dependencies
+- なし
+
+---
+
+## Ticket Status
+完了（2026-12-26）
+
+## 完了証跡 canonical-v1
+
+目標3.0の走行・周回判定を再利用した独立の通信試作。既存の町と1人用レースの仕様は維持した。試験は prototype/duo で実行し、公開は行っていない。
+
+- [x] 基準1　実装 `prototype/duo/rooms.mjs:106`、テスト `prototype/duo/checks.mjs:116`、文書 `prototype/duo/README.md:16`、commit 63a4d43。`npm test` exit 0。別々の入力を受けた2台の位置と順位が一致し、3人目は満員で拒否された。
+- [x] 基準2　実装 `prototype/duo/match.ts:54`、テスト `prototype/duo/browser-check.mjs:117`、文書 `prototype/duo/README.md:17`、commit 63a4d43。`npm run test:browser` exit 0。ローカルでWSSに往復120ミリ秒の遅れを加え、両者準備から3周まで1,226回の走行状態、順位とタイムの一致、再戦を確認。
+- [x] 基準3　実装 `prototype/duo/rooms.mjs:57`、テスト `prototype/duo/browser-check.mjs:129`、文書 `prototype/duo/README.md:18`、commit 63a4d43。`npm run test:browser` exit 0。専用サーバーで途中退出後も同じ招待リンクを使って再参加・再発走でき、待機中の通信断後も再接続できた。
