@@ -1,7 +1,7 @@
 ---
 id: "0095"
 title: "描く指示の重さを調べ、まとめて減らす"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["performance", "graphics"]
 depends_on: ["0057", "0077"]
@@ -56,10 +56,10 @@ blocks: []
 
 ## 受け入れ基準
 
-- [ ] 描く指示の時間の内訳が、草原の昼、森の夜、山の頂上で記録してある
-- [ ] 直す前と後の描く指示の時間を、同じ場面で比べた記録がある
-- [ ] 壊れる、季節の色が変わる、カメラをふさぐと透ける、の3つが、今までどおり動く
-- [ ] 直す前と後の画面写真で、絵柄が変わっていない
+- [x] 描く指示の時間の内訳が、草原の昼、森の夜、山の頂上で記録してある
+- [x] 直す前と後の描く指示の時間を、同じ場面で比べた記録がある
+- [x] 壊れる、季節の色が変わる、カメラをふさぐと透ける、の3つが、今までどおり動く
+- [x] 直す前と後の画面写真で、絵柄が変わっていない
 
 ## 優先度
 
@@ -74,4 +74,17 @@ blocks: []
 
 ## チケットステータス
 
-未着手
+完了（2026-12-26）
+
+## 完了証跡 canonical-v1
+
+目標2.1のスマートフォンでの移動に向け、山頂から見える建物の描画命令を減らした。昼と夜でそれぞれ79回減った。指示時間の短縮や実機での速度向上は確認できていない。目標2.1全体の判定は残る。
+
+行番号は比較結果を記録した `094da5e` のもの。試験は `prototype/` で `node --test test/{area-view,breaking,cluster,coarse,herd,draw-calls,measure}.test.js` を実施し、107件合格。試験した `65e9154` からの変更は文書2件だけ。過去の測定値は保存済みのログから照合した。
+
+- [x] 基準1　実装 `prototype/measure/run.mjs:188`、テスト `prototype/test/measure.test.js:67`、文書 `docs/measurements.md:473`、commit 094da5e。上記試験と `records.py` による照合が exit 0。初回の記録 `f25a540` と同じ内訳が残り、物ごとの描画指示は草原の昼32%、森の夜33%、山頂の昼44%だった。
+- [x] 基準2　実装 `prototype/src/area-view.js:104`、テスト `prototype/test/measure.test.js:46`、文書 `docs/measurements.md:489`、commit 094da5e。上記試験と `docs.py` による照合が exit 0。採用版 `f155ed5` の記録では山頂の昼3.75→3.92ミリ秒、夜3.63→4.00ミリ秒。時間のばらつきは約32%。初版の三角形の増加と採用版の結果を分けて確認した。
+- [x] 基準3　実装 `prototype/src/cluster.js:76`、テスト `prototype/test/cluster.test.js:111`、文書 `docs/towns.md:33`、commit 094da5e。上記試験が exit 0。カメラをふさぐ建物だけが窓ごと透ける。色の反映（`prototype/test/cluster.test.js:128`）と壊れた植物の復元（`prototype/test/breaking.test.js:97`）も合格した。
+- [x] 基準4　実装 `prototype/src/area-view.js:101`、テスト `prototype/test/area-view.test.js:98`、文書 `docs/looks.md:92`、commit 094da5e。上記試験と `node compare.mjs` が exit 0。変更前後と現行版の計42枚を照合した。森の葉と草原の塔の明るさなどに差があるが、各地区の目印を見分けられ、絵柄は保たれている。
+
+照合用の台本と画像は0095の作業記録 `runs/001/` に保存。過去の数値の原本は主作業場所の `reports/measurements/vm-20261224/` にある。
