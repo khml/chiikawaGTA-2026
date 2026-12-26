@@ -105,10 +105,16 @@ export const scenarios = [
   },
   {
     name: "測定",
-    hash: "#course=meadow&bench=1",
+    hash: "bench.html#bench=1",
+    phone: [320, 568],
     async run({ check, until, ev }) {
       await until("!document.querySelector('#bench').hidden", 120);
-      check("4コースのコマ数と表題までの秒数が出る", await ev("document.querySelector('#report').textContent.split('\\n').length === 5"));
+      const [title, ...results] = (await ev("document.querySelector('#report').textContent")).split("\n");
+      check("小さい画面でも測定結果の左右が切れない", await ev("document.getElementById('report').getBoundingClientRect().left >= 0 && document.getElementById('report').getBoundingClientRect().right <= innerWidth"));
+      check("測定ページに表題までの秒数が出る", /^表題まで \d+\.\d{3}秒$/.test(title));
+      check("4コースそれぞれの平均と遅い所のfpsが出る", results.length === 4 &&
+        ["くさはら", "はまべ", "もりのみち", "ゆきやま"].every((name, i) =>
+          results[i].startsWith(name + "　") && /　平均 \d+\.\dfps　遅い所 \d+\.\dfps$/.test(results[i])));
     },
   },
   {

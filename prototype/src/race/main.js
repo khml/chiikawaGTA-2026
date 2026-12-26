@@ -21,6 +21,7 @@ import { createControls } from "./controls.js";
 import { createItems, stepItems } from "./items.ts";
 import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPARK } from "./fx.js";
 import { createSound } from "./sound.ts";
+import { measureFrames, titleTime } from "./bench.ts";
 import { assist, easeSteer, viewYaw } from "./feel.ts";
 import { LESSONS, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
 
@@ -367,36 +368,30 @@ async function start() {
   element("choose").addEventListener("click", () => show("select"));
 
   const asked = new URLSearchParams(location.hash.slice(1));
-  if (asked.has("course")) begin(asked.get("course"));
+  if (asked.has("course") && !asked.has("bench")) begin(asked.get("course"));
   else {
     load(COURSES[0].id);
     show("title");
   }
   requestAnimationFrame(loop);
-  const readyAt = performance.now();
-  if (asked.has("bench")) bench(Number(asked.get("bench")) || 8, readyAt);
+  if (asked.has("bench")) {
+    const seconds = Number(asked.get("bench"));
+    bench(Number.isFinite(seconds) && seconds > 0 ? seconds : 8);
+  }
 
-  /** 実機で開くだけで、コースごとの1秒あたりのコマ数と、表題が出るまでの秒数が出る。 */
-  async function bench(seconds, ready) {
-    const lines = [`表題まで ${(ready / 1000).toFixed(1)}秒`];
+  /** 実機で開くだけで、表題が出るまでの秒数とコースごとの速さを測る。 */
+  async function bench(seconds) {
+    /** @returns {Promise<number>} */
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const lines = [`表題まで ${await titleTime(frame)}秒`];
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-    const frames = () => new Promise((done) => {
-      const times = [performance.now()];
-      const tick = (now) => {
-        times.push(now);
-        if (now - times[0] < seconds * 1000) requestAnimationFrame(tick);
-        else done(times.slice(1).map((time, i) => time - times[i]));
-      };
-      requestAnimationFrame(tick);
-    });
     for (const { id, name } of COURSES) {
       begin(id);
       autopilot = true;
-      for (let t = 0; t < 4; t += STEP) update(STEP, {});
+      for (let t = 0; t < 4; t += STEP) update(STEP, { steer: 0 });
       await wait(500);
-      const gaps = (await frames()).sort((a, b) => a - b);
-      const mean = 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
-      lines.push(`${name}　平均 ${mean.toFixed(0)}fps　遅い所 ${(1000 / gaps[Math.floor(gaps.length * 0.95)]).toFixed(0)}fps`);
+      const { mean, slow } = await measureFrames(frame, seconds);
+      lines.push(`${name}　平均 ${mean}fps　遅い所 ${slow}fps`);
     }
     autopilot = false;
     element("bench").hidden = false;

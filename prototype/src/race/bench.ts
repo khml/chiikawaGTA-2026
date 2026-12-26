@@ -1,0 +1,27 @@
+type Frame = () => Promise<number>;
+
+/** 描画ループの最初のフレームが画面に出る機会を待ってから、走行に切り替える。 */
+export async function titleTime(frame: Frame) {
+  await frame();
+  const shown = await frame();
+  // 5秒を少しでも超えた記録が5秒以内に見えないようにする
+  return (Math.ceil(shown) / 1000).toFixed(3);
+}
+
+export async function measureFrames(frame: Frame, seconds: number) {
+  // 測定を始めた瞬間から最初の描画までの端数は、1コマに数えない
+  const start = await frame();
+  let last = start;
+  const gaps: number[] = [];
+  do {
+    const now = await frame();
+    gaps.push(now - last);
+    last = now;
+  } while (last - start < seconds * 1000);
+
+  gaps.sort((a, b) => a - b);
+  const slow = gaps[Math.ceil(gaps.length * 0.95) - 1];
+  // 基準未満の値を切り上げて合格にしない
+  const fps = (ms: number) => (Math.floor(10000 / ms) / 10).toFixed(1);
+  return { mean: fps((last - start) / gaps.length), slow: fps(slow) };
+}
