@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17192d">
+  <title>Twin Apex | 2人対戦カート</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/game.js"></script>
+</head>
+<body>
+  <canvas id="world" aria-label="サンセットコーストの3Dコース"></canvas>
+  <main id="menu">
+    <div id="panel">
+      <section id="home">
+        <div class="label"><i class="flag"></i> ONLINE KART RACING</div>
+        <h1>TWIN<br><em>APEX</em></h1>
+        <p>招待リンクで、ふたりの3周勝負。</p>
+        <button id="create" class="primary arrow">ルームを作る</button>
+        <button id="openJoin" class="secondary">
+          <svg viewBox="0 0 24 24"><path d="M9 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M15 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2"/></svg>
+          招待リンクを入力
+        </button>
+      </section>
+      <form id="unlock" hidden>
+        <h2>ルームを作る</h2>
+        <label for="creationKey">作成用の合言葉を入力してください。</label>
+        <input id="creationKey" type="password" autocomplete="off" maxlength="64" required>
+        <p id="keyError" role="alert"></p>
+        <button class="primary" type="submit">作成する</button>
+        <button type="button" class="leave plain">戻る</button>
+      </form>
+      <section id="room" hidden>
+        <div class="label"><i class="flag"></i> TWIN APEX</div>
+        <h2 id="heading"></h2>
+        <p id="status" role="status"></p>
+        <div id="lineup">
+          <div class="row red"><strong>01</strong><b></b><span></span></div>
+          <div class="row blue"><strong>02</strong><b></b><span></span></div>
+        </div>
+        <div id="invite">
+          <label for="url">招待リンク</label>
+          <div class="entry">
+            <input id="url" readonly>
+            <button id="copy">コピー</button>
+          </div>
+        </div>
+        <button id="ready" class="primary"></button>
+        <button class="leave plain">退出する</button>
+      </section>
+      <section id="pending" hidden>
+        <h2>接続中…</h2>
+        <button class="leave secondary">キャンセル</button>
+      </section>
+      <section id="failure" hidden>
+        <h2 id="errorTitle">接続できません</h2>
+        <p id="error" role="alert"></p>
+        <button id="retry" class="primary">もう一度接続</button>
+        <button class="leave secondary">タイトルに戻る</button>
+      </section>
+      <button id="how" class="plain"><span>?</span> 操作方法</button>
+    </div>
+    <aside id="track">
+      <svg viewBox="0 0 80 140" class="outline" aria-hidden="true"></svg>
+      <div><small>COURSE &nbsp; / &nbsp; 03 LAPS</small>サンセットコースト</div>
+    </aside>
+  </main>
+
+  <section id="hud" hidden>
+    <div id="raceInfo">
+      <strong id="place"></strong><span id="fieldSize"> / 2</span>
+      <div>LAP <b id="lap"></b> / 3</div>
+      <time id="timer"></time>
+    </div>
+    <div id="map">
+      <svg viewBox="0 0 80 140" class="outline" aria-label="2台の位置">
+        <circle class="red" r="5"></circle>
+        <circle class="blue" r="5"></circle>
+      </svg>
+    </div>
+    <div id="signal"></div>
+    <div id="speedometer"><strong id="speed"></strong> km/h <span id="boost"></span></div>
+    <div id="keys"><kbd>←</kbd><kbd>→</kbd> ハンドル　<kbd>↓</kbd> ブレーキ　<kbd>Space</kbd> ドリフト</div>
+    <div id="touch">
+      <div><button data-control="left" aria-label="左">◀</button><button data-control="right" aria-label="右">▶</button></div>
+      <div><button data-control="brake">ブレーキ</button><button data-control="drift">ドリフト</button></div>
+    </div>
+    <button id="exitRace" aria-label="レースを退出">×</button>
+  </section>
+  <dialog id="joinDialog">
+    <form id="joinForm">
+      <h2>ルームに参加</h2>
+      <label for="link">相手から届いた招待リンクを貼り付けてください。</label>
+      <input id="link" type="text" inputmode="url" autocomplete="off" placeholder="https://…" required>
+      <button class="primary" type="submit">参加する</button>
+      <button class="plain" type="button" data-close>戻る</button>
+    </form>
+  </dialog>
+  <dialog id="guide">
+    <h2>操作方法</h2>
+    <p>2人とも準備ができたら、3秒後にスタート。先に3周した人が勝ちです。</p>
+    <dl>
+      <dt>ハンドル</dt><dd>← → または A D</dd>
+      <dt>ブレーキ</dt><dd>↓ または S</dd>
+      <dt>ドリフト</dt><dd>スペースキー</dd>
+    </dl>
+    <p>スマホでは画面下のボタンを押します。アクセルは自動で、ハンドルを離すと道に沿って曲がります。</p>
+    <p>カーブで曲がりながらドリフトを長押し。「BOOST」が点いたら離すと加速します。</p>
+    <button class="primary" data-close>閉じる</button>
+  </dialog>
+  <dialog id="exitDialog">
+    <h2>レースを退出しますか？</h2>
+    <p>このレースは中止になり、相手はルームで待機します。</p>
+    <button class="primary" data-close>レースに戻る</button>
+    <button class="leave plain">退出する</button>
+  </dialog>
+  <noscript>遊ぶにはJavaScriptを有効にしてください。</noscript>
+</body>
+</html>

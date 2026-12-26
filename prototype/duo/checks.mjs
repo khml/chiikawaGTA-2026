@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import test from "node:test";
 import { WebSocket } from "ws";
 import { COUNTDOWN, LAPS } from "../src/race/race.ts";
+import { JoinLimit } from "./admission.ts";
 import { Match, STEP } from "./match.ts";
 import { attachRooms } from "./rooms.mjs";
 
@@ -51,9 +52,9 @@ test("先着から20秒後に未完走が決まり、止まった相手を待ち
   assert.equal(racers[1].rank, 2);
 });
 
-async function openServer(t) {
+async function openServer(t, creationKey) {
   const server = createServer();
-  attachRooms(server);
+  attachRooms(server, creationKey);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const host = `127.0.0.1:${server.address().port}`;
@@ -62,7 +63,7 @@ async function openServer(t) {
     sockets.forEach((socket) => socket.terminate());
     await new Promise((resolve) => server.close(resolve));
   });
-  return async (room = "", origin = `http://${host}`) => {
+  return async (room = "", origin = `http://${host}`, key) => {
     const socket = new WebSocket(`ws://${host}/race`, { origin });
     sockets.push(socket);
     await once(socket, "open");
@@ -76,10 +77,32 @@ async function openServer(t) {
         if (accept(message)) return message;
       }
     };
-    send({ type: "join", room });
+    send({ type: "join", room, key });
     return { socket, send, receive, reply: await receive() };
   };
 }
+
+test("入室待ちと短時間の接続には送信元別の上限があり、ほかの人の枠は残る", () => {
+  const limit = new JoinLimit();
+  const pending = Array.from({ length: 4 }, () => limit.reserve("A", 0));
+  assert.equal(limit.reserve("A", 0), null);
+  assert.ok(limit.reserve("B", 0));
+  for (const release of pending) release();
+  for (let i = 0; i < 12; i++) limit.reserve("A", 500)();
+  assert.equal(limit.reserve("A", 9999), null);
+  assert.ok(limit.reserve("B", 9999));
+  assert.ok(limit.reserve("A", 10000));
+});
+
+test("外部向けのルームは合言葉を知る人だけが作れ、相手は招待だけで入れる", async (t) => {
+  const key = "example-only-for-test";
+  const connect = await openServer(t, key);
+  assert.deepEqual((await connect()).reply, { type: "error", reason: "locked" });
+  assert.deepEqual((await connect("", undefined, key.toUpperCase())).reply, { type: "error", reason: "denied" });
+  const { room } = (await connect("", undefined, key)).reply;
+  assert.match(room, /^[A-Za-z0-9_-]{16}$/);
+  assert.deepEqual((await connect(room)).reply, { type: "welcome", room, slot: 1 });
+});
 
 test("別端末の2人だけが同じ合図と操作結果を受け、途中で空いた席に次の参加者が入れる",
   { timeout: 12_000 }, async (t) => {

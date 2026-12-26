@@ -1,0 +1,23 @@
+services:
+  game:
+    build:
+      context: ..
+      dockerfile: duo/Dockerfile
+    environment:
+      TRUST_DUO_PROXY: "1"
+      ROOM_KEY: ${ROOM_KEY:?ルーム作成用の合言葉を指定してください}
+    restart: unless-stopped
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [game]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?このサーバーを指すドメイン名を指定してください}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - config:/config
+volumes:
+  certificates:
+  config:
