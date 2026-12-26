@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { measureFrames, titleTime } from "../src/race/bench.ts";
+
+function frames(...times) {
+  return async () => {
+    assert.ok(times.length, "測定時間に達したら次の描画を待たない");
+    return times.shift();
+  };
+}
+
+test("表題を描いた次のフレームで起動時間を記録し、5秒超を切り捨てない", async () => {
+  assert.equal(await titleTime(frames(4800, 5000)), "5.000");
+  assert.equal(await titleTime(frames(4800, 5000.1)), "5.001");
+});
+
+test("描画と描画の間だけを測り、20コマのうち19番目の間隔を遅い所とする", async () => {
+  const times = Array.from({ length: 19 }, (_, i) => 1000 + 25 * i);
+  assert.deepEqual(await measureFrames(frames(...times, 1484, 1550), 0.5), { mean: "36.3", slow: "29.4" });
+});
+
+test("平均40fps、遅い所30fpsにわずかに届かない値を合格に見せない", async () => {
+  assert.deepEqual(await measureFrames(frames(0, 16.8, 50.2), 0.05), { mean: "39.8", slow: "29.9" });
+  assert.deepEqual(await measureFrames(frames(0, 25, 50), 0.05), { mean: "40.0", slow: "40.0" });
+});

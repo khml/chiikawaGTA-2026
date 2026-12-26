@@ -21,6 +21,7 @@ import { createControls } from "./controls.js";
 import { createItems, stepItems } from "./items.ts";
 import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPARK } from "./fx.js";
 import { createSound } from "./sound.ts";
+import { measureFrames, titleTime } from "./bench.ts";
 import { assist, easeSteer, viewYaw } from "./feel.ts";
 import { LESSONS, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
 
@@ -86,11 +87,27 @@ async function start() {
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 500);
+  function frameTitle() {
+    if (element("title").hidden) {
+      camera.zoom = 1;
+      camera.clearViewOffset();
+      return;
+    }
+    const top = element("title").querySelector("h1").getBoundingClientRect().bottom;
+    const bottom = element("howto").getBoundingClientRect().top;
+    // 正面から見た4台の範囲は画面の高さに対して幅約0.7、高さ約0.4。説明と題字の間に余白を残す。
+    const scale = Math.max(1, Math.min(innerHeight, innerWidth / 0.8, (bottom - top) / 0.45));
+    camera.zoom = scale / innerHeight;
+    const centerX = scale * 0.15;
+    const centerY = innerHeight / 2 + scale * 0.14;
+    camera.setViewOffset(innerWidth, innerHeight, centerX, centerY - (top + bottom) / 2, innerWidth, innerHeight);
+  }
+
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
+    frameTitle();
   };
   addEventListener("resize", resize);
   resize();
@@ -142,10 +159,13 @@ async function start() {
   }
 
   function show(next) {
+    // 練習の1台やゴール後の順位を表題に持ち込まない
+    if (next === "title") load(COURSES[0].id);
     screen = next;
     element("ui").hidden = next !== "race";
     element("title").hidden = next !== "title";
     element("select").hidden = next !== "select";
+    frameTitle();
     element("result").hidden = true;
     element("keys").hidden = false;
     element("notice").textContent = "";
@@ -178,7 +198,7 @@ async function start() {
     const now = lessonOf(lessons);
     element("step").textContent = now ? `れんしゅう ${lessons.index + 1}/${LESSONS.length}` : "できた！";
     element("lesson").textContent = now ? (TOUCH ? now.touch : now.keys) : "これで準備はばっちり。レースに出よう";
-    element("leave").textContent = now ? "とばす（Esc）" : "コースを選ぶ";
+    element("leave").textContent = now ? (TOUCH ? "とばす" : "とばす（Esc）") : "コースを選ぶ";
     if (!now) {
       write(LEARNED, "yes");
       element("leave").focus();
@@ -367,36 +387,27 @@ async function start() {
   element("choose").addEventListener("click", () => show("select"));
 
   const asked = new URLSearchParams(location.hash.slice(1));
-  if (asked.has("course")) begin(asked.get("course"));
-  else {
-    load(COURSES[0].id);
-    show("title");
-  }
+  if (asked.has("course") && !asked.has("bench")) begin(asked.get("course"));
+  else show("title");
   requestAnimationFrame(loop);
-  const readyAt = performance.now();
-  if (asked.has("bench")) bench(Number(asked.get("bench")) || 8, readyAt);
+  if (asked.has("bench")) {
+    const seconds = Number(asked.get("bench"));
+    bench(Number.isFinite(seconds) && seconds > 0 ? seconds : 8);
+  }
 
-  /** 実機で開くだけで、コースごとの1秒あたりのコマ数と、表題が出るまでの秒数が出る。 */
-  async function bench(seconds, ready) {
-    const lines = [`表題まで ${(ready / 1000).toFixed(1)}秒`];
+  /** 実機で開くだけで、表題が出るまでの秒数とコースごとの速さを測る。 */
+  async function bench(seconds) {
+    /** @returns {Promise<number>} */
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const lines = [`表題まで ${await titleTime(frame)}秒`];
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-    const frames = () => new Promise((done) => {
-      const times = [performance.now()];
-      const tick = (now) => {
-        times.push(now);
-        if (now - times[0] < seconds * 1000) requestAnimationFrame(tick);
-        else done(times.slice(1).map((time, i) => time - times[i]));
-      };
-      requestAnimationFrame(tick);
-    });
     for (const { id, name } of COURSES) {
       begin(id);
       autopilot = true;
-      for (let t = 0; t < 4; t += STEP) update(STEP, {});
+      for (let t = 0; t < 4; t += STEP) update(STEP, { steer: 0 });
       await wait(500);
-      const gaps = (await frames()).sort((a, b) => a - b);
-      const mean = 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
-      lines.push(`${name}　平均 ${mean.toFixed(0)}fps　遅い所 ${(1000 / gaps[Math.floor(gaps.length * 0.95)]).toFixed(0)}fps`);
+      const { mean, slow } = await measureFrames(frame, seconds);
+      lines.push(`${name}　平均 ${mean}fps　遅い所 ${slow}fps`);
     }
     autopilot = false;
     element("bench").hidden = false;
