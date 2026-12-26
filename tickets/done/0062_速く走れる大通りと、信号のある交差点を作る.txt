@@ -98,7 +98,7 @@ blocks: []
 | 2 町の車が信号で止まり、進み、詰まり続けない | `prototype/src/signals.ts:19` | `prototype/test/traffic.test.js:99` | `docs/vehicles.md:8` | 95f0559 | pass。長く走らせる組は 2026-12-24 に仮想マシンで流し、最長の停止は18.6秒 |
 | 3 細い道の幅と、これまでの車の依頼が変わらない | `prototype/src/areas/meadow/outskirts.ts:25` | `prototype/test/time-trial.test.js:53` | `docs/vehicles.md:9` | 95f0559 | pass。道の幅は test/wide-town.test.js でも見る |
 | 4 4種類の車の違いを感じ分けられ、どの車でも依頼を終えられる | `prototype/src/car-types.ts:26` | `prototype/test/time-trial.test.js:160` | `docs/towns.md:27` | 95f0559 | pass。乗り心地は、利用者の「特に問題ないとします。」（2026-12-26）を受け入れとした |
-| 5 速く走っても、囲いの外へ出たり、すり抜けたりしない | `prototype/src/car.js:185` | `prototype/test/boulevard.test.js:237` | `docs/vehicles.md:10` | 95f0559 | pass |
+| 5 速く走っても、囲いの外へ出たり、すり抜けたりしない | `prototype/src/movement.ts:88` | `prototype/test/boulevard.test.js:237` | `docs/vehicles.md:10` | 95f0559 | pass |
 
 ### 目標への貢献
 
