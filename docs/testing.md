@@ -80,3 +80,17 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 | 別の作業場所と合わせた、同時に走る数の上限 | ない | 同上 |
 
 置き換えると、すべての確認の書き直しになり、自作の部分も残る。同じブラウザを使うので、速くなる見込みもない。
+
+## レース（くさはらグランプリ）の確認
+
+レースは町と別のページ（`dist/site/race.html`）なので、町の確認（`npm run test:browser`）には含まれない。
+
+```sh
+cd prototype
+node --test test/race-*.test.js   # 走り、コース、周回と順位、道具、曲の譜面
+npm run build
+node e2e-race/check.mjs           # 画面の操作。引数にフォルダーを渡すと画面写真を残す
+npm run measure:race              # 4コースの、手元で測れる重さ
+```
+
+実機の速さは `race.html#bench` を開くと、表題までの秒数と4コースのコマ数が出る。1コースあたりの秒数は `#bench=15` のように変えられる。

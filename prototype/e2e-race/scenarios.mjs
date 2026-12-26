@@ -1,4 +1,58 @@
+const press = (ev, selector) => ev(`document.querySelector('${selector}').click()`);
+
 export const scenarios = [
+  {
+    name: "表題とコース",
+    hash: "",
+    phone: [844, 390],
+    async run({ ev, check, shot, until, cmd }) {
+      await until("race.screen === 'title'", 30);
+      await shot("m5-title");
+      check("表題に名前が出て、レースは進まない", await ev("document.querySelector('#title h1').textContent === 'くさはらグランプリ' && race.advance !== undefined && race.state.time === 0"));
+      await press(ev, "#begin");
+      check("4コースを選べる", await ev("[...document.querySelectorAll('#courses button')].map((b) => b.textContent).join() === 'くさはら,はまべ,もりのみち,ゆきやま'"));
+      await shot("m4-select");
+      for (const [index, id] of ["meadow", "beach", "forest", "snow"].entries()) {
+        await press(ev, `#courses button:nth-child(${index + 1})`);
+        await ev("race.advance(3.1); race.advance(4, { steer: 0 }, true)");
+        check(`${id}を選ぶとそのコースで走り出す`, await ev(`race.course.id === '${id}' && race.screen === 'race' && race.kart.speed > 5`));
+        await shot(`m4-${id}`);
+        if (id !== "snow") await ev("document.querySelector('#choose').click()");
+      }
+      let jumped = false;
+      for (let i = 0; i < 250 && !jumped; i++) jumped = await ev("race.advance(0.2, { steer: 0 }, true), race.kart.y > 0.5");
+      check("ゆきやまの台で跳ぶ", jumped);
+      await shot("m4-jump");
+      check("跳んだあと着地して走り続ける", await ev("race.advance(2, { steer: 0 }, true), race.kart.y === 0 && race.kart.speed > 5"));
+      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code: "ArrowUp", key: "ArrowUp" });
+      check("合図とダッシュなどの効果音を鳴らし、曲が流れる", await ev("race.advance(0.1), ['count', 'go'].every((c) => race.sound.log.includes(c))"));
+      await until("race.sound.music.played > 0", 20);
+      await press(ev, "#sound");
+      check("音を消せる", await ev("!race.sound.on && document.querySelector('#sound').textContent === '音なし'"));
+      await ev("location.reload()");
+      await until("globalThis.race?.screen === 'title'", 60);
+      check("開き直しても音は消えたまま", await ev("!race.sound.on"));
+    },
+  },
+  {
+    name: "1位",
+    async run({ ev, check, shot }) {
+      await ev("race.advance(3.1)");
+      // 勝ち負けが道具の運で変わらないよう、相手より速い車で走らせる
+      for (let i = 0; i < 200 && !(await ev("race.state.finished")); i++) await ev("race.give('umbrella'); race.advance(1, { steer: 0 }, 1.3)");
+      await ev("race.advance(0.5); for (let i = 0; i < 40; i++) race.advance(1 / 60, { steer: 0 }, true)");
+      await shot("m5-goal");
+      check("1位の順位が出て紙吹雪が舞い、効果音が鳴る", await ev("race.state.won && document.querySelector('#place').textContent === '1位でゴール！' && race.sound.log.includes('goal')"));
+    },
+  },
+  {
+    name: "測定",
+    hash: "#course=meadow&bench=1",
+    async run({ check, until, ev }) {
+      await until("!document.querySelector('#bench').hidden", 120);
+      check("4コースのコマ数と表題までの秒数が出る", await ev("document.querySelector('#report').textContent.split('\\n').length === 5"));
+    },
+  },
   {
     name: "演出",
     phone: [844, 390],

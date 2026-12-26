@@ -56,14 +56,39 @@ const umbrella = (scene) => shape((s) => s
   .add(new THREE.ConeGeometry(1.2, 0.55, 10), "#8cc6ee", [0, 2.75, 0])
   .add(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 6), "#7a5536", [0, 2, 0]), scene);
 
+const PIECES = ["#f7a8b8", "#f9d977", "#8cc6ee", "#c7aee8", "#a8d98a"];
+
+/** 1位の紙吹雪と、ゆきやまに降る雪。どちらも中心の周りを落ち続ける。 */
+export function createFall(scene, { count, colors, size, speed }) {
+  const group = new THREE.Group();
+  const geometry = new THREE.PlaneGeometry(size, size);
+  const materials = colors.map((color) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+  for (let i = 0; i < count; i++) group.add(new THREE.Mesh(geometry, materials[i % materials.length]));
+  group.visible = false;
+  scene.add(group);
+  return (center, clock) => {
+    group.visible = Boolean(center);
+    if (!center) return;
+    group.children.forEach((piece, i) => {
+      const fall = (clock * speed + i * 0.731) % 7;
+      piece.position.set(center.x + Math.sin(i * 12.9) * 9 + Math.sin(clock + i), 7 - fall, center.z + Math.cos(i * 7.7) * 9);
+      piece.rotation.set(clock * 3 + i, i, clock * 2);
+    });
+  };
+}
+export const confetti = (scene) => createFall(scene, { count: 160, colors: PIECES, size: 0.22, speed: 2.4 });
+export const snowfall = (scene) => createFall(scene, { count: 220, colors: ["#ffffff"], size: 0.09, speed: 1.2 });
+
+/** かさは車に付けたままコースをまたぐので、包みとは分けて1回だけ作る。 */
+export const createUmbrellas = (cars) => cars.map((car) => umbrella(car.object));
+
 /** 計算の状態に合わせて、包み、転がるどんぐり、開いたかさを置き直す。 */
-export function createItemViews(scene, items, cars) {
+export function createItemViews(scene, items, umbrellas) {
   const parcels = items.parcels.map(({ x, z }) => {
     const view = parcel(scene);
     view.position.set(x, 0.9, z);
     return view;
   });
-  const umbrellas = cars.map((car) => umbrella(car.object));
   const acorns = [];
   return (now, clock) => {
     now.parcels.forEach(({ wait }, i) => {

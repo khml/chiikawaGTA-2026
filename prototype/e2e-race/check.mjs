@@ -22,7 +22,7 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
 let failed = 0;
-for (const { name, hash = "", phone, run } of scenarios) {
+for (const { name, hash = "#course=meadow", phone, run } of scenarios) {
   const page = await launch({ url: `http://127.0.0.1:${server.address().port}/race.html${hash}`, phone });
   const check = (label, ok) => {
     console.log(`${ok ? "ok" : "NG"} ${name}: ${label}`);

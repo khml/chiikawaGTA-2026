@@ -19,7 +19,8 @@ import { rivalInput, TEMPERS } from "./rival.ts";
 import { buildScenery, LOOKS } from "./scenery.js";
 import { createControls } from "./controls.js";
 import { createItems, stepItems } from "./items.ts";
-import { createItemViews, createSparks, SPARK } from "./fx.js";
+import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPARK } from "./fx.js";
+import { createSound } from "./sound.ts";
 
 const STEP = 1 / 60;
 const ITEM_NAMES = { acorn: "どんぐり", umbrella: "かさ" };
@@ -48,6 +49,14 @@ async function loadEntry(loader, { model, color, type }) {
 }
 
 const element = (id) => document.getElementById(id);
+/** 保存を使えない設定では、触れた時点で例外になる。 */
+const storage = (() => {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+})();
 
 async function start() {
   const renderer = new WebGPURenderer({ antialias: true });
@@ -71,32 +80,75 @@ async function start() {
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 90 });
   scene.add(new THREE.HemisphereLight("#ffffff", "#9a8c70", 1.7), sun, sun.target);
 
-  const course = createCourse(COURSES[0]);
-  const look = LOOKS[course.id];
-  scene.background = new THREE.Color(look.sky);
-  scene.fog = new THREE.Fog(look.sky, 70, 280);
-  scene.add(buildScenery(course));
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const entries = await Promise.all(ENTRIES.map((entry) => loadEntry(loader, entry)));
   for (const { car } of entries) scene.add(car.object);
-
-  const controls = createControls();
-  let race = createRace(course, ENTRIES.length);
-  let items = createItems(course, ENTRIES.length);
+  const umbrellas = createUmbrellas(entries.map(({ car }) => car));
   const sparks = createSparks(scene);
-  const views = createItemViews(scene, items, entries.map(({ car }) => car));
+  const party = confetti(scene);
+  const snow = snowfall(scene);
+  const sound = createSound(storage);
+  const controls = createControls();
   const holding = ENTRIES.map(() => 0);
-  let message = { text: "", left: 0 };
-  let clock = 0;
   const player = () => race.racers[0];
+  let course, race, items, views, world, message, clock;
+  /** title と select の間は、レースを進めない。 */
+  let screen = "title";
+  let autopilot = false;
+
+  function load(id) {
+    course = createCourse(COURSES.find((def) => def.id === id) ?? COURSES[0]);
+    const look = LOOKS[course.id];
+    scene.background = new THREE.Color(look.sky);
+    scene.fog = new THREE.Fog(look.sky, 70, 280);
+    if (world) scene.remove(world);
+    world = new THREE.Group();
+    world.add(buildScenery(course));
+    scene.add(world);
+    race = createRace(course, ENTRIES.length);
+    items = createItems(course, ENTRIES.length);
+    views = createItemViews(world, items, umbrellas);
+    holding.fill(0);
+    message = { text: "", left: 0 };
+    clock = 0;
+    const first = player().kart;
+    camera.position.set(first.x - Math.sin(first.heading) * 7.2, 3.6, first.z - Math.cos(first.heading) * 7.2);
+  }
+
+  function show(next) {
+    screen = next;
+    element("ui").hidden = next !== "race";
+    element("title").hidden = next !== "title";
+    element("select").hidden = next !== "select";
+    element("result").hidden = true;
+    element("notice").textContent = "";
+    element("lines").hidden = true;
+    // 表題の後ろで、門の看板が題字に重ならないようにする
+    world.getObjectByName("gate").visible = next === "race";
+  }
+
+  function begin(id) {
+    load(id);
+    show("race");
+    sound.play("count");
+  }
+
+  /** 進む前と後を比べて、人の車に起きた音を鳴らす。 */
+  function cues(before, mine) {
+    if (before.countdown > 0 && Math.ceil(race.countdown) < Math.ceil(before.countdown)) sound.play(race.countdown > 0 ? "count" : "go");
+    if (mine.kart.boost === 0 && player().kart.boost > 0) sound.play("dash");
+    if (mine.finished === null && player().finished !== null) sound.play("goal");
+  }
 
   function update(dt, input) {
     const mine = player();
+    const before = race;
     race = stepRace(race, race.racers.map((racer, i) => {
       // ゴールしたあとは、自分の車も相手と同じ操作で走り続ける
-      if (i === 0 && racer.finished === null) return input;
+      if (i === 0 && racer.finished === null) return autopilot ? rivalInput(racer.kart, course, { lane: 0, pace: 0.95 }) : input;
       return rivalInput(racer.kart, course, TEMPERS[(i + TEMPERS.length - 1) % TEMPERS.length], racer.distance - mine.distance);
     }), dt);
+    cues(before, mine);
     clock += dt;
     message.left -= dt;
     if (race.countdown > 0) return;
@@ -108,7 +160,10 @@ async function start() {
     items = stepped.items;
     race = { ...race, racers: race.racers.map((racer, i) => ({ ...racer, kart: stepped.karts[i] })) };
     for (const { kind, racer } of stepped.events) {
-      if (racer === 0 && MESSAGES[kind]) message = { text: MESSAGES[kind], left: 1.2 };
+      if (racer !== 0) continue;
+      if (MESSAGES[kind]) message = { text: MESSAGES[kind], left: 1.2 };
+      if (kind === "hit" || kind === "blocked") sound.play("hit");
+      if (kind === "got" || kind === "opened" || kind === "threw") sound.play("item");
     }
   }
 
@@ -119,7 +174,7 @@ async function start() {
     element("time").textContent = (mine.finished ?? race.time).toFixed(2);
     const dashing = mine.kart.boost > 0;
     element("notice").textContent = race.countdown > 0 ? String(Math.ceil(race.countdown))
-      : race.time < 0.8 ? "スタート！" : message.left > 0 ? message.text : dashing ? "ダッシュ！" : "";
+      : mine.finished !== null ? "" : race.time < 0.8 ? "スタート！" : message.left > 0 ? message.text : mine.kart.y > 0 ? "ジャンプ！" : dashing ? "ダッシュ！" : "";
     element("lines").hidden = !dashing;
     element("item").textContent = ITEM_NAMES[items.held[0]] ?? "―";
     const result = element("result");
@@ -137,7 +192,7 @@ async function start() {
       const { kart, finished } = race.racers[i];
       const { car, driver } = entry;
       entry.lean += (kart.drift * 0.45 - entry.lean) * Math.min(1, dt * 10);
-      car.object.position.set(kart.x, 0, kart.z);
+      car.object.position.set(kart.x, kart.y, kart.z);
       car.object.rotation.set(0, kart.heading + entry.lean, 0);
       for (const { pivot, spinner, steers } of car.model.wheels) {
         spinner.rotation.x += (kart.speed / 0.27) * dt;
@@ -149,19 +204,31 @@ async function start() {
     const { kart } = player();
     sparks(kart, driftLevel(kart.charge));
     const [sin, cos] = [Math.sin(kart.heading), Math.cos(kart.heading)];
-    camera.position.lerp(new THREE.Vector3(kart.x - sin * 7.2, 3.6, kart.z - cos * 7.2), Math.min(1, dt * 8));
-    camera.lookAt(kart.x + sin * 5, 1.1, kart.z + cos * 5);
+    const won = player().finished !== null && rankOf(race, 0) === 1;
+    if (won) {
+      // 喜ぶ姿が見えるように、前へ回る
+      camera.position.lerp(new THREE.Vector3(kart.x + sin * 6, 2.6, kart.z + cos * 6), Math.min(1, dt * 4));
+      camera.lookAt(kart.x, 2, kart.z);
+    } else if (screen === "race") {
+      camera.position.lerp(new THREE.Vector3(kart.x - sin * 7.2, 3.6 + kart.y * 0.5, kart.z - cos * 7.2), Math.min(1, dt * 8));
+      camera.lookAt(kart.x + sin * 5, 1.1 + kart.y * 0.5, kart.z + cos * 5);
+    } else {
+      // 表題では、並んだ4台を前から映す
+      camera.position.set(kart.x + sin * 12 + cos * 3, 4.2, kart.z + cos * 12 - sin * 3);
+      camera.lookAt(kart.x + sin * 1.5, 1.2, kart.z + cos * 1.5);
+    }
+    party(won ? kart : null, performance.now() / 1000);
+    snow(course.id === "snow" ? kart : null, performance.now() / 1000);
     const fov = kart.boost ? 72 : 58;
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 6);
     camera.updateProjectionMatrix();
     sun.position.set(kart.x - 15, 30, kart.z + 12);
     sun.target.position.set(kart.x, 0, kart.z);
-    hud();
+    if (screen === "race") hud();
+    sound.step(screen === "race" && player().finished === null);
     renderer.render(scene, camera);
   }
 
-  const first = player().kart;
-  camera.position.set(first.x - Math.sin(first.heading) * 7.2, 3.6, first.z - Math.cos(first.heading) * 7.2);
   let last = performance.now();
   let rest = 0;
   let waiting = false;
@@ -170,34 +237,97 @@ async function start() {
     last = now;
     rest += dt;
     const input = controls.read();
-    waiting ||= input.item;
+    waiting = screen === "race" && (waiting || input.item);
     // 計算の刻みを描く速さから切り離し、遅い機器でも走りが変わらないようにする
-    for (; rest >= STEP; rest -= STEP) {
+    for (; screen === "race" && rest >= STEP; rest -= STEP) {
       update(STEP, { ...input, item: waiting });
       // 押した1回を、刻みの数だけ繰り返して使わない
       waiting = false;
     }
+    if (screen !== "race") rest = 0;
     draw(dt);
     requestAnimationFrame(loop);
   };
+  const soundLabel = () => (element("sound").textContent = sound.on ? "音あり" : "音なし");
+  soundLabel();
+  element("sound").addEventListener("click", () => {
+    sound.toggle();
+    soundLabel();
+  });
+  // ブラウザは、触れるかキーを押すまで音を鳴らさせない
+  for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => sound.start(), true);
+  document.addEventListener("visibilitychange", () => sound.showHidden());
+  element("courses").replaceChildren(...COURSES.map(({ id, name }) => {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: name });
+    button.addEventListener("click", () => begin(id));
+    return button;
+  }));
+  element("begin").addEventListener("click", () => show("select"));
+  element("again").addEventListener("click", () => begin(course.id));
+  element("choose").addEventListener("click", () => show("select"));
+
+  const asked = new URLSearchParams(location.hash.slice(1));
+  if (asked.has("course")) begin(asked.get("course"));
+  else {
+    load(COURSES[0].id);
+    show("title");
+  }
   requestAnimationFrame(loop);
+  const readyAt = performance.now();
+  if (asked.has("bench")) bench(Number(asked.get("bench")) || 8, readyAt);
+
+  /** 実機で開くだけで、コースごとの1秒あたりのコマ数と、表題が出るまでの秒数が出る。 */
+  async function bench(seconds, ready) {
+    const lines = [`表題まで ${(ready / 1000).toFixed(1)}秒`];
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    const frames = () => new Promise((done) => {
+      const times = [performance.now()];
+      const tick = (now) => {
+        times.push(now);
+        if (now - times[0] < seconds * 1000) requestAnimationFrame(tick);
+        else done(times.slice(1).map((time, i) => time - times[i]));
+      };
+      requestAnimationFrame(tick);
+    });
+    for (const { id, name } of COURSES) {
+      begin(id);
+      autopilot = true;
+      for (let t = 0; t < 4; t += STEP) update(STEP, {});
+      await wait(500);
+      const gaps = (await frames()).sort((a, b) => a - b);
+      const mean = 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length);
+      lines.push(`${name}　平均 ${mean.toFixed(0)}fps　遅い所 ${(1000 / gaps[Math.floor(gaps.length * 0.95)]).toFixed(0)}fps`);
+    }
+    autopilot = false;
+    element("bench").hidden = false;
+    element("report").textContent = lines.join("\n");
+    element("ui").hidden = true;
+    screen = "bench";
+  }
 
   // 画面なしの確認が、時間を進めて状態を読むための入口
   globalThis.race = {
     get kart() { return { ...player().kart, level: driftLevel(player().kart.charge) }; },
+    get karts() { return race.racers.map(({ kart }) => ({ ...kart })); },
     get state() {
       return {
         countdown: race.countdown, time: race.time, rank: rankOf(race, 0), lap: lapOf(race, player()), finished: player().finished,
-        held: items.held[0], acorns: items.acorns.length, shield: items.shield[0], spark: player().kart.drift ? SPARK[driftLevel(player().kart.charge)] : null,
+        won: player().finished !== null && rankOf(race, 0) === 1, held: items.held[0], acorns: items.acorns.length, shield: items.shield[0], spark: player().kart.drift ? SPARK[driftLevel(player().kart.charge)] : null,
       };
     },
-    course,
+    get course() {
+      return course;
+    },
+    get screen() {
+      return screen;
+    },
+    sound,
     give(item) {
       items.held[0] = item;
     },
-    /** auto にすると、人の車も相手と同じ操作で走らせる。 */
+    /** auto にすると、人の車も相手と同じ操作で走らせる。数を渡すと、その割合の速さになる。 */
     advance(seconds, input = { steer: 0 }, auto = false) {
-      for (let t = 0; t < seconds; t += STEP) update(STEP, auto ? rivalInput(player().kart, course, { lane: 0, pace: 1 }) : input);
+      for (let t = 0; t < seconds; t += STEP) update(STEP, auto ? rivalInput(player().kart, course, { lane: 0, pace: Number(auto) }) : input);
       draw(STEP);
     },
   };
