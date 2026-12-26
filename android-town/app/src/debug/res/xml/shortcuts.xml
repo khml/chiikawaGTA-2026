@@ -1,0 +1,9 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="preview_info"
+        android:icon="@mipmap/ic_town"
+        android:shortcutShortLabel="@string/preview_info">
+        <intent android:action="net.chiikawagta.town.PREVIEW_INFO"
+            android:targetPackage="net.chiikawagta.town.preview"
+            android:targetClass="net.chiikawagta.town.TownActivity" />
+    </shortcut>
+</shortcuts>

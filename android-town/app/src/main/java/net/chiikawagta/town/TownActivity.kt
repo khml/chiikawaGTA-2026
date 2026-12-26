@@ -17,7 +17,10 @@ class TownActivity : Activity() {
         super.onCreate(savedInstanceState)
         val surface = FrameLayout(this)
         if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
+            if (Build.VERSION.SDK_INT < 35) {
+                @Suppress("DEPRECATION")
+                window.setDecorFitsSystemWindows(false)
+            }
             surface.setOnApplyWindowInsetsListener { view, insets ->
                 val edges = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 view.setPadding(edges.left, edges.top, edges.right, edges.bottom)
@@ -37,8 +40,9 @@ class TownActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             cacheMode = WebSettings.LOAD_NO_CACHE
         }
-        town.webViewClient = TownClient(assets)
-        town.loadUrl(TownUrl.WEBGL)
+        val preview = Preview(this)
+        town.webViewClient = TownClient(assets, preview::observe)
+        preview.start(town)
     }
 
     override fun onPause() {

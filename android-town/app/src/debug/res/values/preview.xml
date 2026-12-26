@@ -1,0 +1,9 @@
+<resources>
+    <string name="preview_info">試作情報</string>
+    <string name="device_report">%1$s %2$s\nAndroid %3$s\nWebView %4$s\n町 %5$s\n前回の描画　%6$s\n\n通常のアイコンからはWebGL 2で起動します。</string>
+    <string name="try_auto">自動で起動</string>
+    <string name="try_webgl">WebGL 2で起動</string>
+    <string name="not_ready">起動未確認</string>
+    <string name="mode_auto">自動</string>
+    <string name="mode_fixed">指定</string>
+</resources>

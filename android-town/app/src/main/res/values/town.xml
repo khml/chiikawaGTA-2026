@@ -4,6 +4,8 @@
     <style name="TownTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F6FAE9</item>
         <item name="android:colorAccent">#206954</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

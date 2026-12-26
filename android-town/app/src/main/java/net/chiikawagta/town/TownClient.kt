@@ -9,7 +9,12 @@ import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
 import java.io.IOException
 
-internal class TownClient(private val assets: AssetManager) : WebViewClient() {
+internal class TownClient(
+    private val assets: AssetManager,
+    private val pageReady: (WebView, String) -> Unit,
+) : WebViewClient() {
+    override fun onPageFinished(view: WebView, url: String) = pageReady(view, url)
+
     private val loader = WebViewAssetLoader.Builder()
         .setDomain(TownUrl.HOST)
         .addPathHandler(TownUrl.PATH, ::open)
