@@ -10,6 +10,10 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / "prototype/dist/android-town/site"
 PACKAGE = "net.chiikawagta.town.preview"
+LAUNCHER = "net.chiikawagta.town.TownActivity"
+MODEL_COUNT = 17
+# Androidの実行時プロファイルはゲームの配布物とは独立して生成される。
+PROFILES = {"assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
 
 
 def require(condition, reason):
@@ -17,23 +21,25 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def verify_assets(apk, site):
+def site_files(site):
     index = (site / "index.html").read_text(encoding="utf-8")
     referenced = set(re.findall(r'"(assets/[^"/]+\.(?:js|wasm|glb))"', index))
-    entries = {"index.html"} | referenced
     files = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
-    require(files == entries, f"HTMLと配布元の不一致 {files ^ entries}")
-    require(sum(p.endswith(".glb") for p in files) == 17, "町のGLBが17個必要です")
-    for name, ext in (("town", "js"), ("physics", "wasm")):
+    expected = {"index.html"} | referenced
+    require(files == expected, f"HTMLと配布元の不一致 {files ^ expected}")
+    require(sum(p.endswith(".glb") for p in files) == MODEL_COUNT, f"町のGLBが{MODEL_COUNT}個必要です")
+    for stem, ext in (("town", "js"), ("physics", "wasm")):
         paths = [p for p in files if p.endswith("." + ext)]
-        require(len(paths) == 1 and paths[0].startswith("assets/" + name + "-"), f"{name}の構成が違います")
+        require(len(paths) == 1 and paths[0].startswith(f"assets/{stem}-"), f"{stem}の構成が違います")
+    return files
 
+
+def verify_assets(apk, site):
+    files = site_files(site)
     with ZipFile(apk) as archive:
         names = archive.namelist()
         require(len(names) == len(set(names)), "APKに重複ファイルがあります")
-        # Androidの実行時プロファイルはゲームの配布物とは独立して生成される。
-        profiles = {"assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
-        assets = {p for p in names if p.startswith("assets/")} - profiles
+        assets = {p for p in names if p.startswith("assets/")} - PROFILES
         expected = {"assets/town/" + p for p in files}
         require(assets == expected, f"APKと配布元の不一致 {assets ^ expected}")
         for path in sorted(files):
@@ -43,20 +49,26 @@ def verify_assets(apk, site):
                 digest = sha256(content).hexdigest()[:10]
                 require(re.fullmatch(rf"assets/\w+-{digest}\.(js|wasm|glb)", path, re.ASCII),
                         f"ハッシュとファイル名が一致しません {path}")
-    print(f"町の全{len(files)}ファイルが一致。HTML 1、JS 1、GLB 17、WASM 1")
+    return len(files)
+
+
+def verify_manifest(manifest):
+    require(f"package: name='{PACKAGE}' " in manifest, "試作版のIDと違います")
+    require(f"launchable-activity: name='{LAUNCHER}'" in manifest, "起動画面がありません")
+    permissions = re.findall(r"uses-permission[^:\n]*: name='([^']+)'", manifest)
+    require(set(permissions) <= {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"},
+            f"想定外の権限 {permissions}")
+    return permissions
 
 
 def verify(apk):
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.0.0"
     subprocess.run([tools / "apksigner", "verify", apk], check=True)
     manifest = subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-    require(f"package: name='{PACKAGE}' " in manifest, "試作版のIDと違います")
-    require("launchable-activity: name='net.chiikawagta.town.TownActivity'" in manifest, "起動画面がありません")
-    permissions = re.findall(r"uses-permission[^:\n]*: name='([^']+)'", manifest)
-    require(set(permissions) <= {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"},
-            f"想定外の権限 {permissions}")
+    permissions = verify_manifest(manifest)
+    count = verify_assets(apk, SITE)
     print(manifest.splitlines()[0], "署名検証合格", "権限", permissions)
-    verify_assets(apk, SITE)
+    print(f"町の全{count}ファイルが一致。HTML 1、JS 1、GLB {MODEL_COUNT}、WASM 1")
     print("SHA-256", sha256(apk.read_bytes()).hexdigest())
 
 

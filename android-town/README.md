@@ -36,12 +36,14 @@ Linuxで確認した環境はNode.js 24.16.0とnpm、JDK 17、Android SDK Platfo
 (cd prototype && npm ci)
 cd android-town
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+python3 -B -m unittest -v test_verify_apk
 python3 verify_apk.py
 ```
 
 - 成果物は `android-town/app/build/outputs/apk/debug/app-debug.apk`。アプリIDは `net.chiikawagta.town.preview`。Android 8.0（API 26）以上とWebGL 2が必要。動作の判定は使用する端末のWebViewで行う。
 - Gradle Wrapper 9.1.0、Android Gradle Plugin 9.0.1の組み込みKotlin、AndroidX WebKit 1.18.0を使う。試作はビルド環境のデバッグ署名を使い、継続利用版の生成は無効にしている。
 - `buildTown` が `prototype/` で `npm run build -- --android-town` を呼び、通常の `dist/site/` と同じ町を専用の `dist/android-town/site/` に作る。`stageDebugTown` はそこから `town/` に同期する。ブラウザ版とレース版の出力は書き換えない。
+- `test_verify_apk.py` は検査用の小さなZIPで、欠落、重複、レースや旧版の混入、内容の差、古いハッシュを検出できるか調べる。別のID、起動画面、通信権限の例も検査する。
 - `verify_apk.py` は同じビルドの配布元を使用する。署名の有効性、ID、起動画面、要求権限と全20ファイルの名前・内容を調べ、APKのSHA-256を表示する。署名者の本人確認や端末での動作は別途確認する。
 
 ## 試作情報の扱い
