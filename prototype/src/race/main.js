@@ -30,8 +30,8 @@ import { LESSONS, itemsActive, lessonOf, startLessons, stepLessons } from "./tut
 const STEP = 1 / 60;
 const ITEM_NAMES = { acorn: "どんぐり", umbrella: "かさ" };
 const MESSAGES = { hit: "いたっ！", blocked: "ふせいだ！" };
-/** 指で遊ぶ機器かどうかで、画面の操作と説明を切り替える。 */
 const ANDROID = location.origin === "https://appassets.androidplatform.net";
+/** Androidではキーボードを接続していても画面の操作を残す。 */
 const TOUCH = ANDROID || matchMedia("(pointer: coarse)").matches;
 const LEARNED = "race:learned";
 const HELP = "race:assist";
@@ -84,7 +84,7 @@ const storage = (() => {
 
 async function start() {
   const asked = new URLSearchParams(location.hash.slice(1));
-  const measuring = asked.has("bench");
+  let measuring = asked.has("bench");
   const renderer = new WebGPURenderer({ antialias: true });
   await renderer.init();
   shadeUnlit(renderer);
@@ -387,8 +387,9 @@ async function start() {
     element("pause").onclick = interrupt;
     element("continue").onclick = () => setPaused(false);
     element("quit").onclick = () => {
+      if (lessons) write(LEARNED, "yes");
       setPaused(false);
-      show("title");
+      show("select");
     };
   }
 
@@ -419,9 +420,18 @@ async function start() {
     soundLabel();
   });
   // ブラウザは、触れるかキーを押すまで音を鳴らさせない
-  if (!measuring) {
-    for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => sound.start(), true);
-  }
+  const choosePlay = () => {
+    // 起動を記録する瞬間にも表題の操作を受け付ける。操作されたら自動走行へ切り替えない。
+    if (!ANDROID || !measuring || screen !== "title") return;
+    measuring = false;
+    element("sound").hidden = false;
+    element("measure").hidden = false;
+  };
+  if (ANDROID) element("title").addEventListener("click", choosePlay, true);
+  for (const type of ["pointerdown", "keydown"]) addEventListener(type, (event) => {
+    if (event.target instanceof Element && event.target.closest("#title button")) choosePlay();
+    if (!measuring) sound.start();
+  }, true);
   document.addEventListener("visibilitychange", () => sound.showHidden());
   const helpLabel = () => (element("help-toggle").textContent = helping ? "ハンドルの手助け：入" : "ハンドルの手助け：切");
   helpLabel();
@@ -464,14 +474,9 @@ async function start() {
   else show("title");
   requestAnimationFrame(loop);
   if (measuring) {
-    element("title").inert = true;
-    element("ui").inert = true;
+    element("title").inert = !ANDROID;
     element("sound").hidden = true;
-    if (ANDROID) {
-      element("bench-progress").hidden = false;
-      element("bench-progress").querySelector("span").textContent = "自動測定の準備中";
-      if (document.hidden) globalThis.raceHost.interrupt();
-    }
+    if (ANDROID && document.hidden) globalThis.raceHost.interrupt();
   }
   if (ANDROID || measuring) {
     const seconds = ANDROID ? 8 : Number(asked.get("bench"));
@@ -483,7 +488,7 @@ async function start() {
     });
   }
 
-  /** 実機で開くだけで、表題が出るまでの秒数とコースごとの速さを測る。 */
+  /** Androidでは通常起動でも表題の表示を通知する。自動走行は測定を選んだときだけ行う。 */
   async function bench(seconds) {
     /** @returns {Promise<number>} */
     const frame = async () => {
@@ -492,6 +497,7 @@ async function start() {
       return time;
     };
     const title = await titleTime(frame);
+    if (screen !== "title") return;
     const startup = ANDROID ? await titleShown() : null;
     if (!measuring || cancelled) return;
     if (startup?.interrupted) {
@@ -503,6 +509,7 @@ async function start() {
       version: "取得不可", android: "不明", model: "", webView: "不明",
       ...startup, renderer: gpu ? "WebGPU" : "WebGL 2",
     } : null;
+    element("ui").inert = true;
     const samples = [];
     const progress = element("bench-progress");
     progress.hidden = false;

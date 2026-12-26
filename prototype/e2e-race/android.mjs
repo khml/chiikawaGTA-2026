@@ -37,12 +37,16 @@ async function check(name, path, run, beforeLoad) {
 await check("指2本で操作中に戻ると車と時計が止まり、続けるまで走らない", "index.html", async ({ ev, cmd, until, touch, wait }) => {
   await until("window.raceHost && race.screen === 'title'");
   assert.equal(await ev("raceHost.back()"), false);
-  await ev("document.querySelector('#help-toggle').click(); document.querySelector('#sound').click(); document.querySelector('#begin').click()");
+  await ev("document.querySelector('#help-toggle').click(); document.querySelector('#begin').click()");
   assert.equal(await ev("race.lesson !== null"), true);
-  await ev("document.querySelector('#leave').click(); document.querySelector('#courses button').click(); race.advance(4)");
+  await ev("raceHost.back(); document.getElementById('quit').click()");
+  assert.equal(await ev("race.screen"), "select", "練習を中断してコースを選び直せる");
+  await ev("document.querySelector('#courses button').click(); race.advance(4)");
   const point = (id, dx = 0) => ev(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return { x: r.x + r.width / 2 + ${dx}, y: r.y + r.height / 2 }; })()`);
   await touch([{ id: 1, ...await point("steer", 55) }, { id: 2, ...await point("drift") }]);
   await until("race.kart.drift !== 0");
+  await ev("race.advance(0.85, {steer: -1, drift: true})");
+  assert.ok(await ev("race.kart.level > 0 && race.sound.on"));
   assert.equal(await ev("raceHost.back()"), true);
   const snapshot = "JSON.stringify([race.karts, race.state])";
   const stopped = await ev(snapshot);
@@ -63,6 +67,8 @@ await check("指2本で操作中に戻ると車と時計が止まり、続ける
   await ev("raceHost.interrupt()");
   assert.ok(await ev("!document.querySelector('#paused').hidden"));
   await ev("document.getElementById('quit').click()");
+  assert.equal(await ev("race.screen"), "select", "本戦を中断してコースを選び直せる");
+  await ev("document.getElementById('sound').click()");
   await cmd("Page.reload");
   await until("window.raceHost && race.screen === 'title'");
   assert.ok(await ev("!race.sound.on && document.getElementById('help-toggle').textContent.endsWith('切')"));
@@ -75,6 +81,9 @@ const messaging = `
   window.RaceStartup = {
     postMessage(request) {
       if (request !== "title" || race.karts.length !== 4 || race.screen !== "title") throw Error("表題の描画前");
+      const button = document.getElementById("begin");
+      const r = button.getBoundingClientRect();
+      if (button.closest("[inert]") || document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== button) throw Error("表題を操作できない");
       const processMs = sessionStorage.attempted ? undefined : 1720;
       sessionStorage.attempted = "yes";
       this.onmessage({ data: JSON.stringify({ version: "3.1.2-bench", android: "15", model: "試験", webView: "141", processMs }) });
@@ -82,9 +91,15 @@ const messaging = `
   };
 `;
 
+await check("測定開始前にはじめるとページを読み直さず練習を続けられる", "bench.html", async ({ ev, until }) => {
+  await until("window.race?.lesson && window.tapped");
+  assert.ok(await ev("!document.getElementById('ui').inert && document.getElementById('bench-progress').hidden"));
+  assert.equal(await ev("race.screen"), "race");
+}, messaging.replace('this.onmessage(', 'window.tapped = true; button.click(); this.onmessage('));
+
 await check("自動測定を中断すると結果を無効にし、再測定で起動値を使い回さない", "bench.html", async ({ ev, cmd, until }) => {
   await until("window.race?.screen === 'race'");
-  assert.equal(await ev("sessionStorage.attempted"), "yes", "起動通知がAndroidに届く");
+  assert.equal(await ev("sessionStorage.attempted"), "yes", "操作可能な表題と4台がそろった後に試験用の受信口へ起動通知が届く");
   await ev("raceHost.interrupt()");
   assert.ok(await ev("!document.getElementById('cancelled').hidden && document.getElementById('bench').hidden"));
   await ev("document.getElementById('retry').click()");
