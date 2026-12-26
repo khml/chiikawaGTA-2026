@@ -1,0 +1,45 @@
+---
+id: "0157"
+title: "町だけを同梱したAndroidの試作APKを作る"
+status: "todo"
+priority: "medium"
+tags: ["town", "android", "3.2", "M1"]
+depends_on: []
+blocks: []
+---
+Ticket Number: 0157
+Title: 町だけを同梱したAndroidの試作APKを作る
+
+---
+
+## Summary
+「ちいかわタウン」の配布物を使い、ホーム画面から町を開ける試作APKを作る。
+
+## Background
+今はブラウザから配信先を開く。町の配布物には物理計算用のWASMやモデルが含まれ、HTMLだけをコピーすると町を組み立てられない。
+
+## プロダクト目標との関係
+- 対象目標: `docs/product/product-3.2.md`
+- 関連する目標: SC-01 町だけを端末に入れられる（M1）
+- 貢献内容: 配信サーバーが止まっても遊べるようにする。
+
+## Scope
+- 既存のAndroidプロジェクトがあればビルド設定を共用し、町は独立したアプリIDと起動アイコンを持つ。Kotlin、AndroidX WebKit、Gradle Wrapperを使い、必要なSDKと生成手順を記録する。
+- prototype/ の通常ビルドから dist/site/ だけをAPK内の町専用の場所へ同期する。WebViewAssetLoaderで同一の仮想HTTPSアドレスから開き、相対パスの取得、JavaScript、DOMストレージ、ハードウェア描画を使えるようにする。
+- ゲームの読み込み先を同梱物に絞る。任意のファイル参照と外部サイトへの遷移を防ぎ、必須の素材が読めなければ原因が分かる表示を出す。
+
+## Acceptance Criteria
+- [ ] 記載した手順で新しいビルド環境から町の試作APKを作成でき、インストール後にレースとは別のアイコンから町の読み込みが始まる。
+- [ ] APKを展開してビルド元と照合すると、町のHTML、JavaScript、GLB、WASMが過不足なく一致し、古い版の素材とレース用の配布物が混ざっていない。
+- [ ] 最終マニフェストに通信権限がない。試験で外部URLと欠落素材を指定しても外部へ接続せず、欠落時は読み込みの失敗を画面で確認できる。
+
+## Priority
+Medium
+
+## Dependencies
+- なし
+
+---
+
+## Ticket Status
+Not started
