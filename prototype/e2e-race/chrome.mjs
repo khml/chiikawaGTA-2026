@@ -7,7 +7,7 @@ import { findChrome } from "../needs.mjs";
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export async function launch({ url, phone }) {
+export async function launch({ url, phone, intercept, beforeLoad }) {
   const file = findChrome();
   if (!file) throw new Error("Chromeが見つかりません。環境変数 CHROME で指定してください");
   const chrome = spawn(file, ["--remote-debugging-port=0", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
@@ -32,6 +32,10 @@ export async function launch({ url, phone }) {
       waiting.delete(message.id);
       if (message.error) reject(new Error(message.error.message));
       else resolve(message.result);
+    } else if (message.method === "Fetch.requestPaused") {
+      const { requestId, request } = message.params;
+      const response = intercept(request.url);
+      cmd("Fetch.fulfillRequest", { requestId, ...response }).catch((error) => errors.push(error.message));
     } else if (message.method === "Runtime.exceptionThrown" || (message.method === "Runtime.consoleAPICalled" && message.params.type === "error")) {
       errors.push(JSON.stringify(message.params).slice(0, 400));
     }
@@ -48,6 +52,8 @@ export async function launch({ url, phone }) {
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await cmd("Emulation.setTouchEmulationEnabled", { enabled: true });
   }
+  if (intercept) await cmd("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+  if (beforeLoad) await cmd("Page.addScriptToEvaluateOnNewDocument", { source: beforeLoad });
   await cmd("Page.navigate", { url });
   const ev = async (expression) => {
     const { result, exceptionDetails } = await cmd("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });

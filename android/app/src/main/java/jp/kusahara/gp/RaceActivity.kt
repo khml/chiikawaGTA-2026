@@ -1,9 +1,9 @@
 package jp.kusahara.gp
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.os.Bundle
 import android.view.Gravity
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -11,13 +11,16 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 
-class RaceActivity : Activity() {
+class RaceActivity : ComponentActivity() {
     private lateinit var game: WebView
+    private var unavailable = false
 
     // ゲーム本体は同梱したJavaScript。許可するページと素材はRaceSiteに限定する。
     @SuppressLint("SetJavaScriptEnabled")
@@ -47,6 +50,14 @@ class RaceActivity : Activity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         game.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                unavailable = true
+                frame.removeView(view)
+                view.destroy()
+                if (!isFinishing) recreate()
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !request.isForMainFrame || !RaceSite.page(request.url.toString())
 
@@ -57,7 +68,7 @@ class RaceActivity : Activity() {
                 val response = loader.shouldInterceptRequest(request.url)
                 if (response?.data != null) return response
                 view.post {
-                    if (!isDestroyed) setContentView(TextView(this@RaceActivity).apply {
+                    if (!isDestroyed && !unavailable) setContentView(TextView(this@RaceActivity).apply {
                         gravity = Gravity.CENTER
                         setText(R.string.missing_files)
                     })
@@ -65,15 +76,38 @@ class RaceActivity : Activity() {
                 return failure(404, "Not Found")
             }
         }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (unavailable) return
+                game.evaluateJavascript("window.raceHost?.back()") { handled ->
+                    if (handled != "true" && !isFinishing) finish()
+                }
+            }
+        })
         game.loadUrl(RaceSite.PLAY)
     }
 
     private fun failure(status: Int, reason: String) =
         WebResourceResponse("text/plain", "utf-8", status, reason, emptyMap(), null)
 
+    override fun onPause() {
+        if (!unavailable) {
+            game.evaluateJavascript("window.raceHost?.interrupt()", null)
+            game.onPause()
+        }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!unavailable) game.onResume()
+    }
+
     override fun onDestroy() {
-        (game.parent as? FrameLayout)?.removeView(game)
-        game.destroy()
+        if (!unavailable) {
+            (game.parent as? FrameLayout)?.removeView(game)
+            game.destroy()
+        }
         super.onDestroy()
     }
 }

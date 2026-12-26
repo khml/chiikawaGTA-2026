@@ -30,7 +30,8 @@ const STEP = 1 / 60;
 const ITEM_NAMES = { acorn: "どんぐり", umbrella: "かさ" };
 const MESSAGES = { hit: "いたっ！", blocked: "ふせいだ！" };
 /** 指で遊ぶ機器かどうかで、画面の操作と説明を切り替える。 */
-const TOUCH = matchMedia("(pointer: coarse)").matches;
+const ANDROID = location.origin === "https://appassets.androidplatform.net";
+const TOUCH = ANDROID || matchMedia("(pointer: coarse)").matches;
 const LEARNED = "race:learned";
 const HELP = "race:assist";
 const read = (key) => {
@@ -129,7 +130,8 @@ async function start() {
   const snow = snowfall(scene);
   const sound = createSound(storage);
   document.body.className = TOUCH ? "touch" : "keyed";
-  const controls = createControls(() => !measuring && screen === "race" && element("result").hidden);
+  let paused = false;
+  const controls = createControls(() => !paused && !measuring && screen === "race" && element("result").hidden);
   const holding = ENTRIES.map(() => 0);
   const player = () => race.racers[0];
   let course, race, items, views, world, message, clock;
@@ -165,6 +167,7 @@ async function start() {
     // 練習の1台やゴール後の順位を表題に持ち込まない
     if (next === "title") load(COURSES[0].id);
     screen = next;
+    element("pause").hidden = !ANDROID || measuring || next !== "race";
     element("ui").hidden = next !== "race";
     element("title").hidden = next !== "title";
     element("select").hidden = next !== "select";
@@ -276,6 +279,7 @@ async function start() {
     const result = element("result");
     if (mine.finished === null || !result.hidden) return;
     result.hidden = false;
+    element("pause").hidden = true;
     element("keys").hidden = true;
     element("again").focus();
     element("place").textContent = `${rankOf(race, 0)}位でゴール！`;
@@ -333,8 +337,54 @@ async function start() {
   let last = performance.now();
   let rest = 0;
   let waiting = false;
+  function setPaused(value) {
+    if (paused === value) return;
+    paused = value;
+    sound.pause(value);
+    controls.clear();
+    waiting = false;
+    rest = steer = 0;
+    last = performance.now();
+    // 復帰時に指を離した扱いでダッシュしないようにする。
+    player().kart.drift = player().kart.charge = 0;
+    element("paused").hidden = !value;
+    element("ui").inert = value;
+    element("sound").inert = value;
+    if (value) element("continue").focus();
+    else element("continue").blur();
+  }
+
+  if (ANDROID) {
+    document.body.classList.add("android");
+    const interrupt = () => {
+      if (!measuring && screen === "race" && element("result").hidden) setPaused(true);
+    };
+    globalThis.raceHost = {
+      interrupt,
+      back() {
+        if (measuring) location.replace("?play");
+        else if (screen === "title") return false;
+        else if (screen === "select") show("title");
+        else if (!element("result").hidden) show("select");
+        else interrupt();
+        return true;
+      },
+    };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) interrupt(); });
+    element("pause").onclick = interrupt;
+    element("continue").onclick = () => setPaused(false);
+    element("quit").onclick = () => {
+      setPaused(false);
+      show("title");
+    };
+  }
+
   const loop = (now) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    if (paused) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     rest += dt;
     const input = controls.read();
@@ -373,7 +423,7 @@ async function start() {
     show("select");
   });
   addEventListener("keydown", (event) => {
-    if (measuring || event.repeat) return;
+    if (measuring || paused || event.repeat) return;
     if (event.code === "KeyM") element("sound").click();
     if (event.code === "Escape" && screen !== "title" && screen !== "bench") {
       if (lessons) write(LEARNED, "yes");

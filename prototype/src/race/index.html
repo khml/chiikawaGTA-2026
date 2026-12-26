@@ -63,12 +63,36 @@
     #report th, #report td { padding: 2px 4px; }
   }
   #sound { position: fixed; left: 12px; top: calc(78px + env(safe-area-inset-top)); height: 40px; border-radius: 12px; padding: 0 12px; z-index: 1; }
+  #pause { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 18px; }
+  #paused { position: fixed; inset: 0; display: grid; place-content: center; background: #30243a88; z-index: 3; }
+  #paused section { position: static; text-align: center; padding: 20px; max-width: 94vw; }
+  #paused .row { margin-top: 16px; }
+  .android #ui:has(#coach:not([hidden])) ~ #sound { display: none; }
+  .android #coach { top: 74px; }
+  .android #result { z-index: 2; max-height: calc(100vh - 16px); overflow: auto; touch-action: pan-y; }
+  @media (max-height: 350px) {
+    .android #coach { width: min(55vw, 480px); top: 62px; font-size: 13px; padding: 4px 8px; }
+    .android #howto { line-height: 1.25; }
+    .android #title .row button { padding: 6px 10px; }
+  }
+  @media (max-width: 359px) {
+    .android #pause { font-size: 14px; padding: 8px; }
+    .android #steer { left: 6px; }
+    .android #drift { right: 6px; }
+    .android .row button, .android .courses button { padding: 8px 12px; }
+  }
   [hidden] { display: none !important; }
   #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
 </style>
 </head>
 <body>
+<div id="paused" hidden role="dialog" aria-modal="true" aria-labelledby="paused-label">
+  <section class="panel"><h2 id="paused-label">ひとやすみ</h2>
+    <div class="row"><button id="continue" class="big" type="button">続ける</button><button id="quit" type="button">表題に戻る</button></div>
+  </section>
+</div>
 <div id="ui" hidden>
+  <button id="pause" type="button" hidden>休む</button>
   <div id="lines" hidden></div>
   <div id="time" class="panel">0.00</div>
   <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
