@@ -4,6 +4,13 @@ import { createServer } from "node:http";
 import { extname } from "node:path";
 import * as AREAS from "../src/areas/index.js";
 import { halfOf, outward, SIDES } from "../src/layout.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.breakdown, paths.deploy, paths.loading, paths.areas, paths.drawing, paths.settling, paths.frames,
+    paths.cast, paths.character, paths.build, paths.faces, paths.audio, paths.meter, paths.models],
+  suites: [{ name: "site" }],
+};
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };

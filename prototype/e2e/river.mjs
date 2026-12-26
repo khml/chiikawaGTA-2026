@@ -1,5 +1,12 @@
 // 森への橋を歩きと車で渡り、川の見える所を昼と夜に撮り、描く量を測る。
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.water, paths.river],
+  suites: byScreen("river", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, check, cmd, down, ev, look, middleOf, ok, phone, scene, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

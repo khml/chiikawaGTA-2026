@@ -2,6 +2,14 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { PHOTO_MAX } from "../src/photos.ts";
 import { covered, crowding, spilled } from "./fits.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES, SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawing, paths.camera, paths.cast, paths.character, paths.actions, paths.crew, paths.home, paths.leisure,
+    paths.screens, paths.hud, paths.interiors, paths.photos],
+  suites: byScreen("photo", [undefined, ...SCREENS, PHONES[1], PHONES[2]], { shorten: true }),
+};
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const DOOR = { x: home.x, z: home.z + home.r + 0.6 };

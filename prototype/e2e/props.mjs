@@ -1,6 +1,13 @@
 // 町の小物が、車でぶつかると壊れ、時間がたつと元に戻る。測るエリアは #to= で受け取る。
 import { WRECKS } from "../src/wreckage.js";
 import { approach } from "./break.mjs";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.layout, paths.streets, paths.destruction, paths.tuning, paths.physics],
+  releaseOnly: true,
+  suites: ["meadow", "beach", "festival", "field"].map((id) => ({ name: `props-${id}`, file: "props", hash: `#to=${id}` })),
+};
 
 const EXPECTED = {
   meadow: ["table"],

@@ -1,4 +1,12 @@
 // 押す、積む、崩すができる物。人が押し、車で崩し、町の外へは出ない。
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.driving, paths.onFoot, paths.streets, paths.physics],
+  suites: byScreen("loose", [undefined, PHONES[0]]),
+};
+
 export default async function ({ adv, check, down, draw, ev, put, shot, up }) {
   await ev("game.traffic.cars.length=0");
   // 仲間が反対側から押すと、1人で押した結果が分からない

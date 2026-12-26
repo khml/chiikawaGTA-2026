@@ -1,4 +1,12 @@
 // 町の車の傷み。旗めぐりレースの途中で町の車を壊しても、レースを最後まで終えられる。
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.driving, paths.streets, paths.tuning, paths.sight, paths.bodies,
+    paths.impacts],
+  suites: [{ name: "wreck", hash: "#area=festival" }],
+};
+
 export default async function ({ adv, check, ev, go, ok, phone, shot, tap, together }) {
   await together();
   await ok("お祭り広場から始まる", "game.area.id==='festival'");

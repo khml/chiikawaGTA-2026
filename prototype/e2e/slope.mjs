@@ -1,6 +1,14 @@
 // 試しの坂（#slope）で、歩く、走る、車で上り下りする、止まるを、キーかタッチの操作で確かめる。
 import { WALK_SPEED } from "../src/character.js";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.camera, paths.character, paths.driving, paths.onFoot, paths.terrain,
+    paths.river],
+  suites: byScreen("slope", [undefined, PHONES[0]], { hash: "#slope" }),
+};
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

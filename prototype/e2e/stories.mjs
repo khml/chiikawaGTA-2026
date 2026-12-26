@@ -4,17 +4,16 @@
 import { createPilot } from "./pilot.mjs";
 import { COUNTER_SPOT, LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
 import { paths } from "./paths.mjs";
-import { PHONES } from "./screens.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
 
 export const checks = {
   files: [paths.cast, paths.drawer, paths.sheet, paths.actions, paths.crew, paths.errands, paths.leisure, paths.screens,
     paths.stories, paths.storyViews, paths.touchControls],
   suites: [
     // 1本が長くならないよう、話す相手ごとに分ける。小さい画面は収まりだけを見る
-    ...["cook", "gourmet", "bookseller", "explorer", "picnic", "cook2", "gourmet2", "bookseller2", "explorer2", "maruta"].flatMap((story) => [undefined, PHONES[0]].map((phone) => ({
-      name: ["stories", story, phone?.join("x")].filter(Boolean).join("-"), file: "stories", phone, hash: `#story=${story}`,
-    }))),
-    ...PHONES.slice(1).map((phone) => ({ name: `stories-screens-${phone.join("x")}`, file: "stories", phone, hash: "#story=screens" })),
+    ...["cook", "gourmet", "bookseller", "explorer", "picnic", "cook2", "gourmet2", "bookseller2", "explorer2", "maruta"]
+      .flatMap((story) => byScreen("stories", [undefined, PHONES[0]], { prefix: `stories-${story}`, hash: `#story=${story}` })),
+    ...byScreen("stories", PHONES.slice(1), { prefix: "stories-screens", hash: "#story=screens" }),
   ],
 };
 

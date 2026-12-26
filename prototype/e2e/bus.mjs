@@ -1,5 +1,14 @@
 // 停留所で待って乗り、景色を見ながら進み、別の停留所で降りる。早送りと、依頼の間の扱いも見る。
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.walls, paths.frames, paths.camera, paths.sheet,
+    paths.actions, paths.crew, paths.errands, paths.screens, paths.streets, paths.lines, paths.bus,
+    paths.boulevard],
+  suites: byScreen("bus", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, draw, ev, go, ok, phone, pressing, reload, shot, tap, together, until }) {
   const stops = meadow.outskirts.reserved.busStops;

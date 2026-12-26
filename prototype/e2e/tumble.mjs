@@ -1,4 +1,12 @@
 // 車の傾きと横転。坂で跳び、ひっくり返り、起こして走り出す。
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.driving, paths.streets, paths.physics],
+  suites: byScreen("tumble", [undefined, PHONES[0]], { hash: "#area=field" }),
+};
+
 export default async function ({ adv, check, down, ev, put, shot, tap, up }) {
   await ev("game.traffic.cars.length=0");
   await ev(`window.things=game.features.get("loose");window.car=game.cars[0];window.body=()=>things.bodies.get(car);

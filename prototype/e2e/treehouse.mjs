@@ -6,6 +6,13 @@ import { SEATS } from "../src/areas/forest/spring.ts";
 import { PADS } from "../src/areas/forest/valley.ts";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import { scopeOf } from "../src/lookout-deck.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.layout, paths.walls, paths.daylight, paths.onFoot, paths.lookout, paths.forest],
+  suites: byScreen("treehouse", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, check, ev, go, look, ok, phone, press, shot, tap }) {
   const middle = seatsOf(SIZES).forest;

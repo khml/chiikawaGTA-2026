@@ -1,6 +1,13 @@
 // 夜の森の肝だめしを、キー（PC）かタッチ（スマートフォン）の操作だけで、始めからお宝を持ち帰るまで行う。
 import { LEVELS } from "../src/quality.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.actions, paths.daylight, paths.errands, paths.screens, paths.scare, paths.night],
+  suites: byScreen("scare", [undefined, PHONES[0], PHONES[2]], { hash: "#area=forest" }),
+};
 
 const TITLE = "夜の森の肝だめし";
 // budget.mjs と同じ基準。エリアを分ける前の草原で描いていた三角形の数の平均と、その上限の倍率

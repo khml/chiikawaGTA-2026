@@ -2,6 +2,13 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { SOUNDS } from "../src/sounds.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawer, paths.sound, paths.bgm],
+  suites: byScreen("bgm", [undefined, PHONES[0]]),
+};
 
 const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const AREAS = ["meadow", "beach", "festival", "forest", "field"];

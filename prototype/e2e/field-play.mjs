@@ -4,6 +4,14 @@ import { MAZE_COLUMNS, MAZE_ROWS, CELL, insideMaze } from "../src/areas/field/ma
 import { MAZE, PEN } from "../src/areas/field/wide-plan.ts";
 import { BODY_RADIUS, resolvePosition, square } from "../src/movement.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.layout, paths.walls, paths.drawer, paths.sheet, paths.screens, paths.fieldPlay,
+    paths.fieldPlan],
+  suites: byScreen("field-play", [undefined, ...PHONES], { hash: "#area=field" }),
+};
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 

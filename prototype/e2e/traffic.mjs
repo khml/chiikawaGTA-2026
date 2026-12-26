@@ -1,5 +1,12 @@
 // 町を走る車と人。
 import { inside } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.layout, paths.walls, paths.frames, paths.build, paths.driving, paths.streets, paths.cars,
+    paths.traffic, paths.villagers, paths.destruction, paths.borrow, paths.tuning, paths.sight, paths.boulevard],
+  suites: [{ name: "traffic" }],
+};
 
 export default async function ({ adv, down, ev, ok, put, shot, tap, together, up }) {
   await together();

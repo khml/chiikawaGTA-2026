@@ -1,6 +1,16 @@
 // 広い草原から、4つのエリアへの広い通路を車で行って戻れることと、外側の街並みの昼と夜の景色を確かめる。
 import { SIZES } from "../src/area-sizes.ts";
 import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+import { landscape } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.settling, paths.driving, paths.onFoot, paths.outskirts,
+    paths.meadowNooks],
+  pcFiles: landscape,
+  suites: byScreen("wide", [undefined, PHONES[0]]),
+};
 
 // 地区ごとの眺め。[名前, 立つ場所, 見る先]
 const VIEWS = [

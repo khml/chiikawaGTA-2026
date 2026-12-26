@@ -3,6 +3,17 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { ROOM, ROOM_DOOR } from "../src/room.ts";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.cast, paths.character, paths.actions, paths.crew, paths.daylight, paths.errands,
+    paths.screens, paths.sound, paths.hud, paths.touch, paths.faces, paths.notice, paths.talents],
+  suites: [
+    { name: "menu-pc", file: "menu" },
+    ...[...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `menu-${phone.join("x")}`, file: "menu", phone })),
+  ],
+};
 
 const { roadside, shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");

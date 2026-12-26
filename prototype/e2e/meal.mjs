@@ -1,4 +1,11 @@
 // 食卓、屋台、ラーメン屋で、1体と仲間を呼んだときの両方で、食べ終えるまでを、キー（PC）かタッチの操作で行う。
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.character, paths.actions, paths.kitchen, paths.leisure, paths.shopping, paths.meal, paths.page],
+  suites: byScreen("meal", [undefined, ...PHONES]),
+};
 
 export default async function (tools) {
   const { adv, check, draw, ev, ok, phone, press, shot, tap, together } = tools;

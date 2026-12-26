@@ -1,6 +1,13 @@
 // 山の番人と花育ての4つの依頼を、行動ボタン（PCはキー、スマートフォンはタッチ）で受けて終え、
 // 掲示板と地図に山の住人が出ること、山の池で釣れて林で虫がとれること、頂上の夜の描く量を確かめる。
 import { NIGHT_TIME } from "../src/daytime.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.sheet, paths.errands, paths.screens, paths.mountainLife, paths.villageLife, paths.collecting],
+  suites: byScreen("mountain-life", [undefined, PHONES[0]], { hash: "#area=mountain" }),
+};
 
 // この確認を足す前の上限（e2e/budget.mjs の目安の1.2倍）
 const MOST_TRIANGLES = 745774 * 1.2;

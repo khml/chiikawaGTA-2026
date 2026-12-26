@@ -2,6 +2,13 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { ceilingAt } from "../src/room.ts";
 import { doorsOf } from "../src/rooms.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.camera, paths.cast, paths.sheet, paths.actions, paths.home, paths.screens, paths.rooms, paths.books],
+  suites: byScreen("rooms", [undefined, ...PHONES]),
+};
 
 const DOORS = doorsOf([{ center: { x: 0, z: 0 }, local: meadow }]).filter(({ room }) => room.id !== "home");
 

@@ -3,6 +3,14 @@ import { islet } from "../src/areas/beach/area.ts";
 import { LEVELS } from "../src/quality.ts";
 import { BASELINE, GROWTH } from "./budget.mjs";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.pilot, paths.character, paths.sheet, paths.actions, paths.onFoot, paths.screens, paths.water,
+    paths.action, paths.beach, paths.waterProps, paths.sea],
+  suites: byScreen("sea-play", [undefined, PHONES[0], PHONES[2]], { prefix: "sea-play-beach", hash: "#area=beach" }),
+};
 
 const SPARE = 0.3;
 

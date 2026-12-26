@@ -1,6 +1,14 @@
 // 効果音。耳では確かめられないので、鳴らした音の名前の記録を読む。
 import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.screens, paths.sound, paths.hud, paths.touch, paths.audio, paths.bgm],
+  suites: [{ name: "sound" }],
+  more: PHONES.slice(0, 1).map((phone) => ({ name: `sound-${phone.join("x")}`, file: "sound", phone })),
+};
 
 const { missions: [delivery, , weeding], shop: SHOP } = meadow;
 const home = meadow.landmarks.find(({ kind }) => kind === "home");

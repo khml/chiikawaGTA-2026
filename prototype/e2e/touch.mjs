@@ -1,6 +1,16 @@
 // スマートフォンの画面と、指での操作。
 import { door } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { PHONES, SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.areas, paths.walls, paths.frames, paths.camera, paths.cast, paths.character, paths.actions,
+    paths.crew, paths.daylight, paths.driving, paths.hud, paths.cars, paths.shop, paths.walkFeel, paths.driveFeel,
+    paths.touch, paths.faces, paths.quality],
+  quick: ({ name }) => name === "touch-390x844",
+  suites: [...PHONES, ...SCREENS].map((phone) => ({ name: `touch-${phone.join("x")}`, file: "touch", phone })),
+};
 
 const { roadside, shop: SHOP } = meadow;
 

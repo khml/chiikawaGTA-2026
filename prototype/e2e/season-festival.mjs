@@ -1,5 +1,13 @@
 // 季節のお祭り。4つの遊びを始めから終わりまで行い、飾りの入れ替わりと、もらった品が残ることを確かめる。
 import { FESTIVALS, LANTERNS, STALL, STAND, SQUIRT, VENUE } from "../src/areas/festival/seasons.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawing, paths.sheet, paths.daylight, paths.screens, paths.seasonFestival, paths.park,
+    paths.welcomeFeature],
+  suites: byScreen("season-festival", [undefined, PHONES[0]], { hash: "#area=festival" }),
+};
 
 const feature = "game.features.get('season-festival')";
 const SEASONS = ["spring", "summer", "autumn", "winter"];

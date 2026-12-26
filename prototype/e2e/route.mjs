@@ -1,6 +1,14 @@
 // 大きな地図で行き先を選び、案内に沿って歩きと車で着くまでを、キー（PC）かタッチ（スマートフォン）の操作で行う。
 // あわせて、地図の収まりと印の押し分け、道をそれたときの求め直し、依頼の行き先への案内を確かめる。
 import { spilled } from "./fits.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.drawer, paths.sheet, paths.errands, paths.screens, paths.map,
+    paths.route],
+  suites: byScreen("route", [undefined, ...PHONES], { shorten: true }),
+};
 
 export default async function ({ adv, brief, check, cmd, down, drag, ev, go, ok, phone, press, shot, tap, touch, up, wait }) {
   const route = "game.features.get('route')";

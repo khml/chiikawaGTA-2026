@@ -3,6 +3,14 @@ import { meadow } from "../src/areas/meadow/area.ts";
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { seasonOfDate } from "../src/weather.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawing, paths.frames, paths.drawer, paths.sheet, paths.daylight, paths.errands, paths.screens,
+    paths.weather, paths.mountain, paths.village],
+  suites: byScreen("weather", [undefined, PHONES[0]]),
+};
 
 const weather = "game.features.get('weather')";
 const PHONE_SIZES = [[320, 568], [568, 320], [390, 844]];

@@ -3,6 +3,13 @@ import { nearestOnRiver, onRiver } from "../src/river.ts";
 import { startOf } from "../src/river-play.ts";
 import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.frames, paths.drawer, paths.sheet, paths.screens, paths.boat, paths.riverPlay],
+  suites: byScreen("river-play", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, press, reload, scene, shot, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

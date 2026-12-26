@@ -1,6 +1,14 @@
 // 仲間への合図と返し、3つの遊びを始めて終えるまで、一覧の収まり。
 import { REPLY_PATIENCE } from "../src/gestures.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.cast, paths.character, paths.drawer, paths.sheet, paths.crew, paths.onFoot, paths.screens, paths.party,
+    paths.friends],
+  suites: byScreen("friends", [undefined, ...PHONES]),
+};
 
 export default async function (tools) {
   const { adv, check, ev, ok, phone, pressing, shot, tap } = tools;

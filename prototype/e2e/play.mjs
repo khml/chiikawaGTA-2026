@@ -1,6 +1,16 @@
 // エリアの依頼を、キー（PC）かタッチ（スマートフォン）だけで、開始の光から報酬まで遊び切る。
 // 遊んでいる間は、操作部品と案内が重ならず画面に収まることも見張る。
 import { createPilot, watchDamage } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.pilot, paths.missions, paths.driveFeel],
+  long: true,
+  suites: ["meadow", "beach", "festival", "forest", "field"].flatMap((id) => [undefined, ...PHONES].map((phone) => ({
+    name: ["play", id, phone?.join("x")].filter(Boolean).join("-"), file: "play", phone, hash: `#area=${id}`,
+  }))),
+};
 
 /**
  * 画面に出ている部品を調べ、重なり、はみ出し、出ていないものを window.__bad に貯める。

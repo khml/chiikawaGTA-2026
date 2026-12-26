@@ -1,6 +1,16 @@
 // 車の乗り降りと運転、視点の回転。
 import { door, inside, overlap } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.layout, paths.walls, paths.frames, paths.camera, paths.character, paths.build,
+    paths.actions, paths.crew, paths.driving, paths.streets, paths.hud, paths.cars, paths.traffic, paths.driveFeel,
+    paths.destruction, paths.damage, paths.tuning, paths.shake, paths.exit, paths.weather, paths.physics,
+    paths.terrain, paths.action, paths.flying, paths.talents, paths.map, paths.sea],
+  quick: true,
+  suites: [{ name: "car" }],
+};
 
 const { nodes: NODES, roadside } = meadow;
 

@@ -2,6 +2,14 @@
 import { nearestOnRiver, onRiver, LANDINGS } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.walls, paths.frames, paths.camera, paths.character, paths.actions, paths.crew,
+    paths.water, paths.boat, paths.riverPlay, paths.river],
+  suites: byScreen("boat", [undefined, PHONES[0]]),
+};
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 

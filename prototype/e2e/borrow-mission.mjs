@@ -2,6 +2,15 @@
 import { borrowCar } from "./borrow-car.mjs";
 import errand from "./errand.mjs";
 import play from "./play.mjs";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.errands, paths.borrow],
+  suites: [
+    { name: "borrow-mission-meadow", file: "borrow-mission", hash: "#area=meadow" },
+    { name: "borrow-errand-forest", file: "borrow-mission", hash: "#area=forest&do=errand" },
+  ],
+};
 
 export default async function (tools) {
   const borrow = async () => {

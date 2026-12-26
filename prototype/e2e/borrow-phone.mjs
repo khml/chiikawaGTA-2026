@@ -1,5 +1,12 @@
 // スマートフォンの画面で、ボタンだけを使って代わってもらい、スティックで走らせて、降りる。
 import { borrowCar } from "./borrow-car.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.borrow],
+  suites: PHONES.map((phone) => ({ name: `borrow-${phone.join("x")}`, file: "borrow-phone", phone })),
+};
 
 export default async function (tools) {
   const { adv, ev, middleOf, ok, shot, touch, use } = tools;

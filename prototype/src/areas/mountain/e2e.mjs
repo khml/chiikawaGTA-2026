@@ -1,5 +1,8 @@
 // 町から頂上まで歩きと車で行き、頂上からの眺めを昼と夜に撮り、頂上へ届ける依頼を終える。
 import { createPilot } from "../../../e2e/pilot.mjs";
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("mountain");
 
 export default async function ({ adv, check, cmd, down, ev, go, look, middleOf, ok, phone, scene, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

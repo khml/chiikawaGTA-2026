@@ -3,6 +3,14 @@
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { SLOTS } from "../src/routine.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.layout, paths.cast, paths.drawer, paths.sheet, paths.actions, paths.daylight, paths.screens,
+    paths.streets, paths.routine],
+  suites: byScreen("routine", [undefined, PHONES[0]]),
+};
 
 const routine = "game.features.get('routine')";
 

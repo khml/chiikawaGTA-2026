@@ -1,6 +1,13 @@
 // 商店街の4軒。扉の前から入り、帳場まで歩き、買って、外へ出るまでを、キーと指で行う。昼と夜の通りも写す。
 import { STOREFRONTS } from "../src/areas/meadow/shopping.ts";
 import { STORES } from "../src/shop.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.shopping, paths.storefronts],
+  suites: byScreen("storefronts", [undefined, ...PHONES]),
+};
 
 const BUYS = { clothesShop: "赤いリボン", furnitureShop: "花びん", bakery: "くるみパン", toyShop: "おもちゃの汽車" };
 

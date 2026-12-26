@@ -4,6 +4,13 @@ import { CREATURES } from "../src/creatures.ts";
 import { meadow } from "../src/areas/meadow/area.ts";
 import { LEVELS } from "../src/quality.ts";
 import { BASELINE, GROWTH } from "./budget.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawer, paths.sheet, paths.daylight, paths.screens, paths.walkFeel, paths.creatures, paths.beach],
+  suites: byScreen("field-guide", [undefined, PHONES[0]]),
+};
 
 const { shop: SHOP, ponds: [pond] } = meadow;
 

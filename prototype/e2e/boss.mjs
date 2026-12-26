@@ -1,6 +1,13 @@
 // 大きなキメラのボス戦を、キー（PC）かタッチ（スマートフォン）の操作だけで、受けて、追いかけて、つついて、報酬まで行う。
 import { LEVELS } from "../src/quality.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.errands, paths.streets, paths.traffic, paths.hunt, paths.boss, paths.quests],
+  suites: byScreen("boss", [undefined, PHONES[0]], { hash: "#area=field" }),
+};
 
 // budget.mjs と同じ基準。元の草原を6か所から見た平均
 const BASELINE = 745_774;

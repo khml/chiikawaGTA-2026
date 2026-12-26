@@ -1,5 +1,8 @@
 // 水車の里を、歩きと車で回る。水車小屋に入って出て、昼と夜と4つの季節を撮る。
 import { createPilot } from "../../../e2e/pilot.mjs";
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("village");
 
 export default async function ({ adv, check, cmd, down, ev, look, middleOf, ok, phone, scene, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

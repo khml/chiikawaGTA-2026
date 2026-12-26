@@ -1,5 +1,21 @@
 // 描く量の上限。測るエリアは #to= で受け取る。いちばん重い、4体が着ぐるみで集まった姿で測る。
 import { LEVELS } from "../src/quality.ts";
+import { paths } from "./paths.mjs";
+import { SCREENS } from "./screens.mjs";
+import { allAreas } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.drawing, paths.settling, paths.frames, paths.camera,
+    paths.cast, paths.character, paths.build, paths.daylight, paths.kitchen, paths.shopping, paths.water,
+    paths.carParts, paths.homes, paths.destruction, paths.damage, paths.tuning, paths.weather, paths.physics,
+    paths.river, paths.riverSeason, paths.hunt, paths.ramen, paths.scare, paths.creatures, paths.residents,
+    paths.night, paths.beach, paths.lookout, paths.forest, paths.waterProps, paths.quality, paths.scenery,
+    paths.clothes, paths.models],
+  releaseOnly: true,
+  suites: allAreas.flatMap(({ id }) => [undefined, ...SCREENS].map((phone) => ({
+    name: ["budget", id, phone?.join("x")].filter(Boolean).join("-"), file: "budget", phone, hash: `#to=${id}`,
+  }))),
+};
 
 // エリアを分ける前の草原を、下の6か所から見たときに描いていた三角形の数の平均
 export const BASELINE = 745_774;

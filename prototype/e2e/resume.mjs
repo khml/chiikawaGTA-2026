@@ -1,5 +1,12 @@
 // 依頼の途中で開き直し、「続きから」で最後まで終える、段階の始めから遊ぶ、「やめる」を選ぶ。
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.settling, paths.drawer, paths.sheet, paths.crew, paths.errands, paths.screens, paths.resume],
+  suites: byScreen("resume", [undefined, PHONES[0]]),
+};
 
 const RECORD = "chiikawa-town:resume";
 const NARROW = [[320, 568], [568, 320]];

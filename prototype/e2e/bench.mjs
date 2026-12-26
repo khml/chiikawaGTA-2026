@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
 import { GOAL_SCENES, SCENES, WHY_SCENES } from "../src/bench-plan.ts";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.drawing, paths.settling, paths.frames, paths.build, paths.bench],
+  suites: [{ name: "bench-390x844", file: "bench", phone: PHONES[0] }],
+};
 
 const SITE = new URL("../dist/site/", import.meta.url);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".wasm": "application/wasm" };

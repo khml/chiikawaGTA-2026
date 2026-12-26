@@ -1,4 +1,8 @@
 // 大きな森の遊び。かくれんぼを開始から報酬まで行い、ラーメンの出前も最後まで回る。
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("forest");
+
 export default async function ({ adv, ev, go, look, ok, put, shot, tap }) {
   await ok("大きな森から始まる", "game.area.id==='forest'");
   await ev("game.traffic.cars.length=0");

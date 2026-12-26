@@ -3,6 +3,13 @@ import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import { BAKE_SPOT, FARM_HALF, GARDEN, GRIND_SPOT, OVEN, PATCHES, TEA } from "../src/areas/village/farm-plan.ts";
 import { BAKE_SECONDS } from "../src/harvest.ts";
 import { EATING_SECONDS } from "../src/meal.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawer, paths.sheet, paths.screens, paths.farm],
+  suites: byScreen("bakery", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, check, ev, go, look, ok, phone, press, reload, shot, tap }) {
   const middle = seatsOf(SIZES).village;

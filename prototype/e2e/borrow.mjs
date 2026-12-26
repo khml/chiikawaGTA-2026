@@ -1,5 +1,11 @@
 // 町の車を代わってもらって、仲間と4人で乗り、走って降り、離れると町の車に戻る。
 import { borrowCar } from "./borrow-car.mjs";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.actions, paths.crew, paths.driving, paths.streets, paths.hud, paths.borrow, paths.exit, paths.action],
+  suites: [{ name: "borrow" }],
+};
 
 export default async function (tools) {
   const { adv, check, down, ev, ok, shot, tap, up } = tools;

@@ -1,6 +1,15 @@
 // 植物の壊れ方と生え直し、壊している最中に描く量。測るエリアは #to= で受け取る。
 import { BREAK_STYLES } from "../src/breaking.ts";
 import { LEVELS } from "../src/quality.ts";
+import { paths } from "./paths.mjs";
+import { townAreas } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.layout, paths.walls, paths.camera, paths.onFoot, paths.streets, paths.cars,
+    paths.destruction, paths.tuning, paths.bodies],
+  releaseOnly: true,
+  suites: townAreas.map(({ id }) => ({ name: `break-${id}`, file: "break", hash: `#to=${id}` })),
+};
 
 // 基準と視点は budget.mjs と同じ値。片方を変えたら合わせる
 const BASELINE = 745_774;

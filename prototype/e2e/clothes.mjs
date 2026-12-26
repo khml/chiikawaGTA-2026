@@ -1,6 +1,13 @@
 // 服と着ぐるみを、お店のボタンだけで試着し、買い、着替える。4体と6点のすべての組み合わせを写真に残す。
 import { meadow } from "../src/areas/meadow/area.ts";
 import { ITEMS } from "../src/shop.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.cast, paths.character, paths.screens, paths.shopping, paths.shop, paths.models],
+  suites: byScreen("clothes", [undefined, ...PHONES]),
+};
 
 const WEAR = ITEMS.filter(({ kind }) => kind === "clothes");
 

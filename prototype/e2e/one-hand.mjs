@@ -1,6 +1,14 @@
 // 視点に触れず、左手のスティックだけで町を歩き、車で走る。
 import { createPilot } from "./pilot.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.camera, paths.drawer, paths.actions, paths.driving, paths.walkFeel,
+    paths.driveFeel, paths.touch],
+  suites: [PHONES[0], PHONES[2]].map((phone) => ({ name: `one-hand-${phone.join("x")}`, file: "one-hand", phone })),
+};
 
 const { nodes, shop } = meadow;
 // 後ろから見えていれば、行き先を見ながら進める

@@ -1,6 +1,13 @@
 // モモンガと住人。
 import { meadow } from "../src/areas/index.js";
 import { door, inside } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.layout, paths.walls, paths.frames, paths.cast, paths.character, paths.build, paths.streets,
+    paths.cars, paths.traffic, paths.villagers, paths.weather, paths.models],
+  suites: [{ name: "villagers" }],
+};
 
 export default async function ({ adv, down, ev, go, ok, shot, tap, together, up }) {
   await together();

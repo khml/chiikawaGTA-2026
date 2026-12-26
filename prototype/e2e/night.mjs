@@ -5,6 +5,17 @@ import { DAWN_TIME, DUSK_TIME, NIGHT_TIME } from "../src/daytime.ts";
 import { meadow } from "../src/areas/meadow/area.ts";
 import { spilled } from "./fits.mjs";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES, brief } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.drawing, paths.camera, paths.actions, paths.daylight, paths.home, paths.screens, paths.hud,
+    paths.missions, paths.night, paths.forest, paths.waterProps, paths.scenery, paths.models],
+  suites: [
+    { name: "night" },
+    ...PHONES.map((phone) => ({ name: `night-${phone.join("x")}`, file: "night", phone, brief: brief(phone) })),
+  ],
+};
 
 const { roadside } = meadow;
 

@@ -1,5 +1,14 @@
 // 車で行う依頼のうち、play、errand、quests が遊ばないものを、操作だけで、開始の光から報酬まで行う。
 import { createPilot, watchDamage } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.pilot, paths.layout, paths.driving, paths.errands, paths.missions],
+  suites: ["meadow", "beach", "field", "mountain", "village"].flatMap((id) => [undefined, PHONES[0]].map((phone) => ({
+    name: ["deliver", id, phone?.join("x")].filter(Boolean).join("-"), file: "deliver", phone, hash: `#area=${id}`,
+  }))),
+};
 
 const TITLES = {
   meadow: ["お花のお届け", "大通りタイムトライアル"],

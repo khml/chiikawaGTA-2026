@@ -3,6 +3,13 @@ import * as AREAS from "../src/areas/index.js";
 import { dailiesFor, TYPES } from "../src/daily.ts";
 import { createWorld } from "../src/world.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.drawer, paths.sheet, paths.errands, paths.leisure, paths.screens, paths.daily],
+  suites: byScreen("daily", [undefined, PHONES[0]]),
+};
 
 /** 5つの型がそろうまでの、日付と型の組。 */
 function schedule() {

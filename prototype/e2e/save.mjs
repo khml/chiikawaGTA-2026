@@ -6,6 +6,14 @@ import { join } from "node:path";
 import { CREATURES } from "../src/creatures.ts";
 import { ALL_SPOTS } from "../src/decor.ts";
 import { covered, spilled } from "./fits.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.drawer, paths.sheet, paths.build, paths.crew, paths.home, paths.screens, paths.shopping,
+    paths.save],
+  suites: byScreen("save", [undefined, ...PHONES], { shorten: true }),
+};
 
 const LOAD_TRIES = 120;
 

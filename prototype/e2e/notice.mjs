@@ -3,6 +3,13 @@ import { meadow } from "../src/areas/meadow/area.ts";
 import { RANKS } from "../src/notice-board.ts";
 import { covered, spilled } from "./fits.mjs";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.layout, paths.actions, paths.errands, paths.screens, paths.hud, paths.haul, paths.missions, paths.notice],
+  suites: byScreen("notice", [undefined, ...PHONES], { shorten: true }),
+};
 
 const { notice: BOARD } = meadow;
 const WEEDING = "草むしり";

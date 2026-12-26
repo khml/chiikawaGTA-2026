@@ -2,6 +2,14 @@
 import { createPilot } from "./pilot.mjs";
 import { TIME_TRIAL } from "../src/areas/meadow/time-trial.ts";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.layout, paths.drawer, paths.sheet, paths.driving, paths.screens, paths.streets,
+    paths.boulevard, paths.road],
+  suites: byScreen("boulevard", [undefined, PHONES[0]]),
+};
 
 const { from, to } = meadow.outskirts.reserved.boulevard;
 // 町の車とバスは中央寄りの線を走るので、ぶつからない外側の車線から走り始める。東向きの左は北

@@ -2,6 +2,14 @@
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { NOOKS, PASSAGES } from "../src/areas/meadow/nooks.ts";
 import { NOOK_TOWNS } from "../src/nook-towns.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.drawer, paths.sheet, paths.screens, paths.meadowNooks,
+    paths.nooks],
+  suites: byScreen("nooks", [undefined, ...PHONES]),
+};
 
 export default async function ({ adv, check, down, ev, go, ok, phone, press, reload, shot, tap, touch, up }) {
   const found = () => ev("game.features.get('nooks').book.found.size");

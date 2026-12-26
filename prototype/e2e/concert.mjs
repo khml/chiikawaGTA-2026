@@ -1,5 +1,13 @@
 // 演奏会を、キー（PC）かタッチ（スマートフォン）の操作で、舞台で受けて、押して、報酬まで行う。
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.character, paths.actions, paths.errands, paths.sound, paths.missions, paths.villagers, paths.audio,
+    paths.bgm, paths.action, paths.concert, paths.festival],
+  suites: byScreen("concert", [undefined, PHONES[0], PHONES[2]], { hash: "#area=festival" }),
+};
 
 const PROMPT = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('演奏する')";
 // 曲の時刻は画面の時計で進み、確認が進めるゲームの時間とは合わないので、時計を差し替えて一緒に進める

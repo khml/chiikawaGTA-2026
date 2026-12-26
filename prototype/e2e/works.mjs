@@ -1,6 +1,13 @@
 // 町づくり。箱にお金を入れて建て、乗り、眺め、おうちを広げ、開き直すまでを、実際のキーと指で行う。
 import { BASELINE } from "./budget.mjs";
 import { covered, spilled } from "./fits.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.drawer, paths.sheet, paths.screens, paths.works],
+  suites: byScreen("works", [undefined, ...PHONES], { shorten: true }),
+};
 
 export default async function ({ adv, brief, check, draw, ev, look, middleOf, ok, phone, pressing, reload, shot, tap, use }) {
   const click = pressing({ advance: 0.1 });

@@ -2,6 +2,13 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { createPilot } from "./pilot.mjs";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.camera, paths.drawer, paths.sheet, paths.screens, paths.welcome],
+  suites: byScreen("welcome", [undefined, PHONES[0]]),
+};
 
 const { notice: BOARD, shop: SHOP } = meadow;
 

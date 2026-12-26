@@ -1,4 +1,8 @@
 // このエリアの遊びを、開始から報酬まで確かめる。PCとスマートフォンの画面で実行される。
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("_template");
+
 // 使える道具は e2e/browser.mjs を参照。座標は世界の座標なので、game.area から読む。
 export default async function ({ adv, ev, go, ok, shot }) {
   await ok("このエリアから始まる", "game.area.id==='_template'");

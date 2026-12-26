@@ -1,5 +1,12 @@
 // スマートフォンの操作の案内。出る場面、操作と時間で消えること、「☰」からの見直し、部品との重なり。
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.errands, paths.screens, paths.hud, paths.missions, paths.walkFeel, paths.guide],
+  suites: [...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `guide-${phone.join("x")}`, file: "guide", phone })),
+};
 
 /** 案内が重なってはいけない部品。開いた一覧と数秒の知らせは別に扱う。 */
 const PARTS = "#who-button,#menu-button,#map,#money,#mission-line>span,#stick,#jump,#gas,#pedal,#prompt,#speed,#snack";

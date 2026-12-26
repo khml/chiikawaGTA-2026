@@ -1,6 +1,12 @@
 // 居場所のある4人の住人。話しかけるたびの吹き出しと、頭や屋根に隠れないかを画面写真で確かめる。
 import { NIGHT_TIME } from "../src/daytime.ts";
 import { remarksFor, RESIDENT_VOICES } from "../src/voices.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.layout, paths.cast, paths.character, paths.onFoot, paths.streets, paths.residents],
+  suites: [{ name: "residents" }],
+};
 
 export default async function ({ adv, check, ev, go, shot }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");

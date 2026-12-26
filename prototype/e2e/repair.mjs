@@ -2,6 +2,14 @@
 import { meadow } from "../src/areas/meadow/area.ts";
 import { COVERED, OVERLAPS } from "./compact.mjs";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES, SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.actions, paths.shopping, paths.streets, paths.hud, paths.tuning, paths.action, paths.repair,
+    paths.clothes],
+  suites: [undefined, ...PHONES, ...SCREENS].map((phone) => ({ name: `repair-${phone?.join("x") ?? "pc"}`, file: "repair", phone })),
+};
 
 const { roadside, shop: SHOP } = meadow;
 

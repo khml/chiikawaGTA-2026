@@ -3,6 +3,13 @@ import { SIZES } from "../src/area-sizes.ts";
 import { LANDINGS, nearestOnRiver, onRiver } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.walls, paths.boat, paths.river],
+  suites: byScreen("wide-river", [undefined, PHONES[0]]),
+};
 
 const HOME = { bridge: "meadow" };
 

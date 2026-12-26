@@ -1,5 +1,14 @@
 // エリアの行き来。車、徒歩、仲間連れのそれぞれで、草原から出て戻る。相手のエリアは #to= で受け取る。
 import { PASSAGE_LENGTH, SIDES, TOWN_HALF } from "../src/layout.ts";
+import { paths } from "./paths.mjs";
+import { allAreas } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.walls, paths.drawing, paths.settling, paths.build,
+    paths.driving, paths.onFoot, paths.homes, paths.residents, paths.map, paths.scenery, paths.tourBus],
+  suites: allAreas.filter(({ side, beyond }) => side && !beyond)
+    .map(({ id }) => ({ name: `world-${id}`, file: "world", hash: `#to=${id}` })),
+};
 
 // 草原の広さが変わっても確かめられるよう、草原の端からの距離で決める
 const INSIDE = TOWN_HALF - 7;

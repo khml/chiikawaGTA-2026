@@ -1,5 +1,11 @@
 import { DUSK_TIME, NIGHT_TIME } from "../src/daytime.ts";
 import { LEVELS } from "../src/quality.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.drawing, paths.settling, paths.frames, paths.camera, paths.build, paths.daylight],
+  suites: [{ name: "onstage", phone: [402, 690] }],
+};
 
 // 見えない物を飛ばして描いた絵が、町じゅうの物を計算し直して描いた絵と、1点も違わない。
 const TURNS = 24;

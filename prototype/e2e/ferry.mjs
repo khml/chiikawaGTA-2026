@@ -2,6 +2,14 @@
 import { ferryRoute, standOf } from "../src/ferry.ts";
 import { LANDINGS } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.walls, paths.frames, paths.camera, paths.sheet,
+    paths.actions, paths.crew, paths.screens, paths.boat, paths.ferry, paths.lines, paths.river],
+  suites: byScreen("ferry", [undefined, PHONES[0]]),
+};
 
 export default async function ({ adv, check, cmd, down, drag, ev, middleOf, ok, phone, pressing, scene, shot, until, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

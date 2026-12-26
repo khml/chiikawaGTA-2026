@@ -3,6 +3,14 @@
 import { COUNTER, COURSES } from "../src/areas/mountain/sled.ts";
 import { rampsIn } from "../src/loose.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.walls, paths.frames, paths.camera, paths.character, paths.drawer, paths.sheet, paths.onFoot,
+    paths.screens, paths.sled],
+  suites: byScreen("sled", [undefined, PHONES[0]], { hash: "#area=mountain" }),
+};
 
 export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, press, put, reload, shot, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });

@@ -2,6 +2,13 @@
 import { boardingSpot } from "../src/areas/festival/carousel.ts";
 import { CAROUSEL } from "../src/areas/festival/park.ts";
 import { BOX, WORKS } from "../src/town-works.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.park],
+  suites: byScreen("park", [undefined, PHONES[0], PHONES[2]], { hash: "#area=festival" }),
+};
 
 export default async function ({ adv, ev, go, look, ok, shot, use }) {
   const prompt = "document.getElementById('prompt').textContent";

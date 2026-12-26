@@ -2,6 +2,14 @@
 import { RESIDENT_VOICES } from "../src/voices.ts";
 import { crowding, spilled } from "./fits.mjs";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.frames, paths.actions, paths.errands, paths.kitchen, paths.hud, paths.missions, paths.action,
+    paths.ramen, paths.hunting],
+  suites: byScreen("quests", [undefined, ...PHONES], { shorten: true }),
+};
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // これより遠い場所へは、歩かずに車で向かう

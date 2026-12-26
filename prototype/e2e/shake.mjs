@@ -1,6 +1,14 @@
 // 強くぶつかると画面が短く揺れ、揺れを減らす設定の機器と、メニューを開いている間は揺れない。
 import { door } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.frames, paths.camera, paths.driving, paths.tuning, paths.shake],
+  suites: [{ name: "shake" }],
+  more: [{ name: "shake-390x844", file: "shake", phone: PHONES[0] }],
+};
 
 const road = meadow.roadside("E", "F", 0.3);
 // カメラが、視点の向きの線から外れている距離。揺れは画面の上下左右にだけずらすので、距離の指定によらずに測れる

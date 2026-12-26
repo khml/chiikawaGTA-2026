@@ -1,4 +1,8 @@
 // 草むしり検定の5級を開始から合格まで行い、干し草はこびも最後まで回る。
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("field");
+
 export default async function ({ adv, ev, go, ok, shot, tap }) {
   await ok("野原から始まる", "game.area.id==='field'");
   await ev("game.traffic.cars.length=0");

@@ -1,6 +1,17 @@
 // 車の傷み。見た目の段階、壊れて降りる、直る、依頼の続行と、壊れた案内が出た画面の重なり。
 import { door, inside } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.actions, paths.driving, paths.streets, paths.hud, paths.cars, paths.damage, paths.tuning,
+    paths.shake, paths.exit, paths.repair],
+  suites: [
+    { name: "damage" },
+    ...PHONES.map((phone) => ({ name: `damage-${phone.join("x")}`, file: "damage", phone })),
+  ],
+};
 
 const { roadside, missions: [mission] } = meadow;
 const TIMES = [["day", 0], ["night", 300]];

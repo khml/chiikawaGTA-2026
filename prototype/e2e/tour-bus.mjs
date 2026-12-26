@@ -1,4 +1,13 @@
 // 町めぐりバスに草原で乗り、となりの4つの町で順に降りる。乗り場の案内と、地図からの道案内も見る。
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.layout, paths.settling, paths.frames, paths.drawer, paths.sheet,
+    paths.actions, paths.crew, paths.screens, paths.streets, paths.lines, paths.bus, paths.tourBus],
+  suites: byScreen("tour-bus", [undefined, PHONES[0]]),
+};
+
 export default async function ({ adv, draw, ev, go, ok, phone, pressing, reload, shot, tap, together, until }) {
   const tour = "game.features.get('tour-bus')";
   const bus = `${tour}.bus`;

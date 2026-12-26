@@ -4,6 +4,13 @@ import { NIGHT_TIME } from "../src/daytime.ts";
 import { LANDINGS, nearestOnRiver, onRiver } from "../src/river.ts";
 import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.sheet, paths.errands, paths.screens, paths.villageLife, paths.boat, paths.farm],
+  suites: byScreen("village-life", [undefined, PHONES[0]], { hash: "#area=village" }),
+};
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 

@@ -1,4 +1,10 @@
 import { DUSK_TIME } from "../src/daytime.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.drawing, paths.settling, paths.frames, paths.camera, paths.build, paths.daylight],
+  suites: [{ name: "ahead", phone: [402, 690] }],
+};
 
 // 夕方に描き方が替わっても、シェーダーの出来上がりを待って画面が止まらない。昼のうちに、遊びの裏で頼み終えている。
 // 裏で頼み終えるのに足りる秒数。1つずつ間を空けて頼むので、物の種類の数だけかかる

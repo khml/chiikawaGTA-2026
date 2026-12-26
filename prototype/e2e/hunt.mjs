@@ -1,6 +1,14 @@
 // 討伐を、キー（PC）かタッチ（スマートフォン）の操作だけで、受けて、つついて、報酬まで行う。
 import { tactic } from "./hunter.mjs";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.pilot, paths.walls, paths.actions, paths.errands, paths.action, paths.hunt, paths.hunter, paths.hunting,
+    paths.quests],
+  suites: byScreen("hunt", [undefined, ...PHONES], { hash: "#area=field" }),
+};
 
 const TITLE = "怖いやつの討伐";
 

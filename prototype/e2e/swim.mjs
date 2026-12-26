@@ -1,5 +1,13 @@
 // 海で泳ぐ。浅い所から沖、桟橋からの出入り、浮き輪、ついて来る仲間を、実際のキーと指で確かめる。
 import { beach, rope } from "../src/areas/beach/area.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.walls, paths.frames, paths.camera, paths.cast, paths.character, paths.actions,
+    paths.crew, paths.onFoot, paths.leisure, paths.water, paths.party, paths.action, paths.waterProps, paths.sea],
+  suites: byScreen("swim", [undefined, PHONES[0], PHONES[2]], { prefix: "swim-beach", hash: "#area=beach" }),
+};
 
 const { shoreAt, pier, rental } = beach.sea;
 const WEST = -8;

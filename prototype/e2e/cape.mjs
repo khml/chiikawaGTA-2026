@@ -2,6 +2,13 @@
 // 海の家で買って座り、とうだいから岬を眺める。見つけた記録が開き直しても残ることも確かめる。
 import { ORDER, POOLS, TIP, TRAIL } from "../src/areas/beach/cape.ts";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.water, paths.works, paths.beach],
+  suites: byScreen("cape", [undefined, PHONES[0], PHONES[2]], { prefix: "cape-beach", hash: "#area=beach" }),
+};
 
 export default async function (tools) {
   const { adv, check, draw, ev, look, ok, phone, press, reload, shot, tap } = tools;

@@ -1,4 +1,8 @@
 // お祭り広場の遊び。旗めぐりレースを車で開始から報酬まで走り、風船あつめも最後まで回る。
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("festival");
+
 export default async function ({ adv, ev, go, ok, shot, tap }) {
   await ok("お祭り広場から始まる", "game.area.id==='festival'");
   await ev("game.traffic.cars.length=0");

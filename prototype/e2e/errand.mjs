@@ -1,5 +1,17 @@
 // エリアをまたぐ配達を、車のキー（PC）かタッチ（スマートフォン）の操作だけで、開始から報酬まで行う。
 import { createPilot, watchDamage } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+import { townAreas } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.pilot, paths.errands, paths.missions],
+  long: true,
+  suites: townAreas.filter(({ errand }) => errand)
+    .flatMap(({ id }) => [undefined, PHONES[0], PHONES[2]].map((phone) => ({
+      name: ["errand", id, phone?.join("x")].filter(Boolean).join("-"), file: "errand", phone, hash: `#area=${id}`,
+    }))),
+};
 
 /** takeCar を渡すと、依頼を受けたあと、車へ向かう前に呼ぶ。 */
 export default async function (tools) {

@@ -2,6 +2,15 @@
 import { door } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
 import { TIME_TRIAL as trial } from "../src/areas/meadow/time-trial.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.layout, paths.walls, paths.frames, paths.character, paths.actions, paths.crew,
+    paths.driving, paths.errands, paths.hud, paths.haul, paths.missions, paths.walkFeel, paths.physics,
+    paths.terrain, paths.meal, paths.guide, paths.flying, paths.talents, paths.map],
+  quick: true,
+  suites: [{ name: "mission" }],
+};
 
 const { missions: MISSIONS, roadside } = meadow;
 

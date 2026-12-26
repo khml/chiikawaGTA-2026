@@ -1,4 +1,11 @@
 // ぶつかる、壊れるときの効果音。耳では確かめられないので、鳴らした音の名前の記録を読む。
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.sound, paths.tuning, paths.impactSounds],
+  suites: [{ name: "impact-sound" }],
+};
+
 export default async function ({ adv, check, down, ev, ok, tap, up, wait }) {
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   await tap("KeyQ", "q");

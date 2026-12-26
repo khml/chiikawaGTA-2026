@@ -1,6 +1,14 @@
 // 仲間の自由行動と集合。
 import { door, inside } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.walls, paths.frames, paths.camera, paths.cast, paths.character, paths.build, paths.actions,
+    paths.crew, paths.onFoot, paths.water, paths.hud, paths.party, paths.walkFeel, paths.touch, paths.exit,
+    paths.flying, paths.talents, paths.sea, paths.models],
+  suites: [{ name: "party" }],
+};
 
 const { roadside } = meadow;
 

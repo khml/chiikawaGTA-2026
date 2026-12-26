@@ -1,6 +1,15 @@
 // スマートフォンの案内、地図、運転のボタン。景色を覆う広さと、歩き・依頼中・運転中の収まり、1行の案内。
 import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { SCREENS } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.actions, paths.crew, paths.errands, paths.screens, paths.hud, paths.touch,
+    paths.welcomeFeature],
+  suites: [...SCREENS, [320, 568], [568, 320]].map((phone) => ({ name: `compact-${phone.join("x")}`, file: "compact", phone })),
+  more: [{ name: "compact-pc", file: "compact" }],
+};
 
 /** 覆う広さの上限を約束している、基準の画面の幅。 */
 const BASE_WIDTHS = [390, 750];

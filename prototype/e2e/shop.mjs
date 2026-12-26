@@ -1,6 +1,13 @@
 // 買い物と、その効果、保存。
 import { door, overlap } from "./spots.mjs";
 import { meadow } from "../src/areas/meadow/area.ts";
+import { paths } from "./paths.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.character, paths.drawer, paths.actions, paths.screens, paths.shopping, paths.streets,
+    paths.hud, paths.shop, paths.meal, paths.notice, paths.repair, paths.models],
+  suites: [{ name: "shop" }],
+};
 
 const { roadside, shop: SHOP } = meadow;
 

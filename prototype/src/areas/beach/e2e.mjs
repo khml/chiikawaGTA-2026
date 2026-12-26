@@ -1,5 +1,8 @@
 // 海辺の遊び。貝ひろいを開始から報酬まで行い、うきわのお届けも最後まで回る。夜は宝探し。
 import { createPilot } from "../../../e2e/pilot.mjs";
+import { areaChecks } from "../../../e2e/areas.mjs";
+
+export const checks = areaChecks("beach");
 
 export default async function (tools) {
   const { adv, ev, go, ok, phone, shot } = tools;

@@ -1,4 +1,12 @@
 // 橋のそばの川に舟を浮かべ、同じ所から、4つの季節の昼と夜と雨の川を撮り、浮かぶ物の入れ替わりと描く量を見る。
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.drawing, paths.daylight, paths.riverSeason],
+  suites: byScreen("river-season", [undefined, PHONES[0]]),
+};
+
 const SHOWN = "game.characters[0].object.parent.children.filter(o=>o.name.startsWith('river-')&&o.visible).map(o=>o.name.slice(6)).sort().join()";
 const EXPECTED = {
   spring: ["petal", "glints,lamps,petal"],

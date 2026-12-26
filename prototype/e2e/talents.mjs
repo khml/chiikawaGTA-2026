@@ -1,6 +1,14 @@
 // 得意なことの表示、1体につき1つの依頼を始めて終えるまで、滑空とプロペラの使い分け。
 // 目的地へは、キーかタッチの操作だけで歩く。
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.cast, paths.character, paths.actions, paths.crew, paths.onFoot, paths.errands, paths.talents,
+    paths.markers],
+  suites: byScreen("talents", [undefined, PHONES[0]]),
+};
 
 const NAMES = ["ちいかわ", "ハチワレ", "うさぎ", "モモンガ"];
 const LABELS = ["草を2本ぬき", "お礼が1割増し", "高く跳び速い", "長押しで滑空"];

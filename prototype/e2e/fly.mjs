@@ -2,6 +2,24 @@
 // #limits を付けて開くと使えない場面を、#to= を付けて開くと、4mの高さから描く三角形を budget と同じ基準で測る。
 import budget from "./budget.mjs";
 import { createPilot } from "./pilot.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES, SCREENS } from "./screens.mjs";
+import { townAreas } from "./areas.mjs";
+
+export const checks = {
+  files: [paths.areas, paths.areaSizes, paths.walls, paths.drawing, paths.settling, paths.frames, paths.camera,
+    paths.character, paths.actions, paths.crew, paths.onFoot, paths.shopping, paths.flying, paths.talents],
+  // 高い所からは遠くまで映るので、描く量はリリース前にエリアごとに測る。
+  releaseOnly: ({ name }) => name.startsWith("fly-sky-"),
+  suites: [
+    ...["", "#limits"].flatMap((hash) => byScreen("fly", [undefined, PHONES[0], PHONES[2]], {
+      prefix: hash ? "fly-limits" : "fly", hash,
+    })),
+    ...townAreas.flatMap(({ id }) => byScreen("fly", [undefined, ...SCREENS], {
+      prefix: `fly-sky-${id}`, hash: `#to=${id}`,
+    })),
+  ],
+};
 
 const HEIGHT = "game.characters[game.active].position.y";
 const FLYING = "Boolean(game.flight.flyer)";
