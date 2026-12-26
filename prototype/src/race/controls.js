@@ -7,7 +7,7 @@ export function createControls(driving) {
   const root = document.getElementById("ui");
   const keys = new Set();
   let stick = null;
-  let drift = false;
+  let drift = null;
   let item = false;
   addEventListener("keydown", (event) => {
     keys.add(event.code);
@@ -30,8 +30,9 @@ export function createControls(driving) {
     move(event.clientX);
   });
   pad.addEventListener("pointermove", (event) => stick?.id === event.pointerId && move(event.clientX));
-  for (const type of ["pointerup", "pointercancel"]) {
-    pad.addEventListener(type, () => {
+  for (const type of /** @type {const} */ (["pointerup", "pointercancel"])) {
+    pad.addEventListener(type, (event) => {
+      if (stick?.id !== event.pointerId) return;
       stick = null;
       knob.style.transform = "";
     });
@@ -39,13 +40,22 @@ export function createControls(driving) {
   const button = /** @type {HTMLElement} */ (root.querySelector("#drift"));
   button.addEventListener("pointerdown", (event) => {
     button.setPointerCapture(event.pointerId);
-    drift = true;
+    drift = event.pointerId;
   });
-  for (const type of ["pointerup", "pointercancel"]) button.addEventListener(type, () => (drift = false));
+  for (const type of /** @type {const} */ (["pointerup", "pointercancel"])) button.addEventListener(type, (event) => {
+    if (drift === event.pointerId) drift = null;
+  });
   root.querySelector("#item").addEventListener("pointerdown", () => (item = true));
 
   const held = (...codes) => codes.some((code) => keys.has(code));
   return {
+    clear() {
+      keys.clear();
+      stick = null;
+      knob.style.transform = "";
+      drift = null;
+      item = false;
+    },
     read() {
       const pressed = item;
       item = false;
@@ -53,7 +63,7 @@ export function createControls(driving) {
       const turn = (held("ArrowLeft", "KeyA") ? 1 : 0) - (held("ArrowRight", "KeyD") ? 1 : 0);
       return {
         steer: turn || -(stick?.value ?? 0),
-        drift: drift || held("Space", "ShiftLeft", "ShiftRight"),
+        drift: drift !== null || held("Space", "ShiftLeft", "ShiftRight"),
         brake: held("ArrowDown", "KeyS"),
         item: pressed,
       };

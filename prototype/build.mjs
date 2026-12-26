@@ -205,12 +205,14 @@ async function buildRace() {
   });
   const code = output.outputFiles[0].text;
   const [head, tail] = (await readFile(at("src/race/index.html"), "utf8")).split("<!-- BUNDLE -->");
-  const inline = [...used].map(([name, glb]) => `${JSON.stringify(name)}: Uint8Array.from(atob("${base64(glb)}"), (c) => c.charCodeAt(0))`);
+  // モデルの圧縮が終わる順は毎回違う。通常版と測定依頼版の同梱内容をバイト単位で照合できるようにする。
+  const ordered = [...used].sort(([a], [b]) => a.localeCompare(b, "en"));
+  const inline = ordered.map(([name, glb]) => `${JSON.stringify(name)}: Uint8Array.from(atob("${base64(glb)}"), (c) => c.charCodeAt(0))`);
   await writeFile(at("dist/race.html"), `${head}<script>globalThis.MODELS = {${inline.join(",\n")}};</script>\n<script>${code}</script>${tail}`);
 
   const program = await put("race.js", code);
   const places = {};
-  for (const [name, data] of used) places[name] = await put(basename(name), data);
+  for (const [name, data] of ordered) places[name] = await put(basename(name), data);
   const page = `${head}<script>
 (async () => {
   globalThis.MODELS = {};

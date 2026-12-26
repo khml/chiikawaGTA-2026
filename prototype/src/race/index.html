@@ -63,12 +63,47 @@
     #report th, #report td { padding: 2px 4px; }
   }
   #sound { position: fixed; left: 12px; top: calc(78px + env(safe-area-inset-top)); height: 40px; border-radius: 12px; padding: 0 12px; z-index: 1; }
+  #measure { position: fixed; right: 12px; top: 78px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+  #android-details { margin-top: 8px; font-size: 13px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  #cancelled { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #34251477; z-index: 3; }
+  #cancelled section { position: static; padding: 18px; max-width: 96vw; }
+  #cancelled button { border-radius: 24px; padding: 8px 18px; }
+  #cancelled p { margin: 8px 0 14px; }
+  .android #bench-progress { max-width: 98vw; gap: 8px; font-size: clamp(12px, 3.6vw, 16px); white-space: normal; }
+  .android #bench-progress a { flex-shrink: 0; }
+  .android #report footer { position: sticky; bottom: 0; background: #fffaf0; }
+  .android #report { padding: 10px 12px; }
+  .android #report table { margin: 6px 0; }
+  #pause { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 18px; }
+  #paused { position: fixed; inset: 0; display: grid; place-content: center; background: #30243a88; z-index: 3; }
+  #paused section { position: static; text-align: center; padding: 20px; max-width: 94vw; }
+  #paused .row { margin-top: 16px; }
+  .android #ui:has(#coach:not([hidden])) ~ #sound { display: none; }
+  .android #coach { top: 74px; }
+  .android #result { z-index: 2; max-height: calc(100vh - 16px); overflow: auto; touch-action: pan-y; }
+  @media (max-height: 350px) {
+    .android #coach { width: min(55vw, 480px); top: 62px; font-size: 13px; padding: 4px 8px; }
+    .android #howto { line-height: 1.25; }
+    .android #title .row button { padding: 6px 10px; }
+  }
+  @media (max-width: 359px) {
+    .android #pause { font-size: 14px; padding: 8px; }
+    .android #steer { left: 6px; }
+    .android #drift { right: 6px; }
+    .android .row button, .android .courses button { padding: 8px 12px; }
+  }
   [hidden] { display: none !important; }
   #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
 </style>
 </head>
 <body>
+<div id="paused" hidden role="dialog" aria-modal="true" aria-labelledby="paused-label">
+  <section class="panel"><h2 id="paused-label">ひとやすみ</h2>
+    <div class="row"><button id="continue" class="big" type="button">続ける</button><button id="quit" type="button">コースを選ぶ</button></div>
+  </section>
+</div>
 <div id="ui" hidden>
+  <button id="pause" type="button" hidden>休む</button>
   <div id="lines" hidden></div>
   <div id="time" class="panel">0.00</div>
   <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
@@ -79,17 +114,23 @@
   <div id="steer" aria-label="ハンドル"><div id="knob"></div></div>
   <button id="drift" type="button">ドリフト</button>
 </div>
-<div id="title" hidden><h1>くさはらグランプリ</h1><div id="howto" class="panel">
+<div id="title" hidden><h1>くさはらグランプリ</h1><button type="button" id="measure" hidden>速さを測る</button><div id="howto" class="panel">
   <div class="key-only"><kbd>←</kbd><kbd>→</kbd> ハンドル　<kbd>Space</kbd> ドリフト　<kbd>E</kbd> アイテム　<kbd>↓</kbd> ブレーキ<br>メニューは <kbd>←</kbd><kbd>→</kbd> で選んで <kbd>Enter</kbd></div>
   <div class="touch-only">左下の丸でハンドル、右下でドリフト、左上の枠でアイテム</div>
   <div>アクセルは自動。曲がりながらドリフトして離すと、ダッシュする</div>
 </div><div class="row"><button id="begin" class="big" type="button">はじめる</button><button id="practice" type="button">れんしゅう</button><button id="help-toggle" type="button"></button></div></div>
 <div id="select" hidden><div class="panel" style="position: static">コースを選ぶ</div><div class="courses" id="courses"></div></div>
 <button id="sound" type="button">音あり</button>
+<div id="cancelled" hidden>
+  <section class="panel"><h2>測定を中断しました</h2><p>今回の結果は無効です</p>
+    <div class="row"><button type="button" id="retry">もう一度測る</button><a class="play" href="?play">レースで遊ぶ</a></div>
+  </section>
+</div>
 <div id="bench-progress" class="panel" hidden><span role="status"></span><a class="play" href="?play">レースで遊ぶ</a></div>
 <div id="bench" hidden>
   <section class="panel" id="report" aria-labelledby="bench-title">
     <header><h2 id="bench-title">測定結果</h2><strong></strong></header>
+    <p id="android-details" hidden></p>
     <table>
       <thead><tr><th>コース</th><th>平均 fps</th><th>遅い所 fps</th></tr></thead>
       <tbody></tbody>

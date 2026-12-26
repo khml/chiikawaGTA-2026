@@ -1,4 +1,4 @@
-import { reportText } from "./bench.ts";
+import { androidDetails, reportText } from "./bench.ts";
 
 /** 配布先のHTTPではClipboard APIを使えない。自動コピーができなくても全文を選択したままにする。 */
 async function copy(box) {
@@ -21,20 +21,25 @@ async function copy(box) {
   }
 }
 
-export function showReport(title, samples) {
+export function showReport(title, samples, info = null) {
   const report = document.getElementById("bench");
   const table = report.querySelector("tbody");
   const box = report.querySelector("textarea");
   const button = report.querySelector("button");
   const status = report.querySelector('[role="status"]');
-  report.querySelector("strong").textContent = `表題まで ${title}秒`;
+  report.querySelector("strong").textContent = info ? `ゲームの読み込み ${title}秒（参考）` : `表題まで ${title}秒`;
+  if (info) {
+    const details = document.getElementById("android-details");
+    details.textContent = androidDetails(info);
+    details.hidden = false;
+  }
   for (const { name, mean, slow } of samples) {
     const row = table.insertRow();
     row.insertCell().textContent = name;
     row.insertCell().textContent = mean;
     row.insertCell().textContent = slow;
   }
-  box.value = reportText(title, samples);
+  box.value = reportText(title, samples, info);
   button.addEventListener("click", async () => {
     const copied = await copy(box);
     box.hidden = copied;

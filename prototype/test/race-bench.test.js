@@ -30,3 +30,12 @@ test("コピーする文章は起動時間の桁を保ち、コースごとの�
     { name: "はまべ", mean: "59.8", slow: "30.0" },
   ]), "くさはらグランプリ\n表題まで 5.001秒\nくさはら　平均 40.0fps　遅い所 29.9fps\nはまべ　平均 59.8fps　遅い所 30.0fps");
 });
+
+test("Androidのコピーには版と測定条件を添え、全体の起動時間と紛らわしい表現を避ける", () => {
+  const info = { version: "3.1.2-bench", android: "15", model: "A", webView: "141.0", renderer: "WebGL 2" };
+  const cold = reportText("0.810", [], { ...info, processMs: 1753 });
+  assert.match(cold, /3\.1\.2-bench　A\nAndroid 15　WebView 141\.0\nWebGL 2　各コース 準備0\.5秒・測定8秒/);
+  assert.match(cold, /プロセス開始から 1\.753秒（参考）\nゲームの読み込み 0\.810秒（参考）/);
+  assert.doesNotMatch(cold, /表題まで/);
+  assert.match(reportText("0.650", [], info), /プロセス開始から 今回の記録なし/);
+});

@@ -44,7 +44,8 @@ export function createSound(storage: Pick<Storage, "getItem" | "setItem"> | null
     getItem: (key: string) => storage.getItem(`race:${key}`),
     setItem: (key: string, value: string) => storage.setItem(`race:${key}`, value),
   };
-  const audio = createAudio({ Context: globalThis.AudioContext, storage: own, isHidden: () => document.hidden });
+  let paused = false;
+  const audio = createAudio({ Context: globalThis.AudioContext, storage: own, isHidden: () => paused || document.hidden });
   const music = createLoopPlayer(audio, { race: TUNE });
   // 画面なしの確認は、耳の代わりにこれを読む
   const log: Cue[] = [];
@@ -54,6 +55,10 @@ export function createSound(storage: Pick<Storage, "getItem" | "setItem"> | null
     get on() { return audio.on; },
     start: () => audio.start(),
     showHidden: () => audio.showHidden(),
+    pause(value: boolean) {
+      paused = value;
+      audio.showHidden();
+    },
     toggle: () => audio.toggle(),
     step: (playing: boolean) => music.step(playing ? "race" : null, 0.4),
     play(cue: Cue) {

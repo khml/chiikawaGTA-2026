@@ -14,3 +14,7 @@ node_modules/
 /*.zip
 /prototype/test-results/
 /prototype/measure-results/
+# レースの署名専用ディレクトリは鍵とパスフレーズの両方を除外する
+/.private/
+/android/private/
+/android/.private/
