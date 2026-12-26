@@ -15,10 +15,10 @@ import { townTemplate } from "./feature-files.mjs";
 import { breakdown } from "./breakdown.mjs";
 
 // npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
-const [target, ...rest] = process.argv.slice(2);
-const androidTown = target === "--android-town";
-if (androidTown && rest.length) throw new Error("--android-town に追加エリアは指定できません");
-const extra = androidTown ? undefined : target;
+const args = process.argv.slice(2);
+const androidTown = args.includes("--android-town");
+if (androidTown && args.length !== 1) throw new Error("--android-town は単独で指定してください");
+const extra = androidTown ? undefined : args[0];
 
 const at = (path) => new URL(path, import.meta.url);
 
