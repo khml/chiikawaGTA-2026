@@ -11,17 +11,23 @@
   canvas { display: block; }
   .panel { position: fixed; background: #fffaf0e6; border: 3px solid #5b4636; border-radius: 14px; padding: 6px 14px; }
   #time { right: 12px; top: calc(12px + env(safe-area-inset-top)); }
+  #place-lap { right: 12px; top: calc(62px + env(safe-area-inset-top)); display: flex; gap: 10px; }
+  #result { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; min-width: 260px; padding: 14px 22px; }
+  #result ol { margin: 8px 0 10px 24px; text-align: left; }
+  #result a { display: inline-block; color: inherit; border: 3px solid #5b4636; border-radius: 12px; padding: 6px 18px; text-decoration: none; background: #f9d977; }
   #steer { position: fixed; left: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 180px; height: 84px; border-radius: 42px; background: #fffaf0aa; border: 3px solid #5b4636; touch-action: none; }
   #knob { position: absolute; left: 57px; top: 6px; width: 66px; height: 66px; border-radius: 50%; background: #f29b7a; pointer-events: none; }
   button { font: inherit; color: inherit; background: #fffaf0e6; border: 3px solid #5b4636; touch-action: none; }
   #drift { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; }
   #item { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-width: 84px; height: 56px; border-radius: 14px; }
-  #notice { position: fixed; inset: 0; display: grid; place-content: center; font-size: 24px; pointer-events: none; }
+  #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="ui">
   <div id="time" class="panel">0.00</div>
+  <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
+  <div id="result" class="panel" hidden><h2 id="place"></h2><ol id="order"></ol><a href="">もう一度</a></div>
   <button id="item" type="button">―</button>
   <div id="steer" aria-label="ハンドル"><div id="knob"></div></div>
   <button id="drift" type="button">ドリフト</button>
