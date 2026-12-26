@@ -1,8 +1,8 @@
 # デプロイの手順
 
-アプリの名前は、いつも `chiikawagta` にする。進み具合はブラウザがアドレス（ポートを含む）ごとに残すので、同じ名前のまま差し替えれば、新しい版でも続きから遊べる。
+町の通常版は `chiikawagta`、町の測定版は `chiikawagta-bench`、レースは `kusahara-gp` で配る。進み具合はブラウザがアドレス（ポートを含む）ごとに残すので、同じ名前のまま差し替えれば、新しい版でも続きから遊べる。
 
-`deploy.sh` は、ビルドして、`Dockerfile`、`nginx.conf`、`dist/site/`（`site` という名前）を一時フォルダーに集め、`apcli deploy up` に渡す。作業ツリーに未コミットの変更があると出さない。`<profile名>` は自分のprofileを指定する（`APCLI_PROFILE` でもよい）。
+`deploy.sh` は、ビルドして、`Dockerfile`、`nginx.conf`、町の `dist/site/` またはレースの `dist/race-site/`（どちらも `site` という名前）を一時フォルダーに集め、`apcli deploy up` に渡す。作業ツリーに未コミットの変更があると出さない。`<profile名>` は自分のprofileを指定する（`APCLI_PROFILE` でもよい）。
 
 以前は、所属 `etc` の `chiikawa-town` という名前で出していた。所属をまたぐ差し替えはできないので、`chiikawagta` の最初の1回は `--first` で出す。アドレスが変わるため、遊んだ記録は下の「期限を延ばす」にある書き出しで移す。古い版は、新しい版が動くことを確かめるまで残し、利用者に確かめてから消す。
 
@@ -39,7 +39,20 @@ node deploy/keep.mjs before http://<アドレス>/ <新しいフォルダー>
 node deploy/keep.mjs after http://<アドレス>/ <同じフォルダー>
 ```
 
-## 速さの測定をお願いするとき
+## レースを配るとき
+
+```sh
+prototype/deploy/deploy.sh --race --bench <profile名>  # スマートフォンでの測定をお願いするとき
+prototype/deploy/deploy.sh --race <profile名>          # 通常のレース
+```
+
+どちらもレース用の `kusahara-gp` を同じアドレスで差し替える。初回はprofile名の前に `--first` を付ける。町の2つのアプリには触れない。
+
+測定を頼むときは `--race --bench` で配り、ポータルの入口をそのまま渡す。開くと自動で4コースを走る。結果が出たら「結果をコピー」で起動時間と4コースの数値をまとめて貼り付けられる。自動コピーが使えないときは、選択された欄を長押ししてコピーする。結果は自動送信しない。
+
+測定中や結果画面から「レースで遊ぶ」で表題へ移れる。直接遊ぶ場合は `/?play` を開く。通常版でも `/bench.html` で測定できる。
+
+## 町の速さの測定をお願いするとき
 
 ```sh
 prototype/deploy/deploy.sh --bench --first <profile名>   # 初回

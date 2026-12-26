@@ -222,10 +222,13 @@ async function buildRace() {
 })();
 </script>${tail}`;
   await writeFile(new URL("index.html", site), page);
-  // 速さを測ってもらうときに、アドレスへ文字を足してもらわなくて済むようにする
-  await writeFile(new URL("bench.html", site), page
-    .replace("<head>", '<head><script>if (!location.hash) history.replaceState(null, "", "#bench")</script>')
-    .replace("くさはらグランプリ</title>", "くさはらグランプリ 速さの測定</title>"));
+  // 測定版を入口にしたときも「レースで遊ぶ」から測定に戻らないようにする
+  await writeFile(new URL("bench.html", site), page.replace("</title>", `</title><script>
+if (!new URLSearchParams(location.search).has("play")) {
+  if (!location.hash) history.replaceState(null, "", "#bench");
+  if (new URLSearchParams(location.hash.slice(1)).has("bench")) document.title += " 速さの測定";
+}
+</script>`));
   console.log(`dist/race-site/ プログラムは圧縮して ${Math.ceil(gzipSync(code).length / 1024)} KiB`);
 }
 

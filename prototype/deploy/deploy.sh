@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 決まった名前のアプリを差し替えて出し、アドレスと進み具合の記録を保つ。手順の説明は README.md。
-#   deploy.sh [--bench] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
+#   deploy.sh [--race] [--bench] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
 #   --bench は、開くだけで速さの測定が始まる版を、別のアプリとして出す。BENCH=sharp のように、測る組を選べる
-#   --race は、町とは別のアプリのレースを出す。/bench.html を開くと速さの測定が始まる
+#   --race はレースを出す。--race --bench なら同じレースの入口で自動測定を始める
 #   TTL=3d deploy.sh agent-a                        期限を指定する
 set -euo pipefail
 
@@ -10,16 +10,24 @@ set -euo pipefail
 APP=chiikawagta
 PROJECT=chiikawagta
 
-bench=
-if [ "${1:-}" = --bench ]; then
-  # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
-  bench=${BENCH:-why}; APP=$APP-bench; shift
-  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp|rain) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp、rain のどれかにしてください" >&2; exit 2 ;; esac
-fi
+race=
+measure=
+while [ "${1:-}" = --race ] || [ "${1:-}" = --bench ]; do
+  case "$1" in
+    --race) race=yes ;;
+    --bench) measure=yes ;;
+  esac
+  shift
+done
 
 built=dist/site
-if [ "${1:-}" = --race ]; then
-  APP=kusahara-gp; built=dist/race-site; shift
+if [ -n "$race" ]; then
+  APP=kusahara-gp
+  built=dist/race-site
+elif [ -n "$measure" ]; then
+  # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
+  bench=${BENCH:-why}; APP=$APP-bench
+  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp|rain) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp、rain のどれかにしてください" >&2; exit 2 ;; esac
 fi
 
 mode=replace
@@ -27,6 +35,10 @@ case "${1:-}" in
   --first) mode=first; shift ;;
   --dry-run) mode=dry-run; shift ;;
 esac
+if [ "$#" -gt 1 ] || [[ "${1:-}" = --* ]]; then
+  echo "使い方: deploy.sh [--race] [--bench] [--first | --dry-run] [profile名]" >&2
+  exit 2
+fi
 profile="${1:-${APCLI_PROFILE:-}}"
 if [ "$mode" != dry-run ] && [ -z "$profile" ]; then
   echo "profile名を、引数か APCLI_PROFILE で指定してください" >&2
@@ -45,7 +57,10 @@ npm run -s build
 work=$(mktemp -d)
 cp deploy/Dockerfile deploy/nginx.conf "$work/"
 cp -r "$built" "$work/site"
-if [ -n "$bench" ]; then
+if [ -n "$measure" ] && [ -n "$race" ]; then
+  # 測定を頼むときだけ入口を差し替え、ビルド済みの通常版には触らない
+  cp "$work/site/bench.html" "$work/site/index.html"
+elif [ -n "$measure" ]; then
   sed -i '0,/<head>/s//<head><script>if (!location.hash) history.replaceState(null, "", "#bench='"$bench"'")<\/script>/; s/<title>[^<]*/<title>ちいかわタウン 速さの測定/' "$work/site/index.html"
   grep -q '#bench='"$bench"'")</script>' "$work/site/index.html" || { echo "測定を始める印を入れられませんでした" >&2; exit 1; }
 fi
