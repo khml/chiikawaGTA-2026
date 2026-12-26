@@ -44,6 +44,12 @@ python3 verify_apk.py
 - `buildTown` が `prototype/` で `npm run build -- --android-town` を呼び、通常の `dist/site/` と同じ町を専用の `dist/android-town/site/` に作る。`stageDebugTown` はそこから `town/` に同期する。ブラウザ版とレース版の出力は書き換えない。
 - `verify_apk.py` は同じビルドの配布元を使用する。署名の有効性、ID、起動画面、要求権限と全20ファイルの名前・内容を調べ、APKのSHA-256を表示する。署名者の本人確認や端末での動作は別途確認する。
 
+## 試作情報の扱い
+
+共通の `TownWebActivity` が町の読み込みと再試行を担当する。試作用の起動画面、ショートカット、描画の記録は `src/debug/` に置く。
+試作情報を開くだけなら前回の記録を残す。起動を選ぶと記録を消し、描画方式が確定するまで「起動未確認」とする。Android側のエラーで「もう一度開く」を押すと、同じ方式で起動する。
+`RendererProbeTest` で読み込みが長引いた場合、休止と復帰、同じページの再読込、起動失敗を検査する。
+
 ## 読み込みの検査
 
 起動先は `https://appassets.androidplatform.net/assets/town/index.html`。WebViewAssetLoaderがAPKの中から応答する。通常は `#renderer=webgl` を付け、自動選択では外す。URLを外部から受け取らず、通信権限とJavaScriptから端末を操作するブリッジは持たない。

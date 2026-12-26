@@ -10,13 +10,15 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
 
-class TownActivity : Activity() {
+abstract class TownWebActivity : Activity() {
+    protected enum class Mode(val url: String) { WEBGL(TownUrl.WEBGL), AUTO(TownUrl.INDEX) }
+
+    private lateinit var surface: FrameLayout
     private var town: WebView? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val surface = FrameLayout(this)
+        surface = FrameLayout(this)
         if (Build.VERSION.SDK_INT >= 30) {
             if (Build.VERSION.SDK_INT < 35) {
                 @Suppress("DEPRECATION")
@@ -28,10 +30,18 @@ class TownActivity : Activity() {
                 WindowInsets.CONSUMED
             }
         }
+        setContentView(surface)
+    }
+
+    protected open fun onTownInvalidated() = Unit
+    protected open fun onTownLoaded(view: WebView, mode: Mode) = Unit
+
+    @SuppressLint("SetJavaScriptEnabled")
+    protected fun openTown(mode: Mode) {
+        onTownInvalidated()
         val view = WebView(this)
         town = view
         surface.addView(view)
-        setContentView(surface)
         view.settings.apply {
             // 同梱したプログラムと、町の端末内セーブにだけ使う。
             javaScriptEnabled = true
@@ -42,17 +52,24 @@ class TownActivity : Activity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             cacheMode = WebSettings.LOAD_NO_CACHE
         }
-        val preview = Preview(this)
-        view.webViewClient = TownClient(assets, preview::observe, ::showError)
-        preview.start(view)
+        view.webViewClient = TownClient(
+            assets,
+            onReload = { if (town === view) onTownInvalidated() },
+            pageReady = { url ->
+                if (town === view && url == mode.url && view.url == url) onTownLoaded(view, mode)
+            },
+            onFailure = { reason -> if (town === view) showError(reason, mode) },
+        )
+        view.loadUrl(mode.url)
     }
 
-    private fun showError(reason: String) {
-        if (isFinishing || isDestroyed || town == null) return
+    private fun showError(reason: String, mode: Mode) {
+        onTownInvalidated()
         releaseView()
+        if (isFinishing || isDestroyed) return
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.load_failed, reason))
-            .setPositiveButton(R.string.retry) { _, _ -> recreate() }
+            .setPositiveButton(R.string.retry) { _, _ -> openTown(mode) }
             .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
             .setOnCancelListener { finish() }
             .show()
@@ -71,7 +88,7 @@ class TownActivity : Activity() {
     private fun releaseView() {
         val view = town ?: return
         town = null
-        (view.parent as? FrameLayout)?.removeView(view)
+        surface.removeView(view)
         view.destroy()
     }
 

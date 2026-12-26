@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ちいかわタウン（試作）</string>
+    <string name="app_name">ちいかわタウン</string>
     <string name="load_failed">町を開けませんでした。\n%1$s</string>
     <string name="renderer_gone">町の描画が中断されました。</string>
     <string name="retry">もう一度開く</string>

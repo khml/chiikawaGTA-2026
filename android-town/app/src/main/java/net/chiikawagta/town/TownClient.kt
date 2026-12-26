@@ -1,6 +1,7 @@
 package net.chiikawagta.town
 
 import android.content.res.AssetManager
+import android.graphics.Bitmap
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -12,10 +13,13 @@ import java.io.IOException
 
 internal class TownClient(
     private val assets: AssetManager,
-    private val pageReady: (WebView, String) -> Unit,
+    private val onReload: () -> Unit,
+    private val pageReady: (String) -> Unit,
     private val onFailure: (String) -> Unit,
 ) : WebViewClient() {
-    override fun onPageFinished(view: WebView, url: String) = pageReady(view, url)
+    override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = onReload()
+
+    override fun onPageFinished(view: WebView, url: String) = pageReady(url)
 
     private val loader = WebViewAssetLoader.Builder()
         .setDomain(TownUrl.HOST)
@@ -23,7 +27,7 @@ internal class TownClient(
         .build()
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-        !request.isForMainFrame || request.method != "GET" || !TownUrl.isPage(request.url.toString())
+        !request.isForMainFrame || !TownUrl.accepts(request.url.toString(), request.method, mainFrame = true)
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
         if (!TownUrl.accepts(request.url.toString(), request.method, request.isForMainFrame)) {
