@@ -27,3 +27,10 @@ for (const def of COURSES) {
     }
   });
 }
+
+test("4コースは、道の形がそれぞれ違う", () => {
+  assert.equal(COURSES.length, 4);
+  assert.equal(new Set(COURSES.map((def) => JSON.stringify(def.points))).size, 4);
+  const lengths = COURSES.map((def) => Math.round(createCourse(def).length / 10));
+  assert.equal(new Set(lengths).size, 4);
+});

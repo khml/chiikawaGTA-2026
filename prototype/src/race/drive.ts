@@ -16,6 +16,8 @@ const ROUGH = 0.55;
 const SLOW = 0.45;
 /** 道の端からこれより外へは出られない。 */
 export const VERGE = 7;
+export const JUMP_SPEED = 6.5;
+const GRAVITY = 18;
 
 export interface Kart {
   x: number; z: number; heading: number; speed: number;
@@ -25,19 +27,22 @@ export interface Kart {
   /** ダッシュ、遅くなる、の残り秒数。 */
   boost: number;
   slow: number;
+  /** 地面からの高さと、上への速さ。 */
+  y: number;
+  vy: number;
 }
 /** steer は左が正で -1〜1。 */
 export interface KartInput { steer: number; drift?: boolean; brake?: boolean; pace?: number }
 
 export const createKart = ({ x, z, heading }: { x: number; z: number; heading: number }): Kart =>
-  ({ x, z, heading, speed: 0, drift: 0, charge: 0, boost: 0, slow: 0 });
+  ({ x, z, heading, speed: 0, drift: 0, charge: 0, boost: 0, slow: 0, y: 0, vy: 0 });
 
 export const driftLevel = (charge: number) => DRIFT_LEVELS.filter((seconds) => charge >= seconds).length;
 
 export function stepKart(kart: Kart, input: KartInput, course: Course, dt: number): Kart {
   const next = { ...kart };
   const steer = Math.max(-1, Math.min(1, input.steer));
-  if (!next.drift && input.drift && Math.abs(steer) >= DRIFT_MIN_STEER && next.speed >= DRIFT_MIN_SPEED) {
+  if (!next.drift && !next.y && input.drift && Math.abs(steer) >= DRIFT_MIN_STEER && next.speed >= DRIFT_MIN_SPEED) {
     next.drift = Math.sign(steer);
     next.charge = 0;
   } else if (next.drift && (!input.drift || next.speed < DRIFT_MIN_SPEED)) {
@@ -48,8 +53,8 @@ export function stepKart(kart: Kart, input: KartInput, course: Course, dt: numbe
   }
   if (next.drift) next.charge += dt;
 
-  const { side } = course.locate(next.x, next.z);
-  const rough = Math.abs(side) > course.half && !next.boost;
+  const { s, side } = course.locate(next.x, next.z);
+  const rough = Math.abs(side) > course.half && !next.boost && !next.y;
   const top = (next.boost ? BOOST_SPEED : TOP_SPEED * (input.pace ?? 1)) * (rough ? ROUGH : 1) * (next.slow ? SLOW : 1);
   const target = input.brake ? 0 : top;
   const rate = next.speed > target ? (input.brake ? BRAKE : ACCEL) : next.boost ? BOOST_ACCEL : ACCEL;
@@ -68,6 +73,14 @@ export function stepKart(kart: Kart, input: KartInput, course: Course, dt: numbe
     next.x = edge.x;
     next.z = edge.z;
     next.speed *= 0.9;
+  }
+  if (!next.y && course.jumps?.some((jump) => s < jump && now.s >= jump && now.s - s < 5)) {
+    next.vy = JUMP_SPEED * Math.min(1, next.speed / TOP_SPEED);
+  }
+  if (next.y || next.vy) {
+    next.vy -= GRAVITY * dt;
+    next.y = Math.max(0, next.y + next.vy * dt);
+    if (!next.y) next.vy = 0;
   }
   next.boost = Math.max(0, next.boost - dt);
   next.slow = Math.max(0, next.slow - dt);

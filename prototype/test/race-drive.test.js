@@ -43,3 +43,16 @@ test("道の外では遅くなる", () => {
   for (let t = 0; t < 3; t += 1 / 60) kart = stepKart(kart, { steer: 0 }, narrow, 1 / 60);
   assert.ok(kart.speed < TOP_SPEED * 0.7);
 });
+
+test("ジャンプ台を越えると跳び、着地してそのまま走り続ける", () => {
+  const course = createCourse({ id: "j", name: "台", half: 1000, start: 0, jumps: [60], points: [[0, 500], [500, 0], [0, -500], [-500, 0]] });
+  let kart = createKart(course.at(20));
+  let highest = 0;
+  for (let i = 0; i < 360; i++) {
+    kart = stepKart(kart, { steer: 0 }, course, 1 / 60);
+    highest = Math.max(highest, kart.y);
+  }
+  assert.ok(highest > 0.8);
+  assert.equal(kart.y, 0);
+  assert.equal(kart.speed, TOP_SPEED);
+});
