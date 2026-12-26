@@ -70,3 +70,50 @@ await check("指2本で操作中に戻ると車と時計が止まり、続ける
   assert.equal(await ev("race.screen"), "select");
   assert.ok(await ev("raceHost.back() && race.screen === 'title'"));
 });
+
+const messaging = `
+  window.RaceStartup = {
+    postMessage(request) {
+      if (request !== "title" || race.karts.length !== 4 || race.screen !== "title") throw Error("表題の描画前");
+      const processMs = sessionStorage.attempted ? undefined : 1720;
+      sessionStorage.attempted = "yes";
+      this.onmessage({ data: JSON.stringify({ version: "3.1.2-bench", android: "15", model: "試験", webView: "141", processMs }) });
+    }
+  };
+`;
+
+await check("自動測定を中断すると結果を無効にし、再測定で起動値を使い回さない", "bench.html", async ({ ev, cmd, until }) => {
+  await until("window.race?.screen === 'race'");
+  assert.equal(await ev("sessionStorage.attempted"), "yes", "起動通知がAndroidに届く");
+  await ev("raceHost.interrupt()");
+  assert.ok(await ev("!document.getElementById('cancelled').hidden && document.getElementById('bench').hidden"));
+  await ev("document.getElementById('retry').click()");
+  await until("window.race?.screen === 'race'");
+  await until("window.race?.screen === 'bench' && !document.getElementById('bench').hidden", 180);
+  const text = await ev("document.querySelector('#report textarea').value");
+  assert.match(text, /3\.1\.2-bench　試験/);
+  assert.match(text, /プロセス開始から 今回の記録なし/);
+  assert.match(text, /ゲームの読み込み [\d.]+秒/);
+  assert.deepEqual([...text.matchAll(/^(.+)　平均 [\d.]+fps　遅い所 [\d.]+fps$/gm)].map((m) => m[1]), ["くさはら", "はまべ", "もりのみち", "ゆきやま"]);
+  await cmd("Browser.grantPermissions", { origin: await ev("location.origin"), permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+  await ev("document.querySelector('#report button').click()");
+  await until("document.querySelector('#report [role=status]').textContent.includes('コピーしました')");
+  assert.equal(await ev("navigator.clipboard.readText()"), text);
+  await ev(`Object.defineProperty(navigator, "clipboard", { value: {writeText: async () => {throw Error()} } });
+    document.execCommand = () => false; document.querySelector("#report button").click();`);
+  await until("document.querySelector('#report [role=status]').textContent.includes('長押し')");
+  assert.equal(await ev("(() => { const box = document.activeElement; return box.value.slice(box.selectionStart, box.selectionEnd); })()"), text);
+  await ev("document.querySelector('#report a').click()");
+  await until("window.race?.screen === 'title' && location.search === '?play'");
+  await ev("document.getElementById('measure').click()");
+  await until("window.race?.screen === 'race'");
+  await ev("document.querySelector('#bench-progress a').click()");
+  await until("window.race?.screen === 'title' && location.search === '?play'");
+}, messaging);
+
+const model = [...files.keys()].find((name) => name.endsWith(".glb"));
+files.delete(model);
+await check("モデルを取得できない場合は不足したファイルを表示する", "index.html", async ({ ev, until }) => {
+  await until("document.getElementById('notice')?.textContent.includes('読めません')");
+  assert.ok(await ev("document.getElementById('notice').textContent.includes(" + JSON.stringify(model.split("/").pop()) + ")"));
+});

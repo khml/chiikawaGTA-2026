@@ -1,7 +1,11 @@
 package jp.kusahara.gp
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
+import android.os.Process
+import android.os.SystemClock
 import android.view.Gravity
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -13,12 +17,22 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 
 class RaceActivity : ComponentActivity() {
+    companion object {
+        private val firstActivity = AtomicBoolean(true)
+    }
+
+    private val launch = Launch(firstActivity.getAndSet(false))
     private lateinit var game: WebView
     private var unavailable = false
 
@@ -50,6 +64,10 @@ class RaceActivity : ComponentActivity() {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         game.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                launch.navigate()
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 unavailable = true
                 frame.removeView(view)
@@ -84,13 +102,47 @@ class RaceActivity : ComponentActivity() {
                 }
             }
         })
-        game.loadUrl(RaceSite.PLAY)
+        listenForTitle()
+        val prefs = getSharedPreferences("race", MODE_PRIVATE)
+        val page = firstPage(BuildConfig.MEASURE_FIRST, BuildConfig.VERSION_CODE, prefs.getInt("attempt", 0))
+        // 途中で閉じても、次に遊ぶときは表題へ進める。
+        if (page == RaceSite.MEASURE) prefs.edit { putInt("attempt", BuildConfig.VERSION_CODE) }
+        game.loadUrl(page)
+    }
+
+    private fun listenForTitle() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        WebViewCompat.addWebMessageListener(game, "RaceStartup", setOf(RaceSite.ORIGIN)) { view, message, _, main, reply ->
+            if (!main || message.data != "title" || !RaceSite.page(view.url.orEmpty())) return@addWebMessageListener
+            val page = view.url
+            // HTMLの読み込み後もモデルの展開と描画が続く。4台を描いたフレームを表示できるまで待つ。
+            view.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) {
+                    view.postOnAnimation {
+                        if (isDestroyed || unavailable || view.url != page) return@postOnAnimation
+                        val millis = launch.processMillis(SystemClock.elapsedRealtime(), Process.getStartElapsedRealtime())
+                        if (millis != null) reportFullyDrawn()
+                        val details = JSONObject()
+                            .put("version", BuildConfig.VERSION_NAME)
+                            .put("android", Build.VERSION.RELEASE)
+                            .put("webView", WebView.getCurrentWebViewPackage()?.versionName ?: "不明")
+                            .put("model", Build.MODEL)
+                            .put("processMs", millis)
+                            .put("interrupted", launch.interrupted)
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                            reply.postMessage(details.toString())
+                        }
+                    }
+                }
+            })
+        }
     }
 
     private fun failure(status: Int, reason: String) =
         WebResourceResponse("text/plain", "utf-8", status, reason, emptyMap(), null)
 
     override fun onPause() {
+        launch.interrupt()
         if (!unavailable) {
             game.evaluateJavascript("window.raceHost?.interrupt()", null)
             game.onPause()

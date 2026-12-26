@@ -2,15 +2,22 @@ plugins {
     id 'com.android.application' version '9.0.1'
 }
 
+def requestBench = providers.gradleProperty("benchmark").getOrElse("false")
+if (!(requestBench in ["true", "false"])) throw new GradleException("benchmark must be true or false")
+def buildNumber = providers.gradleProperty("raceVersion").getOrElse("1").toInteger()
+if (buildNumber < 1) throw new GradleException("raceVersion must be positive")
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = 'jp.kusahara.gp'
     compileSdk = 36
     defaultConfig {
         applicationId = 'jp.kusahara.gp'
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = '3.1.0'
+        versionCode = buildNumber
+        versionName = "3.1.${buildNumber}" + (requestBench == "true" ? "-bench" : "")
+        buildConfigField 'boolean', 'MEASURE_FIRST', requestBench
     }
     buildTypes {
         debug { applicationIdSuffix = '.debug' }
@@ -20,7 +27,7 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
-    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.core:core-ktx:1.17.0'
     implementation 'androidx.activity:activity:1.12.4'
     testImplementation 'junit:junit:4.13.2'
 }

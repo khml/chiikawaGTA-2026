@@ -2,10 +2,29 @@ type Frame = () => Promise<number>;
 
 type Sample = { name: string; mean: string; slow: string };
 
-export function reportText(title: string, samples: Sample[]) {
+type AndroidInfo = {
+  version: string;
+  android: string;
+  model: string;
+  webView: string;
+  processMs?: number;
+  renderer: string;
+};
+
+export function androidDetails(info: AndroidInfo) {
+  const timing = info.processMs == null ? "今回の記録なし" : (info.processMs / 1000).toFixed(3) + "秒";
+  return [
+    "アプリ " + info.version + "　" + info.model,
+    "Android " + info.android + "　WebView " + info.webView,
+    info.renderer + "　各コース 準備0.5秒・測定8秒",
+    "プロセス開始から " + timing + "（参考）",
+  ].join("\n");
+}
+
+export function reportText(title: string, samples: Sample[], info?: AndroidInfo) {
   return [
     "くさはらグランプリ",
-    `表題まで ${title}秒`,
+    ...(info ? [androidDetails(info), `ゲームの読み込み ${title}秒（参考）`] : [`表題まで ${title}秒`]),
     ...samples.map(({ name, mean, slow }) => `${name}　平均 ${mean}fps　遅い所 ${slow}fps`),
   ].join("\n");
 }

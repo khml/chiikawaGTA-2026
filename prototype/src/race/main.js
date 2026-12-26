@@ -23,6 +23,7 @@ import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPA
 import { createSound } from "./sound.ts";
 import { measureFrames, titleTime } from "./bench.ts";
 import { showReport } from "./bench-report.js";
+import { titleShown } from "./android.ts";
 import { assist, easeSteer, viewYaw } from "./feel.ts";
 import { LESSONS, itemsActive, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
 
@@ -131,6 +132,7 @@ async function start() {
   const sound = createSound(storage);
   document.body.className = TOUCH ? "touch" : "keyed";
   let paused = false;
+  let cancelled = false;
   const controls = createControls(() => !paused && !measuring && screen === "race" && element("result").hidden);
   const holding = ENTRIES.map(() => 0);
   const player = () => race.racers[0];
@@ -356,7 +358,18 @@ async function start() {
 
   if (ANDROID) {
     document.body.classList.add("android");
+    element("measure").hidden = measuring;
+    element("measure").onclick = () => location.replace("bench.html");
+    element("retry").onclick = () => location.reload();
     const interrupt = () => {
+      if (measuring && screen !== "bench") {
+        cancelled = true;
+        autopilot = false;
+        screen = "bench";
+        for (const id of ["title", "ui", "bench-progress", "notice"]) element(id).hidden = true;
+        element("cancelled").hidden = false;
+        element("retry").focus();
+      }
       if (!measuring && screen === "race" && element("result").hidden) setPaused(true);
     };
     globalThis.raceHost = {
@@ -380,7 +393,7 @@ async function start() {
   }
 
   const loop = (now) => {
-    if (paused) {
+    if (paused || cancelled) {
       requestAnimationFrame(loop);
       return;
     }
@@ -454,15 +467,42 @@ async function start() {
     element("title").inert = true;
     element("ui").inert = true;
     element("sound").hidden = true;
-    const seconds = Number(asked.get("bench"));
-    bench(Number.isFinite(seconds) && seconds > 0 ? seconds : 8);
+    if (ANDROID) {
+      element("bench-progress").hidden = false;
+      element("bench-progress").querySelector("span").textContent = "自動測定の準備中";
+      if (document.hidden) globalThis.raceHost.interrupt();
+    }
+  }
+  if (ANDROID || measuring) {
+    const seconds = ANDROID ? 8 : Number(asked.get("bench"));
+    bench(Number.isFinite(seconds) && seconds > 0 ? seconds : 8).catch((error) => {
+      if (!cancelled) {
+        element("notice").textContent = "測定を始められません";
+        console.error(error);
+      }
+    });
   }
 
   /** 実機で開くだけで、表題が出るまでの秒数とコースごとの速さを測る。 */
   async function bench(seconds) {
     /** @returns {Promise<number>} */
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const frame = async () => {
+      const time = await new Promise((done) => requestAnimationFrame(done));
+      if (cancelled) throw new Error("測定を中断しました");
+      return time;
+    };
     const title = await titleTime(frame);
+    const startup = ANDROID ? await titleShown() : null;
+    if (!measuring || cancelled) return;
+    if (startup?.interrupted) {
+      globalThis.raceHost.interrupt();
+      return;
+    }
+    const gpu = /** @type {{ isWebGPUBackend?: boolean }} */ (renderer.backend).isWebGPUBackend;
+    const info = ANDROID ? {
+      version: "取得不可", android: "不明", model: "", webView: "不明",
+      ...startup, renderer: gpu ? "WebGPU" : "WebGL 2",
+    } : null;
     const samples = [];
     const progress = element("bench-progress");
     progress.hidden = false;
@@ -482,7 +522,7 @@ async function start() {
     element("notice").textContent = "";
     element("lines").hidden = true;
     screen = "bench";
-    showReport(title, samples);
+    showReport(title, samples, info);
   }
 
   // 画面なしの確認が、時間を進めて状態を読むための入口

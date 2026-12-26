@@ -53,7 +53,10 @@ export async function launch({ url, phone, intercept, beforeLoad }) {
     await cmd("Emulation.setTouchEmulationEnabled", { enabled: true });
   }
   if (intercept) await cmd("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
-  if (beforeLoad) await cmd("Page.addScriptToEvaluateOnNewDocument", { source: beforeLoad });
+  if (beforeLoad) {
+    await cmd("Page.enable");
+    await cmd("Page.addScriptToEvaluateOnNewDocument", { source: beforeLoad });
+  }
   await cmd("Page.navigate", { url });
   const ev = async (expression) => {
     const { result, exceptionDetails } = await cmd("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
