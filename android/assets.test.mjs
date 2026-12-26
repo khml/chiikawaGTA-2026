@@ -25,3 +25,16 @@ test("両方の入口が測定版、両方が通常版、または入れ替わ�
     assert.throws(() => inspect(pages), /入口/);
   }
 });
+
+test("HTMLの参照が一致してもハッシュのないスクリプトとモデルは拒否する", () => {
+  for (const type of [".js", ".glb"]) {
+    const path = [...files.keys()].find((name) => name.endsWith(type));
+    const plain = path.replace(/-[0-9a-f]{10}\./, ".");
+    const changed = new Map(files).set(plain, files.get(path));
+    changed.delete(path);
+    for (const page of ["index.html", "bench.html"]) {
+      changed.set(page, Buffer.from(files.get(page).toString().replaceAll(path, plain)));
+    }
+    assert.throws(() => inspect(changed), /ハッシュ/);
+  }
+});

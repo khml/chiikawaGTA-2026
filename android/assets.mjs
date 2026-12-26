@@ -11,8 +11,8 @@ export function inspect(files) {
   for (const [path, bytes] of files) {
     if (pages.includes(path)) continue;
     const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 10);
-    const name = path.slice("assets/".length).replace("-" + hash + ".", ".");
-    assert.ok(path.startsWith("assets/") && expected.includes(name), "想定外の素材またはハッシュ不一致 " + path);
+    const name = expected.find((file) => "assets/" + file.replace(".", "-" + hash + ".") === path);
+    assert.ok(name, "想定外の素材またはハッシュ不一致 " + path);
     expected.splice(expected.indexOf(name), 1);
     for (const page of pages) assert.ok(files.get(page)?.toString().includes('"' + path + '"'), page + " から参照されない " + path);
   }
