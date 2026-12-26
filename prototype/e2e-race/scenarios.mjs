@@ -1,6 +1,11 @@
 const press = (ev, selector) => ev(`document.querySelector('${selector}').click()`);
 
-const itemCenter = (ev) => ev("(() => { const r = document.querySelector('#item').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+const center = (ev, selector) => ev(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+
+async function tap(ev, touch, selector) {
+  await touch([{ id: 1, ...await center(ev, selector) }]);
+  await touch([]);
+}
 
 const key = async (cmd, code, type = "press") => {
   const name = { Enter: "Enter", Space: " ", Escape: "Escape", KeyE: "e", KeyM: "m" }[code] ?? code;
@@ -93,9 +98,7 @@ export const scenarios = [
       await ev("for (let i = 0; i < 90 && race.lesson === 'parcel'; i++) race.advance(1)");
       check("包みを拾ったら5番目の説明と道具の名前が出る", await ev(
         "race.lesson === 'item' && document.querySelector('#step').innerText.includes('5/5') && ['かさ', 'どんぐり'].includes(document.querySelector('#item').innerText)"));
-      const spot = await itemCenter(ev);
-      await touch([{ id: 1, ...spot }]);
-      await touch([]);
+      await tap(ev, touch, "#item");
       await until("race.lesson === 'done'", 10);
       check("道具を使い終えるとコース選びに進める", await ev(
         "race.state.held === null && document.querySelector('#leave').innerText === 'コースを選ぶ'"));
@@ -174,10 +177,22 @@ export const scenarios = [
     },
   },
   {
+    name: "自動測定の入口",
+    hash: "bench.html",
+    phone: [640, 320],
+    async run({ check, until, ev, touch }) {
+      await until("!document.querySelector('#bench-progress').hidden", 30);
+      check("アドレスを編集せずに開くだけで測定が始まる", await ev("race.screen === 'race' && document.querySelector('#bench-progress span').textContent.includes('測定中')"));
+      await tap(ev, touch, "#bench-progress a");
+      await until("globalThis.race?.screen === 'title' && !location.hash && location.search === '?play'");
+      check("測定を途中でやめてレースの表題に進める", await ev("race.karts.length === 4 && !document.querySelector('#title').inert"));
+    },
+  },
+  {
     name: "測定",
     hash: "bench.html#bench=1",
     phone: [320, 568],
-    async run({ check, until, ev, cmd, shot }) {
+    async run({ check, until, ev, cmd, shot, touch }) {
       await until("!document.querySelector('#bench-progress').hidden");
       check("自動走行中にコース名、進み具合と遊ぶ入口が出る", await ev(`
         /測定中 [1-4]\\/4　/.test(document.querySelector('#bench-progress span').textContent)
@@ -203,6 +218,14 @@ export const scenarios = [
       await press(ev, "#report button");
       await until("document.querySelector('#report [role=status]').textContent.includes('コピーしました')");
       check("結果を1回でコピーすると、表の数値をそのまま貼り付けられる", await ev("navigator.clipboard.readText()") === expected);
+      // 直前の成功が残っていると、HTTPでコピーが失敗しても結果の比較が通る
+      await ev("navigator.clipboard.writeText('')");
+      await ev(`Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+        document.addEventListener("copy", () => { window.copiedSelection = true; }, { once: true });`);
+      await tap(ev, touch, "#report button");
+      await until("window.copiedSelection", 10);
+      await ev("delete navigator.clipboard");
+      check("HTTPでClipboard APIがなくても、タップで全コースの結果をコピーできる", await ev("navigator.clipboard.readText()") === expected);
       await ev(`Object.defineProperty(navigator, 'clipboard', {value: {writeText: async () => { throw Error('コピー拒否'); }}});
         document.execCommand = () => false;`);
       await press(ev, "#report button");
@@ -236,7 +259,7 @@ export const scenarios = [
       await ev("race.advance(3.1)");
       await ev("race.give('umbrella')");
       await until("document.querySelector('#item').textContent === 'かさ'", 20);
-      const spot = await itemCenter(ev);
+      const spot = await center(ev, "#item");
       await touch([{ id: 1, ...spot }]);
       await wait(100);
       await touch([]);
