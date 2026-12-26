@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M1"]
 depends_on: []
-blocks: []
+blocks: ["0158"]
 ---
 Ticket Number: 0157
 Title: 町だけを同梱したAndroidの試作APKを作る

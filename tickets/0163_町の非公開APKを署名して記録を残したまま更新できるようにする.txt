@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M4"]
 depends_on: ["0160", "0161", "0162"]
-blocks: []
+blocks: ["0164"]
 ---
 Ticket Number: 0163
 Title: 町の非公開APKを署名して記録を残したまま更新できるようにする

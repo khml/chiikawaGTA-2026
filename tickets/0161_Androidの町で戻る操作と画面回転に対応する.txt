@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M3"]
 depends_on: ["0158"]
-blocks: []
+blocks: ["0163"]
 ---
 Ticket Number: 0161
 Title: Androidの町で戻る操作と画面回転に対応する

@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M4"]
 depends_on: ["0163"]
-blocks: []
+blocks: ["0165"]
 ---
 Ticket Number: 0164
 Title: 町のAndroid初版候補で起動と場面ごとの描画速度を確かめる

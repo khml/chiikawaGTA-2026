@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M1"]
 depends_on: ["0157"]
-blocks: []
+blocks: ["0159", "0161", "0162"]
 ---
 Ticket Number: 0158
 Title: Android実機で町を初回からオフラインで歩いて運転する

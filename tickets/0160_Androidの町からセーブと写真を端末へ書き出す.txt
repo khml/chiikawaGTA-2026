@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M2"]
 depends_on: ["0159"]
-blocks: []
+blocks: ["0163"]
 ---
 Ticket Number: 0160
 Title: Androidの町からセーブと写真を端末へ書き出す

@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M2"]
 depends_on: ["0158"]
-blocks: []
+blocks: ["0160"]
 ---
 Ticket Number: 0159
 Title: ブラウザのセーブをAndroidの町へ安全に読み込む

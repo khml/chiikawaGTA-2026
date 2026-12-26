@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["town", "android", "3.2", "M3"]
 depends_on: ["0158"]
-blocks: []
+blocks: ["0163"]
 ---
 Ticket Number: 0162
 Title: Androidで町を中断しても依頼の続きから遊べるようにする
