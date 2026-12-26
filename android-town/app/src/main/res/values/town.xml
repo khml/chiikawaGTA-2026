@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ちいかわタウン（試作）</string>
+    <string name="load_failed">町を開けませんでした。\n%1$s</string>
+    <style name="TownTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6FAE9</item>
+        <item name="android:colorAccent">#206954</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
