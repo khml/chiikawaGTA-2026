@@ -1,4 +1,4 @@
-"""試作APKと、そのビルドで作った prototype/dist/site を照合する。"""
+"""試作APKと、そのビルドで作った prototype/dist/android-town/site を照合する。"""
 import os
 import re
 import subprocess
@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
-SITE = ROOT.parent / "prototype/dist/site"
+SITE = ROOT.parent / "prototype/dist/android-town/site"
 PACKAGE = "net.chiikawagta.town.preview"
 
 

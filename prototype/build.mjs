@@ -15,7 +15,10 @@ import { townTemplate } from "./feature-files.mjs";
 import { breakdown } from "./breakdown.mjs";
 
 // npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
-const [extra] = process.argv.slice(2);
+const [target, ...rest] = process.argv.slice(2);
+const androidTown = target === "--android-town";
+if (androidTown && rest.length) throw new Error("--android-town に追加エリアは指定できません");
+const extra = androidTown ? undefined : target;
 
 const at = (path) => new URL(path, import.meta.url);
 
@@ -104,9 +107,9 @@ const result = await build({
 const template = townTemplate();
 const [before, after] = template.split("<!-- BUNDLE -->");
 const script = result.outputFiles[0].text;
-await mkdir(at("dist/"), { recursive: true });
 
 async function emit(name, tag) {
+  await mkdir(at("dist/"), { recursive: true });
   const html = `${before}${tag}${after}`;
   await writeFile(at(`dist/${name}`), html);
   console.log(`dist/${name} ${Math.ceil(Buffer.byteLength(html) / 1024)} KiB`);
@@ -118,7 +121,7 @@ const models = new Map([...compacted].sort(([a], [b]) => (a < b ? -1 : 1)));
 const base64 = (bytes) => Buffer.from(bytes).toString("base64");
 const decode = `const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));`;
 
-await emit(`${extra ?? "index"}.html`, `<script>
+if (!androidTown) await emit(`${extra ?? "index"}.html`, `<script>
 {
   ${decode}
   globalThis.MODELS = {${[...models, ...attached].map(([name, glb]) => `${JSON.stringify(name)}: decode("${base64(glb)}")`).join(",\n")}};
@@ -127,7 +130,9 @@ await emit(`${extra ?? "index"}.html`, `<script>
 <script>${script}</script>`);
 
 if (!extra) {
-  const site = at("dist/site/");
+  // APKの生成中もブラウザの試遊とレースのビルドが既存の配布先を使えるようにする。
+  const destination = androidTown ? "dist/android-town/site/" : "dist/site/";
+  const site = at(destination);
   // 前のビルドの、名前の違うファイルが残って一緒に配られるのを防ぐ
   await rm(site, { recursive: true, force: true });
   await mkdir(new URL("assets/", site), { recursive: true });
@@ -177,9 +182,9 @@ if (!extra) {
 </script>${after}`;
   await writeFile(new URL("index.html", site), html);
   total += gzipSync(html).length;
-  console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + attached.size + 2}ファイル`);
+  console.log(`${destination} 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + attached.size + 2}ファイル`);
 
-  await buildRace();
+  if (!androidTown) await buildRace();
 }
 
 /** レースは別のアプリにするので、町の dist/site/ とは別の場所へ、それだけで配れる形で作る。 */

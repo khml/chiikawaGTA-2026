@@ -41,7 +41,7 @@ python3 verify_apk.py
 
 - 成果物は `android-town/app/build/outputs/apk/debug/app-debug.apk`。アプリIDは `net.chiikawagta.town.preview`。Android 8.0（API 26）以上とWebGL 2が必要。動作の判定は使用する端末のWebViewで行う。
 - Gradle Wrapper 9.1.0、Android Gradle Plugin 9.0.1の組み込みKotlin、AndroidX WebKit 1.18.0を使う。試作はビルド環境のデバッグ署名を使い、継続利用版の生成は無効にしている。
-- `buildTown` が `prototype/` の `npm run build` を呼び、`stageDebugTown` が `dist/site/` だけを生成先の `town/` に同期する。レース用の `dist/race-site/` と埋め込み版の `dist/index.html` は対象外。
+- `buildTown` が `prototype/` で `npm run build -- --android-town` を呼び、通常の `dist/site/` と同じ町を専用の `dist/android-town/site/` に作る。`stageDebugTown` はそこから `town/` に同期する。ブラウザ版とレース版の出力は書き換えない。
 - `verify_apk.py` は同じビルドの配布元を使用する。署名の有効性、ID、起動画面、要求権限と全20ファイルの名前・内容を調べ、APKのSHA-256を表示する。署名者の本人確認や端末での動作は別途確認する。
 
 ## 読み込みの検査
@@ -49,6 +49,6 @@ python3 verify_apk.py
 起動先は `https://appassets.androidplatform.net/assets/town/index.html`。WebViewAssetLoaderがAPKの中から応答する。通常は `#renderer=webgl` を付け、自動選択では外す。URLを外部から受け取らず、通信権限とJavaScriptから端末を操作するブリッジは持たない。
 
 - 空の生成先と2回目の両方で検査する。旧版が残る条件は、1回目の後に `app/build/generated/assets/stageDebugTown/town/assets/town-0000000000.js` を試験用に追加し、再ビルドと照合で取り除かれることを確かめる。
-- 限定読み込みの単体試験は `TownUrlTest`。試験用の仮想端末では機内モードで外部URLのリンクを押しても町に留まること、レースのパスへの取得が403になることを確認する。
+- 限定読み込みの単体試験は `TownUrlTest`。生成した全ファイルをWebViewの許可規則と照合するのは `TownSiteTest`。試験用の仮想端末では機内モードで外部URLのリンクを押しても町に留まること、レースのパスへの取得が403になることを確認する。
 - 欠落時の確認には試験用WebViewのデバッグ機能で、起動時のGLB取得先を存在しない `assets/absent-0000000000.glb` に一時的に差し替える。404、読めなかったファイル名、「もう一度開く」の表示を確認し、差し替えを解除する。配布するAPKには手を加えない。
 - Android 15の仮想端末でWebView 124を使った試験では、エミュレーターの `-gpu swiftshader` で地図とボタンだけが表示された。同じAPKで `-gpu swangle` にすると3Dの町が表示された。仮想端末の結果は本人の端末での合否や速度判定に使わない。

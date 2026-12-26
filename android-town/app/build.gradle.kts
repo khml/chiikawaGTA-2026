@@ -28,12 +28,18 @@ dependencies {
 }
 
 val web = rootProject.layout.projectDirectory.dir("../prototype")
+val townSite = web.dir("dist/android-town/site")
 val buildTown by tasks.registering(Exec::class) {
     workingDir(web)
-    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "npm.cmd" else "npm", "run", "build")
+    commandLine(if (System.getProperty("os.name").startsWith("Windows")) "npm.cmd" else "npm", "run", "build", "--", "--android-town")
 }
 
-// 配布用の町を毎回丸ごと置き換え、古いハッシュのモデルをAPKに残さない。
+tasks.withType<Test>().configureEach {
+    dependsOn(buildTown)
+    inputs.dir(townSite).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("town.site", townSite.asFile.absolutePath)
+}
+
 abstract class StageTown : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -63,7 +69,7 @@ androidComponents {
             dependsOn(buildTown)
             // Gradleの差分判定では、出力先にだけ残った旧版を検出できない。
             outputs.upToDateWhen { false }
-            site.set(web.dir("dist/site"))
+            site.set(townSite)
         }
         variant.sources.assets?.addGeneratedSourceDirectory(stage, StageTown::output)
     }
