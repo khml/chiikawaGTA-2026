@@ -5,7 +5,8 @@ export const LEVELS = [
   { id: "unit", name: "計算だけ", use: "計算や数値の変更" },
   { id: "quick", name: "さっと", use: "小さな変更、作業の途中" },
   { id: "related", name: "関係分", use: "ふだんのmainへの取り込み" },
-  { id: "all", name: "全件", use: "1.0の完成前などの節目" },
+  { id: "core", name: "毎回分", use: "広い範囲に効く変更" },
+  { id: "all", name: "全件", use: "リリースの前" },
 ];
 
 const QUICK = ["car", "mission", "touch-390x844"];
@@ -14,6 +15,14 @@ const QUICK = ["car", "mission", "touch-390x844"];
 const LONG = ["play", "area", "errand"];
 // 多くの部品がつながる所を変えたときの印。種類の名前を並べると、あとで足した種類が漏れる
 const WIDE = "長い遊びを除くすべて";
+
+// 全件の時間のおよそ半分を占めるので、描く量と全エリアを調べる物と、小さい画面はリリースの前にまとめて確かめる
+// fly-sky は飛ぶ操作の確認と同じファイルなので、種類ではなく名前で分ける
+const BEFORE_RELEASE = /^(budget|break|fly-sky|props)-/;
+const EVERYDAY_SCREENS = ["pc", "390x844"];
+const beforeRelease = (suite) => {
+  return BEFORE_RELEASE.test(suite.name) || !EVERYDAY_SCREENS.includes(tagsOf(suite).screen);
+};
 
 /** 変えたファイルと、確かめる種類。当てはまる行をすべて合わせる。kinds が空なら、ブラウザで確かめる物がない。
  * まだ main にないファイルの行もある。並行する作業が入ったときに、結び付け忘れで計算のテストを落とさないため。 */
@@ -157,7 +166,7 @@ export function related(suites, changed) {
     const area = path.match(/^prototype\/src\/areas\/([^/]+)\/(?!.*\.test\.js$)/)?.[1];
     const own = path.match(/^prototype\/e2e\/(.+)\.mjs$/)?.[1];
     const found = suites.filter((suite) =>
-      kinds.includes(tagsOf(suite).kind) || (wide && !LONG.includes(tagsOf(suite).kind)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
+      kinds.includes(tagsOf(suite).kind) || (wide && !LONG.includes(tagsOf(suite).kind) && !beforeRelease(suite)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
     found.forEach((suite) => picked.add(suite));
     if (!found.length && !rules.some(([, list]) => !list.length)) unknown.push(path);
   }
@@ -170,6 +179,7 @@ export function atLevel(suites, level, changed = []) {
   if (level === "none") return { unit: false, suites: [], unknown: [] };
   if (level === "unit") return { unit: true, suites: [], unknown: [] };
   if (level === "quick") return { unit: true, suites: quick, unknown: [] };
+  if (level === "core") return { unit: true, suites: suites.filter((suite) => !beforeRelease(suite)), unknown: [] };
   if (level === "all") return { unit: true, suites, unknown: [] };
   const { suites: near, unknown } = related(suites, changed);
   return { unit: true, suites: suites.filter((s) => quick.includes(s) || near.includes(s)), unknown };
