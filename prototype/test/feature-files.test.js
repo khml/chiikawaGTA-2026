@@ -47,7 +47,7 @@ test("共用の一覧に1行足せば、遊びの画面と専用の確認が読�
       files: [/^prototype\\/src\\/town\\/status\\.js$/],
       suites: byScreen("stamp", [undefined, PHONES[0]]),
     };
-    export default async function ({ ok }) { await ok("印を押せる", "!!document.querySelector('#stamp')"); }
+    export default async function ({ ok }) { await ok("印のボタンがある", "!!document.querySelector('button#stamp')"); }
   `);
   const list = join(root, "src/features/index.js");
   const before = readFileSync(list, "utf8");

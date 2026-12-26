@@ -71,7 +71,7 @@ export const checks = {
 };
 
 export default async function ({ ok }) {
-  await ok("印を押せる", "!!document.querySelector('#stamp')");
+  await ok("印のボタンがある", "!!document.querySelector('button#stamp')");
 }
 ```
 
