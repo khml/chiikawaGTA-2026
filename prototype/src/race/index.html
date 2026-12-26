@@ -21,6 +21,16 @@
   button { font: inherit; color: inherit; background: #fffaf0e6; border: 3px solid #5b4636; touch-action: none; }
   #drift { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; }
   #item { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-width: 84px; height: 56px; border-radius: 14px; }
+  button:focus-visible { outline: 5px solid #f29b7a; outline-offset: 3px; }
+  #keys { left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); white-space: nowrap; font-size: 15px; }
+  #coach { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, 92vw); text-align: center; z-index: 1; }
+  #coach button { border-radius: 12px; padding: 4px 14px; margin-top: 6px; }
+  #howto { position: static; font-size: 14px; line-height: 1.7; }
+  #howto kbd { display: inline-block; border: 2px solid #5b4636; border-radius: 6px; padding: 0 6px; margin: 0 2px; background: #fff; font: inherit; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .row button, #quit { border-radius: 999px; padding: 8px 20px; }
+  .keyed #steer, .keyed #drift, .touch #keys, .touch .key-only { display: none !important; }
+  .keyed .touch-only { display: none; }
   #lines { position: fixed; inset: 0; pointer-events: none; background: repeating-conic-gradient(#ffffffcc 0 0.7deg, transparent 0.7deg 9deg); -webkit-mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); }
   #lines[hidden] { display: none; }
   #title, #select, #bench { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
@@ -39,12 +49,18 @@
   <div id="lines" hidden></div>
   <div id="time" class="panel">0.00</div>
   <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
+  <div id="keys" class="panel key-only">← → ハンドル　Space ドリフト　E アイテム　↓ ブレーキ　M 音　Esc やめる</div>
+  <div id="coach" class="panel" hidden><div id="step"></div><div id="lesson"></div><button id="leave" type="button">とばす（Esc）</button></div>
   <div id="result" class="panel" hidden><h2 id="place"></h2><ol id="order"></ol><button id="again" type="button">もう一度</button> <button id="choose" type="button">コースを選ぶ</button></div>
   <button id="item" type="button">―</button>
   <div id="steer" aria-label="ハンドル"><div id="knob"></div></div>
   <button id="drift" type="button">ドリフト</button>
 </div>
-<div id="title" hidden><h1>くさはらグランプリ</h1><button id="begin" class="big" type="button">はじめる</button></div>
+<div id="title" hidden><h1>くさはらグランプリ</h1><div id="howto" class="panel">
+  <div class="key-only"><kbd>←</kbd><kbd>→</kbd> ハンドル　<kbd>Space</kbd> ドリフト　<kbd>E</kbd> アイテム　<kbd>↓</kbd> ブレーキ<br>メニューは <kbd>←</kbd><kbd>→</kbd> で選んで <kbd>Enter</kbd></div>
+  <div class="touch-only">左下の丸でハンドル、右下でドリフト、左上の枠でアイテム</div>
+  <div>アクセルは自動。曲がりながらドリフトして離すと、ダッシュする</div>
+</div><div class="row"><button id="begin" class="big" type="button">はじめる</button><button id="practice" type="button">れんしゅう</button><button id="help-toggle" type="button"></button></div></div>
 <div id="select" hidden><div class="panel" style="position: static">コースを選ぶ</div><div class="courses" id="courses"></div></div>
 <button id="sound" type="button">音あり</button>
 <div id="bench" hidden><div class="panel" style="position: static" id="report"></div></div>

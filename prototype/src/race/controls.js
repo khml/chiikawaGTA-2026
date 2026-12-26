@@ -2,7 +2,8 @@
 
 const RADIUS = 60;
 
-export function createControls() {
+/** driving が偽の間は、キーを画面のボタンに任せる。 */
+export function createControls(driving) {
   const root = document.getElementById("ui");
   const keys = new Set();
   let stick = null;
@@ -10,8 +11,8 @@ export function createControls() {
   let item = false;
   addEventListener("keydown", (event) => {
     keys.add(event.code);
-    if (event.code === "KeyE" || event.code === "Enter") item ||= !event.repeat;
-    if (event.code.startsWith("Arrow") || event.code === "Space") event.preventDefault();
+    if (event.code === "KeyE" || event.code === "KeyZ" || event.code === "Enter") item ||= !event.repeat;
+    if (driving() && (event.code.startsWith("Arrow") || event.code === "Space")) event.preventDefault();
   });
   addEventListener("keyup", (event) => keys.delete(event.code));
   addEventListener("blur", () => keys.clear());

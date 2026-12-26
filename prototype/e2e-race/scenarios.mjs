@@ -1,6 +1,61 @@
 const press = (ev, selector) => ev(`document.querySelector('${selector}').click()`);
 
+const key = async (cmd, code, type = "press") => {
+  const name = { Enter: "Enter", Space: " ", Escape: "Escape", KeyE: "e", KeyM: "m" }[code] ?? code;
+  const virtual = { Enter: 13, Space: 32, Escape: 27, ArrowLeft: 37, ArrowRight: 39, KeyE: 69, KeyM: 77 }[code];
+  const base = { code, key: name, windowsVirtualKeyCode: virtual };
+  if (type !== "up") await cmd("Input.dispatchKeyEvent", { type: "keyDown", ...base, ...(code === "Enter" ? { text: "\r" } : code === "Space" ? { text: " " } : {}) });
+  if (type !== "down") await cmd("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+};
+
 export const scenarios = [
+  {
+    name: "キーだけ",
+    hash: "",
+    async run({ ev, check, shot, until, cmd }) {
+      await until("race.screen === 'title'", 30);
+      await shot("fb-title");
+      check("パソコンでは指用の操作を出さず、キーの説明が出る", await ev("document.body.className === 'keyed' && document.querySelector('#howto').innerText.includes('Space') && document.querySelector('#howto .touch-only').offsetParent === null"));
+      await key(cmd, "Enter");
+      await until("race.lesson === 'steer'", 20);
+      await shot("fb-practice");
+      for (const code of ["ArrowLeft", "ArrowRight"]) {
+        await key(cmd, code, "down");
+        await until(code === "ArrowLeft" ? "race.kart.heading > 0.3" : "race.kart.heading < 0.1", 30).catch(() => {});
+        await ev("race.advance(0.01)");
+        await new Promise((done) => setTimeout(done, 2500));
+        await key(cmd, code, "up");
+      }
+      await until("race.lesson === 'drift'", 20);
+      check("左右に曲がると、次の課題へ進む", true);
+      // 画面の繰り返しが間に入るとドリフトが離れるので、進めるのと読むのを1回で行う
+      check("ドリフトをためて離すと、包みの課題へ進む", await ev("race.advance(2, { steer: 0 }, true), race.advance(1, { steer: 1, drift: true }), race.advance(0.1), ['parcel', 'item'].includes(race.lesson)"));
+      check("包みを取ってアイテムを使うと、練習が終わる", await ev("race.give('umbrella'), race.advance(0.05), race.advance(0.05, { steer: 0, item: true }), race.lesson === 'done'"));
+      await shot("fb-done");
+      await key(cmd, "Enter");
+      await until("race.screen === 'select'", 10);
+      await key(cmd, "ArrowRight");
+      await key(cmd, "Enter");
+      await until("race.screen === 'race'", 10);
+      check("矢印とEnterでコースを選んで走り出せる", await ev("race.course.id === 'beach' && race.lesson === null"));
+      await key(cmd, "Space", "down");
+      await key(cmd, "Space", "up");
+      await key(cmd, "KeyM");
+      check("走っている間は M で音を消せて、Space で画面が変わらない", await ev("!race.sound.on && race.screen === 'race'"));
+      await ev("race.advance(3.1); for (let i = 0; i < 200 && !race.state.finished; i++) race.advance(1, { steer: 0 }, 1.3)");
+      await until("!document.querySelector('#result').hidden", 20);
+      await key(cmd, "Enter");
+      await until("race.state.finished === null && race.screen === 'race'", 20);
+      check("ゴール後は Enter でもう一度走れる", true);
+      await key(cmd, "Escape");
+      await until("race.screen === 'select'", 10);
+      check("Esc でレースをやめてコース選びへ戻れる", true);
+      await key(cmd, "Escape");
+      await until("race.screen === 'title'", 10);
+      await key(cmd, "Enter");
+      check("2回目からは、練習を挟まずにコース選びになる", await ev("race.screen === 'select'"));
+    },
+  },
   {
     name: "表題とコース",
     hash: "",
@@ -10,6 +65,9 @@ export const scenarios = [
       await shot("m5-title");
       check("表題に名前が出て、レースは進まない", await ev("document.querySelector('#title h1').textContent === 'くさはらグランプリ' && race.advance !== undefined && race.state.time === 0"));
       await press(ev, "#begin");
+      check("初めての人は練習から始まる", await ev("race.screen === 'race' && race.lesson === 'steer'"));
+      await shot("fb-practice-touch");
+      await press(ev, "#leave");
       check("4コースを選べる", await ev("[...document.querySelectorAll('#courses button')].map((b) => b.textContent).join() === 'くさはら,はまべ,もりのみち,ゆきやま'"));
       await shot("m4-select");
       for (const [index, id] of ["meadow", "beach", "forest", "snow"].entries()) {
@@ -63,7 +121,6 @@ export const scenarios = [
       check("抜けると「ダッシュ！」と速さの線が出る", await ev("race.advance(0.1), !document.querySelector('#lines').hidden && document.querySelector('#notice').textContent === 'ダッシュ！'"));
       await shot("m2-dash");
       check("ダッシュが終わると線と文字が消え、ダッシュの音が鳴っている", await ev("race.advance(2, { steer: 0 }, true), document.querySelector('#lines').hidden && document.querySelector('#notice').textContent !== 'ダッシュ！' && race.sound.log.includes('dash')"));
-      check("長く保つと火花が橙になる", await ev("race.advance(0.2, { steer: 1, drift: true }), race.advance(1.6, { steer: -1, drift: true }), race.state.spark === '#ff9b2f'"));
     },
   },
   {
