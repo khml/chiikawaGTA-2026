@@ -19,18 +19,30 @@ export const scenarios = [
       await key(cmd, "Enter");
       await until("race.lesson === 'steer'", 20);
       await shot("fb-practice");
-      for (const code of ["ArrowLeft", "ArrowRight"]) {
-        await key(cmd, code, "down");
-        await until(code === "ArrowLeft" ? "race.kart.heading > 0.3" : "race.kart.heading < 0.1", 30).catch(() => {});
-        await ev("race.advance(0.01)");
-        await new Promise((done) => setTimeout(done, 2500));
-        await key(cmd, code, "up");
-      }
+      const yaw = await ev("race.yaw");
+      const heading = await ev("race.kart.heading");
+      const start = await ev("race.state.time");
+      await key(cmd, "ArrowLeft", "down");
+      await until(`race.state.time >= ${start + 0.65}`, 20);
+      check("左に切っても視点は車と一緒に振られない", await ev(
+        `race.kart.heading - ${heading} > 0.25 && Math.abs(race.yaw - ${yaw}) < 0.1`));
+      await key(cmd, "ArrowLeft", "up");
+      await key(cmd, "ArrowRight", "down");
       await until("race.lesson === 'drift'", 20);
-      check("左右に曲がると、次の課題へ進む", true);
-      // 画面の繰り返しが間に入るとドリフトが離れるので、進めるのと読むのを1回で行う
-      check("ドリフトをためて離すと、包みの課題へ進む", await ev("race.advance(2, { steer: 0 }, true), race.advance(1, { steer: 1, drift: true }), race.advance(0.1), ['parcel', 'item'].includes(race.lesson)"));
-      check("包みを取ってアイテムを使うと、練習が終わる", await ev("race.give('umbrella'), race.advance(0.05), race.advance(0.05, { steer: 0, item: true }), race.lesson === 'done'"));
+      check("左右に曲がるとドリフトの説明が出る", await ev("document.querySelector('#lesson').textContent.includes('Space')"));
+      await key(cmd, "Space", "down");
+      await until("race.lesson === 'dash'", 20);
+      check("Space を押し続けて火花が出るとダッシュの課題になる", await ev("race.kart.level >= 1"));
+      await key(cmd, "Space", "up");
+      await key(cmd, "ArrowRight", "up");
+      await until("race.lesson === 'parcel'", 20);
+      check("Space を離してダッシュすると包みの課題になる", await ev("race.sound.log.includes('dash')"));
+      // 操作を止めたまま時間だけ進めて、道の包みを実際に拾う
+      await ev("for (let i = 0; i < 90 && race.lesson === 'parcel'; i++) race.advance(1)");
+      check("包みを拾うと E の説明が出る", await ev("race.lesson === 'item' && race.state.held !== null && document.querySelector('#lesson').textContent.includes('E')"));
+      await key(cmd, "KeyE");
+      await until("race.lesson === 'done'", 20);
+      check("E でアイテムを使うと練習が終わり、次のボタンを選べる", await ev("race.state.held === null && document.activeElement.id === 'leave'"));
       await shot("fb-done");
       await key(cmd, "Enter");
       await until("race.screen === 'select'", 10);
@@ -42,18 +54,36 @@ export const scenarios = [
       await key(cmd, "Space", "up");
       await key(cmd, "KeyM");
       check("走っている間は M で音を消せて、Space で画面が変わらない", await ev("!race.sound.on && race.screen === 'race'"));
-      await ev("race.advance(3.1); for (let i = 0; i < 200 && !race.state.finished; i++) race.advance(1, { steer: 0 }, 1.3)");
+      await ev("race.advance(180)");
       await until("!document.querySelector('#result').hidden", 20);
       await key(cmd, "Enter");
       await until("race.state.finished === null && race.screen === 'race'", 20);
-      check("ゴール後は Enter でもう一度走れる", true);
+      check("ゴール後は Enter でもう一度同じコースを走れる", await ev("race.course.id === 'beach'"));
       await key(cmd, "Escape");
       await until("race.screen === 'select'", 10);
-      check("Esc でレースをやめてコース選びへ戻れる", true);
+      check("Esc でレースをやめてコース選びへ戻れる", await ev("document.activeElement === document.querySelector('#courses button')"));
       await key(cmd, "Escape");
       await until("race.screen === 'title'", 10);
       await key(cmd, "Enter");
       check("2回目からは、練習を挟まずにコース選びになる", await ev("race.screen === 'select'"));
+    },
+  },
+  {
+    name: "練習をとばす",
+    hash: "",
+    async run({ cmd, until, check, ev }) {
+      await key(cmd, "Enter");
+      await until("race.lesson === 'steer'");
+      await key(cmd, "Escape");
+      await until("race.screen === 'select'");
+      await cmd("Page.reload");
+      await until("globalThis.race?.screen === 'title'");
+      await key(cmd, "Enter");
+      check("とばした後は開き直しても練習が自動で始まらない", await ev("race.screen === 'select'"));
+      await key(cmd, "Escape");
+      await key(cmd, "ArrowRight");
+      await key(cmd, "Enter");
+      check("表題からキーで練習をやり直せる", await ev("race.screen === 'race' && race.lesson === 'steer'"));
     },
   },
   {
