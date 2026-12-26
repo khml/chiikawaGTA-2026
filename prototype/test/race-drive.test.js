@@ -56,3 +56,10 @@ test("ジャンプ台を越えると跳び、着地してそのまま走り続�
   assert.equal(kart.y, 0);
   assert.equal(kart.speed, TOP_SPEED);
 });
+
+test("道の端に切ったまま当たっても、張り付かずに走り続ける", () => {
+  const narrow = createCourse({ id: "w", name: "壁", half: 3, start: 0, points: [[0, 500], [500, 0], [0, -500], [-500, 0]] });
+  let kart = createKart(narrow.at(0));
+  for (let t = 0; t < 8; t += 1 / 60) kart = stepKart(kart, { steer: t > 2 ? 0.5 : 0 }, narrow, 1 / 60);
+  assert.ok(kart.speed > 6, `${kart.speed}`);
+});

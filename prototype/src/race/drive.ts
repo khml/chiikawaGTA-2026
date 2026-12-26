@@ -16,6 +16,10 @@ const ROUGH = 0.55;
 const SLOW = 0.45;
 /** 道の端からこれより外へは出られない。 */
 export const VERGE = 7;
+/** 道の端に当たったときの速さの下限。これより落とすと、切ったままの車が端に張り付いて止まる。 */
+const WALL_SPEED = 8;
+const WALL_BRAKE = 12;
+const WALL_TURN = 2.5;
 export const JUMP_SPEED = 6.5;
 const GRAVITY = 18;
 
@@ -61,7 +65,7 @@ export function stepKart(kart: Kart, input: KartInput, course: Course, dt: numbe
   next.speed += Math.sign(target - next.speed) * Math.min(Math.abs(target - next.speed), rate * dt);
 
   // ドリフト中は、外へ切っても曲がる向きは変わらず、曲がり方だけがゆるくなる
-  const turn = next.drift ? next.drift * (1.5 + 0.9 * steer * next.drift) : steer * TURN;
+  const turn = next.drift ? next.drift * (1.1 + 0.6 * steer * next.drift) : steer * TURN;
   next.heading += turn * Math.min(1, next.speed / 6) * dt;
   next.x += Math.sin(next.heading) * next.speed * dt;
   next.z += Math.cos(next.heading) * next.speed * dt;
@@ -72,7 +76,11 @@ export function stepKart(kart: Kart, input: KartInput, course: Course, dt: numbe
     const edge = course.at(now.s, Math.sign(now.side) * limit);
     next.x = edge.x;
     next.z = edge.z;
-    next.speed *= 0.9;
+    next.speed = Math.min(next.speed, Math.max(WALL_SPEED, next.speed - WALL_BRAKE * dt));
+    // 車の向きを道に沿わせて、端を滑らせる。逆走中は、逆の向きへ沿わせる
+    const off = Math.atan2(Math.sin(edge.heading - next.heading), Math.cos(edge.heading - next.heading));
+    const along = Math.abs(off) > Math.PI / 2 ? off - Math.sign(off) * Math.PI : off;
+    next.heading += Math.max(-WALL_TURN * dt, Math.min(WALL_TURN * dt, along));
   }
   if (!next.y && course.jumps?.some((jump) => s < jump && now.s >= jump && now.s - s < 5)) {
     next.vy = JUMP_SPEED * Math.min(1, next.speed / TOP_SPEED);
