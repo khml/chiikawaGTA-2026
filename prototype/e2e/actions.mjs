@@ -48,10 +48,10 @@ export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone
   const press = pressing();
 
   /** キーを送ると画面がキーボード向けの配置になるので、先に触れてスマホの配置へ戻す。 */
-  const asPhone = async () => {
+  const asPhone = async (lead = 0.1) => {
     if (!phone) return;
     await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
-    await adv(0.1);
+    if (lead) await adv(lead);
   };
 
   return {
@@ -75,9 +75,9 @@ export function createActions({ adv, check, cmd, down, draw, ev, middleOf, phone
     },
 
     /** 目の前の物に、行動ボタンを使う。 */
-    use: async (advance = 0.5) => {
+    use: async (advance = 0.5, { lead } = {}) => {
       if (phone) {
-        await asPhone();
+        await asPhone(lead);
         await press("#prompt");
       } else await tap("KeyE", "e");
       if (advance) await adv(advance);

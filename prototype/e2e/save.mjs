@@ -25,7 +25,11 @@ export default async function ({ adv, appears, brief, check, cmd, ev, ok, phone,
   const [first, second] = [await serve(), await serve()];
 
   async function started(url) {
-    if (!await appears(`location.href === '${url}' && !window.__before && !!window.game`)) throw new Error("ゲームが起動しません");
+    if (!await appears(`location.href === '${url}' && !window.__before && !!window.game`)) {
+      // 再現しにくいので、次に起きたときに読み込みと起動のどちらで止まったかを残す
+      const state = await ev("[location.href, document.readyState, !!window.__before, !!window.game].join(' ')").catch(String);
+      throw new Error(`ゲームが起動しません（${url} を待って ${state}）`);
+    }
     await ev("window.__render = false; game.advance(0.1)");
   }
   const visit = async (url) => {

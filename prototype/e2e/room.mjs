@@ -36,7 +36,7 @@ export default async function ({ adv, check, ev, ok, shot, tap, use, walk }) {
 
   await ev("game.board.active=true;game.board.timeLeft=30");
   // 依頼の中身がないまま時間を進めると町の側が動けないので、押した直後だけを調べる
-  await use(0);
+  await use(0, { lead: 0 });
   await ok("依頼の途中は入れない", "!game.indoors");
   await ok("入れない理由が出る", "document.getElementById('toast').textContent.includes('依頼の途中')");
   await ev("game.board.active=false");
