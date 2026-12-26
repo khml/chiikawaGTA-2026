@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const files = globSync(["e2e/*.mjs", "src/areas/*/e2e.mjs"], { cwd: new URL("..", import.meta.url) }).sort();
+const files = globSync(["e2e/*.mjs", "src/areas/*/e2e.mjs", "src/features/*/e2e.mjs"], { cwd: new URL("..", import.meta.url) }).sort();
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 // 自前の操作を残してよい物と、その理由

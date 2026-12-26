@@ -76,7 +76,7 @@ async function main() {
   const { unit, suites, skipped, unknown } = choose(SUITES, options, changed);
   if (options.list) showChoices(changed, times);
   console.log(`${options.list ? "この指定で走るもの" : "走らせる確認"}（${suites.length}本、${estimate(suites, times, SLOTS)}）: ${names(suites)}`);
-  if (unknown.length) console.log(`⚠ どの確認にも結び付かないファイル: ${unknown.join(" ")}\n  e2e/select.mjs の RULES に足すか、走らせる確認を自分で選んでください`);
+  if (unknown.length) console.log(`⚠ どの確認にも結び付かないファイル: ${unknown.join(" ")}\n  関係する確認の checks.files に足すか、走らせる確認を自分で選んでください`);
   if (options.list) {
     console.log("種類と画面:");
     suites.forEach((suite) => console.log(`  ${suite.name}　${Object.values(tagsOf(suite)).join("、")}`));

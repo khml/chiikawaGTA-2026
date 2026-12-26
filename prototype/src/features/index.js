@@ -1,4 +1,4 @@
-// 町に足した遊びの一覧。1行ずつ足す。作り方は features.js、渡る物は town/windows.js の openTown を参照。
+// 新しい遊びは専用フォルダーにまとめ、下の配列に1行で登録する。手順は docs/testing.md、窓口は features.ts。
 import { create as bakery } from "./bakery.js";
 import { create as bgm } from "./bgm.ts";
 import { create as boat } from "./boat.js";
@@ -97,6 +97,7 @@ export const FEATURES = [
   riverSeason,
   route,
   save,
+  // この後は各遊びが決めた位置を調整するため、新しい遊びはここまでに作る。
   towerSettle,
   treehouseSettle,
   mountainSettle,
