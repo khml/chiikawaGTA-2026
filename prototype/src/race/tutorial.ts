@@ -18,6 +18,12 @@ export interface Seen { steer: number; drifting: boolean; level: number; boost: 
 export const startLessons = (): Progress => ({ index: 0, left: 0, right: 0 });
 export const lessonOf = (progress: Progress): Lesson | null => LESSONS[progress.index] ?? null;
 
+/** 自動で走る間に包みを先に拾うと、説明を読む前に道具の課題へ進んでしまう。 */
+export function itemsActive(progress: Progress) {
+  const lesson = lessonOf(progress);
+  return !lesson || lesson.id === "parcel" || lesson.id === "item";
+}
+
 export function stepLessons(progress: Progress, seen: Seen, dt: number): Progress {
   const lesson = lessonOf(progress);
   if (!lesson) return progress;

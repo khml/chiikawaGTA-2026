@@ -23,7 +23,7 @@ import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPA
 import { createSound } from "./sound.ts";
 import { measureFrames, titleTime } from "./bench.ts";
 import { assist, easeSteer, viewYaw } from "./feel.ts";
-import { LESSONS, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
+import { LESSONS, itemsActive, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
 
 const STEP = 1 / 60;
 const ITEM_NAMES = { acorn: "どんぐり", umbrella: "かさ" };
@@ -190,6 +190,8 @@ async function start() {
     show("race");
     race = { ...race, countdown: 0 };
     lessons = startLessons();
+    // ダッシュした場所が包みの真上でも、説明を読む時間を取れるようにする
+    for (const parcel of items.parcels) parcel.wait = 2;
     element("coach").hidden = false;
     lesson();
   }
@@ -230,9 +232,21 @@ async function start() {
     clock += dt;
     message.left -= dt;
     if (race.countdown > 0) return;
+    if (!lessons || itemsActive(lessons)) updateItems(dt, input.item);
+    if (!lessons || !lessonOf(lessons)) return;
+    const { kart } = player();
+    const at = lessons.index;
+    lessons = stepLessons(lessons, { steer: eased.steer, drifting: kart.drift !== 0, level: driftLevel(kart.charge), boost: kart.boost, held: items.held[0] !== null }, dt);
+    if (lessons.index !== at) {
+      sound.play("item");
+      lesson();
+    }
+  }
+
+  function updateItems(dt, useItem) {
     const use = holding.map((_, i) => {
       holding[i] = items.held[i] ? holding[i] + dt : 0;
-      return i === 0 && player().finished === null ? Boolean(input.item) : holding[i] > RIVAL_HOLD;
+      return i === 0 && player().finished === null ? Boolean(useItem) : holding[i] > RIVAL_HOLD;
     });
     const stepped = stepItems(items, race.racers.map(({ kart }) => kart), use, course, dt, Math.random);
     items = stepped.items;
@@ -242,14 +256,6 @@ async function start() {
       if (MESSAGES[kind]) message = { text: MESSAGES[kind], left: 1.2 };
       if (kind === "hit" || kind === "blocked") sound.play("hit");
       if (kind === "got" || kind === "opened" || kind === "threw") sound.play("item");
-    }
-    if (!lessons || !lessonOf(lessons)) return;
-    const { kart } = player();
-    const at = lessons.index;
-    lessons = stepLessons(lessons, { steer: eased.steer, drifting: kart.drift !== 0, level: driftLevel(kart.charge), boost: kart.boost, held: items.held[0] !== null }, dt);
-    if (lessons.index !== at) {
-      sound.play("item");
-      lesson();
     }
   }
 

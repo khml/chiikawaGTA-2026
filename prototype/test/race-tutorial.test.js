@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LESSONS, lessonOf, startLessons, stepLessons } from "../src/race/tutorial.ts";
+import { LESSONS, itemsActive, lessonOf, startLessons, stepLessons } from "../src/race/tutorial.ts";
 
 const idle = { steer: 0, drifting: false, level: 0, boost: 0, held: false };
 const run = (progress, seen, seconds = 0.1) => {
@@ -23,6 +23,20 @@ test("ハンドル、ドリフト、ダッシュ、包み、アイテムの順�
   assert.equal(lessonOf(progress).id, "item");
   progress = once(progress, {});
   assert.equal(lessonOf(progress), null);
+});
+
+test("ハンドルの説明を長く読んでも、ダッシュを終えるまでは包みを拾わない", () => {
+  let progress = run(startLessons(), {}, 10);
+  assert.equal(itemsActive(progress), false);
+  progress = run(run(progress, { steer: 1 }, 0.6), { steer: -1 }, 0.6);
+  assert.equal(itemsActive(progress), false);
+  progress = once(progress, { drifting: true, level: 1 });
+  assert.equal(itemsActive(progress), false);
+  progress = once(progress, { boost: 0.7 });
+  assert.equal(lessonOf(progress).id, "parcel");
+  assert.equal(itemsActive(progress), true);
+  progress = once(progress, { held: true });
+  assert.equal(itemsActive(progress), true);
 });
 
 test("ためる前にドリフトを離すと、ドリフトの課題へ戻る", () => {

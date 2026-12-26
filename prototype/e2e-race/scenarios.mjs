@@ -1,5 +1,7 @@
 const press = (ev, selector) => ev(`document.querySelector('${selector}').click()`);
 
+const itemCenter = (ev) => ev("(() => { const r = document.querySelector('#item').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+
 const key = async (cmd, code, type = "press") => {
   const name = { Enter: "Enter", Space: " ", Escape: "Escape", KeyE: "e", KeyM: "m" }[code] ?? code;
   const virtual = { Enter: 13, Space: 32, Escape: 27, ArrowLeft: 37, ArrowRight: 39, KeyE: 69, KeyM: 77 }[code];
@@ -67,6 +69,39 @@ export const scenarios = [
       check("レースから表題へ戻るとスタート前の4台に戻る", await ev("race.karts.length === 4 && race.state.time === 0 && race.course.id === 'meadow'"));
       await key(cmd, "Enter");
       check("2回目からは、練習を挟まずにコース選びになる", await ev("race.screen === 'select'"));
+    },
+  },
+  {
+    name: "練習の説明を読んでから走る",
+    hash: "",
+    phone: [844, 390],
+    async run({ ev, check, shot, until, touch }) {
+      await press(ev, "#begin");
+      // 修正前は手を離しているだけで約6秒後に包みを拾い、4番目の説明が飛んだ
+      await ev("race.advance(8)");
+      check("待っている間に道具を拾わず、最初の課題から始められる", await ev(
+        "race.lesson === 'steer' && race.state.held === null && document.querySelector('#item').textContent === '―'"));
+      await ev("race.advance(0.65, { steer: 1 }); race.advance(0.6, { steer: -1 })");
+      check("左右に曲がるとドリフトの課題になる", await ev("race.lesson === 'drift'"));
+      const [dash, parcel] = await ev(`(() => {
+        race.advance(0.95, { steer: -1, drift: true });
+        const charged = race.lesson;
+        race.advance(1.5);
+        return [charged, race.lesson];
+      })()`);
+      check("火花が出るとダッシュの課題になる", dash === "dash");
+      check("ダッシュして1.5秒後も4番目の包みの説明が見える", parcel === "parcel" && await ev(
+        "document.querySelector('#step').innerText.includes('4/5') && document.querySelector('#lesson').innerText.includes('包み')"));
+      await shot("fb-parcel");
+      await ev("for (let i = 0; i < 90 && race.lesson === 'parcel'; i++) race.advance(1)");
+      check("包みを拾ったら5番目の説明と道具の名前が出る", await ev(
+        "race.lesson === 'item' && document.querySelector('#step').innerText.includes('5/5') && ['かさ', 'どんぐり'].includes(document.querySelector('#item').innerText)"));
+      const spot = await itemCenter(ev);
+      await touch([{ id: 1, ...spot }]);
+      await touch([]);
+      await until("race.lesson === 'done'", 10);
+      check("道具を使い終えるとコース選びに進める", await ev(
+        "race.state.held === null && document.querySelector('#leave').innerText === 'コースを選ぶ'"));
     },
   },
   {
@@ -173,7 +208,7 @@ export const scenarios = [
       await ev("race.advance(3.1)");
       await ev("race.give('umbrella')");
       await until("document.querySelector('#item').textContent === 'かさ'", 20);
-      const spot = await ev("(() => { const r = document.querySelector('#item').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+      const spot = await itemCenter(ev);
       await touch([{ id: 1, ...spot }]);
       await wait(100);
       await touch([]);
