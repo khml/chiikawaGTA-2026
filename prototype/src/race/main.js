@@ -22,6 +22,7 @@ import { createItems, stepItems } from "./items.ts";
 import { confetti, createItemViews, createSparks, createUmbrellas, snowfall, SPARK } from "./fx.js";
 import { createSound } from "./sound.ts";
 import { measureFrames, titleTime } from "./bench.ts";
+import { showReport } from "./bench-report.js";
 import { assist, easeSteer, viewYaw } from "./feel.ts";
 import { LESSONS, itemsActive, lessonOf, startLessons, stepLessons } from "./tutorial.ts";
 
@@ -80,6 +81,8 @@ const storage = (() => {
 })();
 
 async function start() {
+  const asked = new URLSearchParams(location.hash.slice(1));
+  const measuring = asked.has("bench");
   const renderer = new WebGPURenderer({ antialias: true });
   await renderer.init();
   shadeUnlit(renderer);
@@ -126,7 +129,7 @@ async function start() {
   const snow = snowfall(scene);
   const sound = createSound(storage);
   document.body.className = TOUCH ? "touch" : "keyed";
-  const controls = createControls(() => screen === "race" && element("result").hidden);
+  const controls = createControls(() => !measuring && screen === "race" && element("result").hidden);
   const holding = ENTRIES.map(() => 0);
   const player = () => race.racers[0];
   let course, race, items, views, world, message, clock;
@@ -335,7 +338,7 @@ async function start() {
     last = now;
     rest += dt;
     const input = controls.read();
-    waiting = screen === "race" && (waiting || input.item);
+    waiting = !measuring && screen === "race" && (waiting || input.item);
     // 計算の刻みを描く速さから切り離し、遅い機器でも走りが変わらないようにする
     for (; screen === "race" && rest >= STEP; rest -= STEP) {
       update(STEP, { ...input, item: waiting });
@@ -353,7 +356,9 @@ async function start() {
     soundLabel();
   });
   // ブラウザは、触れるかキーを押すまで音を鳴らさせない
-  for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => sound.start(), true);
+  if (!measuring) {
+    for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => sound.start(), true);
+  }
   document.addEventListener("visibilitychange", () => sound.showHidden());
   const helpLabel = () => (element("help-toggle").textContent = helping ? "ハンドルの手助け：入" : "ハンドルの手助け：切");
   helpLabel();
@@ -368,7 +373,7 @@ async function start() {
     show("select");
   });
   addEventListener("keydown", (event) => {
-    if (event.repeat) return;
+    if (measuring || event.repeat) return;
     if (event.code === "KeyM") element("sound").click();
     if (event.code === "Escape" && screen !== "title" && screen !== "bench") {
       if (lessons) write(LEARNED, "yes");
@@ -392,11 +397,13 @@ async function start() {
   element("again").addEventListener("click", () => begin(course.id));
   element("choose").addEventListener("click", () => show("select"));
 
-  const asked = new URLSearchParams(location.hash.slice(1));
-  if (asked.has("course") && !asked.has("bench")) begin(asked.get("course"));
+  if (asked.has("course") && !measuring) begin(asked.get("course"));
   else show("title");
   requestAnimationFrame(loop);
-  if (asked.has("bench")) {
+  if (measuring) {
+    element("title").inert = true;
+    element("ui").inert = true;
+    element("sound").hidden = true;
     const seconds = Number(asked.get("bench"));
     bench(Number.isFinite(seconds) && seconds > 0 ? seconds : 8);
   }
@@ -405,21 +412,27 @@ async function start() {
   async function bench(seconds) {
     /** @returns {Promise<number>} */
     const frame = () => new Promise((done) => requestAnimationFrame(done));
-    const lines = [`表題まで ${await titleTime(frame)}秒`];
+    const title = await titleTime(frame);
+    const samples = [];
+    const progress = element("bench-progress");
+    progress.hidden = false;
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     for (const { id, name } of COURSES) {
+      progress.querySelector("span").textContent = `測定中 ${samples.length + 1}/${COURSES.length}　${name}`;
       begin(id);
       autopilot = true;
       for (let t = 0; t < 4; t += STEP) update(STEP, { steer: 0 });
       await wait(500);
       const { mean, slow } = await measureFrames(frame, seconds);
-      lines.push(`${name}　平均 ${mean}fps　遅い所 ${slow}fps`);
+      samples.push({ name, mean, slow });
     }
     autopilot = false;
-    element("bench").hidden = false;
-    element("report").textContent = lines.join("\n");
+    progress.hidden = true;
     element("ui").hidden = true;
+    element("notice").textContent = "";
+    element("lines").hidden = true;
     screen = "bench";
+    showReport(title, samples);
   }
 
   // 画面なしの確認が、時間を進めて状態を読むための入口

@@ -1,5 +1,15 @@
 type Frame = () => Promise<number>;
 
+type Sample = { name: string; mean: string; slow: string };
+
+export function reportText(title: string, samples: Sample[]) {
+  return [
+    "くさはらグランプリ",
+    `表題まで ${title}秒`,
+    ...samples.map(({ name, mean, slow }) => `${name}　平均 ${mean}fps　遅い所 ${slow}fps`),
+  ].join("\n");
+}
+
 /** 描画ループの最初のフレームが画面に出る機会を待ってから、走行に切り替える。 */
 export async function titleTime(frame: Frame) {
   await frame();

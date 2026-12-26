@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { measureFrames, titleTime } from "../src/race/bench.ts";
+import { measureFrames, reportText, titleTime } from "../src/race/bench.ts";
 
 function frames(...times) {
   return async () => {
@@ -22,4 +22,11 @@ test("描画と描画の間だけを測り、20コマのうち19番目の間隔�
 test("平均40fps、遅い所30fpsにわずかに届かない値を合格に見せない", async () => {
   assert.deepEqual(await measureFrames(frames(0, 16.8, 50.2), 0.05), { mean: "39.8", slow: "29.9" });
   assert.deepEqual(await measureFrames(frames(0, 25, 50), 0.05), { mean: "40.0", slow: "40.0" });
+});
+
+test("コピーする文章は起動時間の桁を保ち、コースごとの平均と遅い所を単位付きで1行ずつ載せる", () => {
+  assert.equal(reportText("5.001", [
+    { name: "くさはら", mean: "40.0", slow: "29.9" },
+    { name: "はまべ", mean: "59.8", slow: "30.0" },
+  ]), "くさはらグランプリ\n表題まで 5.001秒\nくさはら　平均 40.0fps　遅い所 29.9fps\nはまべ　平均 59.8fps　遅い所 30.0fps");
 });

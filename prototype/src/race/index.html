@@ -33,7 +33,7 @@
   .keyed .touch-only { display: none; }
   #lines { position: fixed; inset: 0; pointer-events: none; background: repeating-conic-gradient(#ffffffcc 0 0.7deg, transparent 0.7deg 9deg); -webkit-mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); }
   #lines[hidden] { display: none; }
-  #title, #select, #bench { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
+  #title, #select { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
   #title h1 { position: absolute; top: calc(4% + env(safe-area-inset-top)); font-size: clamp(22px, min(8vw, 11vh), 58px); color: #fffaf0; -webkit-text-stroke: 9px #5b4636; paint-order: stroke fill; white-space: nowrap; }
   @media (max-height: 480px) {
     #title { gap: 8px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -42,8 +42,26 @@
   .big { font-size: 22px; border-radius: 999px; padding: 12px 40px; background: #f9d977; }
   .courses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .courses button { border-radius: 14px; padding: 14px 24px; }
-  #bench { justify-content: center; white-space: pre; }
-  #report { font-size: clamp(11px, 3.6vw, 16px); }
+  #ui[inert] :is(#keys, #drift, #steer, #item) { display: none; }
+  #bench-progress { left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: clamp(13px, 4vw, 16px); padding: 2px 12px; }
+  .play { display: inline-flex; align-items: center; justify-content: center; color: inherit; min-height: 44px; text-underline-offset: 3px; }
+  #bench { position: fixed; inset: 0; display: flex; overflow: auto; touch-action: pan-y; background: #34251455; padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+  #report { position: static; width: min(100%, 392px); margin: auto; background: #fffaf0; padding: 16px; font-variant-numeric: tabular-nums; }
+  #report header, #report footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  #report h2 { font-size: 20px; }
+  #report strong { font-size: 14px; }
+  #report table { width: 100%; margin: 12px 0 16px; border-collapse: collapse; text-align: right; font-size: clamp(14px, 4.4vw, 17px); }
+  #report th, #report td { padding: 6px 4px; border-bottom: 1px solid #5b463633; }
+  #report th { background: #f5e8ce; font-size: 13px; }
+  #report tr > :first-child { text-align: left; }
+  #report button { min-height: 46px; padding: 6px 14px; border-radius: 24px; background: #f9d977; cursor: pointer; touch-action: manipulation; }
+  #report [role=status] { margin-top: 8px; text-align: center; font-size: 13px; }
+  #report textarea { width: 100%; height: 8em; margin-top: 8px; font: 16px/1.4 system-ui, sans-serif; color: inherit; padding: 4px; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  @media (max-height: 420px) {
+    #report { padding: 8px 12px; }
+    #report table { margin: 6px 0 10px; }
+    #report th, #report td { padding: 2px 4px; }
+  }
   #sound { position: fixed; left: 12px; top: calc(78px + env(safe-area-inset-top)); height: 40px; border-radius: 12px; padding: 0 12px; z-index: 1; }
   [hidden] { display: none !important; }
   #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
@@ -68,7 +86,19 @@
 </div><div class="row"><button id="begin" class="big" type="button">はじめる</button><button id="practice" type="button">れんしゅう</button><button id="help-toggle" type="button"></button></div></div>
 <div id="select" hidden><div class="panel" style="position: static">コースを選ぶ</div><div class="courses" id="courses"></div></div>
 <button id="sound" type="button">音あり</button>
-<div id="bench" hidden><div class="panel" style="position: static" id="report"></div></div>
+<div id="bench-progress" class="panel" hidden><span role="status"></span><a class="play" href="?play">レースで遊ぶ</a></div>
+<div id="bench" hidden>
+  <section class="panel" id="report" aria-labelledby="bench-title">
+    <header><h2 id="bench-title">測定結果</h2><strong></strong></header>
+    <table>
+      <thead><tr><th>コース</th><th>平均 fps</th><th>遅い所 fps</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <footer><button type="button">結果をコピー</button><a class="play" href="?play">レースで遊ぶ</a></footer>
+    <p role="status">起動時間と4コースの結果をまとめてコピーできます</p>
+    <textarea aria-label="コピー用の測定結果" readonly hidden></textarea>
+  </section>
+</div>
 <div id="notice">読み込み中…</div>
 <!-- BUNDLE -->
 </body>

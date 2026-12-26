@@ -177,14 +177,44 @@ export const scenarios = [
     name: "測定",
     hash: "bench.html#bench=1",
     phone: [320, 568],
-    async run({ check, until, ev }) {
+    async run({ check, until, ev, cmd, shot }) {
+      await until("!document.querySelector('#bench-progress').hidden");
+      check("自動走行中にコース名、進み具合と遊ぶ入口が出る", await ev(`
+        /測定中 [1-4]\\/4　/.test(document.querySelector('#bench-progress span').textContent)
+        && document.querySelector('#bench-progress span').textContent.includes(race.course.name)
+        && !!document.querySelector('#bench-progress a').offsetWidth`));
+      await shot("bench-progress");
       await until("!document.querySelector('#bench').hidden", 120);
-      const [title, ...results] = (await ev("document.querySelector('#report').textContent")).split("\n");
-      check("小さい画面でも測定結果の左右が切れない", await ev("document.getElementById('report').getBoundingClientRect().left >= 0 && document.getElementById('report').getBoundingClientRect().right <= innerWidth"));
+      const title = await ev("document.querySelector('#report strong').textContent");
+      const results = await ev("[...document.querySelectorAll('#report tbody tr')].map(row => [...row.cells].map(cell => cell.textContent))");
+      await shot("bench-results");
+      check("小さい画面でも結果とコピー、遊ぶボタンが収まる", await ev(`
+        document.querySelector('#bench').scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('#report, #report button, #report a')].every(node => {
+          const r = node.getBoundingClientRect();
+          return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        })`));
       check("測定ページに表題までの秒数が出る", /^表題まで \d+\.\d{3}秒$/.test(title));
       check("4コースそれぞれの平均と遅い所のfpsが出る", results.length === 4 &&
         ["くさはら", "はまべ", "もりのみち", "ゆきやま"].every((name, i) =>
-          results[i].startsWith(name + "　") && /　平均 \d+\.\dfps　遅い所 \d+\.\dfps$/.test(results[i])));
+          results[i][0] === name && results[i].length === 3 && results[i].slice(1).every(value => /^\d+\.\d$/.test(value))));
+      const expected = ["くさはらグランプリ", title, ...results.map(([name, mean, slow]) => `${name}　平均 ${mean}fps　遅い所 ${slow}fps`)].join("\n");
+      await cmd("Browser.grantPermissions", { origin: await ev("location.origin"), permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+      await press(ev, "#report button");
+      await until("document.querySelector('#report [role=status]').textContent.includes('コピーしました')");
+      check("結果を1回でコピーすると、表の数値をそのまま貼り付けられる", await ev("navigator.clipboard.readText()") === expected);
+      await ev(`Object.defineProperty(navigator, 'clipboard', {value: {writeText: async () => { throw Error('コピー拒否'); }}});
+        document.execCommand = () => false;`);
+      await press(ev, "#report button");
+      await until("document.querySelector('#report [role=status]').textContent.includes('長押し')");
+      check("コピーが拒否されても結果の全文が選択され、手動でコピーできる", await ev(`(() => {
+        const box = document.querySelector('#report textarea');
+        return !box.hidden && box === document.activeElement && box.value.slice(box.selectionStart, box.selectionEnd);
+      })()`) === expected);
+      await shot("bench-manual");
+      await press(ev, "#report a");
+      await until("globalThis.race?.screen === 'title' && !location.hash && location.search === '?play'");
+      check("結果からレースへ進むと自動測定に戻らない", await ev("!document.querySelector('#title').hidden && !document.querySelector('#title').inert"));
     },
   },
   {
