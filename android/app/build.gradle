@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application' version '9.0.1'
+}
+
+android {
+    namespace = 'jp.kusahara.gp'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'jp.kusahara.gp'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '3.1.0'
+    }
+    buildTypes {
+        debug { applicationIdSuffix = '.debug' }
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/raceAssets').get().asFile)
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.core:core:1.17.0'
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// 配布先で入口を差し替えた版や過去の生成物を使わない。
+def website = tasks.register('buildRace', Exec) {
+    workingDir rootProject.file('../prototype')
+    commandLine 'npm', 'run', 'build'
+}
+def checkRace = tasks.register('checkRace', Exec) {
+    dependsOn website
+    workingDir rootProject.projectDir
+    commandLine 'node', 'assets.mjs', '../prototype/dist/race-site'
+}
+def copyRace = tasks.register('copyRace', Sync) {
+    dependsOn checkRace
+    from(rootProject.file('../prototype/dist/race-site')) { into 'race' }
+    into layout.buildDirectory.dir('generated/raceAssets')
+}
+tasks.named('preBuild') { dependsOn copyRace }
