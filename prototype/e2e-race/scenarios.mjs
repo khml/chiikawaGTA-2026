@@ -96,6 +96,7 @@ export const scenarios = [
       check("表題に名前が出て、レースは進まない", await ev("document.querySelector('#title h1').textContent === 'くさはらグランプリ' && race.advance !== undefined && race.state.time === 0"));
       await press(ev, "#begin");
       check("初めての人は練習から始まる", await ev("race.screen === 'race' && race.lesson === 'steer'"));
+      check("指の練習ではキーの名前を出さずにとばせる", await ev("document.querySelector('#leave').innerText === 'とばす'"));
       await shot("fb-practice-touch");
       await press(ev, "#leave");
       check("4コースを選べる", await ev("[...document.querySelectorAll('#courses button')].map((b) => b.textContent).join() === 'くさはら,はまべ,もりのみち,ゆきやま'"));

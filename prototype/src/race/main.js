@@ -87,11 +87,27 @@ async function start() {
   document.body.prepend(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 500);
+  function frameTitle() {
+    if (element("title").hidden) {
+      camera.zoom = 1;
+      camera.clearViewOffset();
+      return;
+    }
+    const top = element("title").querySelector("h1").getBoundingClientRect().bottom;
+    const bottom = element("howto").getBoundingClientRect().top;
+    // 正面から見た4台の範囲は画面の高さに対して幅約0.7、高さ約0.4。説明と題字の間に余白を残す。
+    const scale = Math.max(1, Math.min(innerHeight, innerWidth / 0.8, (bottom - top) / 0.45));
+    camera.zoom = scale / innerHeight;
+    const centerX = scale * 0.15;
+    const centerY = innerHeight / 2 + scale * 0.14;
+    camera.setViewOffset(innerWidth, innerHeight, centerX, centerY - (top + bottom) / 2, innerWidth, innerHeight);
+  }
+
   const resize = () => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
     camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
+    frameTitle();
   };
   addEventListener("resize", resize);
   resize();
@@ -147,6 +163,7 @@ async function start() {
     element("ui").hidden = next !== "race";
     element("title").hidden = next !== "title";
     element("select").hidden = next !== "select";
+    frameTitle();
     element("result").hidden = true;
     element("keys").hidden = false;
     element("notice").textContent = "";
@@ -179,7 +196,7 @@ async function start() {
     const now = lessonOf(lessons);
     element("step").textContent = now ? `れんしゅう ${lessons.index + 1}/${LESSONS.length}` : "できた！";
     element("lesson").textContent = now ? (TOUCH ? now.touch : now.keys) : "これで準備はばっちり。レースに出よう";
-    element("leave").textContent = now ? "とばす（Esc）" : "コースを選ぶ";
+    element("leave").textContent = now ? (TOUCH ? "とばす" : "とばす（Esc）") : "コースを選ぶ";
     if (!now) {
       write(LEARNED, "yes");
       element("leave").focus();
