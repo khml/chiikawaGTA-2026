@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M4"]
 depends_on: ["0151", "0152"]
-blocks: []
+blocks: ["0154"]
 ---
 チケット番号: 0153
 タイトル: 町とブラウザ版の動作を保ち、Android版の同梱物と権限を検査する

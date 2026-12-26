@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M1"]
 depends_on: ["0148"]
-blocks: []
+blocks: ["0150"]
 ---
 チケット番号: 0149
 タイトル: レースだけを収めたオフライン用の試作APKを作る

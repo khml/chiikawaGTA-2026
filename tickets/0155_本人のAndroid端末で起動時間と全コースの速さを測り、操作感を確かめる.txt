@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M5"]
 depends_on: ["0154"]
-blocks: []
+blocks: ["0156"]
 ---
 チケット番号: 0155
 タイトル: 本人のAndroid端末で起動時間と全コースの速さを測り、操作感を確かめる

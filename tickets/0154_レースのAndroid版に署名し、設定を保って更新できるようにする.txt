@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M4"]
 depends_on: ["0153"]
-blocks: []
+blocks: ["0155"]
 ---
 チケット番号: 0154
 タイトル: レースのAndroid版に署名し、設定を保って更新できるようにする

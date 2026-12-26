@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M3"]
 depends_on: ["0150"]
-blocks: []
+blocks: ["0153"]
 ---
 チケット番号: 0151
 タイトル: Androidで練習と全コースを遊べるようにし、中断と復帰に対応する

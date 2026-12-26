@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M1"]
 depends_on: []
-blocks: []
+blocks: ["0149"]
 ---
 チケット番号: 0148
 タイトル: Android初版の範囲と検証端末を定める

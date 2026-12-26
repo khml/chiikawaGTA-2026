@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M3"]
 depends_on: ["0150"]
-blocks: []
+blocks: ["0153"]
 ---
 チケット番号: 0152
 タイトル: Androidの測定依頼版を初回に自動で走らせ、結果を一括コピーできるようにする

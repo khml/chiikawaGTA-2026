@@ -5,7 +5,7 @@ status: "todo"
 priority: "medium"
 tags: ["race", "android", "3.1", "M2"]
 depends_on: ["0149"]
-blocks: []
+blocks: ["0151", "0152"]
 ---
 チケット番号: 0150
 タイトル: Android実機で通信を切ってくさはらを1周する
