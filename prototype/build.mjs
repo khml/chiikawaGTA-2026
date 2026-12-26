@@ -35,7 +35,7 @@ const roughen = simplify({ simplifier: MeshoptSimplifier, ratio: 0.25, error: 0.
 const compacted = new Map();
 /** モデルのほかに、起動の前に MODELS へ置く物。 */
 const attached = new Map();
-const compactModels = {
+const compactModels = (into) => ({
   name: "compact-models",
   setup({ onLoad }) {
     onLoad({ filter: /\.glb$/ }, async ({ path }) => {
@@ -45,12 +45,12 @@ const compactModels = {
         textureCompress({ encoder: sharp, targetFormat: "webp", quality: 88 }),
         meshopt({ encoder: MeshoptEncoder, level: "high" }));
       const name = relative(at("..").pathname, path);
-      compacted.set(name, await io.writeBinary(model));
+      into.set(name, await io.writeBinary(model));
       // プログラムには埋め込まず、起動の前に MODELS へ置く。圧縮の仕方を、プログラムと分けるため
       return { contents: `export default globalThis.MODELS[${JSON.stringify(name)}];` };
     });
   },
-};
+});
 
 /** 従来の描画の部品まで入ると、three.js が二重になる。alias では three/addons まで置き換わるので使えない。 */
 const onlyWebGPU = {
@@ -97,7 +97,7 @@ const result = await build({
   format: "iife",
   target: "es2022",
   charset: "utf8",
-  plugins: [onlyWebGPU, compactModels, separateWasm, ...(extra ? [withExtraArea] : [])],
+  plugins: [onlyWebGPU, compactModels(compacted), separateWasm, ...(extra ? [withExtraArea] : [])],
 });
 
 const template = await readFile(at("src/index.html"), "utf8");
@@ -177,6 +177,41 @@ if (!extra) {
   await writeFile(new URL("index.html", site), html);
   total += gzipSync(html).length;
   console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + attached.size + 2}ファイル`);
+
+  await buildRace(put, site);
+}
+
+/** レースは別のページにする。モデルは町と同じ名前で置くので、配る物は重ならない。 */
+async function buildRace(put, site) {
+  const used = new Map();
+  const output = await build({
+    entryPoints: [at("src/race/main.js").pathname], bundle: true, minify: true, write: false, format: "iife",
+    target: "es2022", charset: "utf8", plugins: [onlyWebGPU, compactModels(used)],
+  });
+  const code = output.outputFiles[0].text;
+  const [head, tail] = (await readFile(at("src/race/index.html"), "utf8")).split("<!-- BUNDLE -->");
+  const inline = [...used].map(([name, glb]) => `${JSON.stringify(name)}: Uint8Array.from(atob("${base64(glb)}"), (c) => c.charCodeAt(0))`);
+  await writeFile(at("dist/race.html"), `${head}<script>globalThis.MODELS = {${inline.join(",\n")}};</script>\n<script>${code}</script>${tail}`);
+
+  const program = await put("race.js", code);
+  const places = {};
+  for (const [name, data] of used) places[name] = await put(basename(name), data);
+  await writeFile(new URL("race.html", site), `${head}<script>
+(async () => {
+  globalThis.MODELS = {};
+  try {
+    await Promise.all(Object.entries(${JSON.stringify(places)}).map(async ([name, path]) => {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error(path + " を読めません（" + response.status + "）");
+      MODELS[name] = new Uint8Array(await response.arrayBuffer());
+    }));
+    document.body.append(Object.assign(document.createElement("script"), { src: "${program}" }));
+  } catch (error) {
+    document.getElementById("notice").textContent = error.message;
+  }
+})();
+</script>${tail}`);
+  console.log(`dist/site/race.html プログラムは圧縮して ${Math.ceil(gzipSync(code).length / 1024)} KiB`);
 }
 
 console.log("\n内訳（圧縮して）");

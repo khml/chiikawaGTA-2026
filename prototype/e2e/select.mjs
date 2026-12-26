@@ -23,6 +23,8 @@ const RULES = [
   [/^prototype\/test\/|\.test\.js$/, []],
   [/^prototype\/(package(-lock)?\.json|build\.mjs|breakdown\.mjs)$/, WIDE],
   [/^prototype\/deploy\//, ["site"]],
+  // レースは町と別のページで、確認は e2e-race/check.mjs が持つ
+  [/^prototype\/(src\/race|e2e-race)\//, []],
   // 遊ぶ画面を変えない、速さを測る道具
   [/^prototype\/(measure\/|needs\.mjs$)/, []],
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
