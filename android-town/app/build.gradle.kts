@@ -61,6 +61,8 @@ androidComponents {
     onVariants { variant ->
         val stage = tasks.register<StageTown>("stage${variant.name.replaceFirstChar { it.uppercaseChar() }}Town") {
             dependsOn(buildTown)
+            // Gradleの差分判定では、出力先にだけ残った旧版を検出できない。
+            outputs.upToDateWhen { false }
             site.set(web.dir("dist/site"))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(stage, StageTown::output)
