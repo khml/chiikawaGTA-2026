@@ -1,0 +1,4 @@
+  #garage .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  #garage .choices button[style] { border-left: 14px solid var(--swatch); }
+  #garage p { margin: 4px 0; }
+  #garage button small { color: inherit; }

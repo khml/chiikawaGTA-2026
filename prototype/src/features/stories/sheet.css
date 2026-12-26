@@ -1,0 +1,10 @@
+  /* 家で手紙を開くと、下に残る「もようがえ」が手紙の文に重なる */
+  body:has(#stories:not([hidden])) #decorate { display: none; }
+  #left #story-chip { border: 0; font: inherit; font-size: 13px; font-weight: 700; text-align: left; color: inherit; cursor: pointer; pointer-events: auto; border-left: 5px solid #ff8a3d; }
+  body.touch #left #story-chip { min-height: 40px; font-size: 12px; line-height: 16px; padding: 4px 8px; }
+  body.indoors #story-chip, body.performing #story-chip { display: none; }
+  #stories p.line { font-size: 16px; line-height: 1.7; margin: 8px 0; }
+  #stories .stack { display: grid; gap: 6px; margin: 8px 0; }
+  #stories .row { display: flex; gap: 8px; margin: 8px 0; }
+  #stories .row button { flex: 1; }
+  #notice li.story-row small { font-size: 12px; }

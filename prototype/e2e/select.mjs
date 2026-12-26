@@ -19,12 +19,12 @@ const WIDE = "長い遊びを除くすべて";
 // 7つの町を1度ずつ見る。町の置き方や景色のもとになる計算は、どの町で崩れるか分からない
 const TOWNS = ["area-beach", "area-festival", "area-field", "area-forest", "area-mountain", "area-village", "wide"].map((name) => ({ name }));
 const TRAVEL = ["world", "wide", "route", "bus", "tour-bus", "ferry", "wide-river"];
-const DRAWN = [...TOWNS, "onstage", "ahead", "budget", "fly", "loading", "site", "world", "night", "weather", "season-festival", "river-season", "tower", "photo", "bench"];
+const DRAWN = [...TOWNS, "onstage", "ahead", "budget", "fly", "loading", "site", "world", "night", "weather", "season-festival", "river-season", "photo", "bench"];
 const MOVING = ["car", "traffic", "villagers", "party", "touch", "one-hand", "mission", "swim", "fly", "boat", "ferry", "sled", "slope", "loose", "tumble", "bus"];
-const SAVED = ["save", "resume", "daily", "welcome", "route", "stories", "field-guide", "nooks", "works", "decor", "shop", "bgm", "weather", "friends", "bakery", "field-play",
-  "boulevard", "routine", "river-play", "sled", "tour-bus", "one-hand", "garage"];
-const PANELS = ["resume", "daily", "welcome", "route", "stories", "field-guide", "nooks", "works", "save", "rooms", "bakery", "field-play", "boulevard", "routine", "river-play", "sled",
-  "season-festival", "sea-play", "friends", "garage", "weather", "tower", "bus", "tour-bus", "ferry", "village-life", "mountain-life"];
+const SAVED = ["save", "resume", "daily", "welcome", "route", "field-guide", "nooks", "works", "decor", "shop", "bgm", "weather", "friends", "bakery", "field-play",
+  "boulevard", "routine", "river-play", "sled", "tour-bus", "one-hand"];
+const PANELS = ["resume", "daily", "welcome", "route", "field-guide", "nooks", "works", "save", "rooms", "bakery", "field-play", "boulevard", "routine", "river-play", "sled",
+  "season-festival", "sea-play", "friends", "weather", "bus", "tour-bus", "ferry", "village-life", "mountain-life"];
 
 // 全件の時間のおよそ半分を占めるので、描く量と全エリアを調べる物と、小さい画面はリリースの前にまとめて確かめる
 // fly-sky は飛ぶ操作の確認と同じファイルなので、種類ではなく名前で分ける
@@ -36,11 +36,15 @@ const beforeRelease = (suite) => {
 
 /** 変えたファイルと、確かめる種類。当てはまる行をすべて合わせる。kinds が空なら、ブラウザで確かめる物がない。
  * まだ main にないファイルの行もある。並行する作業が入ったときに、結び付け忘れで計算のテストを落とさないため。 */
+import { checks as tower } from "./tower.mjs";
+import { checks as garage } from "./garage.mjs";
+import { checks as stories } from "./stories.mjs";
+
 const RULES = [
   [/^(?!prototype\/|assets\/)/, []],
   [/\.(md|txt|d\.ts)$/, []],
   [/^prototype\/test\/|\.test\.js$/, []],
-  [/^prototype\/(package(-lock)?\.json|build\.mjs)$/, WIDE],
+  [/^prototype\/(package(-lock)?\.json|feature-files\.mjs|build\.mjs)$/, WIDE],
   [/^prototype\/breakdown\.mjs$/, ["site", "loading"]],
   [/^prototype\/deploy\//, ["site"]],
   // レースは町と別のページで、確認は e2e-race/check.mjs が持つ
@@ -49,53 +53,53 @@ const RULES = [
   [/^prototype\/(measure\/|needs\.mjs$)/, []],
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
   // 結果を比べる道具。遊ぶ画面も、確認の中身も変えない
-  [/^prototype\/e2e\/record\.mjs$/, []],
+  [/^prototype\/e2e\/(record|paths)\.mjs$/, []],
   // 選び方は計算のテストで確かめる
   [/^prototype\/e2e\/select\.mjs$/, []],
-  [/^prototype\/e2e\/(actions|browser|run)\.mjs$/, WIDE],
-  [/^prototype\/e2e\/spots\.mjs$/, ["camera", "car", "compact", "damage", "garage", "guide", "menu", "mission", "night", "party", "repair", "shake", "shop", "sound", "touch",
+  [/^prototype\/e2e\/(actions|browser|run|screens)\.mjs$/, WIDE],
+  [/^prototype\/e2e\/spots\.mjs$/, ["camera", "car", "compact", "damage", "guide", "menu", "mission", "night", "party", "repair", "shake", "shop", "sound", "touch",
     "traffic", "villagers", "welcome"]],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "deliver", "area", "hunt", "sea-play"]],
   // 町の全部を組み立てる所と、すべての遊びが通る窓口。どの確認が関わるかを言い切れない
   [/^prototype\/src\/(main|features|features\/index|area-view|world|movement|town\/(steps|windows))\.[jt]s$/, WIDE],
   [/^prototype\/src\/areas\/index\.[jt]s$/, [...TOWNS, ...TRAVEL, "budget", "fly", "nooks", "break", "loading", "site", "save", "touch"]],
-  [/^prototype\/src\/area-sizes\.[jt]s$/, [...TOWNS, ...TRAVEL, "budget", "fly", "nooks", "boat", "river-play", "river", "river-season", "swim", "cape", "field-play", "treehouse", "boulevard", "tower", "bench", "works"]],
+  [/^prototype\/src\/area-sizes\.[jt]s$/, [...TOWNS, ...TRAVEL, "budget", "fly", "nooks", "boat", "river-play", "river", "river-season", "swim", "cape", "field-play", "treehouse", "boulevard", "bench", "works"]],
   [/^prototype\/src\/(layout|scenery)\.[jt]s$/, [...TOWNS, ...TRAVEL, "car", "traffic", "villagers", "residents", "mission", "routine", "boulevard", "budget", "break", "props", "nooks",
     "treehouse", "field-play", "notice", "deliver"]],
-  [/^prototype\/src\/(near-walls|town\/surroundings)\.[jt]s$/, [...TOWNS, ...MOVING, "world", "wide-river", "treehouse", "tower", "break", "wreck", "field-play", "hunt"]],
+  [/^prototype\/src\/(near-walls|town\/surroundings)\.[jt]s$/, [...TOWNS, ...MOVING, "world", "wide-river", "treehouse", "break", "wreck", "field-play", "hunt"]],
   [/^prototype\/src\/(style|materials|drawing|cluster|coarse|distant|herd|scattered|onstage|water-surface)\.[jt]s$/, DRAWN],
-  [/^prototype\/src\/(piecemeal|settling)\.[jt]s$/, [...TOWNS, "loading", "site", "onstage", "ahead", "budget", "fly", "world", "wide", "tower", "bench", "tour-bus", "resume"]],
+  [/^prototype\/src\/(piecemeal|settling)\.[jt]s$/, [...TOWNS, "loading", "site", "onstage", "ahead", "budget", "fly", "world", "wide", "bench", "tour-bus", "resume"]],
   [/^prototype\/src\/(ticks|town\/frames)\.[jt]s$/, [...MOVING, "onstage", "ahead", "loading", "site", "budget", "bench", "camera", "shake", "wreck", "river-play", "quests", "weather", "tour-bus"]],
-  [/^prototype\/src\/camera\.[jt]s$/, ["camera", "car", "party", "room", "rooms", "touch", "one-hand", "night", "photo", "tower", "fly", "boat", "ferry", "bus", "sled", "slope", "swim", "break",
+  [/^prototype\/src\/camera\.[jt]s$/, ["camera", "car", "party", "room", "rooms", "touch", "one-hand", "night", "photo", "fly", "boat", "ferry", "bus", "sled", "slope", "swim", "break",
     "shake", "onstage", "ahead", "budget", "decor", "welcome"]],
-  [/^prototype\/src\/cast\.[jt]s$/, ["party", "friends", "villagers", "residents", "room", "rooms", "clothes", "photo", "talents", "menu", "touch", "routine", "stories", "swim", "budget", "site"]],
+  [/^prototype\/src\/cast\.[jt]s$/, ["party", "friends", "villagers", "residents", "room", "rooms", "clothes", "photo", "talents", "menu", "touch", "routine", "swim", "budget", "site"]],
   [/^prototype\/src\/character\.[jt]s$/, ["party", "friends", "villagers", "residents", "room", "clothes", "shop", "photo", "talents", "swim", "sea-play", "fly", "boat", "sled", "slope", "meal", "car",
     "mission", "touch", "menu", "concert", "budget", "site"]],
   [/^prototype\/src\/drawer\.[jt]s$/, SAVED],
   [/^prototype\/src\/sheet\.[jt]s$/, PANELS],
   // town/ は役目ごとに分かれているので、その役目を通る確認に結び付ける
-  [/^prototype\/src\/town\/build\.[jt]s$/, [...TOWNS, "loading", "site", "world", "car", "traffic", "villagers", "party", "garage", "budget", "onstage", "ahead", "bench", "save"]],
+  [/^prototype\/src\/town\/build\.[jt]s$/, [...TOWNS, "loading", "site", "world", "car", "traffic", "villagers", "party", "budget", "onstage", "ahead", "bench", "save"]],
   [/^prototype\/src\/town\/(actions|status)\.[jt]s$/, ["mission", "car", "borrow", "repair", "shop", "party", "talents", "fly", "swim", "sea-play", "meal", "ramen", "room", "rooms", "bus", "tour-bus",
-    "boat", "ferry", "hunt", "concert", "scare", "quests", "notice", "photo", "routine", "stories", "touch", "one-hand", "menu", "compact", "night", "damage"]],
-  [/^prototype\/src\/town\/(crew|switching)\.[jt]s$/, ["party", "car", "room", "swim", "fly", "talents", "friends", "photo", "bus", "tour-bus", "boat", "ferry", "tower", "menu", "touch", "compact", "stories", "borrow", "mission", "resume", "save"]],
+    "boat", "ferry", "hunt", "concert", "scare", "quests", "notice", "photo", "routine", "touch", "one-hand", "menu", "compact", "night", "damage"]],
+  [/^prototype\/src\/town\/(crew|switching)\.[jt]s$/, ["party", "car", "room", "swim", "fly", "talents", "friends", "photo", "bus", "tour-bus", "boat", "ferry", "menu", "touch", "compact", "borrow", "mission", "resume", "save"]],
   [/^prototype\/src\/town\/daylight\.[jt]s$/, ["night", "weather", "river-season", "scare", "routine", "treehouse", "ahead", "onstage", "menu", "touch", "season-festival", "budget", "field-guide", "decor"]],
-  [/^prototype\/src\/town\/driving\.[jt]s$/, ["car", "traffic", "touch", "one-hand", "camera", "damage", "wreck", "shake", "borrow", "garage", "slope", "boulevard", "mission", "deliver", "tumble", "loose", "wide", "world"]],
-  [/^prototype\/src\/town\/on-foot\.[jt]s$/, ["party", "swim", "sea-play", "fly", "talents", "sled", "slope", "tower", "treehouse", "friends", "loose", "break", "world", "wide", "residents"]],
-  [/^prototype\/src\/town\/errands\.[jt]s$/, ["mission", "quests", "errand", "deliver", "notice", "resume", "talents", "daily", "stories", "hunt", "boss", "boss-again", "concert", "scare", "ramen", "borrow-mission",
+  [/^prototype\/src\/town\/driving\.[jt]s$/, ["car", "traffic", "touch", "one-hand", "camera", "damage", "wreck", "shake", "borrow", "slope", "boulevard", "mission", "deliver", "tumble", "loose", "wide", "world"]],
+  [/^prototype\/src\/town\/on-foot\.[jt]s$/, ["party", "swim", "sea-play", "fly", "talents", "sled", "slope", "treehouse", "friends", "loose", "break", "world", "wide", "residents"]],
+  [/^prototype\/src\/town\/errands\.[jt]s$/, ["mission", "quests", "errand", "deliver", "notice", "resume", "talents", "daily", "hunt", "boss", "boss-again", "concert", "scare", "ramen", "borrow-mission",
     "bus", "village-life", "mountain-life", "route", "guide", "compact", "menu", "weather"]],
   [/^prototype\/src\/town\/home\.[jt]s$/, ["room", "rooms", "decor", "photo", "night", "save"]],
   [/^prototype\/src\/town\/kitchen\.[jt]s$/, ["ramen", "quests", "meal", "budget"]],
-  [/^prototype\/src\/town\/leisure\.[jt]s$/, ["photo", "meal", "ramen", "daily", "stories", "swim"]],
+  [/^prototype\/src\/town\/leisure\.[jt]s$/, ["photo", "meal", "ramen", "daily", "swim"]],
   [/^prototype\/src\/town\/(screens|keys)\.[jt]s$/, [...PANELS, "photo", "decor", "shop", "notice", "clothes", "menu", "compact", "guide", "night", "sound", "tour-bus", "scare", "ramen", "sled"]],
-  [/^prototype\/src\/town\/shopping\.[jt]s$/, ["shop", "clothes", "garage", "storefronts", "repair", "fly", "meal", "save", "budget", "decor"]],
+  [/^prototype\/src\/town\/shopping\.[jt]s$/, ["shop", "clothes", "storefronts", "repair", "fly", "meal", "save", "budget", "decor"]],
   [/^prototype\/src\/town\/sound\.[jt]s$/, ["sound", "impact-sound", "bgm", "concert", "decor", "menu"]],
   [/^prototype\/src\/town\/streets\.[jt]s$/, ["car", "traffic", "villagers", "residents", "borrow", "damage", "repair", "wreck", "break", "props", "loose", "tumble", "shop", "ramen", "routine", "bus", "tour-bus", "boulevard", "boss"]],
   [/^prototype\/src\/town\/water\.[jt]s$/, ["swim", "sea-play", "boat", "river", "party", "cape", "budget"]],
   [/^prototype\/src\/(index\.html|hud\.js|controls\.js)$/, ["car", "mission", "shop", "party", "room", "touch", "night", "menu", "camera", "compact", "guide", "sound",
     "repair", "quests", "borrow", "damage", "decor", "photo", "ramen", "notice"]],
   [/^prototype\/src\/(car|car-far|vehicle)\.[jt]s$/, ["car", "traffic", "villagers", "touch", "break", "damage"]],
-  [/^prototype\/src\/(car|car-far|vehicle|car-types|features\/garage|props\/car-parts|props\/night)\.[jt]s$/, ["garage", "budget"]],
-  [/^prototype\/src\/haul\.[jt]s$/, ["garage", "mission", "notice"]],
+  [/^prototype\/src\/(car|car-far|vehicle|car-types|features\/garage|props\/car-parts|props\/night)\.[jt]s$/, ["budget"]],
+  [/^prototype\/src\/haul\.[jt]s$/, ["mission", "notice"]],
   [/^prototype\/src\/traffic\.[jt]s$/, ["car", "traffic", "villagers", "boss", "boss-again"]],
   [/^prototype\/src\/missions\.[jt]s$/, ["mission", "errand", "deliver", "night", "play", "area", "guide", "quests", "concert", "notice"]],
   [/^prototype\/src\/(shop|shop-panel|hats|clothes|decor)\.[jt]s$/, ["shop", "touch", "decor", "clothes"]],
@@ -104,8 +108,6 @@ const RULES = [
   [/^prototype\/src\/(features\/(friends|match)|gestures|playtime|clearing|bonds|pose)\.[jt]s$/, ["friends"]],
   [/^prototype\/src\/(indoors|room|rooms|room-decor|decor-panel|props\/(room|furniture))\.[jt]s$/, ["room", "rooms", "decor"]],
   [/^prototype\/src\/(town-works|features\/town-works|props\/town-works)\.[jt]s$/, ["works", "cape"]],
-  [/^prototype\/src\/(features\/stories|stories|story-text|friendship|props\/(story-things|maruta))\.[jt]s$/, ["stories"]],
-  [/^prototype\/src\/(decor|notice-panel|minimap|features\/bgm)\.[jt]s$/, ["stories"]],
   // ゲームには入らない、値段と報酬の目安
   [/^prototype\/src\/economy\.[jt]s$/, []],
   [/^prototype\/src\/(books|features\/bookshop|props\/(room-things|entrance))\.[jt]s$/, ["rooms"]],
@@ -168,10 +170,9 @@ const RULES = [
   [/^prototype\/src\/(minimap|markers)\.[jt]s$/, ["mission", "world", "car", "route"]],
   [/^prototype\/src\/(route|route-guide|features\/route)\.[jt]s$/, ["route"]],
   [/^prototype\/src\/(routine|walk-path|features\/routine)\.[jt]s$/, ["routine"]],
-  [/^prototype\/src\/(features\/tower|areas\/meadow\/tower(-view)?)\.[jt]s$/, ["tower"]],
   [/^prototype\/src\/(features\/(carousel|ferris-ride)\.js|areas\/festival\/(carousel(-tune|-view)?|park(-view)?)\.[jt]s)$/, ["park", "season-festival"]],
   [/^prototype\/src\/features\/(tidepool|snack-bar)\.[jt]s$/, ["sea-play", "cape", "field-guide", "budget"]],
-  [/^prototype\/src\/(lookout-deck\.ts|features\/(lookout|treehouse|forest-touch)\.js)$/, ["tower", "treehouse", "budget"]],
+  [/^prototype\/src\/(lookout-deck\.ts|features\/(lookout|treehouse|forest-touch)\.js)$/, ["treehouse", "budget"]],
   [/^prototype\/src\/(harvest\.ts|features\/bakery\.js|areas\/village\/farm-)/, ["bakery", "village-life", "area"]],
   [/^prototype\/src\/areas\/forest\/(deep-|sign-|pads-|treehouse|valley|spring)/, ["treehouse", "budget", "night"]],
   [/^prototype\/src\/props\/water\.[jt]s$/, ["swim", "sea-play", "budget", "night"]],
@@ -197,12 +198,14 @@ const RULES = [
   [/^prototype\/src\/(shove|traffic)\.[jt]s$/, ["wreck"]],
   [/^prototype\/src\/missions\.[jt]s$/, ["hunt", "boss"]],
   [/^prototype\/src\/clothes\.[jt]s$/, ["budget", "repair"]],
-  [/^prototype\/src\/touch\.[jt]s$/, ["stories"]],
   [/^prototype\/src\/index\.html$/, ["meal"]],
   [/^prototype\/src\/markers\.[jt]s$/, ["talents"]],
   [/^prototype\/src\/meter\.[jt]s$/, ["site"]],
   [/^prototype\/src\/(bug-catching|creatures|fishing)\.[jt]s$/, ["mountain-life"]],
   [/^assets\/models\//, ["party", "villagers", "shop", "clothes", "night", "budget", "site"]],
+  ...tower.files.map((pattern) => [pattern, ["tower"]]),
+  ...garage.files.map((pattern) => [pattern, ["garage"]]),
+  ...stories.files.map((pattern) => [pattern, ["stories"]]),
 ];
 
 /** 一覧に書いた、確認の種類と名前。書き間違えても何も選ばれないだけなので、計算のテストで確かめる。 */
@@ -227,8 +230,9 @@ export function related(suites, changed) {
     const kinds = rules.flatMap(([, list]) => list);
     const area = path.match(/^prototype\/src\/areas\/([^/]+)\/(?!.*\.test\.js$)/)?.[1];
     const own = path.match(/^prototype\/e2e\/(.+)\.mjs$/)?.[1];
+    const feature = path.match(/^prototype\/src\/features\/([^/]+)\/(?!.*\.(?:md|txt|test\.js|d\.ts)$)/)?.[1];
     const found = suites.filter((suite) =>
-      kinds.includes(tagsOf(suite).kind) || kinds.some(({ name }) => name === suite.name) || (wide && !LONG.includes(tagsOf(suite).kind) && !beforeRelease(suite)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
+      (feature && tagsOf(suite).kind === feature) || kinds.includes(tagsOf(suite).kind) || kinds.some(({ name }) => name === suite.name) || (wide && !LONG.includes(tagsOf(suite).kind) && !beforeRelease(suite)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
     found.forEach((suite) => picked.add(suite));
     if (!found.length && !rules.some(([, list]) => !list.length)) unknown.push(path);
   }

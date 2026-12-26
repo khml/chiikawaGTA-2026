@@ -2,6 +2,14 @@
 import { GARAGE } from "../src/features/garage.js";
 import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.spots, paths.drawer, paths.sheet, paths.build, paths.driving, paths.screens, paths.shopping,
+    paths.carParts, paths.haul],
+  suites: byScreen("garage", [undefined, ...PHONES]),
+};
 
 export default async function ({ adv, check, down, draw, ev, go, middleOf, ok, phone, pressing, put, reload, shot, tap, touch, up }) {
   /** スマートフォンは指で、PCはマウスで押す。 */

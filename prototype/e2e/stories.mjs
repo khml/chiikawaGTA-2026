@@ -3,6 +3,20 @@
 // 1本が長くならないよう、#story=<人> で話ごとに分ける。screens は小さい画面の収まりだけを見る。
 import { createPilot } from "./pilot.mjs";
 import { COUNTER_SPOT, LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
+import { paths } from "./paths.mjs";
+import { PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.cast, paths.drawer, paths.sheet, paths.actions, paths.crew, paths.errands, paths.leisure, paths.screens,
+    paths.stories, paths.storyViews, paths.touchControls],
+  suites: [
+    // 1本が長くならないよう、話す相手ごとに分ける。小さい画面は収まりだけを見る
+    ...["cook", "gourmet", "bookseller", "explorer", "picnic", "cook2", "gourmet2", "bookseller2", "explorer2", "maruta"].flatMap((story) => [undefined, PHONES[0]].map((phone) => ({
+      name: ["stories", story, phone?.join("x")].filter(Boolean).join("-"), file: "stories", phone, hash: `#story=${story}`,
+    }))),
+    ...PHONES.slice(1).map((phone) => ({ name: `stories-screens-${phone.join("x")}`, file: "stories", phone, hash: "#story=screens" })),
+  ],
+};
 
 const RECORD = "chiikawa-town:stories";
 

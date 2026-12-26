@@ -11,6 +11,7 @@ import { build } from "esbuild";
 import { MeshoptEncoder } from "meshoptimizer/encoder";
 import { MeshoptSimplifier } from "meshoptimizer/simplifier";
 import sharp from "sharp";
+import { townTemplate } from "./feature-files.mjs";
 import { breakdown } from "./breakdown.mjs";
 
 // npm run build -- _template のように渡すと、登録していないエリアも入れた dist/_template.html を作る
@@ -100,7 +101,7 @@ const result = await build({
   plugins: [onlyWebGPU, compactModels(compacted), separateWasm, ...(extra ? [withExtraArea] : [])],
 });
 
-const template = await readFile(at("src/index.html"), "utf8");
+const template = townTemplate();
 const [before, after] = template.split("<!-- BUNDLE -->");
 const script = result.outputFiles[0].text;
 await mkdir(at("dist/"), { recursive: true });

@@ -2,6 +2,14 @@
 // あわせて、昼と夜の眺め、描く量、滑空、開き直したあとの位置を確かめる。
 import { around, DECK_HEIGHT, doorOf, FACE, scopeOf } from "../src/areas/meadow/tower.ts";
 import { RESERVED } from "../src/areas/meadow/outskirts.ts";
+import { paths } from "./paths.mjs";
+import { byScreen, PHONES } from "./screens.mjs";
+
+export const checks = {
+  files: [paths.areaSizes, paths.walls, paths.drawing, paths.settling, paths.camera, paths.sheet, paths.crew,
+    paths.onFoot, paths.screens, paths.tower, paths.lookout],
+  suites: byScreen("tower", [undefined, PHONES[0]]),
+};
 
 // 描く三角形の上限は、基準の1.2倍
 const TRIANGLES = 745774 * 1.2;

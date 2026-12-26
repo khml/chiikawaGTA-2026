@@ -138,16 +138,7 @@
   .sheet > header button { background: #eee; color: #333; font-size: 13px; white-space: nowrap; }
   .sheet button[aria-pressed="true"] { background: #6d3fd9; }
   .sheet button:disabled { background: #e6e6e6; color: #767676; cursor: default; }
-  /* 家で手紙を開くと、下に残る「もようがえ」が手紙の文に重なる */
-  body:has(#stories:not([hidden])) #decorate { display: none; }
-  #left #story-chip { border: 0; font: inherit; font-size: 13px; font-weight: 700; text-align: left; color: inherit; cursor: pointer; pointer-events: auto; border-left: 5px solid #ff8a3d; }
-  body.touch #left #story-chip { min-height: 40px; font-size: 12px; line-height: 16px; padding: 4px 8px; }
-  body.indoors #story-chip, body.performing #story-chip { display: none; }
-  #stories p.line { font-size: 16px; line-height: 1.7; margin: 8px 0; }
-  #stories .stack { display: grid; gap: 6px; margin: 8px 0; }
-  #stories .row { display: flex; gap: 8px; margin: 8px 0; }
-  #stories .row button { flex: 1; }
-  #notice li.story-row small { font-size: 12px; }
+  /* features: sheet.css */
   #play-status, #season-status, #river-status { left: 50%; top: 16px; transform: translateX(-50%); padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; }
   body.touch #play-status, body.touch #season-status, body.touch #river-status { top: calc(var(--t) + 96px); font-size: 12px; }
   @media (orientation: landscape) { body.touch #play-status, body.touch #season-status, body.touch #river-status { top: calc(var(--t) + 46px); } }
@@ -176,10 +167,7 @@
   #decor-items button[aria-pressed="true"] { border-color: #e8788a; background: #ffe9ed; }
   body.decorating :is(#help, #side, #turn, #who, #characters, #buttons, #stick-zone, #guide, #guide-all) { display: none !important; }
   body:not(.touch) #decorate { left: 16px; bottom: 84px; transform: none; }
-  #garage .choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-  #garage .choices button[style] { border-left: 14px solid var(--swatch); }
-  #garage p { margin: 4px 0; }
-  #garage button small { color: inherit; }
+  /* features: style.css */
   .panel[hidden], .panel [hidden] { display: none !important; }
   body.shopping #help, body.shopping #side { display: none; }
   body.shopping #characters { left: calc((100% - 346px) / 2); }
@@ -306,7 +294,7 @@
     body.touch #shop { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     body.touch #decor { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 50%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     body.touch .sheet { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 75%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
-    body.touch #garage { max-height: 62%; }
+    /* features: portrait.css */
     body.touch #notice { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 75%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
     /* 上にお客さんが見えるだけの空きを残す */
     body.touch #ramen { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 72%; border-radius: 16px 16px 0 0; padding-bottom: var(--b); }
