@@ -20,10 +20,8 @@ export const scenarios = [
       check("パソコンでは指用の操作を出さず、キーの説明が出る", await ev("document.body.className === 'keyed' && document.querySelector('#howto').innerText.includes('Space') && document.querySelector('#howto .touch-only').offsetParent === null"));
       await key(cmd, "Enter");
       await until("race.lesson === 'steer'", 20);
-      await shot("fb-practice");
-      const yaw = await ev("race.yaw");
-      const heading = await ev("race.kart.heading");
-      const start = await ev("race.state.time");
+      // 撮影を待つ間にも自動でカーブへ進むため、視点は練習開始直後の直線で比べる
+      const [yaw, heading, start] = await ev("[race.yaw, race.kart.heading, race.state.time]");
       await key(cmd, "ArrowLeft", "down");
       await until(`race.state.time >= ${start + 0.65}`, 20);
       check("左に切っても視点は車と一緒に振られない", await ev(
@@ -83,15 +81,14 @@ export const scenarios = [
         "race.lesson === 'steer' && race.state.held === null && document.querySelector('#item').textContent === '―'"));
       await ev("race.advance(0.65, { steer: 1 }); race.advance(0.6, { steer: -1 })");
       check("左右に曲がるとドリフトの課題になる", await ev("race.lesson === 'drift'"));
-      const [dash, parcel] = await ev(`(() => {
+      const [dash, parcel, step, hint] = await ev(`(() => {
         race.advance(0.95, { steer: -1, drift: true });
         const charged = race.lesson;
         race.advance(1.5);
-        return [charged, race.lesson];
+        return [charged, race.lesson, document.querySelector('#step').innerText, document.querySelector('#lesson').innerText];
       })()`);
       check("火花が出るとダッシュの課題になる", dash === "dash");
-      check("ダッシュして1.5秒後も4番目の包みの説明が見える", parcel === "parcel" && await ev(
-        "document.querySelector('#step').innerText.includes('4/5') && document.querySelector('#lesson').innerText.includes('包み')"));
+      check("ダッシュして1.5秒後も4番目の包みの説明が見える", parcel === "parcel" && step.includes("4/5") && hint.includes("包み"));
       await shot("fb-parcel");
       await ev("for (let i = 0; i < 90 && race.lesson === 'parcel'; i++) race.advance(1)");
       check("包みを拾ったら5番目の説明と道具の名前が出る", await ev(
@@ -107,9 +104,10 @@ export const scenarios = [
   {
     name: "練習をとばす",
     hash: "",
-    async run({ cmd, until, check, ev }) {
+    async run({ cmd, until, check, ev, shot }) {
       await key(cmd, "Enter");
       await until("race.lesson === 'steer'");
+      await shot("fb-practice");
       await key(cmd, "Escape");
       await until("race.screen === 'select'");
       await key(cmd, "Escape");
