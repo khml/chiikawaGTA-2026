@@ -35,6 +35,20 @@ export function collect(site) {
   return files;
 }
 
+export function inspectPackage(files, paths, read) {
+  const expected = [...files.keys()].map((x) => "assets/race/" + x);
+  // 署名版ではAndroidのコンパイラが起動最適化用の2ファイルも生成する。
+  if (paths.includes("assets/dexopt/baseline.prof")) {
+    for (const [name, magic] of [["baseline.prof", "pro\0"], ["baseline.profm", "prm\0"]]) {
+      const path = "assets/dexopt/" + name;
+      expected.push(path);
+      assert.ok(paths.includes(path) && read(path).subarray(0, 4).toString() === magic, path);
+    }
+  }
+  assert.deepEqual(paths.sort(), expected.sort());
+  for (const [name, bytes] of files) assert.ok(read("assets/race/" + name).equals(bytes), name);
+}
+
 if (import.meta.main) {
   const [, , site, apk] = process.argv;
   const files = collect(site);
@@ -42,8 +56,7 @@ if (import.meta.main) {
   if (apk) {
     const unzip = (...args) => execFileSync("unzip", args, { maxBuffer: 16 * 1024 * 1024 });
     const paths = unzip("-Z1", apk).toString().split("\n").filter((x) => x.startsWith("assets/"));
-    assert.deepEqual(paths.sort(), [...files.keys()].map((x) => "assets/race/" + x).sort());
-    for (const [name, bytes] of files) assert.ok(unzip("-p", apk, "assets/race/" + name).equals(bytes), name);
+    inspectPackage(files, paths, (name) => unzip("-p", apk, name));
   }
   console.log("通常・測定用のHTML、スクリプト1本、モデル4個を確認", apk ?? site);
 }

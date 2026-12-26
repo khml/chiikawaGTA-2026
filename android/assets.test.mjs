@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collect, inspect } from "./assets.mjs";
+import { collect, inspect, inspectPackage } from "./assets.mjs";
 
 const files = collect("../prototype/dist/race-site");
 const model = [...files.keys()].find((name) => name.endsWith(".glb"));
@@ -37,4 +37,19 @@ test("HTMLの参照が一致してもハッシュのないスクリプトとモ�
     }
     assert.throws(() => inspect(changed), /ハッシュ/);
   }
+});
+
+test("リリース用の最適化ファイルは2個の組だけを許し、町のデータや偽装を拒否する", () => {
+  const packed = new Map([...files].map(([name, bytes]) => ["assets/race/" + name, bytes]));
+  const verify = () => inspectPackage(files, [...packed.keys()], (path) => packed.get(path));
+  verify();
+  packed.set("assets/dexopt/baseline.prof", Buffer.from("pro\0"));
+  assert.throws(verify);
+  packed.set("assets/dexopt/baseline.profm", Buffer.from("prm\0"));
+  verify();
+  packed.set("assets/dexopt/town.js", Buffer.of(1));
+  assert.throws(verify);
+  packed.delete("assets/dexopt/town.js");
+  packed.set("assets/dexopt/baseline.prof", Buffer.from("html"));
+  assert.throws(verify);
 });
