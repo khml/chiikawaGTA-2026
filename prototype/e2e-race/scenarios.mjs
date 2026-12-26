@@ -62,6 +62,8 @@ export const scenarios = [
       check("ドリフトをためると青い火花が出る", await ev("race.advance(1, { steer: 1, drift: true }), race.state.spark === '#4fb4ff'"));
       check("抜けると「ダッシュ！」と速さの線が出る", await ev("race.advance(0.1), !document.querySelector('#lines').hidden && document.querySelector('#notice').textContent === 'ダッシュ！'"));
       await shot("m2-dash");
+      check("ダッシュが終わると線と文字が消え、ダッシュの音が鳴っている", await ev("race.advance(2, { steer: 0 }, true), document.querySelector('#lines').hidden && document.querySelector('#notice').textContent !== 'ダッシュ！' && race.sound.log.includes('dash')"));
+      check("長く保つと火花が橙になる", await ev("race.advance(0.2, { steer: 1, drift: true }), race.advance(1.6, { steer: -1, drift: true }), race.state.spark === '#ff9b2f'"));
     },
   },
   {
@@ -83,6 +85,7 @@ export const scenarios = [
       await cmd("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyE", key: "e" });
       await until("race.state.held === null", 20);
       check("キーでどんぐりを使える", await ev("race.state.held === null"));
+      check("アイテムの音が鳴る", await ev("race.sound.log.includes('item')"));
       await shot("m3-acorn");
     },
   },

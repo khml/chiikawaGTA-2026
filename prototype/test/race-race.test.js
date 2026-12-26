@@ -48,3 +48,24 @@ for (const def of COURSES) {
     assert.deepEqual(times, [...times].sort((a, b) => a - b));
   });
 }
+
+test("追い抜くと順位が上がり、逆走すると周回の距離が戻る", () => {
+  const race = run(createRace(course, 2), () => idle, COUNTDOWN);
+  assert.equal(rankOf(race, 0), 2);
+  const passed = run(race, () => [{ steer: 0 }, { steer: 0, brake: true }], 3);
+  assert.equal(rankOf(passed, 0), 1);
+  const mine = passed.racers[0];
+  mine.kart = { ...mine.kart, heading: mine.kart.heading + Math.PI };
+  const back = run(passed, () => [{ steer: 0 }, { steer: 0, brake: true }], 0.3);
+  assert.ok(back.racers[0].distance < mine.distance);
+});
+
+test("走りの速さしだいで、人の車は1位にも4位にもなる", () => {
+  const finishAt = (pace) => {
+    const race = run(createRace(course, 4), (now) => now.racers.map((racer, i) =>
+      rivalInput(racer.kart, course, i ? TEMPERS[i - 1] : { lane: 0, pace }, racer.distance - now.racers[0].distance)), 220);
+    return rankOf(race, 0);
+  };
+  assert.equal(finishAt(1.2), 1);
+  assert.equal(finishAt(0.7), 4);
+});

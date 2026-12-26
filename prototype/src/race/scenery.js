@@ -55,7 +55,7 @@ function gate(course) {
   const posts = new Sculpture();
   for (const side of [-1, 1]) posts.add(cyl(0.3, 0.35, 5.4), "#f29b7a", [side * (course.half + 0.8), 2.7, 0]);
   place(posts.geometry(), group);
-  const board = new THREE.MeshBasicMaterial({ map: signTexture(`${course.name}コース`, { width: 960, height: 128 }) });
+  const board = new THREE.MeshBasicMaterial({ map: signTexture("くさはらグランプリ", { width: 960, height: 128 }) });
   for (const [turn, at] of [[Math.PI, -0.02], [0, 0.02]]) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(course.half * 2 + 1.6, 1.5), board);
     sign.position.set(0, 5, at);
