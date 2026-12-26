@@ -1,5 +1,38 @@
 export const scenarios = [
   {
+    name: "演出",
+    phone: [844, 390],
+    async run({ ev, check, shot }) {
+      await ev("race.advance(3.1); race.advance(2, { steer: 0 }, true)");
+      // 画面の繰り返しが間に入るとドリフトが離れるので、進めるのと読むのを1回で行う
+      check("ドリフトをためると青い火花が出る", await ev("race.advance(1, { steer: 1, drift: true }), race.state.spark === '#4fb4ff'"));
+      check("抜けると「ダッシュ！」と速さの線が出る", await ev("race.advance(0.1), !document.querySelector('#lines').hidden && document.querySelector('#notice').textContent === 'ダッシュ！'"));
+      await shot("m2-dash");
+    },
+  },
+  {
+    name: "道具",
+    phone: [844, 390],
+    async run({ ev, check, shot, touch, cmd, wait, until }) {
+      await ev("race.advance(3.1)");
+      await ev("race.give('umbrella')");
+      await until("document.querySelector('#item').textContent === 'かさ'", 20);
+      const spot = await ev("(() => { const r = document.querySelector('#item').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+      await touch([{ id: 1, ...spot }]);
+      await wait(100);
+      await touch([]);
+      await until("race.state.shield > 0", 20);
+      check("枠のボタンでかさを開ける", await ev("race.state.held === null"));
+      await shot("m3-umbrella");
+      await ev("race.give('acorn')");
+      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyE", key: "e" });
+      await cmd("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyE", key: "e" });
+      await until("race.state.held === null", 20);
+      check("キーでどんぐりを使える", await ev("race.state.held === null"));
+      await shot("m3-acorn");
+    },
+  },
+  {
     name: "レース",
     async run({ ev, check, shot }) {
       await ev("race.advance(5, { steer: 0 }, true)");

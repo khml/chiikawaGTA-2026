@@ -20,11 +20,14 @@
   button { font: inherit; color: inherit; background: #fffaf0e6; border: 3px solid #5b4636; touch-action: none; }
   #drift { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; }
   #item { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-width: 84px; height: 56px; border-radius: 14px; }
+  #lines { position: fixed; inset: 0; pointer-events: none; background: repeating-conic-gradient(#ffffffcc 0 0.7deg, transparent 0.7deg 9deg); -webkit-mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); }
+  #lines[hidden] { display: none; }
   #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
 </style>
 </head>
 <body>
 <div id="ui">
+  <div id="lines" hidden></div>
   <div id="time" class="panel">0.00</div>
   <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
   <div id="result" class="panel" hidden><h2 id="place"></h2><ol id="order"></ol><a href="">もう一度</a></div>
