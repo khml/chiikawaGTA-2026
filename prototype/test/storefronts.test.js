@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RESERVED } from "../src/areas/meadow/outskirts.js";
+import { RESERVED } from "../src/areas/meadow/outskirts.ts";
 import { SHOPPING_SOLIDS, STOREFRONTS } from "../src/areas/meadow/shopping.ts";
 import { DISHES } from "../src/meal.ts";
 import { doorsOf, ROOMS, roomOf } from "../src/rooms.ts";

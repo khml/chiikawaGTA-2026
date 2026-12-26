@@ -1,14 +1,15 @@
 // 釣りの場所と、浮きが沈んでから引くまでの決まり。描画は扱わない。
 
-import { halfOf } from "./layout.js";
+import { halfOf } from "./layout.ts";
 import type { Point } from "./movement.ts";
+import { LANDINGS, riverFlows } from "./river.ts";
 
 /** place は図鑑の場所の名前。省くと草原の池と同じ。 */
 interface Pond extends Point { rx: number; rz: number; place?: "tarn" }
 interface Coast { center: Point; sea: { shoreAt(x: number): number; pier: { x: number; half: number; to: number } } }
-interface FishingArea extends Partial<Coast> { center: Point; half?: number; ponds?: Pond[] }
+interface FishingArea extends Partial<Coast> { id?: string; center: Point; half?: number; ponds?: Pond[] }
 /** 釣れる場所。float は、浮きを浮かべる所。 */
-export interface FishingSpot { place: "pond" | "tarn" | "sea" | "pier"; gap: number; float: Point }
+export interface FishingSpot { place: "pond" | "tarn" | "sea" | "pier" | "river"; gap: number; float: Point }
 
 // 岸からこの距離までなら、竿を出せる
 const REACH = 1.4;
@@ -41,8 +42,24 @@ function seaSpot(position: Point, { center, sea: { shoreAt, pier } }: Coast): Fi
   return { place: "sea", gap: Math.max(0, gap), float: world(x, shoreAt(x) + 1.8) };
 }
 
-/** そこから釣れる場所 { place, gap, float }。なければ null。areas は world.js のエリア。 */
+// 舟を借りる所（船着き場の真ん中）に立つ人には出さず、舟に乗る案内を奪わない
+const BANK_REACH = 0.8;
+
+/** 船着き場の、桟橋の脇の釣り場。脇は、立てる方を選ぶ（海辺だけは北側が茂みに近い）。 */
+export const BANKS = LANDINGS.map(({ id, from, to }) => {
+  const side = id === "beach" ? 1 : -1;
+  return { x: from.x + Math.sign(from.x - to.x) * 1.2, z: from.z + side * 1.1, float: { x: to.x, z: to.z + side * 1.6 } };
+});
+
+function bankSpot({ x, z }: Point): FishingSpot | null {
+  const bank = BANKS.find((b) => Math.hypot(b.x - x, b.z - z) <= BANK_REACH);
+  return bank ? { place: "river", gap: Math.hypot(bank.x - x, bank.z - z), float: bank.float } : null;
+}
+
+/** そこから釣れる場所 { place, gap, float }。なければ null。areas は world.ts のエリア。 */
 export function fishingSpot(position: Point, areas: FishingArea[]) {
+  const bank = riverFlows(areas as { id: string }[]) ? bankSpot(position) : null;
+  if (bank) return bank;
   for (const area of areas) {
     for (const pond of area.ponds ?? []) {
       const spot = pondSpot(position, pond);

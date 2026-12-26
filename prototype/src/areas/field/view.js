@@ -2,27 +2,33 @@
 import * as THREE from "three";
 import { uniform } from "three/tsl";
 import { glints, swayingMaterial } from "../../materials.js";
-import { distanceToLine, ROAD_WIDTH } from "../../layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../../layout.ts";
 import { inSteps } from "../../piecemeal.ts";
 import { forest } from "../../props/backdrop.js";
 import { flat, growGrass, patches, paths, puddle } from "../../props/ground.js";
 import { caveHome } from "../../props/homes.js";
 import { glowDisc, litPane } from "../../props/night.js";
-import { breakable } from "../../props/breakable.js";
+import { breakable } from "../../props/breakable.ts";
 import { plantAll } from "../../props/plants.js";
 import { placeThings } from "../../props/residents.js";
 import { ball, bead, box, CREAM, DARK_WOOD, lathe, rod, WOOD } from "../../props/shapes.js";
 import { starGeometry } from "../../props/things.js";
-import { PASSAGE_HALF } from "../../scenery.js";
+import { PASSAGE_HALF } from "../../scenery.ts";
 import { place, Sculpture, signTexture } from "../../style.js";
 import { field, flags } from "./area.ts";
+import { FIELD_NOOKS } from "./nooks.ts";
+import { buildFixtures } from "./attractions-view.js";
+import { MAZE, OUTER_SPOTS, PEN } from "./wide-plan.ts";
 
 const HAY = "#e8d27a";
+/** 牧場と迷路の中か。歩く所なので、草を生やさない。 */
+const trodden = ({ x, z }) => [PEN, MAZE.rect].some(({ minX, maxX, minZ, maxZ }) =>
+  x > minX - 0.6 && x < maxX + 0.6 && z > minZ - 0.6 && z < maxZ + 0.6);
 const PULLED = ["#a9bf58", "#c3cc66", "#8fae4c", "#e3cf78"];
 
 function layGround(area, scene) {
-  flat(puddle({ x: 0, z: 0, rx: 45, rz: 45 }, 0.02), "#d2df8e", 0.0025, scene);
-  patches(["#c6d97c", "#dfe79a"], scene);
+  flat(puddle({ x: 0, z: 0, rx: area.half + 15, rz: area.half + 15 }, 0.02), "#d2df8e", 0.0025, scene);
+  patches(["#c6d97c", "#dfe79a"], scene, area.half - 3);
   const { halfX, halfZ } = field;
   const corner = 3;
   const shape = new THREE.Shape()
@@ -71,10 +77,13 @@ function clumpGeometry() {
 function* meadowGrass(area, scene) {
   const wind = uniform(0);
   const clear = [...area.parking.map((p) => ({ ...p, r: 2.4 })), ...area.landmarks,
+    // 隠れた場所の飾りは草より低いので、生やすと埋もれる
+    ...FIELD_NOOKS.places.map((p) => ({ ...p, r: 1.7 })),
+    ...OUTER_SPOTS.map((spot) => ({ ...spot, r: spot.r + 0.6 })),
     ...area.residents.flatMap((r) => [{ ...r, r: 0.5 }, r.thing]), ...area.quests.map(({ start }) => ({ ...start, r: 1.2 })),
     ...area.missions.flatMap(({ start, stages }) => [start, ...stages.filter((s) => !s.play).flatMap((s) => s.targets)])
       .map((p) => ({ ...p, r: 1.2 }))];
-  const open = (p) => (Math.abs(p.x) > field.halfX + 0.6 || Math.abs(p.z) > field.halfZ + 0.6)
+  const open = (p) => (Math.abs(p.x) > field.halfX + 0.6 || Math.abs(p.z) > field.halfZ + 0.6) && !trodden(p)
     && area.distanceToRoad(p) > ROAD_WIDTH / 2 + 0.7
     && area.passages.every((line) => distanceToLine(p, line) > PASSAGE_HALF - 2)
     && area.circuits.every(({ points }) => distanceToLine(p, points) > 0.8)
@@ -85,7 +94,7 @@ function* meadowGrass(area, scene) {
   for (let i = 0; i < 7000 && poses.length < 3000; i++) {
     if (i % 1500 === 1499) yield;
     const a = i * 2.39996;
-    const r = 36 * Math.sqrt((i + 0.5) / 7000);
+    const r = (area.half + 6) * Math.sqrt((i + 0.5) / 7000);
     const p = { x: Math.cos(a) * r, z: Math.sin(a) * r };
     // まんべんなく生やさず、かたまりを作って道のような抜けを残す
     if (Math.sin(p.x * 0.55) + Math.sin(p.z * 0.47 + p.x * 0.2) < -0.6 || !open(p)) continue;
@@ -376,7 +385,8 @@ export const build = inSteps(function* (area, scene) {
   yield;
   scraps(scene);
   yield;
-  growGrass(area, scene, (p) => Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55);
+  growGrass(area, scene, (p) => !trodden(p) && (Math.abs(p.x) > field.halfX || Math.abs(p.z) > field.halfZ || Math.sin(p.x * 3 + p.z * 5) > 0.55),
+    { reach: area.half + 3 });
   yield;
   const wind = yield* meadowGrass(area, scene);
   yield;
@@ -387,6 +397,8 @@ export const build = inSteps(function* (area, scene) {
 
   const builders = { shed, cart, desk, pile };
   const sails = [];
+  // 羽は天気に合わせて features/field-play.js が回す
+  scene.userData.sails = sails;
   const build = (mark) => {
     if (mark.kind === "signboard") return breakable(scene, mark.id, signboard(mark, scene), { straw: true });
     if (mark.kind === "cave") return caveHome(mark, scene);
@@ -418,9 +430,9 @@ export const build = inSteps(function* (area, scene) {
   scene.userData.tick = (time) => {
     fly.drift(time);
     wind.value = time;
-    for (const sail of sails) sail.rotation.z = time * 0.55;
   };
   const plants = plantAll(area.plants, scene);
+  const fixtures = buildFixtures(scene);
   yield;
-  return [...plants, ...marks, ...sails, ...placeThings(area, scene)];
+  return [...plants, ...marks, ...sails, ...fixtures, ...placeThings(area, scene)];
 });

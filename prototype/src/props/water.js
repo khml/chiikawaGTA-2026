@@ -31,6 +31,8 @@ export class WaterMarks {
     // 色の入れ物がないまま一度描くと、あとから足した色が使われない
     for (let i = 0; i < RING_LIMIT; i++) this.mesh.setColorAt(i, DAY);
     this.mesh.count = 0;
+    // 0個でも見せておくと、描く準備の計算が1つ分かかる
+    this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     this.pose = new THREE.Object3D();
     this.color = new THREE.Color();
@@ -84,6 +86,8 @@ export class WaterMarks {
       this.mesh.setColorAt(i, this.color.copy(DAY).lerp(NIGHT, night).multiplyScalar((1 - t) ** 1.5));
     });
     this.mesh.count = this.rings.length;
+    this.mesh.visible = this.mesh.count > 0;
+    if (!this.mesh.visible) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
   }

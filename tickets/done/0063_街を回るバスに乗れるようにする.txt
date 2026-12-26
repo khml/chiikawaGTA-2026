@@ -1,0 +1,98 @@
+---
+id: "0063"
+title: "街を回るバスに乗れるようにする"
+status: "done"
+priority: "medium"
+tags: ["world", "vehicle"]
+depends_on: ["0060"]
+blocks: []
+---
+チケット番号: 0063
+タイトル: 街を回るバスに乗れるようにする
+
+---
+
+## 概要
+
+移動は、歩く、自分で運転する、飛ぶだけである。
+街を回るバスを走らせ、乗って景色を眺めながら移動できる状態にする。
+
+## 背景
+
+町の車は`src/traffic.js`が道に沿って走らせている。利用者が乗れる車は、自分で運転する物だけである。
+路面電車は線路と専用の道が要るので、いまの道をそのまま使えるバスにする。
+
+## プロダクト目標との関係
+
+- 対象目標: `docs/product/product-2.2.md`
+- 関連する目標: 利用者ができること「バスに乗り、景色を眺めながら移動できる」
+- 貢献内容: 広い街を、急がずに楽しむ移動を足す
+
+## 対応内容
+
+- 草原を1周する道を、小さなバスが走る。停留所は4〜6か所
+- 停留所で待つと、来るまでの時間が分かる。乗る、降りるは行動ボタンで行う
+- 乗っている間は視点を自由に回せて、次の停留所の名前が出る
+- 仲間もいっしょに乗り、住人が乗り降りする
+- 停留所を選ぶと、そこまで早送りできる
+- 依頼の間に乗ってもよいが、早送りは使えない
+
+## 受け入れ基準
+
+- [x] 停留所で乗り、別の停留所で降りるまでを、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] バスが道をふさぎ続けず、ぶつかっても、また走り出すことを、計算のテストで確認できる
+- [x] 降りたとき、物や海の中に出ない
+- [x] 依頼の間に早送りできない
+
+## 優先度
+
+中
+
+## 依存関係
+
+- 0060。広げた草原（0060）の道と空き地を使う
+
+---
+
+## チケットステータス
+
+完了
+
+## 以前の証跡（行番号は当時の版）
+
+- 確認した版: 9f17cf5（`main`の21254f4を取り込んだ`ticket/0080`）。行番号もこの版のもの
+- 計算（9f17cf5、2026-12-24）: `node --test test/{ticks,save-file,resume,welcome,storefronts,bus,route,nooks}.test.js`、133件、不合格0、exit 0。このチケットに使うのは`bus`
+- ブラウザ（1ccca4e）: `bus` 13/13、`bus-390x844` 13/13、失敗0
+- 基準2のぶつかったあとは`prototype/test/bus.test.js:108`で確かめる
+- 1ccca4eのあと、mainの取り込みで`prototype/`に0078の速さの改善が入った。このチケットのブラウザの確認は、9f17cf5では流し直していない
+- ブラウザの確認の全件は、d7fb381では不合格が5本あり、直したあとの版では関係する確認だけを流した。全件を同じ1つの版で通した記録はない（0080の条件）
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 乗って別の停留所で降りられる | `prototype/src/features/bus.js:62` | `prototype/e2e/bus.mjs:60` | `prototype/README.md:503` | 1268a13 | pass |
+| 2 ふさぎ続けず、ぶつかっても走り出す | `prototype/src/bus.ts:314` | `prototype/test/bus.test.js:99` | `prototype/README.md:504` | 3000555 | pass |
+| 3 物や水の中に降りない | `prototype/src/bus.ts:350` | `prototype/test/bus.test.js:216` | `prototype/README.md:505` | 3000555 | pass |
+| 4 依頼の間は早送りできない | `prototype/src/line-ride.js:92` | `prototype/e2e/bus.mjs:81` | `prototype/README.md:506` | 1268a13 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md`の「バスに乗り、景色を眺めながら移動できる」を実現した。目標全体の完成は、別に判断する
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 27d2b0e（全件）。行番号は 57c1eb3 のもの
+- 計算: `npm test`、不合格0、exit 0（27d2b0e、d9c049a）
+- ブラウザ: `npm run test:browser -- --level 全件`、2台で分けて、3601項目と4466項目が合格、ブラウザの不合格0（27d2b0e）。こちらの半分は exit 0。もう1台は、型の点検の道具が無く、その1件だけ動かなかった。型は手元と1台目で0件
+- 全件のあとに足した試験は、main の ec718b2 で計算122件（7ファイル）、c01b12a でブラウザ118項目（山と川の遊び）が合格した
+- 27d2b0eのあとの版（軽くする直しと、町の名前）は、関わる確認だけを流した
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 乗って別の停留所で降りられる | `prototype/src/line-ride.js:85` | `prototype/e2e/bus.mjs:60` | `prototype/README.md:680` | 57c1eb3 | pass |
+| 2 ふさぎ続けず、ぶつかっても走り出す | `prototype/src/bus.ts:338` | `prototype/test/bus.test.js:99` | `prototype/README.md:681` | 57c1eb3 | pass |
+| 3 物や水の中に降りない | `prototype/src/road-bus.js:69` | `prototype/test/bus.test.js:216` | `prototype/README.md:682` | 57c1eb3 | pass |
+| 4 依頼の間は早送りできない | `prototype/src/line-ride.js:92` | `prototype/e2e/bus.mjs:81` | `prototype/README.md:683` | 57c1eb3 | pass |
+
+### 目標への貢献
+
+- `docs/product/product-2.2.md` の「バスに乗り、景色を眺めながら移動できる」へ近づけた。このチケットの完了は、目標全体の完成を意味しない

@@ -28,7 +28,7 @@ export function create(town) {
 
   const seen = (p) => Math.hypot(p.x - town.leader.position.x, p.z - town.leader.position.z) < SEEN_METERS;
   const vehicles = () => [
-    ...view.traffic.circles, ...town.cars.flatMap((car) => car.circles), ...(town.features.get("bus")?.vehicles ?? []),
+    ...view.traffic.circles, ...town.cars.flatMap((car) => car.circles), ...["bus", "tour-bus"].flatMap((id) => town.features.get(id)?.vehicles ?? []),
   ];
 
   const drawer = openDrawer(town.storage, "boulevard");
@@ -69,6 +69,7 @@ export function create(town) {
 
   return {
     id: "boulevard",
+    get every() { return walkers.some(seen) || junctions.some(seen) ? 0 : 1 / 15; },
     walkers,
     // 町の車と住人がよける。solids には入れない。入れると、利用者の車が跳び越せずにぶつかる
     get vehicles() { return walkerCircles(walkers); },

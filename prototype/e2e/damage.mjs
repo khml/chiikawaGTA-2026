@@ -1,6 +1,6 @@
 // 車の傷み。見た目の段階、壊れて降りる、直る、依頼の続行と、壊れた案内が出た画面の重なり。
 import { door, inside } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside, missions: [mission] } = meadow;
 const TIMES = [["day", 0], ["night", 300]];

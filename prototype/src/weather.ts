@@ -1,5 +1,5 @@
 // 天気の移り変わりと季節の決まり。画面なしで確かめられるよう、描画を扱わない。
-import { TOWN_HALF, viewStretch } from "./layout.js";
+import { TOWN_HALF, viewStretch } from "./layout.ts";
 
 export type Weather = "sunny" | "cloudy" | "rain" | "snow";
 export type Season = "spring" | "summer" | "autumn" | "winter";
@@ -114,18 +114,18 @@ const DROPS = [400, 300, 200, 120];
 export const dropCount = (level: number, amount: number) => Math.round(DROPS[Math.min(level, DROPS.length - 1)] * amount);
 
 const frac = (x: number) => x - Math.floor(x);
-const wrap = (x: number, size: number) => ((x % size) + size) % size;
+// 毎刻み、粒の数の3倍呼ぶ。小数の % は割り算と切り捨てより遅い
+const wrap = (x: number, size: number) => x - Math.floor(x / size) * size;
 
 /**
  * i 番目の粒の位置。center を中心にした幅 width の四角の中で、上から下へくり返し落ちる。
  * 町の決まった場所に降らせるので、center が動いても粒はついて来ない。
+ * into を渡すと、そこへ書いて返す。粒ごとに新しい入れ物を作ると、片付けの手間が積もる。
  */
-export function dropAt(i: number, time: number, center: { x: number; z: number }, { width, height, speed, sway }: Fall) {
-  const [a, b, c] = [frac(i * 0.754877), frac(i * 0.569840), frac(i * 0.381966)];
-  const drift = sway * Math.sin(time * 1.3 + i);
-  return {
-    x: center.x - width / 2 + wrap(a * width + drift - center.x + width / 2, width),
-    y: wrap(c * height - time * speed * (0.85 + 0.3 * frac(i * 0.1234)), height),
-    z: center.z - width / 2 + wrap(b * width - center.z + width / 2, width),
-  };
+export function dropAt(i: number, time: number, center: { x: number; z: number }, { width, height, speed, sway }: Fall, into = { x: 0, y: 0, z: 0 }) {
+  const drift = sway && sway * Math.sin(time * 1.3 + i);
+  into.x = center.x - width / 2 + wrap(frac(i * 0.754877) * width + drift - center.x + width / 2, width);
+  into.y = wrap(frac(i * 0.381966) * height - time * speed * (0.85 + 0.3 * frac(i * 0.1234)), height);
+  into.z = center.z - width / 2 + wrap(frac(i * 0.569840) * width - center.z + width / 2, width);
+  return into;
 }

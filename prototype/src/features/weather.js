@@ -108,19 +108,23 @@ export function create(town) {
     for (const mesh of town.sky.children) if (mesh.isMesh) mesh.material.color.multiplyScalar(1 - 0.15 * cycle.cloud);
   }
 
+  /** @type {import("../bench-plan.ts").RainPart[]} */
+  let left = [];
   let time = 0;
   for (const view of town.views) {
-    view.whenBuilt(({ area, detail, far }) => {
+    view.whenBuilt(({ area, detail, herd }) => {
       bury.add(detail);
       // 飾りは元の色のまま見せるので、足す前に塗る
       paint.add(detail);
-      paint.add(far);
       if (UNDECORATED.has(area.id)) return;
-      puddles.push(createPuddles(area.local, detail));
-      scatters.push(createScatter(area.local, detail));
-      for (const { kind, id } of area.local.plants) if (kind === "tree") lights.push(hangLights(detail.userData.plants.get(id).mesh));
+      puddles.push(createPuddles(area.local, detail, area.center));
+      scatters.push(createScatter(area.local, detail, area.center));
+      const hung = area.local.plants.filter(({ kind }) => kind === "tree").map(({ id }) => hangLights(detail.userData.plants.get(id).mesh));
+      herd.hang(hung);
+      lights.push(...hung);
       decorate();
     });
+    view.whenWhole(paint.add);
   }
   dress();
 
@@ -133,6 +137,8 @@ export function create(town) {
       cycle.set(weather);
       this.step(0, { indoors: town.indoors.active, paused: false });
     },
+    /** 速さを測る道具が、雨の日の重さを比べるために、描かない物を決める。空にすると元に戻る。 */
+    leaveOut(parts) { left = parts; },
     choose,
     get open() { return sheet.open; },
     get box() { return sheet.box; },
@@ -149,7 +155,7 @@ export function create(town) {
       if (indoors) return;
 
       tint();
-      rain.update(time, town.camera, dropCount(town.quality.level, cycle.rain));
+      rain.update(time, town.camera, left.includes("drops") ? 0 : dropCount(town.quality.level, cycle.rain));
       snow.update(time, town.camera, dropCount(town.quality.level, cycle.snow));
       puddles.forEach((puddle) => puddle(cycle.wet));
       setSnowCover(cycle.cover);
@@ -168,7 +174,7 @@ export function create(town) {
       }
       const remarks = { weather: cycle.weather, season: season() };
       for (const { state, umbrella } of people) {
-        umbrella.visible = cycle.rain > 0.4 && !town.concert;
+        umbrella.visible = cycle.rain > 0.4 && !town.concert && !left.includes("umbrellas");
         state.remarks = remarksFor(state.who, remarks);
       }
     },

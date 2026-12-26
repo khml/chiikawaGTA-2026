@@ -29,6 +29,7 @@ globalThis.addEventListener = () => {};
 
 const AREAS = await import("../src/areas/index.js");
 const { AreaView } = await import("../src/area-view.js");
+const { coarseOf } = await import("../src/coarse.js");
 const { DayClock, DUSK_TIME } = await import("../src/daytime.ts");
 const { Destruction } = await import("../src/destruction.ts");
 const { Features } = await import("../src/features.ts");
@@ -42,9 +43,9 @@ const { missionsOf, RunLog, Tracker } = await import("../src/resume.ts");
 const { Later } = await import("../src/piecemeal.ts");
 const { openDrawer } = await import("../src/drawer.ts");
 const { useGround } = await import("../src/terrain.ts");
-const { Surroundings } = await import("../src/town/surroundings.js");
+const { Surroundings } = await import("../src/town/surroundings.ts");
 const { VILLAGER_LOOKS, villagerLooks } = await import("../src/villagers.ts");
-const { createWorld } = await import("../src/world.js");
+const { createWorld } = await import("../src/world.ts");
 
 /** 住人の代わり。骨の名前と動きの名前だけを持つ。 */
 function figure() {
@@ -86,16 +87,100 @@ test("少しずつ作った景色は、順番が違っても、一度に作っ�
 
   const paintLate = createPainter([]);
   paintLate("autumn", 0.5);
-  for (const view of slow.views) view.whenBuilt(({ detail, far }) => [detail, far].forEach(paintLate.add));
+  for (const view of slow.views) {
+    view.whenBuilt(({ detail }) => paintLate.add(detail));
+    view.whenWhole(paintLate.add);
+  }
   for (const view of [...slow.views].reverse()) while (view.advance());
   whole.views.forEach((view, i) => assert.deepEqual(linesOf(slow.views[i]), linesOf(view), view.area.id));
 });
 
-test("景色は、1つの仕事が短くなるよう、エリアごとに10回より多く分けて作る", () => {
+test("遠くの建物は、エリアごとに1つの形で描き、場所と大きさと、秋の雪の日の色が、建物と同じで、三角形は合計で6割以下になる", () => {
+  const { views } = townOf();
+  views.forEach((view) => view.finish());
+  createPainter(views.flatMap(({ detail, far }) => [detail, far]))("autumn", 0.5);
+  const total = { near: 0, far: 0 };
+  for (const { area, occluders, far } of views) {
+    const drawn = far.children.filter((o) => !o.isInstancedMesh && o.geometry?.attributes.color && !o.geometry.attributes.snow && !o.geometry.attributes.lead);
+    assert.equal(drawn.length, 1, area.id);
+    const places = new Set();
+    const colors = new Set();
+    const box = new THREE.Box3();
+    const p = new THREE.Vector3();
+    const placeOf = () => p.toArray().map(Math.fround).join();
+    const colorOf = ({ color }, i) => [color.getX(i), color.getY(i), color.getZ(i)].map((v) => v.toFixed(4)).join();
+    for (const mesh of occluders.filter(({ userData, material, geometry }) => !userData.leaf && material.vertexColors && geometry.attributes.color)) {
+      const { attributes } = coarseOf(mesh.geometry) ?? mesh.geometry;
+      const place = new THREE.Matrix4().compose(mesh.position, mesh.quaternion, mesh.scale);
+      total.near += attributes.position.count;
+      for (let i = 0; i < attributes.position.count; i++) {
+        box.expandByPoint(p.fromBufferAttribute(attributes.position, i).applyMatrix4(place));
+        places.add(placeOf());
+        colors.add(colorOf(attributes, i));
+      }
+    }
+    const { attributes } = drawn[0].geometry;
+    total.far += attributes.position.count;
+    const seen = new THREE.Box3().setFromBufferAttribute(attributes.position);
+    for (const end of ["min", "max"]) assert.ok(seen[end].distanceTo(box[end]) < 0.35, `${area.id} ${end} ${seen[end].distanceTo(box[end])}`);
+    for (let i = 0; i < attributes.position.count; i++) {
+      p.fromBufferAttribute(attributes.position, i);
+      assert.ok(places.has(placeOf()), `${area.id} 場所 ${i} ${p.toArray()}`);
+      assert.ok(colors.has(colorOf(attributes, i)), `${area.id} 色 ${i} ${colorOf(attributes, i)}`);
+    }
+  }
+  assert.ok(total.far <= total.near * 0.6, `${total.far}/${total.near}`);
+});
+
+test("町の中の景色だけを見せてから、季節や見え方が変わったあとに作っても、簡略な景色は、先に作ったときと同じになる", () => {
+  const [whole, late] = [townOf(), townOf()];
+  const paints = [whole, late].map(() => createPainter([]));
+  [whole, late].forEach(({ views }, i) => {
+    paints[i]("spring", 0);
+    for (const view of views) {
+      view.whenBuilt(({ detail }) => paints[i].add(detail));
+      view.whenWhole(paints[i].add);
+    }
+  });
+  whole.views.forEach((view) => view.finish());
+  for (const view of late.views) {
+    view.finishInside();
+    // 近くを通ると建物は透け、離れると粗い形に替わる
+    for (const { material } of view.occluders) if (material) Object.assign(material, { transparent: true });
+    view.nearby.look(new THREE.Vector3(1000, 0, 1000));
+    for (const { material } of view.occluders) if (material) Object.assign(material, { transparent: false });
+  }
+  paints.forEach((paint) => paint("autumn", 0.5));
+  late.views.forEach((view) => view.finish());
+  const shapes = ({ far }) => linesOf({ detail: new THREE.Group(), far, ground: new THREE.Group() });
+  whole.views.forEach((view, i) => assert.deepEqual(shapes(late.views[i]), shapes(view), view.area.id));
+  paints.forEach((paint) => paint("winter", 1));
+  whole.views.forEach((view, i) => assert.deepEqual(shapes(late.views[i]), shapes(view), `${view.area.id} 冬`));
+});
+
+test("景色は、1つの仕事が短くなるよう、エリアごとに10回より多く分けて作り、簡略な景色だけでも10回より多く分ける", () => {
   for (const view of townOf().views) {
     let steps = 1;
     while (view.advance()) steps++;
     assert.ok(steps > 10, `${view.area.id} ${steps}`);
+  }
+  for (const view of townOf().views) {
+    view.finishInside();
+    let steps = 1;
+    while (view.advance()) steps++;
+    assert.ok(steps > 10, `${view.area.id} 簡略な景色 ${steps}`);
+  }
+});
+
+test("いる町の簡略な景色は、町の中の景色を見せるときには作らず、町を離れるときに残っていれば、その場で作って見せる", () => {
+  for (const view of townOf().views) {
+    view.awake = true;
+    const { detail, far } = view.parts;
+    assert.deepEqual([view.built, view.whole, far.children.length, detail.visible], [true, false, 0, true], view.area.id);
+    view.advance();
+    view.awake = false;
+    assert.deepEqual([view.whole, far.visible, detail.visible], [true, true, false], view.area.id);
+    assert.ok(far.children.length && far.children.every(({ visible }) => visible), view.area.id);
   }
 });
 
@@ -105,6 +190,8 @@ test("まだ無い景色に触ると、その場で作り終える", () => {
   assert.equal(view.built, false);
   assert.ok(view.detail.userData.plants.size > 0);
   assert.ok(view.nearby.rest.length > 0);
+  assert.equal(view.whole, false);
+  assert.ok(view.far.children.length > 0);
   assert.equal(view.advance(), false);
 });
 
@@ -139,10 +226,10 @@ test("夜になってからできた景色も、夜の飾りになる", () => {
   assert.deepEqual(lit(late), lit(early));
 });
 
-/** 遊びを試すための、草原だけを作り終えた町。 */
+/** 遊びを試すための、起動したばかりのように、草原の中の景色だけを作った町。 */
 function playground() {
   const town = townOf();
-  town.viewOf("meadow").finish();
+  town.viewOf("meadow").finishInside();
   const memory = new Map();
   const wallet = { money: 0, done: {}, rank: 0 };
   const boards = town.world.areas.map((area) => new MissionBoard(area.missions, wallet));
@@ -262,6 +349,6 @@ test("山の望遠鏡をのぞくと、町じゅうの景色がそろってい�
   play.target({ x: center.x + scope.x, z: center.z + scope.z, indoors: false }).use();
   assert.equal(builtOf(town).length, town.views.length);
   // 夜の窓明かりの点は、灯すときまで隠しておく
-  const others = town.views.filter(({ area }) => area.id !== "mountain" && area.id !== HOME);
-  for (const { far } of others) assert.ok(far.children.filter(({ isSprite }) => !isSprite).every(({ visible }) => visible));
+  assert.ok(town.views.every(({ whole }) => whole));
+  for (const { far } of town.views.filter(({ area }) => area.id !== "mountain")) assert.ok(far.children.filter(({ isSprite }) => !isSprite).every(({ visible }) => visible));
 });

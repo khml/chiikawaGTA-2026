@@ -1,5 +1,5 @@
 // 道案内の進み方と、地図で選べる決まった場所。描画には依存しない。
-import { ROAD_WIDTH } from "./layout.js";
+import { ROAD_WIDTH } from "./layout.ts";
 import type { Point } from "./movement.ts";
 import { doorsOf } from "./rooms.ts";
 import { closestOn, type Router } from "./route.ts";
@@ -124,7 +124,7 @@ export class Guidance {
 
 /**
  * いつも同じ所にある行き先 { id, kind, label, x, z }。kind は shop、room、fishing。
- * areas は world.js のエリア。
+ * areas は world.ts のエリア。
  */
 export function placesIn(areas): Place[] {
   const places: Place[] = [];

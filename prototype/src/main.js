@@ -1,7 +1,9 @@
 // 町の部品を作る順に組み立てて、つなぐ。動きの中身は town/ の各ファイルにある。
 import * as AREAS from "./areas/index.js";
 import { slope } from "./areas/_slope/index.js";
-import { createAudio } from "./audio.js";
+import { createAudio } from "./audio.ts";
+import { createBench } from "./bench.js";
+import { PLANS } from "./bench-plan.ts";
 import { Lending } from "./borrow.ts";
 import { BorrowView } from "./borrow-view.js";
 import { placeCamera, TOUCH_START_DISTANCE } from "./camera.js";
@@ -40,7 +42,8 @@ import { createTouchControls, isTouchMode, startsWithTouch } from "./touch.js";
 import { TICK_SECONDS } from "./ticks.ts";
 import { createActions } from "./town/actions.js";
 import { buildTown, createSpareCar } from "./town/build.js";
-import { BOARD_DISTANCE, Crew } from "./town/crew.js";
+import { Crew } from "./town/crew.js";
+import { BOARD_DISTANCE } from "./vehicle.ts";
 import { createDaylight } from "./town/daylight.js";
 import { createDriving } from "./town/driving.js";
 import { createErrands, createQuitting } from "./town/errands.js";
@@ -49,16 +52,17 @@ import { createHome } from "./town/home.js";
 import { createCooking, findKitchen } from "./town/kitchen.js";
 import { createLeisure } from "./town/leisure.js";
 import { createWalking } from "./town/on-foot.js";
-import { Screens } from "./town/screens.js";
+import { Screens } from "./town/screens.ts";
 import { createShopping, createShoppingShot } from "./town/shopping.js";
 import { createSound } from "./town/sound.js";
 import { createStatus } from "./town/status.js";
 import { createSteps } from "./town/steps.js";
 import { createStreets } from "./town/streets.js";
-import { Surroundings } from "./town/surroundings.js";
+import { Surroundings } from "./town/surroundings.ts";
 import { createSwitching } from "./town/switching.js";
 import { createWaterside } from "./town/water.js";
 import { openGame, openTown } from "./town/windows.js";
+import { Trailing } from "./walk-feel.ts";
 
 /** 作りかけのエリアを試せるよう、#areas=meadow,beach で入れるエリアを、#area=beach で始める場所を選べる。 */
 const chosen = (name) => new URLSearchParams(location.hash.slice(1)).get(name);
@@ -82,6 +86,8 @@ function startAt(id, { areas, characters, around }) {
 }
 
 async function start() {
+  // 記録を開く前に呼ぶ
+  const bench = Object.hasOwn(PLANS, chosen("bench") ?? "") ? createBench(chosen("bench"), Number(chosen("benchseconds"))) : null;
   const startsIn = chosen("slope") === null ? chosen("area") : slope.id;
   const built = await buildTown({ forceWebGL: chosen("renderer") === "webgl", chosenAreas: chosenAreas(), startsIn });
   performance.mark("town");
@@ -164,7 +170,8 @@ async function start() {
   createTouchControls(held, actions.jump);
   // 「☰」の項目は足した順に並ぶ。「操作の説明」までの並びは変えず、音の入り切りより前に置く
   const { addItem } = touchMenu;
-  const guide = createGuide(renderer.domElement, addItem);
+  const trailing = new Trailing(openDrawer(openStorage(), "controls"));
+  const guide = createGuide(renderer.domElement, addItem, trailing);
   const showQuitting = createQuitting({ around, notice, hud, addItem });
   addItem(() => screens.photo.toggle()).textContent = "写真を撮る";
   if (isTouchMode()) view.distance = TOUCH_START_DISTANCE;
@@ -176,8 +183,11 @@ async function start() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatio));
     drawing.shadows = shadows;
     drawing.glow = glow;
-  }, levels.read(), (level) => levels.write(level));
-  for (const view of views) view.whenBuilt(({ detail, far, ground }) => [detail, far, ground].forEach((o) => drawing.join(o)));
+  }, levels.read(), (settled) => levels.write(settled));
+  for (const view of views) {
+    view.whenBuilt(({ detail, ground, herd, clusters }) => [detail, ground, herd.object, clusters.object].forEach((o) => drawing.join(o)));
+    view.whenWhole((far) => drawing.join(far));
+  }
   if (LEVELS[chosen("quality")]) quality.pin(Number(chosen("quality")));
 
   const stepCooking = createCooking({ screens, scene, looks: villagerModels, guestSpot, wallet, shop, view, clock, characters, say });
@@ -208,13 +218,12 @@ async function start() {
   const hear = createSound({ audio, listener, crew, around, screens, lending, view, wallet, addItem, takeNews: errands.takeNews });
   addItem(() => notice.show()).textContent = "依頼の掲示板";
 
-  const walking = createWalking({ crew, around, screens, features, flight, shop, view, held, canFly: actions.canFly });
+  const walking = createWalking({ crew, around, screens, features, flight, shop, view, held, canFly: actions.canFly, trailing });
   const step = createSteps({
     crew, around, screens, features, camera, view, held, shake, hud, clock, guide, touchMenu, walking, home, waterside, day, errands, stepCooking, hear,
     stepDriving: createDriving({ crew, around, spare, destruction, shake, listener, hud, view, held }),
     stepShopping: createShoppingShot({ crew, view, stepOnFoot: walking.stepOnFoot }),
     stepStreets: createStreets({ crew, around, spare, lending, borrowView, destruction, debris, plantBreak, propBreak, damageLooks, shop, clock, camera, listener }),
-    showStatus: createStatus({ crew, screens, flight, shop, repair, actions }),
   });
   const later = new Later();
   later.add(around.buildRest());
@@ -230,6 +239,7 @@ async function start() {
       applyPurchases, shopPanel: screens.shop, redecorate: home.redecorate, toggleTogether, select, crew, around,
     },
   });
+  features.add(createStatus({ crew, screens, flight, shop, repair, actions, features }));
   for (const create of FEATURES) features.add(await create(town));
 
   around.visit(crew.leader.position);
@@ -239,13 +249,15 @@ async function start() {
   // 遊びが足した物の分も、ここで頼む
   await Promise.all([ordered, order()]);
   // 遊びがそろう前に描き始めたり、描いたコマの外で消したりすると、隠れて見えない重いコマが起動に余分に入る
-  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")) });
+  const frames = startFrames({ town: built, around, screens, features, parcel: errands.parcel, step, quality, drawing, later, measuring: Boolean(chosen("meter")), bench });
   // 1コマも描かないうちに消すと、最初の絵の支度の間、何もない画面で止まって見える。
   // 裏に回したタブでは描く機会が来ないので待たない
   if (!document.hidden) await frames.next();
   finish();
   performance.mark("ready");
-  /** @type {Window & { game?: object }} */ (window).game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
+  const game = openGame({ crew, around, screens, clock, frames, parts: { ...shared, lending } });
+  /** @type {Window & { game?: object }} */ (window).game = game;
+  await bench?.run(game, crew, frames);
 }
 
 start().catch((error) => {

@@ -1,12 +1,30 @@
 // 遠くに見える森、丘、山、雲。
 import * as THREE from "three";
-import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.js";
+import { distanceToLine, HALF_SIZE, halfOf, TOWN_HALF } from "../layout.ts";
 import { glints } from "../materials.js";
+import { gapToRiver, riverFlows } from "../river.ts";
 import { place, Sculpture } from "../style.js";
 import { ball, DARK_WOOD, rod } from "./shapes.js";
 
 // 通路の両脇の茂みから、森までの間
 const CLEARING = 9.5;
+// 川岸の桟橋と、舟から見る景色をふさがない間
+const RIVERSIDE = 4;
+
+/**
+ * エリアを囲む輪の形を、方角ごとに分けて置く。1つの形だと、背中側の分まで、いつも全部を描くことになる。
+ * at は、その座標の物を足す形を返す。
+ */
+export function ring() {
+  const quarters = Array.from({ length: 4 }, () => new Sculpture());
+  return {
+    at: (/** @type {number} */ x, /** @type {number} */ z) => quarters[(x < 0 ? 1 : 0) + (z < 0 ? 2 : 0)],
+    /** @param {THREE.Object3D} scene @param {string} ink */
+    settle(scene, ink) {
+      for (const quarter of quarters) if (quarter.parts.length) place(quarter.geometry(), scene, { ink }).castShadow = false;
+    },
+  };
+}
 
 /**
  * エリアのすぐ外を囲む森。通路のところは空ける。grows は、そこに木が生えるか（エリアの座標）。
@@ -15,7 +33,7 @@ const CLEARING = 9.5;
  * @param {(p: { x: number, z: number }) => boolean} [grows]
  */
 export function forest(area, scene, grows = () => true) {
-  const woods = new Sculpture();
+  const trees = ring();
   const half = halfOf(area);
   // 広いエリアでは、囲いの角にかからない所まで輪を広げ、木の間が空かないよう本数も増やす
   const grow = (half - HALF_SIZE) * 1.2;
@@ -25,16 +43,19 @@ export function forest(area, scene, grows = () => true) {
     const r = 37 + grow + ((i * 17) % 11);
     const h = 3.6 + ((i * 7) % 5) * 0.6;
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
-    if (!grows({ x, z }) || area.passages.some((line) => distanceToLine({ x, z }, line) < CLEARING)) continue;
+    if (!grows({ x, z }) || area.toRiver?.({ x, z }) < RIVERSIDE || area.passages.some((line) => distanceToLine({ x, z }, line) < CLEARING)) continue;
     const color = i % 2 ? "#7fa68a" : "#8bb092";
+    const woods = trees.at(x, z);
     for (const [k, y] of [[1, 0.36], [0.76, 0.6], [0.5, 0.84]]) {
       woods.add(new THREE.ConeGeometry(h * 0.27 * k, h * 0.42, 8), color, [x, h * y, z]);
     }
     woods.add(rod(0.16, 0.2, h * 0.2, 6), DARK_WOOD, [x, h * 0.08, z]);
   }
-  const trees = place(woods.geometry(), scene, { ink: "#56735f" });
-  trees.castShadow = false;
+  trees.settle(scene, "#56735f");
 }
+
+// 丘のいちばん長い半径
+const HILL_REACH = 21;
 
 /** エリアのない斜めの方角と、いちばん外側に置く丘。areas に重なる丘は置かない。 */
 export function createHills(scene, areas = []) {
@@ -49,9 +70,9 @@ export function createHills(scene, areas = []) {
   const inArea = (x, z) => areas.some(({ center, half }) => Math.hypot(
     Math.max(0, Math.abs(x - center.x) - half), Math.max(0, Math.abs(z - center.z) - half)) < 16);
   spots.forEach(([x, z], i) => {
-    if (inArea(shift(x), shift(z))) return;
+    if (inArea(shift(x), shift(z)) || (riverFlows(areas) && gapToRiver({ x: shift(x), z: shift(z) }) < HILL_REACH + RIVERSIDE)) return;
     hills.add(new THREE.SphereGeometry(1, 20, 10), i % 2 ? "#c3dba0" : "#b6d29a",
-      [shift(x), -2, shift(z)], { scale: [21, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] });
+      [shift(x), -2, shift(z)], { scale: [HILL_REACH, 9 + (i % 3) * 2.5, 15], rotate: [0, Math.atan2(x, z), 0] });
   });
   place(hills.geometry(), scene, { ink: "#94b27c" }).castShadow = false;
 }

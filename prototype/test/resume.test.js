@@ -5,7 +5,7 @@ import { openDrawer } from "../src/drawer.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { markOf, missionsOf, restorable, RunLog, takeUp, Tracker } from "../src/resume.ts";
 import { openSave, packSave, readRecords } from "../src/save-file.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const away = { x: 500, z: 500, driving: false };

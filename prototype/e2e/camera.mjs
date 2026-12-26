@@ -1,6 +1,6 @@
 // カメラの始めの距離と、指で変えた距離が場面をまたいで保たれること。
 import { door } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside, shop: SHOP } = meadow;
 

@@ -51,7 +51,7 @@ export function create(town) {
     renderTabs();
     if (page === "nooks") return town.features.get("nooks").render(sheet.body);
     element("p", next ? `${guide.size} / ${CREATURES.length}種類（${next.count}種類でお礼）` : `${guide.size} / ${CREATURES.length}種類。ぜんぶそろった！`, sheet.body);
-    element("p", "お店の竿と網で、つかまえられるよ", sheet.body);
+    element("p", "お店の竿と網で、つかまえられるよ。舟を止めても釣れるよ", sheet.body);
     for (const [kind, name] of Object.entries(KINDS)) {
       element("h3", name, sheet.body);
       const list = element("ul", "", sheet.body);

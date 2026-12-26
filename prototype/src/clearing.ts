@@ -1,5 +1,5 @@
 // 描画に依存しない、仲間が立ち止まってよい場所と、遊べる広さの決まり。
-import { halfOf } from "./layout.js";
+import { halfOf } from "./layout.ts";
 import type { Circle, Obstacle, Point } from "./movement.ts";
 
 /** 細長い遊び場。dir は奥行きの向き、half は幅の半分。 */

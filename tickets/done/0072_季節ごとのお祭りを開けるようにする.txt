@@ -1,0 +1,76 @@
+---
+id: "0072"
+title: "季節ごとのお祭りを開けるようにする"
+status: "done"
+priority: "medium"
+tags: ["world", "quest"]
+depends_on: []
+blocks: []
+---
+チケット番号: 0072
+タイトル: 季節ごとのお祭りを開けるようにする
+
+---
+
+## 概要
+
+季節で変わるのは木と飾りで、その季節だけの出来事がない。
+季節ごとのお祭りに参加できる状態にする。
+
+## 背景
+
+季節は端末の日付で始まり、メニューで替えられる（`src/weather.js`）。お祭り広場には、舞台、屋台、旗めぐりがある。
+
+## プロダクト目標との関係
+
+- 対象目標: `docs/product/product-2.4.md`
+- 関連する目標: 利用者ができること「季節ごとのお祭りに参加できる」
+- 貢献内容: 季節が変わるのを楽しみにできるようにする
+
+## 対応内容
+
+- 春の花まつり、夏の夜の水遊び、秋の実りの市、冬の灯りの夜の4つを作る。中身は、着手の前に利用者が決める
+- お祭り広場に、その季節の飾り、屋台、短い遊びを1つずつ置く
+- 住人と仲間が集まり、その日のせりふを話す
+- その季節なら、いつでも始められる。日付や時刻で逃すことはない
+- 遊ぶと、季節の飾りか服を1つもらえる。季節を替えれば、いつでも集められる
+
+## 受け入れ基準
+
+- [x] 4つのお祭りを、始めから終わりまで、PCとスマートフォンの操作のブラウザでの確認で示せる
+- [x] 季節を替えると、飾りと屋台が入れ替わり、前の季節の物が残らない
+- [x] もらった物が、開き直しても残る
+- [x] いまのお祭り広場の依頼と演奏会が、これまでどおり遊べる
+
+## 優先度
+
+中
+
+## 依存関係
+
+- 季節の仕組み（0047）を使う。`main`に取り込み済み
+
+---
+
+## チケットステータス
+
+完了
+
+## 完了証跡 canonical-v1
+
+- 確認した版: 27d2b0e（全件）。行番号は 57c1eb3 のもの
+- 計算: `npm test`、不合格0、exit 0（27d2b0e、d9c049a）
+- ブラウザ: `npm run test:browser -- --level 全件`、2台で分けて、3601項目と4466項目が合格、ブラウザの不合格0（27d2b0e）。こちらの半分は exit 0。もう1台は、型の点検の道具が無く、その1件だけ動かなかった。型は手元と1台目で0件
+- 全件のあとに足した試験は、main の ec718b2 で計算122件（7ファイル）、c01b12a でブラウザ118項目（山と川の遊び）が合格した
+- 27d2b0eのあとの版（軽くする直しと、町の名前）は、関わる確認だけを流した
+
+| 基準 | 実装 | テスト | 文書 | commit | 結果 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 4つのお祭りを最後まで遊べる | `prototype/src/features/season-festival.js:239` | `prototype/e2e/season-festival.mjs:95` | `docs/product/product-2.4.md:23` | 57c1eb3 | pass。PC、390x844 |
+| 2 季節で飾りと屋台が入れ替わる | `prototype/src/features/season-festival.js:161` | `prototype/e2e/season-festival.mjs:85` | `prototype/README.md:327` | 57c1eb3 | pass |
+| 3 もらった物が残る | `prototype/src/areas/festival/seasons.ts:71` | `prototype/e2e/season-festival.mjs:102` | `prototype/README.md:397` | 57c1eb3 | pass |
+| 4 依頼と演奏会がこれまでどおり遊べる | `prototype/src/features/season-festival.js:172` | `prototype/e2e/concert.mjs:54` | `prototype/README.md:326` | 57c1eb3 | pass。依頼は `prototype/src/areas/festival/area.test.js:216` |
+
+### 目標への貢献
+
+- `docs/product/product-2.4.md` の「季節ごとのお祭り」へ近づけた。このチケットの完了は、目標全体の完成を意味しない

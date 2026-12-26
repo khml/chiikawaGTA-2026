@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import * as AREAS from "../src/areas/index.js";
 import { GARAGE } from "../src/features/garage.js";
-import { distanceToLine, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, ROAD_WIDTH } from "../src/layout.ts";
 import { LOOSE_KINDS, LOOSE_PLACES, LooseThings, looseIn, RAMP_PLACES, RAMP_RUN, SET_RADIUS } from "../src/loose.ts";
 import { loadPhysics, Physics } from "../src/physics.ts";
-import { missionSpots } from "../src/scenery.js";
+import { missionSpots } from "../src/scenery.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { RESTORE_SECONDS } from "../src/tuning.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const BOUNDS = [{ minX: -20, maxX: 20, minZ: -20, maxZ: 20 }];
 const FAR = { x: 100, z: 100 };
@@ -129,11 +129,24 @@ describe("積んだ物", () => {
     assert.ok(top(things) > 1.4);
   });
 
-  it("歩ける範囲の外へ出た物は、すぐに戻る", () => {
+  it("囲いを越えた物は、元の場所へ消えずに、その場で内側へ跳ね返る", () => {
     const { things } = stacked();
-    things.list[0].body.setTranslation({ x: 40, y: 0.4, z: 0 }, true);
+    const [{ body }] = things.list;
+    const edge = BOUNDS[0].maxX;
+    body.setTranslation({ x: edge + 0.2, y: 0.4, z: 0 }, true);
+    body.setLinvel({ x: 9, y: 0, z: 2 }, true);
     things.update(TICK_SECONDS, { x: 0, z: 0 });
-    assert.ok(Math.abs(things.list[0].body.translation().x) < 2);
+    const [at, v] = [body.translation(), body.linvel()];
+    assert.ok(at.x < edge && at.x > edge - 1, `${at.x}`);
+    assert.ok(v.x < -1 && Math.abs(v.z - 2) < 1e-3, JSON.stringify(v));
+  });
+
+  it("地面の下へ落ちた物は、すぐに元の場所へ戻る", () => {
+    const { things } = stacked();
+    const [{ body, home }] = things.list;
+    body.setTranslation({ x: 3, y: -2, z: 0 }, true);
+    things.update(TICK_SECONDS, { x: 0, z: 0 });
+    assert.ok(Math.abs(body.translation().x - home.x) < 1e-3);
   });
 });
 

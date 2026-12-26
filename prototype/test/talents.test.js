@@ -6,7 +6,7 @@ import { Character, GLIDE_SPEED, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from "../sr
 import { jumpSpeedFor, lingering, NEEDS, runSpeedFor, talentOf, tipOf } from "../src/talents.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { RANKS } from "../src/notice-board.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const NAMES = ["ちいかわ", "ハチワレ", "うさぎ", "モモンガ"];
 const [chiikawa, hachiware, usagi, momonga] = NAMES.map(talentOf);

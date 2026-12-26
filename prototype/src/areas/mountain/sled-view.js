@@ -5,7 +5,7 @@ import { box, CREAM, DARK_WOOD, rod, WOOD } from "../../props/shapes.js";
 import { place, Sculpture, signTexture, toon } from "../../style.js";
 import { groundAt } from "../../terrain.ts";
 import { COURSES, HUT } from "./sled.ts";
-import { RESERVED } from "./reserved.js";
+import { RESERVED } from "./reserved.ts";
 
 const FLAG_COLORS = { easy: "#6fc36a", fast: "#f2884b" };
 const FLAG_GAP = 4.5;

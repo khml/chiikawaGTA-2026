@@ -1,5 +1,5 @@
 // 修理キットを買い、傷んだ車と傷みきった車を直す。車の具合の棒と、修理のボタンの置き場所。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { COVERED, OVERLAPS } from "./compact.mjs";
 import { door } from "./spots.mjs";
 

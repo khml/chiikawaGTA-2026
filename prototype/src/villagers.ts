@@ -1,5 +1,5 @@
 // 描画に依存しない、町の住人の動き。決まった散歩道を回るので、道路は渡らない。
-import { pointOn as pointAlong } from "./layout.js";
+import { pointOn as pointAlong } from "./layout.ts";
 import type { Bounds, Circle, Obstacle, Point } from "./movement.ts";
 import { resolvePosition, turnToward } from "./movement.ts";
 import type { CarOwner, Push } from "./shove.ts";
@@ -60,7 +60,9 @@ const HAIL_MARGIN = 1.5;
 /** 住人の姿の名前。番号はこの並び順。 */
 export const VILLAGER_LOOKS = ["ears", "gourmet", "armor", "cook", "horn", "explorer", "pajama", "bookseller", "plain",
   // 山の持ち場の住人。歩く住人の配り方を変えないよう、後ろに足す
-  "innkeeper", "bellkeeper", "hutkeeper", "grower"];
+  "innkeeper", "bellkeeper", "hutkeeper", "grower",
+  // 水車の里の持ち場の住人
+  "miller", "shipwright", "farmer"];
 
 /** エリアの定義に置いた、居場所のある住人を、世界の座標にして返す。 */
 export function residentsIn({ residents = [], center = { x: 0, z: 0 } }: { residents?: Resident[]; center?: Point }): Resident[] {
@@ -80,6 +82,24 @@ export function villagerLooks(areas: PopulatedArea[]) {
   const walkers = new Map([...areas].sort((a, b) => Number(Boolean(a.side)) - Number(Boolean(b.side)))
     .map((area) => [area, Array.from({ length: area.villagers - (area.residents?.length ?? 0) }, () => free[next++ % free.length])]));
   return areas.map((area, i) => [...walkers.get(area), ...posted[i]]);
+}
+
+// 手足の動きは1人ずつ重い。遠くでは小さくしか見えないので、間を空けて、まとめて進める
+const DISTANT_METERS = 22;
+const DISTANT_SECONDS = 1 / 20;
+
+/** 住人の手足を、いつ、何秒分動かすか。 */
+export class Gait {
+  owed = 0;
+
+  /** いま動かす秒数。まだ動かさないなら0。 */
+  take(dt: number, distance: number) {
+    this.owed += dt;
+    if (distance > DISTANT_METERS && this.owed < DISTANT_SECONDS - 1e-6) return 0;
+    const { owed } = this;
+    this.owed = 0;
+    return owed;
+  }
 }
 
 /** 吹き出しに出す言葉。出さないときは null。voice は姿ごとの専用のせりふ。 */
@@ -239,7 +259,7 @@ export class Villagers {
     if (v.moving) {
       const step = Math.min(away, FLEE_SPEED * dt) / away;
       const next = { x: v.x + (goal.x - v.x) * step, z: v.z + (goal.z - v.z) * step };
-      Object.assign(v, leaving ? next : resolvePosition(next, walls, bounds, VILLAGER_RADIUS));
+      Object.assign(v, leaving ? next : resolvePosition(this.around(v, next, goal, people), [...walls, ...people], bounds, VILLAGER_RADIUS));
       this.face(v, goal, dt);
       if (!leaving && between(v, trail.at(-1)) > TRAIL_STEP) trail.push({ x: v.x, z: v.z });
     } else if (leaving) {
@@ -254,6 +274,17 @@ export class Villagers {
       v.audience.clock = (v.audience.clock ?? v.distance) + dt;
       if (v.cheer) v.height = Math.abs(Math.sin(v.audience.clock * 8)) * v.cheer.hop;
     }
+  }
+
+  /** 席への途中に立つ人の横へ回る。まっすぐ進むと、屋台の前で遊ぼうとしている人を押し流す。 */
+  around(v: Villager, next: Point, goal: Point, people: Circle[]): Point {
+    const touches = (p: Point, o: Circle) => between(p, o) < o.r + VILLAGER_RADIUS;
+    // 席の上に人がいるときは、回り込んでも着けないので、そばで待つ
+    const other = people.find((o) => touches(next, o) && !touches(goal, o));
+    if (!other) return next;
+    const [dx, dz] = [next.x - v.x, next.z - v.z];
+    const side = dx * (other.z - v.z) - dz * (other.x - v.x) > 0 ? 1 : -1;
+    return { x: next.x + dz * side, z: next.z - dx * side };
   }
 
   /** 持ち場の住人は歩かず、近くに来た人へ先に声をかける。 */

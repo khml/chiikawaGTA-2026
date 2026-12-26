@@ -1,19 +1,10 @@
-// 路地の塀と、歩いて見つける12か所の配置。当たり判定、見た目、記録、テストが同じ値を使う。
+// 草原の路地の塀と、歩いて見つける12か所の配置。当たり判定、見た目、記録、テストが同じ値を使う。
 import type { Box, Point, Rect } from "../../movement.ts";
+import { nook, type Nook, type NookTown } from "../../nook-types.ts";
 
 /** 歩いてこの距離まで近づくと、見つけたことになる。 */
 export const FIND_RADIUS = 1.4;
 
-export interface Nook extends Point {
-  id: string;
-  name: string;
-  /** 見つけたあとに添える一言。 */
-  word: string;
-  /** まだの場所で出す手がかり。 */
-  hint: string;
-}
-
-const nook = (id: string, x: number, z: number, name: string, word: string, hint: string): Nook => ({ id, x, z, name, word, hint });
 
 export const NOOKS: Nook[] = [
   nook("cats", 10.9, -33.8, "ねこの裏庭", "まあるく集まって、ひなたぼっこ中。", "住宅地の、家と家の細いすきまの奥"),
@@ -29,6 +20,18 @@ export const NOOKS: Nook[] = [
   nook("shopback", -6.5, 5.5, "お店のうらの秘密基地", "木箱の机に、宝物の石がならんでる。", "水色の屋根のお店の、うしろ"),
   nook("homeback", -2.5, -18.15, "おうちのうらの日だまり", "切り株のいすで、ひと休みできそう。", "丸いおうちの、うしろ側"),
 ];
+
+export const MEADOW_NOOKS: NookTown = {
+  id: "meadow",
+  name: "まんなか町",
+  places: NOOKS,
+  // 前の版で配ったお礼なので、数と家具の id は変えない
+  rewards: [
+    { count: 4, gift: "nook-cushion" },
+    { count: 8, gift: "nook-lantern" },
+    { count: 12, gift: "nook-birdhouse" },
+  ],
+};
 
 /** 塀の高さ。いちばん低くしたカメラ（town/build.js の視点）より低いので、カメラが中に入らない。 */
 export const WALL_HEIGHT = 0.9;
@@ -50,7 +53,7 @@ const run = (style: WallStyle, minX: number, maxX: number, minZ: number, maxZ: n
 };
 
 /**
- * 路地の通れる幅の中身（塀の内側）。場所は outskirts.js の RESERVED.alleys の中。
+ * 路地の通れる幅の中身（塀の内側）。場所は outskirts.ts の RESERVED.alleys の中。
  * 車の直径（1.7m）より狭く、キャラ（直径0.72m）より広い。
  */
 export const PASSAGES: Record<string, Rect> = {

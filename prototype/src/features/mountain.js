@@ -24,7 +24,7 @@ function farWindows(view) {
   if (!spots.length) return null;
   const { sprite } = glints(new Float32Array(spots.flatMap(({ x, z }) => [x, WINDOW_HEIGHT, z])), { color: "#ffcf73", size: 1.3, fog: false });
   sprite.visible = false;
-  view.whenBuilt(({ far }) => far.add(sprite));
+  view.whenWhole((far) => far.add(sprite));
   return sprite;
 }
 

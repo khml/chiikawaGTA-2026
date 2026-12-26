@@ -15,7 +15,7 @@ import { useGround } from "../terrain.ts";
 import { reach } from "../loading.js";
 import { plainGround } from "../snowy-ground.js";
 import { villagerLooks } from "../villagers.ts";
-import { createWorld } from "../world.js";
+import { createWorld } from "../world.ts";
 
 const GROUND_SIZE = 420;
 
@@ -23,7 +23,7 @@ const GROUND_SIZE = 420;
 /** @typedef {Awaited<ReturnType<typeof buildTown>>} BuiltTown */
 
 /**
- * 景色は、id が startsIn のエリアだけを作る。無ければ中心のエリア。ほかのエリアは Surroundings の buildRest が作る。
+ * 景色は、id が startsIn のエリアの、町の中で見える分だけを作る。無ければ中心のエリア。残りは Surroundings の buildRest が作る。
  * @param {{ forceWebGL: boolean, chosenAreas: any[], startsIn?: string | null }} options
  */
 export async function buildTown({ forceWebGL, chosenAreas, startsIn }) {
@@ -61,7 +61,7 @@ export async function buildTown({ forceWebGL, chosenAreas, startsIn }) {
   await reach(0.4, "町を組み立てています…");
   const views = areas.map((area, i) => new AreaView(area, villagerModels, looks[i], scene));
   await reach(0.5, "町を組み立てています…");
-  (views.find(({ area }) => area.id === startsIn) ?? views[0]).finish();
+  (views.find(({ area }) => area.id === startsIn) ?? views[0]).finishInside();
   return { renderer, scene, camera, sun, daylight, sky, world, areas, bounds, sea, load, characters, cars, villagerModels, views };
 }
 

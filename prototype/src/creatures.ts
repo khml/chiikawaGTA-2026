@@ -1,26 +1,31 @@
 // 図鑑に残る生き物の一覧と、いま出会えるものの決まり。描画は扱わない。
 // 天気や季節の条件を足すときは、種類に欄を足して availableAt で調べる。欄の無い種類は、いつでも出会える。
 
-type Kind = "fish" | "bug" | "shell";
+import { TIDE_CREATURES, TIDE_KIND, TIDE_PLACE } from "./areas/beach/tidepool.ts";
+
+type Kind = "fish" | "bug" | "shell" | "tide";
 type Time = "day" | "night" | "any";
 /** 図鑑の絵と町の形で共通の、形の名前と2色。 */
 export interface Look { shape: string; main: string; sub: string }
 export interface Creature { id: string; kind: Kind; name: string; place: string; time: Time; hint: string; look: Look }
 type Entry = [name: string, place: string, time: Time, hint: string, shape: string, main: string, sub: string];
 
-export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい" };
+export const KINDS: Record<Kind, string> = { fish: "さかな", bug: "むし", shell: "かい", ...TIDE_KIND };
 
 export const PLACES: Record<string, string> = {
-  pond: "草原の池",
+  pond: "町の池",
   sea: "海辺の岸",
   pier: "海辺の桟橋",
-  meadow: "草原の草木",
+  meadow: "町の草木",
   field: "野原の草木",
   forest: "森の草木",
   sand: "貝ひろい",
   dive: "貝もぐり",
   tarn: "山の池",
   mountain: "山の林",
+  river: "川",
+  riverside: "水車の里の水辺",
+  ...TIDE_PLACE,
 };
 
 export const TIMES: Record<Time, string> = { day: "ひる", night: "よる", any: "いつでも" };
@@ -31,7 +36,7 @@ const fish = (id: string, ...rest: Entry) => creature(id, "fish", ...rest);
 const bug = (id: string, ...rest: Entry) => creature(id, "bug", ...rest);
 const shell = (id: string, ...rest: Entry) => creature(id, "shell", ...rest);
 
-export const CREATURES = [
+export const CREATURES: Creature[] = [
   fish("funa", "ころころブナ", "pond", "any", "まるいおなかで、のんびり泳ぐ", "round", "#c9a25e", "#f2dca0"),
   fish("medaka", "しましまメダカ", "pond", "day", "明るい水面に集まる", "slim", "#f2b84b", "#7a5436"),
   fish("koi", "ももいろゴイ", "pond", "day", "ひなたが好き", "round", "#f59fb4", "#fff1f3"),
@@ -50,6 +55,12 @@ export const CREATURES = [
   fish("wakakusa", "わかくさハヤ", "tarn", "day", "浅い所をすばやく泳ぐ", "slim", "#9ccc7a", "#eef7d8"),
   fish("hoshimasu", "ほしくずマス", "tarn", "night", "背中の点が星のよう", "round", "#5f6fb0", "#ffe27a"),
   fish("yukidama", "ゆきだまウオ", "tarn", "night", "冷たい水でまんまる", "puffer", "#dbeef7", "#8fb8d8"),
+
+  fish("ayu", "すいすいアユ", "river", "day", "石のこけを食べて、速く泳ぐ", "slim", "#b7c98a", "#f4d35e"),
+  fish("oikawa", "にじいろオイカワ", "river", "day", "浅い瀬で、おなかが光る", "slim", "#7fc8c2", "#f49ac1"),
+  fish("ugui", "はやおよぎウグイ", "river", "any", "流れの中を、群れで進む", "round", "#a9b7a0", "#e98a62"),
+  fish("unagi", "にょろりウナギ", "river", "night", "暗くなると、石の間から出る", "whisker", "#5e6b63", "#d8cfa8"),
+  fish("gigi", "ぎぎなきギギ", "river", "night", "ぎぎと鳴くひげの魚", "whisker", "#b08a4a", "#5d4a36"),
 
   bug("shirochou", "しろまるチョウ", "meadow", "day", "花の近くをひらひら", "butterfly", "#fffaf0", "#f6c445"),
   bug("tentou", "みずたまテントウ", "meadow", "day", "茂みの葉っぱがお気に入り", "ladybug", "#e8584c", "#4b3426"),
@@ -70,12 +81,20 @@ export const CREATURES = [
   bug("ginkuwa", "ぎんいろクワガタ", "mountain", "night", "月あかりで銀に光る", "stag", "#aab6c8", "#6f7f9a"),
   bug("yotsuyu", "よつゆホタル", "mountain", "night", "青い灯りをともす", "firefly", "#4f7f86", "#9ff0e8"),
 
+  bug("haguro", "ハグロトンボ", "riverside", "day", "黒い羽を、ひらひら閉じる", "dragonfly", "#3f8f7a", "#4a4a55"),
+  bug("oniyanma", "オニヤンマ", "riverside", "day", "水路の上を、行ったり来たり", "dragonfly", "#4b4030", "#f2d648"),
+  bug("kawarabatta", "カワラバッタ", "riverside", "day", "石の色にそっくり", "hopper", "#b9b2a4", "#7fb3d5"),
+  bug("genji", "ゲンジボタル", "riverside", "night", "水の上で、ゆっくり光る", "firefly", "#5a4a52", "#dff56a"),
+  bug("kantan", "カンタン", "riverside", "night", "草のかげで、るるると鳴く", "hopper", "#cfe3a0", "#9ab56a"),
+
   shell("sakura", "さくらがい", "sand", "any", "うすい桃色のかけら", "clam", "#f8b7c4", "#ffe4ea"),
   shell("ougi", "おうぎがい", "sand", "any", "扇のようなすじがある", "fan", "#f4a261", "#ffe3bd"),
   shell("makimaki", "まきまきがい", "sand", "any", "くるくると巻いている", "spiral", "#d9b98a", "#8a6a4f"),
   shell("niji", "にじいろがい", "dive", "any", "水の中で色が変わる", "fan", "#8fd0e8", "#d7a8f0"),
   shell("shinju", "しんじゅがい", "dive", "any", "まるい粒を抱いている", "pearl", "#c3aee6", "#ffffff"),
   shell("uzumaki", "うずしおがい", "dive", "any", "耳に当てると波の音", "spiral", "#6fc6b8", "#fff4d6"),
+
+  ...TIDE_CREATURES,
 ];
 
 export const creatureOf = (id: string) => CREATURES.find((c) => c.id === id);

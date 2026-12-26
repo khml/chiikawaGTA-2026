@@ -1,16 +1,18 @@
 import { BASE_RADIUS, doorOf } from "../src/areas/meadow/tower.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { SIZES } from "../src/area-sizes.ts";
 import * as AREAS from "../src/areas/index.js";
-import { baseMeadow } from "../src/areas/meadow/area.js";
-import { districtOf, RESERVED, widen } from "../src/areas/meadow/outskirts.js";
-import { distanceToLine, HALF_SIZE, halfOf, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.js";
+import { baseMeadow } from "../src/areas/meadow/area.ts";
+import { districtOf, RESERVED, widen } from "../src/areas/meadow/outskirts.ts";
+import { distanceToLine, HALF_SIZE, halfOf, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, ROAD_WIDTH, SIDES, TOWN_HALF } from "../src/layout.ts";
 import { LOOSE_PLACES, SET_RADIUS } from "../src/loose.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
+import { nearBridge } from "../src/river.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
-import { PASSAGE_HALF } from "../src/scenery.js";
-import { createWorld } from "../src/world.js";
+import { PASSAGE_HALF } from "../src/scenery.ts";
+import { createWorld } from "../src/world.ts";
 
 const registered = Object.values(AREAS);
 const worldOf = (half) => createWorld(registered.map((area) => (area.side ? area : widen(baseMeadow, half))));
@@ -21,10 +23,10 @@ const near = (actual, expected, label) => {
   actual.forEach((p, i) => assert.ok(Math.hypot(p.x - expected[i].x, p.z - expected[i].z) < 1e-9, `${label} ${i}`));
 };
 
-test("草原は120m四方で、草原に接する4つのエリアは60m四方", () => {
+test("草原は120m四方で、ほかの町は広さの表のとおり", () => {
   assert.equal(AREAS.meadow.half, TOWN_HALF);
   assert.equal(TOWN_HALF, 60);
-  for (const area of registered.filter(({ side, beyond }) => side && !beyond)) assert.equal(halfOf(area), HALF_SIZE, area.id);
+  for (const area of registered) assert.equal(halfOf(area), SIZES[area.id], area.id);
 });
 
 const BOULEVARD = ["northwest north", "north lane-north", "lane-north northeast"];
@@ -75,7 +77,11 @@ for (const half of [TOWN_HALF]) {
       assert.deepEqual(area.local.nodes, old.local.nodes);
       assert.deepEqual(area.local.roads, old.local.roads);
       assert.deepEqual(area.local.landmarks, old.local.landmarks);
-      assert.deepEqual(area.local.plants, old.local.plants);
+      // 船着き場の出入り口と橋のたもとでは、囲いの茂みを植え替えている。番号は並び順なので比べない
+      const landings = world.landings.map(({ from }) => ({ x: from.x - area.center.x, z: from.z - area.center.z }));
+      const planted = ({ plants }) => plants.filter((p) => landings.every((l) => Math.hypot(p.x - l.x, p.z - l.z) > 5)
+        && !nearBridge({ x: p.x + area.center.x, z: p.z + area.center.z })).map(({ id, ...plant }) => plant);
+      assert.deepEqual(planted(area.local), planted(old.local));
       // よそのエリアを回る依頼は行き先がずれるので、エリアの中に始まりも行き先もある依頼を比べる
       const inside = (mission) => mission.stages.every((s) => s.targets.every((p) => usual.areaAt(p) === old));
       old.missions.forEach((mission, k) => {
@@ -236,12 +242,13 @@ for (const half of [TOWN_HALF]) {
     }
   });
 
-  test(`${town}：中央から歩いて、4つのエリアへは行けるが、囲いの外へは出られない`, () => {
+  test(`${town}：中央から歩いて、4つのエリアへは行けるが、船着き場のほかは囲いの外へ出られない`, () => {
     const reached = walkable(world.areas.flatMap((area) => area.obstacles), world.bounds);
     for (const area of world.areas.slice(1)) assert.ok(reached.has(area.center) || reached.some((p) => world.areaAt(p) === area), area.id);
     // 草原の囲いの茂みの外に立てるのは、通路の両脇の茂みの間だけ
     const escaped = reached.all.filter((p) => world.areaAt(p) === meadow && (p.x ** 4 + p.z ** 4) ** 0.25 > half - 1.5
-      && meadow.passages.every((line) => distanceToLine(p, line) > PASSAGE_HALF));
+      && meadow.passages.every((line) => distanceToLine(p, line) > PASSAGE_HALF)
+      && world.landings.every(({ from }) => Math.hypot(p.x - from.x, p.z - from.z) > 5));
     assert.deepEqual(escaped, []);
   });
 

@@ -1,5 +1,5 @@
 // 町の中の道のりを求める。描画には依存しない。道案内のほか、住人の行き来や依頼の行き先でも使えるようにする。
-import { ROAD_WIDTH } from "./layout.js";
+import { ROAD_WIDTH } from "./layout.ts";
 import type { Obstacle, Point } from "./movement.ts";
 
 interface Node extends Point { next: { to: number; length: number }[] }
@@ -99,7 +99,7 @@ function queue() {
   };
 }
 
-/** areas は world.js のエリア。道が変わったら作り直す。 */
+/** areas は world.ts のエリア。道が変わったら作り直す。 */
 export function createRouter(areas: RoutedArea[]) {
   const { nodes, edges } = graphOf(areas);
   const blocking = areas.flatMap((area) => area.obstacles)

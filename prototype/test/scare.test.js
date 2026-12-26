@@ -5,9 +5,9 @@ import * as AREAS from "../src/areas/index.js";
 import {
   BACK, CHASE_SPEED, HIDE_GAP, hideouts, inLight, NOTICE_SECONDS, patrols, SIGHT, SIGHT_HALF,
 } from "../src/areas/forest/scare.ts";
-import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
 import { MissionBoard } from "../src/missions.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { RUN_SPEED, WALK_SPEED } from "../src/character.js";
 
 const DT = 1 / 30;

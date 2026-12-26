@@ -1,6 +1,6 @@
 // ミッションの開始から報酬まで。配達は実際のキー操作で運転する。
 import { door } from "./spots.mjs";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { TIME_TRIAL as trial } from "../src/areas/meadow/time-trial.ts";
 
 const { missions: MISSIONS, roadside } = meadow;

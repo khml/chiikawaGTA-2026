@@ -6,12 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as AREAS from "../src/areas/index.js";
 import { template } from "../src/areas/_template/index.js";
-import { distanceToLine, HALF_SIZE, outward, pitchBetween, ROAD_WIDTH, SIDES } from "../src/layout.js";
+import { distanceToLine, HALF_SIZE, outward, pitchBetween, ROAD_WIDTH, SIDES } from "../src/layout.ts";
 import { BODY_RADIUS } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
 import { residentsIn, VILLAGER_RADIUS, Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const folder = fileURLToPath(new URL("../src/areas/", import.meta.url));
 const registered = Object.values(AREAS);
@@ -146,13 +146,15 @@ test("エリアは、ほかのエリアのファイルを読み込まない", ()
   }
 });
 
-test("エリアの先につないだエリアは、つなぎ元の向こう側にあり、つなぎ元を外すと中心につながる", () => {
+test("エリアの先につないだエリアは、つなぎ元の向こう側にあり、つなぎ元を外すと中心の空いた方角につながる", () => {
   for (const area of registered.filter(({ beyond }) => beyond)) {
     const parent = registered.find(({ id }) => id === area.beyond);
     const centerIn = (list, id) => createWorld(list).areas.find((other) => other.id === id).center;
     const { x, z } = SIDES[area.side];
     const [from, to] = [centerIn(registered, parent.id), centerIn(registered, area.id)];
     assert.equal((to.x - from.x) * x + (to.z - from.z) * z, pitchBetween(parent, area), area.id);
+    // 同じ方角が埋まっていると、重ならないように、そのエリアは入らない
+    if (registered.some((other) => other.side === area.side && !other.beyond)) continue;
     const moved = centerIn(registered.filter((other) => other !== parent), area.id);
     assert.equal(moved.x * x + moved.z * z, pitchBetween(hub, area), area.id);
   }
@@ -161,7 +163,9 @@ test("エリアの先につないだエリアは、つなぎ元の向こう側�
 test("どのエリアを外しても、残りで世界を作れる", () => {
   for (const area of registered.filter(({ side }) => side)) {
     const { areas, areaAt } = createWorld(registered.filter((other) => other !== area));
-    assert.equal(areas.length, registered.length - 1);
+    const left = registered.filter((other) => other.beyond === area.id
+      && registered.some((blocker) => blocker !== area && blocker.side === other.side && !blocker.beyond));
+    assert.equal(areas.length, registered.length - 1 - left.length);
     // 先にエリアをつないであるエリアを外すと、そのエリアが中心へ寄って、空いた所に入る
     if (area.beyond || registered.some((other) => other.beyond === area.id)) continue;
     const { x, z } = SIDES[area.side];

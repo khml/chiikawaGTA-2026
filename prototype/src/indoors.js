@@ -12,7 +12,7 @@ import { buildRoom } from "./props/room.js";
 import { unlitShade } from "./materials.js";
 import { blockedReason, fitCamera, resolveInRoom } from "./room.ts";
 import { doorsOf, exitOf, HOME, outsideSpot, restingPose } from "./rooms.ts";
-import { RUN_TILT } from "./touch.js";
+import { paceOf } from "./walk-feel.ts";
 
 const DOOR_REACH = 1.1;
 const ROOM_BOUNDS = [square(10)];
@@ -185,7 +185,7 @@ export function createIndoors({ areas, characters, camera, view, town, decorOf, 
     step(dt, leader, together, input, gaze) {
       // 交代や呼びかけで一緒になった持ち主は、そのあと一緒に外へ出る
       if (host && (together || host.character === leader)) host = null;
-      const running = input.run || (input.stick && Math.hypot(input.stick.x, input.stick.y) >= RUN_TILT);
+      const pace = input.stick ? paceOf(input.stick, WALK_SPEED, RUN_SPEED) : input.run ? RUN_SPEED : WALK_SPEED;
       const present = [...guests];
       const followers = together ? present.filter((c) => c !== leader) : [];
       const walls = current.furniture;
@@ -194,7 +194,7 @@ export function createIndoors({ areas, characters, camera, view, town, decorOf, 
       for (const c of present) {
         const i = followers.indexOf(c);
         const { direction, speed } = c === leader
-          ? { direction: inputDirection(input, view.yaw), speed: running ? RUN_SPEED : WALK_SPEED }
+          ? { direction: inputDirection(input, view.yaw), speed: pace }
           : i < 0 ? { direction: { x: 0, z: 0 }, speed: 0 } : followDirection(c, slots[order?.[i] ?? i]);
         const crowd = c !== leader ? present.filter((o) => o !== c).map(circle) : host ? [circle(host.character)] : [];
         c.update(dt, direction, speed, [...walls, ...crowd], ROOM_BOUNDS);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
-import { RESERVED } from "../src/areas/mountain/reserved.js";
+import { RESERVED } from "../src/areas/mountain/reserved.ts";
 import {
   COUNTER, COURSES, coursePlay, createSled, headingTo, HUT, JumpMeter, readRecords, SLED_LIMIT, SLED_MAX, SLED_MISSIONS, SledBook,
   sledHeight, stepSled,
@@ -15,7 +15,7 @@ import { markOf, missionsOf, restorable, takeUp } from "../src/resume.ts";
 import { groundAt, useGround } from "../src/terrain.ts";
 import { TICK_SECONDS } from "../src/ticks.ts";
 import { collideCar, driveCar, MAX_SPEED, TURBO_SPEED } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const area = world.areas.find(({ id }) => id === "mountain");
@@ -163,6 +163,20 @@ describe("時間を競う依頼", () => {
     assert.equal(b.money, 100);
     accept(b, titles[0]);
     assert.equal(b.active, true);
+  });
+
+  it("転んでも、お金は減らず、依頼は続く", () => {
+    const b = board();
+    accept(b, titles[0]);
+    b.play.riding = true;
+    const start = at(COURSES.easy.points[0]);
+    const sled = { ...createSled(start, 0), speed: SLED_MAX };
+    const rock = { x: start.x, z: start.z + 1, r: 0.5 };
+    let event = null;
+    for (let i = 0; i < 60 && event?.type !== "tumble"; i++) event = stepSled(sled, STILL, TICK_SECONDS, { ...sledWorld, obstacles: [rock] });
+    assert.equal(event?.type, "tumble");
+    b.update(TICK_SECONDS, player(sled));
+    assert.deepEqual([b.active, b.money], [true, 100]);
   });
 
   it("旗を順に通ってゴールすると報酬がもらえ、順番の依頼は進まない", () => {

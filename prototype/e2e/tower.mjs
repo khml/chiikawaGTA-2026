@@ -1,7 +1,7 @@
 // 展望台に昇り、眺め、望遠鏡をのぞき、降りるまでを、行動ボタン（PCはキー、スマートフォンはタッチ）で行う。
 // あわせて、昼と夜の眺め、描く量、滑空、開き直したあとの位置を確かめる。
 import { around, DECK_HEIGHT, doorOf, FACE, scopeOf } from "../src/areas/meadow/tower.ts";
-import { RESERVED } from "../src/areas/meadow/outskirts.js";
+import { RESERVED } from "../src/areas/meadow/outskirts.ts";
 
 // 描く三角形の上限は、基準の1.2倍
 const TRIANGLES = 745774 * 1.2;
@@ -121,7 +121,8 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   await adv(3);
   await shot("tower-glide");
   await adv(16);
-  await ok("滑空は地面で終わり、4人とも下にいる", `!${tower}.aloft&&game.characters.every(c=>c.position.y===0)`);
+  // 待っている仲間はときどき小さく跳ねるので、高さがちょうど0とは限らない
+  await ok("滑空は地面で終わり、4人とも下にいる", `!${tower}.aloft&&game.characters.every(c=>c.ground===0&&c.position.y<1)`);
   await ok("降りた所は物に重ならない", `(()=>{const p=game.characters[game.active].position;
     return game.obstacles.every(o=>'r' in o?Math.hypot(o.x-p.x,o.z-p.z)>=o.r:!(p.x>o.minX&&p.x<o.maxX&&p.z>o.minZ&&p.z<o.maxZ))})()`);
   await shot("tower-landed");
@@ -132,5 +133,5 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   await cmd("Page.reload");
   await wait(1500);
   for (let i = 0; i < 60 && !(await ev("!!window.game")); i++) await wait(500);
-  await ok("開き直すと地上から始まる", `!${tower}.aloft&&game.characters.every(c=>c.position.y===0)`);
+  await ok("開き直すと地上から始まる", `!${tower}.aloft&&game.characters.every(c=>c.ground===0&&c.position.y<1)`);
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meadow } from "../src/areas/meadow/area.js";
-import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.js";
+import { meadow } from "../src/areas/meadow/area.ts";
+import { BUS_ROUTE, stopSolids } from "../src/areas/meadow/bus.ts";
 import { alightSpots, Bus, BUS_SPEED, createPassengers, loopLine, STOP_DWELL, stepPassengers, stopLines } from "../src/bus.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 import { Traffic } from "../src/traffic.ts";

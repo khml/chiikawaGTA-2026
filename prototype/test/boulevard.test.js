@@ -8,13 +8,13 @@ import { Destruction } from "../src/destruction.ts";
 import { create as createLoose } from "../src/features/loose.js";
 import { resolvePosition } from "../src/movement.ts";
 import { loadPhysics } from "../src/physics.ts";
-import { PASSAGE_HALF } from "../src/scenery.js";
+import { PASSAGE_HALF } from "../src/scenery.ts";
 import { slide } from "../src/shove.ts";
 import { createDriving } from "../src/town/driving.js";
 import { Traffic } from "../src/traffic.ts";
 import { BOULEVARD_BOOST } from "../src/tuning.ts";
 import { CAR_RADIUS, carCircles } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 60;
 const EAST = Math.PI / 2;
@@ -44,7 +44,7 @@ function game({ type = "standard", turbo = false, x, z, heading = EAST, speed = 
   const obstacles = () => destruction.standing(walls);
   const crew = { driving: car, seated: [], parked: [], bounds: world.bounds, leaving: false, getOff() {} };
   const step = createDriving({
-    crew, around: { world, obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
+    crew, around: { world, obstacles, obstaclesNear: obstacles, near: traffic ? [{ traffic }] : [] }, spare: null, destruction,
     shake: { hit() {} }, listener: { emit() {} }, hud: { announce() {} },
     view: { sinceDrag: 0, yaw: 0, distance: 10 }, held: { forward: true },
   });
@@ -259,11 +259,11 @@ test("大通りの端と北の縁へ向けて走り続けても、囲いを出�
 before(loadPhysics);
 
 /** 壁へ当たった反動で、車体の上向きがいちばん寝たときの値。 */
-async function recoil(type, impact = 6, overspeed = 1) {
+async function recoil(type, impact = 6, overspeed = 1, lasting = []) {
   const car = new Car("#ffffff", 0, 0, 0);
   car.setStyle({ ...plainStyle(), type });
   const town = {
-    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], scene: new THREE.Scene(), propBreak: {},
+    bounds: [{ minX: -50, maxX: 50, minZ: -50, maxZ: 50 }], areas: [], world: { river: false }, scene: new THREE.Scene(), propBreak: {},
     debris: { moveWith() {} }, destruction: { standing: (o) => o }, solids: [], characters: [], cars: [car],
     driving: car, seated: [], leader: { position: { x: 0, z: 0 } }, movers: () => [],
   };
@@ -274,6 +274,11 @@ async function recoil(type, impact = 6, overspeed = 1) {
   car.state.hits = [{ target: {}, impact, direction: { x: 1, z: 0 }, broke: false }];
   let lowest = 1;
   step();
+  for (const weaker of lasting) {
+    car.state.hits = [{ target: {}, impact: weaker, direction: { x: 1, z: 0 }, broke: false }];
+    step();
+    lowest = Math.min(lowest, loose.bodies.get(car).up);
+  }
   car.state.hits = [];
   for (let i = 0; i < 60; i++) {
     step();
@@ -287,6 +292,13 @@ test("重い車ほど、ぶつかった反動で車体が傾かない", async ()
   const ups = [];
   for (const type of types) ups.push(await recoil(type));
   ups.slice(1).forEach((up, i) => assert.ok(up > ups[i], `${types[i + 1]} ${ups}`));
+});
+
+test("こすれて続いた当たりは、いちばん強い1回分だけ車体を傾ける", async () => {
+  // 時速30kmほどで、止まっているバスの角にこすれたときの強さ
+  const scraped = await recoil("standard", 3.9, 1, [2.6, 1.7, 1.2]);
+  assert.ok(scraped > 0.8, `上向き${scraped}`);
+  assert.ok(Math.abs(scraped - await recoil("standard", 3.9)) < 0.02);
 });
 
 test("大通りで増した速さの分は、反動に入れない。横転しやすくならない", async () => {

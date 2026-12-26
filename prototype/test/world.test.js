@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { template } from "../src/areas/_template/index.js";
 import * as AREAS from "../src/areas/index.js";
-import { PASSAGE_LENGTH, pitchBetween, SIDES } from "../src/layout.js";
+import { PASSAGE_LENGTH, pitchBetween, SIDES } from "../src/layout.ts";
 import { mapWindow } from "../src/minimap.js";
 import { resolvePosition } from "../src/movement.ts";
+import { nearBridge } from "../src/river.ts";
 import { CAR_RADIUS } from "../src/vehicle.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const registered = Object.values(AREAS);
 const hub = registered.find((area) => !area.side);
@@ -47,14 +48,20 @@ for (const [name, areas] of Object.entries(worlds)) {
       const inside = spots.filter(([x, z]) => Math.max(Math.abs(x - center.x), Math.abs(z - center.z)) < 20);
       assert.ok(inside.length > 1500, `${area} ${inside.length}`);
     }
+    for (const { id, from } of world.landings) {
+      assert.ok(spots.some(([x, z]) => Math.hypot(x - from.x, z - from.z) < 1.5), `${id}の船着き場`);
+    }
+    // 船着き場への口のように、エリアがわざと空けた所は、囲いの切れ目に数えない
+    const opened = (x, z) => world.areas.some(({ center, local }) =>
+      (local.openings ?? []).some((o) => Math.hypot(center.x + o.x - x, center.z + o.z - z) < o.r));
     for (const [x, z] of spots) {
-      // 囲いの外は四角のかどと、縁の細いすき間
+      // 囲いの外は四角のかどと、縁の細いすき間。橋の上は欄干まで、船着き場は桟橋の手前まで歩ける
       const outside = world.areas.every(({ center, half, passages }) => {
         const [dx, dz] = [Math.abs(x - center.x), Math.abs(z - center.z)];
         const beyond = (dx ** 4 + dz ** 4) ** 0.25 > half - 1.5;
-        return beyond && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
+        return beyond && !(world.river && (nearBridge({ x, z }) || world.landings.some(({ from }) => Math.hypot(from.x - x, from.z - z) < 5))) && passages.every((line) => line.every((p) => Math.hypot(p.x - x, p.z - z) > 6));
       });
-      assert.ok(!outside, `(${x}, ${z})`);
+      assert.ok(!outside || opened(x, z), `(${x}, ${z})`);
     }
   });
 

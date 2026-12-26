@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 import { meadow as area } from "../src/areas/meadow/index.js";
-import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.js";
+import { HALF_SIZE, ROAD_WIDTH } from "../src/layout.ts";
 import { resolvePosition } from "../src/movement.ts";
 import { chooseOrder, Stroll } from "../src/party.ts";
-import { isOpenPath } from "../src/scenery.js";
+import { isOpenPath } from "../src/scenery.ts";
 
 const { areas: [meadow] } = createWorld([area]);
 const { distanceToRoad, obstacles: OBSTACLES } = meadow;

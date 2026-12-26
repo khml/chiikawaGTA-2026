@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createAudio } from "../src/audio.js";
+import { createAudio } from "../src/audio.ts";
 import { SOUNDS } from "../src/sounds.ts";
 
 /** 呼ばれた形だけを確かめる、音の機能の身代わり。 */
@@ -55,6 +55,20 @@ test("雨の音は降り方に合わせて鳴り、音を消すと消える", ()
   audio.toggle();
   audio.rain(1);
   assert.equal(audio.rainLevel, 0);
+});
+
+test("川の音は近いほど大きく、離れると消え、音を消すと鳴らない", () => {
+  const audio = createAudio({ Context: FakeContext });
+  audio.start();
+  audio.river(1);
+  const close = audio.riverLevel;
+  audio.river(0.3);
+  assert.ok(audio.riverLevel > 0 && close > audio.riverLevel);
+  audio.river(0);
+  assert.equal(audio.riverLevel, 0);
+  audio.toggle();
+  audio.river(1);
+  assert.equal(audio.riverLevel, 0);
 });
 
 test("音の入り切りは、開き直しても残る", () => {

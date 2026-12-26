@@ -3,8 +3,8 @@ import { test } from "node:test";
 import {
   BASE_RADIUS, creekCircles, deckSpots, doorOf, doorSpots, keepOnDeck, scopeOf, startGlide, stepGlide, WALK_INNER, WALK_OUTER,
 } from "../src/areas/meadow/tower.ts";
-import { meadow } from "../src/areas/meadow/area.js";
-import { RESERVED } from "../src/areas/meadow/outskirts.js";
+import { meadow } from "../src/areas/meadow/area.ts";
+import { RESERVED } from "../src/areas/meadow/outskirts.ts";
 import { BODY_RADIUS, resolvePosition } from "../src/movement.ts";
 
 const center = RESERVED.tower;

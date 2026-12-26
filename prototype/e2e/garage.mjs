@@ -1,6 +1,6 @@
 // ガレージで車、色、飾りを選び、その車で走って、開き直しても残る。
 import { GARAGE } from "../src/features/garage.js";
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
 
 export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, put, reload, shot, tap, up }) {

@@ -1,6 +1,8 @@
 // 大きな地図で行き先を選び、案内に沿って歩きと車で着くまでを、キー（PC）かタッチ（スマートフォン）の操作で行う。
 // あわせて、地図の収まりと印の押し分け、道をそれたときの求め直し、依頼の行き先への案内を確かめる。
-export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
+import { spilled } from "./fits.mjs";
+
+export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
   const touch = async (type, points) => {
     await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
     await wait(30);
@@ -46,6 +48,8 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
         [...document.querySelectorAll('#route-map button')].filter(b=>b.offsetParent&&!b.closest('.choices')).every(b=>{const q=b.getBoundingClientRect();
           return q.width>=40&&q.height>=40&&q.left>=0&&q.right<=innerWidth+1&&q.bottom<=innerHeight+1})&&document.querySelector('#route-map .tools .go').getBoundingClientRect().height<=60&&
         document.querySelector('#route-map canvas').getBoundingClientRect().height>=150})()`);
+    const wide = await ev(spilled("#route-map"));
+    check(`${name}：文字が枠からはみ出さない`, !wide, wide);
   }
 
   /** 画面に映っている印を順に押し、どれも選べることを確かめる。 */
@@ -78,7 +82,9 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   // 小さい地図を押すと世界全体になり、大きな地図を開くボタンが出る
   await press("#map");
   await ok("小さい地図を押すと、ボタンが出る", "game.features.get('route')&&!document.getElementById('route-open').hidden");
-  for (const [width, height] of phone ? [[320, 568], [568, 320], phone] : []) {
+  // 流れの全部を行う画面で、狭い画面の分も見る。画面を替えずに開いた時の収まりは、それぞれの画面の確認で見る
+  const sizes = brief ? [phone] : phone ? [[320, 568], [568, 320], phone] : [];
+  for (const [width, height] of sizes) {
     await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
     await wait(200);
     await ok(`${width}x${height}：ボタンが画面に収まり、地図や「☰」と重ならない`, `(()=>{const r=document.getElementById('route-open').getBoundingClientRect();
@@ -121,7 +127,7 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "現在地"));
 
   if (phone) {
-    for (const [width, height] of [[320, 568], [568, 320], phone]) {
+    for (const [width, height] of sizes) {
       await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await ev("dispatchEvent(new Event('resize'))");
       await wait(200);
@@ -130,13 +136,23 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
       await shot(`2marks-${width}x${height}`);
     }
   } else await separable("PC");
+  if (brief) {
+    // 印を置くとボタンが増えて並びが変わる。着くまでの案内の計算は、画面の大きさを使わない
+    await click(await ev("(()=>{const r=document.querySelector('#route-map canvas').getBoundingClientRect();return [r.left+r.width*.3,r.top+r.height*.3]})()"));
+    await ok("何もない所を押すと、印が置ける", `Boolean(${route}.pin)`);
+    await fits("印を置いたあと");
+    await press("#route-map .tools .go");
+    await adv(0.3);
+    await ok("案内を始めると地図が閉じ、足元の矢印と小さい地図の線が出る", `!${route}.open&&${route}.arrows>0&&${route}.guidance.points.length>1`);
+    return;
+  }
 
   // 歩き
   await press("#route-map .chips button", 0);
   await press("#route-map .chips button", 0);
-  const pond = await placeOf("草原の池");
-  await choose("草原の池");
-  check("印を押すと、行き先の名前が出る", (await text("#route-map .info")).includes("草原の池"), await text("#route-map .info"));
+  const pond = await placeOf("まんなか町の池");
+  await choose("まんなか町の池");
+  check("印を押すと、行き先の名前が出る", (await text("#route-map .info")).includes("まんなか町の池"), await text("#route-map .info"));
   await press("#route-map .tools .go");
   await adv(0.3);
   await ok("案内を始めると地図が閉じ、足元の矢印と小さい地図の線が出る", `!${route}.open&&${route}.arrows>0&&game.features.get('route').guidance.points.length>1`);
@@ -199,13 +215,24 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await openMap();
   await ok("運転中も地図を開ける", `${route}.open`);
   // 通路の途中には、ほかの印がない。地図は横長なので、東西の通路を選ぶ
-  const goal = await ev("(()=>{const p=game.areas[0].passages.find(l=>Math.abs(l.at(-1).x)>Math.abs(l.at(-1).z))[12];return {x:p.x,z:p.z}})()");
+  const goal = await ev("(()=>{const p=game.areas[0].passages.find(l=>Math.abs(l.at(-1).x)>Math.abs(l.at(-1).z))[7];return {x:p.x,z:p.z}})()");
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   check("印を置く所が地図に映る", await ev(`(()=>{const [x,y]=${route}.screenOf({x:${goal.x},z:${goal.z}});return document.elementFromPoint(x,y)?.tagName==='CANVAS'})()`));
   await click(await screenOf(goal));
   await ok("何もない所を押すと、印が置ける", `Boolean(${route}.pin)`);
   await shot("5pin");
+  if (phone) {
+    // 印を置くとボタンが増え、並びが変わる
+    for (const [width, height] of [[320, 568], [568, 320], phone]) {
+      await cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await ev("dispatchEvent(new Event('resize'))");
+      await wait(200);
+      await fits(`印を置いたあとの${width}x${height}`);
+      if (width === 320) await ok("印を置いたあとの320x568：下のボタンの文字が、どれも1行に収まる",
+        "[...document.querySelectorAll('#route-map .tools button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height<=44)");
+    }
+  } else await fits("印を置いたあと");
   await press("#route-map .tools .go");
   await adv(0.3);
   await shot("6drive");

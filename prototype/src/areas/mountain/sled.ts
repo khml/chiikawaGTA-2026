@@ -5,7 +5,7 @@ import type { Mission, Play, Player } from "../../missions.ts";
 import { type Bounds, type Obstacle, type Point, resolvePosition } from "../../movement.ts";
 import type { Ramp } from "../../physics.ts";
 import { gradeAlong, groundAt } from "../../terrain.ts";
-import { RESERVED } from "./reserved.js";
+import { RESERVED } from "./reserved.ts";
 
 /** エリアの中心から、そりが行ける所の端まで。通路の口も含めて、そりはエリアから出ない。 */
 export const SLED_LIMIT = 41;
@@ -253,7 +253,7 @@ export const COURSES: Record<CourseId, { name: string; points: Point[]; radius: 
   fast: { name: "はやいコース", points: RESERVED.sledCourses.fast, radius: 2.4, seconds: 16, reward: 220 },
 };
 
-/** 山の area.js の missions に足す。そり小屋の画面から受けるので、順番にも住人にも入れない。 */
+/** 山の area.ts の missions に足す。そり小屋の画面から受けるので、順番にも住人にも入れない。 */
 export const SLED_MISSIONS: Mission[] = (Object.keys(COURSES) as CourseId[]).map((id) => {
   const { name, points, radius, seconds, reward } = COURSES[id];
   return {

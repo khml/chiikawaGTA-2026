@@ -2,20 +2,16 @@
 import { CAST } from "../cast.js";
 import { exitSpots } from "../exit.ts";
 import { overhead } from "../flying.ts";
-import { Stroll } from "../party.ts";
+import { circleOf, PERSONAL_SPACE, Stroll } from "../party.ts";
+import { boardable } from "../vehicle.ts";
 
-export const BOARD_DISTANCE = 1.1;
-const PERSONAL_SPACE = 0.38;
-
-/** 立っているキャラがふさぐ所。 */
-export const circleOf = ({ position }) => ({ x: position.x, z: position.z, r: PERSONAL_SPACE });
 
 export class Crew {
   /**
    * cars は町が増やしたり減らしたりするので、写さずにそのまま持つ。
    * @param {{
    *   characters: import("../character.js").Character[], cars: import("../car.js").Car[],
-   *   around: import("./surroundings.js").Surroundings, bounds: any,
+   *   around: import("./surroundings.ts").Surroundings, bounds: any,
    * }} parts
    */
   constructor({ characters, cars, around, bounds }) {
@@ -80,9 +76,7 @@ export class Crew {
 
   /** 乗れる近さにある、いちばん近い車。 */
   nearestCar() {
-    const { position } = this.leader;
-    const [car] = this.cars.filter((c) => !c.damage.wrecked).sort((a, b) => a.distanceTo(position) - b.distanceTo(position));
-    return car && car.distanceTo(position) < BOARD_DISTANCE ? car : null;
+    return boardable(this.cars, this.leader.position);
   }
 
   getIn(car) {

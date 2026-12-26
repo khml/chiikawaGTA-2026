@@ -7,7 +7,7 @@ import { weeding } from "../src/areas/field/weeding.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { countDone, gradeOf, KITCHEN_TITLE, noticeList, passExam, RANKS, reasonOf, restoreRecord } from "../src/notice-board.ts";
 import { Shop } from "../src/shop.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const open = (definitions = Object.values(AREAS), wallet = { money: 0, done: {}, rank: 0 }) => {
   const { areas } = createWorld(definitions);
@@ -36,8 +36,10 @@ test("定義にあるすべての依頼と、ラーメン屋のお手伝いが�
   const listed = titles(world);
   const defined = Object.values(AREAS).flatMap(({ missions = [], quests = [], errand }) =>
     [...missions, ...quests, ...(errand ? [errand] : [])].map(({ title }) => title.replace("{count}", "5")));
-  for (const title of [...defined, "キメラを追え", KITCHEN_TITLE]) assert.ok(listed.includes(title), title);
-  assert.equal(listed.length, defined.length + 2);
+  // いくつものエリアを使う依頼は、エリアの定義の一覧に無い
+  const made = ["キメラを追え", "水車の歯車さがし", "粉ぶくろの川の便", "流された帽子", "夜の川の見回り", "畑のお手伝い", KITCHEN_TITLE];
+  for (const title of [...defined, ...made]) assert.ok(listed.includes(title), title);
+  assert.equal(listed.length, defined.length + made.length);
   assert.equal(new Set(world.list().map(({ key }) => key)).size, listed.length);
 });
 

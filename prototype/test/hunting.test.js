@@ -6,7 +6,7 @@ import { field as plaza } from "../src/areas/field/area.ts";
 import { FOE_COUNT, LIVES, POKE_REACH, SAFE_SECONDS } from "../src/areas/field/hunting.ts";
 import { MissionBoard } from "../src/missions.ts";
 import { Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const DT = 1 / 30;
 const { areas } = createWorld(Object.values(AREAS));

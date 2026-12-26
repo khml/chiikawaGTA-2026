@@ -5,7 +5,7 @@ import { shove, slide } from "../src/shove.ts";
 import { Traffic } from "../src/traffic.ts";
 import { carCircles, ownedCircles } from "../src/vehicle.ts";
 import { speechOf, Villagers } from "../src/villagers.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld(Object.values(AREAS));
 const meadow = world.areas.find((area) => area.id === "meadow");

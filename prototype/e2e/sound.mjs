@@ -1,5 +1,5 @@
 // 効果音。耳では確かめられないので、鳴らした音の名前の記録を読む。
-import { meadow } from "../src/areas/meadow/area.js";
+import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
 
 const { missions: [delivery, , weeding], shop: SHOP } = meadow;

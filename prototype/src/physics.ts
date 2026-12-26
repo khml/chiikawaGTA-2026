@@ -1,9 +1,9 @@
 // 物理エンジン（Rapier）の世界。描画を扱わないので、物の動きを描画なしで確かめられる。
 import type { Collider, RigidBody, World } from "@dimforge/rapier3d-compat";
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Circle, Obstacle, Point, Rect } from "./movement.ts";
+import { type Circle, type Obstacle, type Point, type Rect, resolvePosition } from "./movement.ts";
 import { groundAt, type Terrain } from "./terrain.ts";
-import { TICK_SECONDS } from "./ticks.ts";
+import { finely, TICK_SECONDS } from "./ticks.ts";
 
 interface Point3 { x: number; y: number; z: number }
 type Triple = [number, number, number];
@@ -75,6 +75,8 @@ const SHAPES = {
 export class Physics {
   world: World;
   bounds: Rect[];
+  /** 1刻みの長さ。step の前に、町の刻みにそろえる。 */
+  seconds = TICK_SECONDS;
   walls = new Map<Obstacle, Collider>();
   people = new Map<unknown, Person>();
   movers: { body: RigidBody; r: number }[] = [];
@@ -83,7 +85,9 @@ export class Physics {
 
   constructor(bounds: Rect[]) {
     this.world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
-    this.world.timestep = TICK_SECONDS;
+    // Rapier は刻むたびに、裂けて増えた柔らかい物を探して、すべての物の一覧を見直す。町じゅうの壁の分が重い。
+    // ここには柔らかい物がなく、足した物と消した物は、そのときに一覧へ入る。柔らかい物を使うなら、この行を消す
+    this.world.mapNewSoftBodies = () => {};
     this.bounds = bounds;
     this.world.createCollider(RAPIER.ColliderDesc.cuboid(GROUND_HALF, 1, GROUND_HALF)
       .setTranslation(0, -1, 0).setFriction(0.8).setCollisionGroups(FLOOR_GROUPS));
@@ -205,14 +209,14 @@ export class Physics {
       const [dx, dz] = [x - person.x, z - person.z];
       if (Math.hypot(dx, dz) > JUMP_METERS) Object.assign(person, { x, z, vx: 0, vz: 0 });
       else {
-        const wanted = { x: dx / TICK_SECONDS, z: dz / TICK_SECONDS };
+        const wanted = { x: dx / this.seconds, z: dz / this.seconds };
         const change = Math.hypot(wanted.x - person.vx, wanted.z - person.vz);
         const speed = Math.hypot(person.vx, person.vz);
         // 物に触れて速くなろうとする間だけ、足の力の分に限る。ふだんから限ると歩き出しが遅れ、
         // 遅くなるときまで限ると、止まろうとしても滑る
         const labored = Math.hypot(wanted.x, wanted.z) > speed && this.isTouching(person);
         const force = PUSH_FORCE * Math.max(0, 1 - speed / PUSH_SPEED);
-        const share = labored ? Math.min(1, (force / person.mass) * TICK_SECONDS / (change || 1)) : 1;
+        const share = labored ? Math.min(1, (force / person.mass) * this.seconds / (change || 1)) : 1;
         person.vx += (wanted.x - person.vx) * share;
         person.vz += (wanted.z - person.vz) * share;
       }
@@ -235,8 +239,13 @@ export class Physics {
     return touching;
   }
 
-  step() {
-    this.world.step();
+  /** 1刻み進める。lead は、分けて進める前に毎回呼ばれ、1回の長さと、始めの1回かどうかを受け取る。 */
+  step(lead: (part: number, first: boolean) => void = () => {}) {
+    finely(this.seconds, (part, first) => {
+      lead(part, first);
+      this.world.timestep = part;
+      this.world.step();
+    });
     for (const person of this.people.values()) {
       // 立っているだけの人まで、転がってきた物に押されて動くと、操作していないのに歩いたように見える
       if (person.pace < STANDING_METERS) {
@@ -262,7 +271,7 @@ export class Physics {
     const [dx, dz] = [wanted.x - person.x, wanted.z - person.z];
     const gained = pace ? ((x - person.x) * dx + (z - person.z) * dz) / pace : 0;
     const blocked = pace > 1e-3 && gained < pace * STUCK_PACE;
-    person.stuck = Math.max(0, person.stuck + (blocked ? TICK_SECONDS : -TICK_SECONDS));
+    person.stuck = Math.max(0, person.stuck + (blocked ? this.seconds : -this.seconds));
     if (person.stuck > STUCK_SECONDS) this.setStepping(person, true);
   }
 
@@ -275,6 +284,25 @@ export class Physics {
   heldBack(key: unknown): Point | null {
     const { x, z, wanted } = this.people.get(key);
     return Math.hypot(wanted.x - x, wanted.z - z) > 1e-3 ? { x, z } : null;
+  }
+
+  /**
+   * 転がる物を囲いの中に留める。囲いは茂みが並ぶだけで、すき間は車が通れるほど広い。
+   * 物理の壁でふさがないのは、となりへの通路の口まで閉じないよう、通ってよい範囲を1か所で決めるため。
+   * bounce は、外へ向かう速さのうち、跳ね返す割合。
+   */
+  keepInside(body: RigidBody, radius: number, bounce = 0) {
+    const at = body.translation();
+    const { x, z } = resolvePosition(at, [], this.bounds, radius);
+    const [dx, dz] = [x - at.x, z - at.z];
+    const pushed = Math.hypot(dx, dz);
+    if (!pushed) return;
+    const v = body.linvel();
+    const outward = Math.min(0, (v.x * dx + v.z * dz) / pushed) * (1 + bounce);
+    // 戻した先の地面が高いと、埋まる
+    const climb = Math.max(0, groundAt(x, z) - groundAt(at.x, at.z));
+    body.setTranslation({ x, y: at.y + climb, z }, true);
+    body.setLinvel({ x: v.x - (outward * dx) / pushed, y: v.y, z: v.z - (outward * dz) / pushed }, true);
   }
 
   isInside({ x, y, z }: Point3) {

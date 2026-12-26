@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { Character } from "./character.js";
 import { applyPose, releasePose } from "./pose.js";
-import { FLEE_SPEED, speechOf, VILLAGER_SPEED } from "./villagers.ts";
+import { FLEE_SPEED, Gait, speechOf, VILLAGER_SPEED } from "./villagers.ts";
 import { place, Sculpture } from "./style.js";
 import { groundAt } from "./terrain.ts";
 
@@ -66,23 +66,29 @@ export class VillagerView {
     this.voice = voice;
     this.state = state;
     this.index = index;
+    this.gait = new Gait();
     this.character = new Character("住人", { scene: clone(gltf.scene), animations: gltf.animations }, state.x, state.z);
     this.object = this.character.object;
+    this.character.hideOffscreen();
     this.bubble = createBubble();
     this.bubble.sprite.position.y = bubbleHeight;
     this.object.add(this.bubble.sprite);
     if (hat) this.object.add(createCap(hat, bubbleHeight - 0.34));
   }
 
-  update(dt, night) {
+  /** viewer は、見る人のいる所。遠ければ、手足の動きを粗くする。 */
+  update(dt, night, viewer) {
     const { x, z, heading, moving, scared, hurry, height, lift = 0, pace = VILLAGER_SPEED, asleep = false, pose, talking, greeting, cheer } = this.state;
     // ほかの遊びが姿を隠すことがあるので、寝起きが替わったときだけ触る
     if (asleep !== this.asleep) this.object.visible = !(this.asleep = asleep);
     this.object.position.set(x, groundAt(x, z) + lift + height, z);
     this.object.rotation.y = heading;
     this.character.speed = moving ? (scared || hurry ? FLEE_SPEED : pace) : 0;
-    this.character.animate(dt, moving);
-    this.posing(dt, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
+    const seconds = this.gait.take(dt, viewer ? Math.hypot(x - viewer.x, z - viewer.z) : 0);
+    if (seconds) {
+      this.character.animate(seconds, moving);
+      this.posing(seconds, pose && !moving && !talking && !cheer && greeting <= 0 ? pose : null);
+    }
     this.bubble.say(speechOf(this.state, this.index, this.lines, this.voice, night));
   }
 

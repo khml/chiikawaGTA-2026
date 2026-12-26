@@ -5,7 +5,7 @@ import { poseOf, slide } from "../shove.ts";
 
 /**
  * @param {{
- *   crew: import("./crew.js").Crew, around: import("./surroundings.js").Surroundings, spare: import("../car.js").Car,
+ *   crew: import("./crew.js").Crew, around: import("./surroundings.ts").Surroundings, spare: import("../car.js").Car,
  *   lending: import("../borrow.ts").Lending, borrowView: import("../borrow-view.js").BorrowView,
  *   destruction: import("../destruction.ts").Destruction, debris: import("../props/debris.js").Debris,
  *   plantBreak: import("../props/plant-break.js").PlantBreak, propBreak: import("../props/prop-break.js").PropBreak,

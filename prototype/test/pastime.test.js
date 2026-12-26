@@ -5,7 +5,7 @@ import { meadow as area } from "../src/areas/meadow/index.js";
 import { resolvePosition } from "../src/movement.ts";
 import { Pastime, Stroll } from "../src/party.ts";
 import { doorsOf } from "../src/rooms.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const world = createWorld([area]);
 const [meadow] = world.areas;
@@ -79,4 +79,21 @@ test("相手が呼ばれたり交代したりしたら、すぐやめる", () =>
   assert.ok(pastime.now);
   assert.equal(pastime.update(DT, pair.slice(0, 1), { isClear: () => true, canWalk: () => true }).size, 0);
   assert.equal(pastime.now, null);
+});
+
+test("過ごす場所が見つからなくても、1コマで調べる点は100か所ほどで打ち切り、次に探すまで3秒空ける", () => {
+  const friends = [{ id: 0, x: 0, z: 0 }, { id: 1, x: 2, z: 0 }];
+  // 1人目の場所が、無い、すぐ見つかる、最後に見つかる。2人目の場所は、どこにも無い
+  for (const free of [null, 1, 49]) {
+    let asked = 0;
+    const places = { isClear: () => ++asked === free, canWalk: () => true };
+    const pastime = new Pastime(seeded(3));
+    pastime.wait = 0;
+    pastime.update(DT, friends, places);
+    assert.equal(pastime.now, null);
+    assert.ok(asked > 0 && asked <= 100, `${asked}か所`);
+    const searched = asked;
+    for (let t = DT; t < 2.9; t += DT) pastime.update(DT, friends, places);
+    assert.equal(asked, searched);
+  }
 });

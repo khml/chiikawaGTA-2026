@@ -1,21 +1,22 @@
-// 広げた草原の外側の街並みの見た目。配置は outskirts.js が決める。
+// 広げた草原の外側の街並みの見た目。配置は outskirts.ts が決める。
 // 描く回数を抑えるため、同じ形は地区ごとにまとめて描き、建物は近くどうしを1つの形にする。
 // 起動が延びるので、角の丸い箱は使わず、部品の形は1つを使い回す。
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { coarseOf, rememberCoarse } from "../../coarse.js";
-import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.js";
-import { PASSAGE_HALF } from "../../scenery.js";
+import { HALF_SIZE, outward, PASSAGE_LENGTH, PASSAGE_ROAD_HALF, SIDES } from "../../layout.ts";
+import { PASSAGE_HALF } from "../../scenery.ts";
 import { InkMaterial } from "../../materials.js";
 import { flat, growGrass, puddle, ribbon } from "../../props/ground.js";
 import { glowDisc, litPane } from "../../props/night.js";
 import { DARK_WOOD, WOOD } from "../../props/shapes.js";
 import { house, houseLights } from "../../props/things.js";
+import { keepStill } from "../../scattered.js";
 import { place, Sculpture, toon } from "../../style.js";
 import { boulevardGround } from "./boulevard-view.js";
 import { buildNooks } from "./nooks-view.js";
 import { busStopSigns } from "./bus-view.js";
-import { districtOf } from "./outskirts.js";
+import { districtOf } from "./outskirts.ts";
 import { buildShopping } from "./shopping-view.js";
 import { buildTower } from "./tower-view.js";
 
@@ -113,12 +114,12 @@ function scatterShape(scene, geometry, spots, { ink, shadow = false } = {}) {
   mesh.computeBoundingSphere();
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  scene.add(keepStill(mesh));
   if (!ink) return;
   const line = new THREE.InstancedMesh(geometry, new InkMaterial(ink), spots.length);
   line.instanceMatrix = mesh.instanceMatrix;
   line.boundingSphere = mesh.boundingSphere;
-  scene.add(line);
+  scene.add(keepStill(line));
 }
 
 /** 置き場所の違う形を1つにまとめる。items は [形, 行列] の並び。遠くで使う粗い形も引き継ぐ。 */
@@ -457,7 +458,7 @@ function openSpaces(outskirts, scene) {
  */
 function shadowGround(half, scene) {
   flat(slab({ minX: -half, maxX: half, minZ: -half, maxZ: half }), "#cbe0a2", 0.0015, scene);
-  for (const side of Object.keys(SIDES)) {
+  for (const side of /** @type {import("../../layout.ts").Side[]} */ (Object.keys(SIDES))) {
     const [a, b] = [outward(side, half, -PASSAGE_HALF), outward(side, half + PASSAGE_LENGTH, PASSAGE_HALF)];
     flat(slab({ minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x), minZ: Math.min(a.z, b.z), maxZ: Math.max(a.z, b.z) }), "#cbe0a2", 0.0015, scene);
   }
@@ -499,7 +500,8 @@ export function* buildOutskirts(area, scene) {
   yield;
   lamps(outskirts, scene);
   busStopSigns(outskirts.reserved.busStops, scene);
-  transitions(outskirts.transitions, scene);
+  // 森への通路は川をまたぐので、飾りが水の中に立たないようにする
+  transitions(outskirts.transitions.filter((spot) => !(area.toRiver?.(spot) < 1.5)), scene);
   yield;
   const tall = [...(yield* houses(outskirts.houses, scene)), ...props(outskirts.props, scene)];
   yield;

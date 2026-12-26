@@ -5,7 +5,7 @@ import { hideAndSeek } from "../src/areas/forest/area.ts";
 import { flagRace } from "../src/areas/festival/area.ts";
 import { weeding } from "../src/areas/field/weeding.ts";
 import { treasureHunt } from "../src/areas/beach/treasure.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 /** 幅320pxの画面の1行に、距離と残り時間を添えて略さずに出せる長さ。 */
 const LIMIT = 10;

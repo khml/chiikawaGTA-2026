@@ -1,5 +1,5 @@
 // 描画に依存しない、海の決まり。どこまで入れるか、どれだけ沈むか、浮き輪をだれが着けているか。
-import { halfOf } from "./layout.js";
+import { halfOf } from "./layout.ts";
 
 import type { Obstacle, Point } from "./movement.ts";
 

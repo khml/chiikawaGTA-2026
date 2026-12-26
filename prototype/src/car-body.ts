@@ -7,7 +7,7 @@ import type { Physics } from "./physics.ts";
 import { CAR_GROUPS, TUMBLING_GROUPS } from "./physics.ts";
 import { groundAt } from "./terrain.ts";
 import { TICK_SECONDS } from "./ticks.ts";
-import type { Pose } from "./vehicle.ts";
+import { CAR_RADIUS, type Pose } from "./vehicle.ts";
 
 type Rotation = Pick<Quaternion, "x" | "y" | "z" | "w">;
 
@@ -32,6 +32,10 @@ const TUMBLE_BELOW = 0.45;
 const UPRIGHT_ABOVE = 0.85;
 const AT_REST = 0.35;
 const JUMP_METERS = 1;
+// 行き先が変わらず、揺れもこれより小さい間がこれだけ続いたら、休ませる。揺れの途中で休ませると、傾いたまま止まって見える
+const CALM_SPEED = 0.1;
+const CALM_TURN = 0.02;
+const CALM_SECONDS = 0.5;
 // 当たった勢いのうち、車体を傾ける分
 const HIT_ROLL = 0.22;
 const HIT_LIFT = 0.14;
@@ -57,9 +61,16 @@ export class CarBody {
   collider: Collider;
   wheels: DynamicRayCastVehicleController;
   tumbling = false;
+  /** 今の刻みで進む速さと曲がる速さ。 */
+  going = { x: 0, z: 0, turn: 0 };
+  physics: Physics;
+  /** 最後に受け取った行き先と、そのまま落ち着いている時間。 */
+  parked: Pose = { x: NaN, z: NaN, heading: NaN };
+  calm = 0;
 
   constructor(physics: Physics, { x, z, heading }: Pose) {
     this.world = physics.world;
+    this.physics = physics;
     this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, groundAt(x, z) + DROP_HEIGHT, z)
       .setRotation(yaw(heading)).setAngularDamping(0.8).setCcdEnabled(true));
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(HALF.x, HALF.y, HALF.z).setMass(MASS)
@@ -88,13 +99,27 @@ export class CarBody {
     return this.tumbling && this.isStill();
   }
 
-  isStill() {
-    const [v, w] = [this.body.linvel(), this.body.angvel()];
-    return Math.hypot(v.x, v.y, v.z) < AT_REST && Math.hypot(w.x, w.y, w.z) < AT_REST;
+  /**
+   * 止めてある車として休んでいる。姿は変わらないので、足まわりも見た目も計算しなくてよい。
+   * 物が当たると、物理エンジンが起こす。
+   */
+  get resting() {
+    return this.calm > CALM_SECONDS && this.body.isSleeping();
   }
 
-  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、このコマの行き先。 */
-  follow({ x, z, heading }: Pose) {
+  isStill(speed = AT_REST, turn = speed) {
+    const [v, w] = [this.body.linvel(), this.body.angvel()];
+    return Math.hypot(v.x, v.y, v.z) < speed && Math.hypot(w.x, w.y, w.z) < turn;
+  }
+
+  /** 計算を進める前に呼ぶ。pose は vehicle.ts が決めた、この刻みの行き先で、seconds 秒で着く。part は、次に進める長さ。 */
+  follow({ x, z, heading }: Pose, seconds = TICK_SECONDS, part = seconds) {
+    const { parked } = this;
+    const moved = x !== parked.x || z !== parked.z || heading !== parked.heading;
+    if (!moved && this.resting) return;
+    if (moved || this.calm > CALM_SECONDS) this.calm = 0;
+    this.parked = { x, z, heading };
+    this.going = { x: 0, z: 0, turn: 0 };
     if (this.tumbling) return;
     const from = this.body.translation();
     const rotation = this.body.rotation();
@@ -102,19 +127,33 @@ export class CarBody {
       this.place({ x, z, heading });
       return;
     }
-    const v = this.body.linvel();
-    const w = this.body.angvel();
     const difference = heading - headingOf(rotation);
     const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
-    this.body.setLinvel({ x: (x - from.x) / TICK_SECONDS, y: v.y, z: (z - from.z) / TICK_SECONDS }, true);
-    this.body.setAngvel({ x: w.x, y: turn / TICK_SECONDS, z: w.z }, true);
-    this.wheels.updateVehicle(TICK_SECONDS, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
+    this.going = { x: (x - from.x) / seconds, z: (z - from.z) / seconds, turn: turn / seconds };
+    this.keepOn(part);
   }
 
-  /** 計算を進めたあとに呼び、横転の始まりと終わりを決める。 */
-  settle() {
+  /**
+   * follow で決めた速さのまま、刻みの続きを進める。
+   * 途中で物に止められても、遅れは取り戻さない。取り戻すと倍の速さで当たり、物が高く飛ぶ。
+   */
+  keepOn(part: number) {
+    if (this.tumbling || this.resting) return;
+    const { x, z, turn } = this.going;
+    this.body.setLinvel({ x, y: this.body.linvel().y, z }, true);
+    const w = this.body.angvel();
+    this.body.setAngvel({ x: w.x, y: turn, z: w.z }, true);
+    this.wheels.updateVehicle(part, undefined, CAR_GROUPS, (collider) => collider.handle !== this.collider.handle);
+  }
+
+  /** 計算を進めたあとに呼び、横転の始まりと終わり、休ませるかを決める。 */
+  settle(seconds = TICK_SECONDS) {
+    if (this.resting) return;
     if (!this.tumbling && this.up < TUMBLE_BELOW) this.setTumbling(true);
     else if (this.tumbling && this.up > UPRIGHT_ABOVE && this.isStill()) this.setTumbling(false);
+    if (this.tumbling) this.physics.keepInside(this.body, CAR_RADIUS);
+    this.calm = !this.tumbling && this.isStill(CALM_SPEED, CALM_TURN) ? this.calm + seconds : 0;
+    if (this.calm > CALM_SECONDS) this.body.sleep();
   }
 
   setTumbling(tumbling: boolean) {

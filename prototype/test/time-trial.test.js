@@ -7,7 +7,7 @@ import { BAND, earningOf } from "../src/economy.ts";
 import { create as createBoulevard } from "../src/features/boulevard.js";
 import { MissionBoard, SECONDS_BONUS } from "../src/missions.ts";
 import { markOf, restorable, takeUp } from "../src/resume.ts";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "../src/world.ts";
 
 const { areas: [meadow], bounds } = createWorld([meadowArea]);
 const trial = meadow.missions.find(({ title }) => title === TIME_TRIAL.title);
