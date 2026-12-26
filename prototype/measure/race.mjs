@@ -4,9 +4,9 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { launch } from "../e2e-race/chrome.mjs";
 
-const site = new URL("../dist/site/", import.meta.url);
+const site = new URL("../dist/race-site/", import.meta.url);
 const server = createServer(async (request, response) => {
-  const path = new URL(request.url, "http://localhost").pathname.slice(1);
+  const path = new URL(request.url, "http://localhost").pathname.slice(1) || "index.html";
   try {
     const body = await readFile(new URL(path, site));
     response.setHeader("content-type", path.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
@@ -18,7 +18,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 for (const id of ["meadow", "beach", "forest", "snow"]) {
-  const page = await launch({ url: `http://127.0.0.1:${server.address().port}/race.html#course=${id}`, phone: [844, 390] });
+  const page = await launch({ url: `http://127.0.0.1:${server.address().port}/#course=${id}`, phone: [844, 390] });
   await page.until("!!globalThis.race");
   const ready = await page.ev("performance.now()");
   const spent = await page.ev(`(() => {

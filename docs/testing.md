@@ -83,7 +83,7 @@ npm run test:browser -- --kind night --screen 390x844,pc   # 種類と画面で�
 
 ## レース（くさはらグランプリ）の確認
 
-レースは町と別のページ（`dist/site/race.html`）なので、町の確認（`npm run test:browser`）には含まれない。
+レースは町と別のアプリ（`dist/race-site/`）なので、町の確認（`npm run test:browser`）には含まれない。
 
 ```sh
 cd prototype
@@ -93,4 +93,6 @@ node e2e-race/check.mjs           # 画面の操作。引数にフォルダー�
 npm run measure:race              # 4コースの、手元で測れる重さ
 ```
 
-実機の速さは `race.html#bench` を開くと、表題までの秒数と4コースのコマ数が出る。1コースあたりの秒数は `#bench=15` のように変えられる。
+配るときは `deploy/deploy.sh --race <profile名>`（アプリ `kusahara-gp`）。
+
+実機の速さはそのアプリの `bench.html` を開くと、表題までの秒数と4コースのコマ数が出る。1コースあたりの秒数は `#bench=15` のように変えられる。

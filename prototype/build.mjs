@@ -178,11 +178,20 @@ if (!extra) {
   total += gzipSync(html).length;
   console.log(`dist/site/ 圧縮して ${Math.ceil(total / 1024)} KiB、${models.size + attached.size + 2}ファイル`);
 
-  await buildRace(put, site);
+  await buildRace();
 }
 
-/** レースは別のページにする。モデルは町と同じ名前で置くので、配る物は重ならない。 */
-async function buildRace(put, site) {
+/** レースは別のアプリにするので、町の dist/site/ とは別の場所へ、それだけで配れる形で作る。 */
+async function buildRace() {
+  const site = new URL("race-site/", at("dist/"));
+  await rm(site, { recursive: true, force: true });
+  await mkdir(new URL("assets/", site), { recursive: true });
+  const put = async (name, data) => {
+    const [stem, type] = name.split(".");
+    const path = `assets/${stem}-${createHash("sha256").update(data).digest("hex").slice(0, 10)}.${type}`;
+    await writeFile(new URL(path, site), data);
+    return path;
+  };
   const used = new Map();
   const output = await build({
     entryPoints: [at("src/race/main.js").pathname], bundle: true, minify: true, write: false, format: "iife",
@@ -196,7 +205,7 @@ async function buildRace(put, site) {
   const program = await put("race.js", code);
   const places = {};
   for (const [name, data] of used) places[name] = await put(basename(name), data);
-  await writeFile(new URL("race.html", site), `${head}<script>
+  const page = `${head}<script>
 (async () => {
   globalThis.MODELS = {};
   try {
@@ -210,8 +219,13 @@ async function buildRace(put, site) {
     document.getElementById("notice").textContent = error.message;
   }
 })();
-</script>${tail}`);
-  console.log(`dist/site/race.html プログラムは圧縮して ${Math.ceil(gzipSync(code).length / 1024)} KiB`);
+</script>${tail}`;
+  await writeFile(new URL("index.html", site), page);
+  // 速さを測ってもらうときに、アドレスへ文字を足してもらわなくて済むようにする
+  await writeFile(new URL("bench.html", site), page
+    .replace("<head>", '<head><script>if (!location.hash) history.replaceState(null, "", "#bench")</script>')
+    .replace("くさはらグランプリ</title>", "くさはらグランプリ 速さの測定</title>"));
+  console.log(`dist/race-site/ プログラムは圧縮して ${Math.ceil(gzipSync(code).length / 1024)} KiB`);
 }
 
 console.log("\n内訳（圧縮して）");

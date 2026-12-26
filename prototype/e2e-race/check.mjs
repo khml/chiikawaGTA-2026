@@ -6,10 +6,10 @@ import { readFile } from "node:fs/promises";
 import { launch } from "./chrome.mjs";
 import { scenarios } from "./scenarios.mjs";
 
-const site = new URL("../dist/site/", import.meta.url);
+const site = new URL("../dist/race-site/", import.meta.url);
 const server = createServer(async (request, response) => {
   try {
-    const path = new URL(request.url, "http://localhost").pathname.slice(1);
+    const path = new URL(request.url, "http://localhost").pathname.slice(1) || "index.html";
     const body = await readFile(new URL(path, site));
     response.setHeader("content-type", path.endsWith(".js") ? "text/javascript; charset=utf-8" : path.endsWith(".html") ? "text/html; charset=utf-8" : "application/octet-stream");
     response.end(body);
@@ -23,7 +23,7 @@ const shots = process.argv[2];
 if (shots) mkdirSync(shots, { recursive: true });
 let failed = 0;
 for (const { name, hash = "#course=meadow", phone, run } of scenarios) {
-  const page = await launch({ url: `http://127.0.0.1:${server.address().port}/race.html${hash}`, phone });
+  const page = await launch({ url: `http://127.0.0.1:${server.address().port}/${hash}`, phone });
   const check = (label, ok) => {
     console.log(`${ok ? "ok" : "NG"} ${name}: ${label}`);
     failed += ok ? 0 : 1;
