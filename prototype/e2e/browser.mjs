@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findChrome } from "../needs.mjs";
+import { createActions } from "./actions.mjs";
 
 // 画面なしのChromeではWebGPUが使えず、WebGLで描く。そのお知らせは不具合ではない
 const EXPECTED = /WebGPU is not available, running under WebGL2 backend/;
@@ -46,6 +47,18 @@ const PAUSABLE_RENDERING = `(() => {
   let waiting = [];
   let last = 0;
   window.__render = true;
+  // 起動の間の絵は誰も見ないのに、描く仕事が何秒分もたまり、次の操作や開き直しを待たせる。
+  // 配る版の確認（http）では本物の起動のまま描く。ここで止めると、コマが進むのを待つ速さの測定が終わらない
+  if (location.protocol === "file:") {
+    // 外から止めるのを待つと、その間に重いコマをいくつも描き、起動が何倍も長くなる
+    let game;
+    Object.defineProperty(window, "game", { configurable: true, get: () => game, set: (made) => { game = made; window.__render = false; } });
+    const { prototype } = WebGL2RenderingContext;
+    for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = prototype[name];
+      prototype[name] = function (...args) { if (game) draw.apply(this, args); };
+    }
+  }
   window.requestAnimationFrame = (callback) => {
     if (!window.__render) return waiting.push(callback);
     return request((now) => {
@@ -85,6 +98,8 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
     "--no-sandbox",
     "--use-angle=swiftshader",
     "--enable-unsafe-swiftshader",
+    // GPUのない環境では、進めるたびに描き直す地図が、CPUの4分の3を使ってしまう
+    "--disable-accelerated-2d-canvas",
     "--window-size=800,500",
     `--user-data-dir=${profile}`,
     "about:blank",
@@ -171,7 +186,8 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
         await wait(250);
       }
     };
-    await suite({
+    const tools = {
+      photos: Boolean(shots),
       cmd,
       ev,
       check,
@@ -213,7 +229,8 @@ export async function runSuite(suite, { page, shots, phone, brief = false, profi
         const { data } = await cmd("Page.captureScreenshot");
         writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
       },
-    });
+    };
+    await suite({ ...tools, ...createActions(tools) });
     check("ブラウザのエラーや警告が出ない", errors.length === 0, errors.join("\n"));
   } catch (error) {
     results.push({ name: "最後まで実行できる", passed: false, detail: error.stack });

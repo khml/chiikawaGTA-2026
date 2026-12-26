@@ -79,10 +79,10 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
       const { id, x, z, h, yaw, at } = found;
       const park = () => ev(`game.clock.set(${clock});Object.assign(game.cars[0].state,{x:${x},z:${z},heading:${h},speed:0,steer:0});
         Object.assign(game.view,{yaw:${yaw},pitch:0.55,distance:5.5,sinceDrag:0,target:null})`);
-      const look = `lookOf('${id}')`;
+      const shape = `lookOf('${id}')`;
       await park();
       await adv(0.3);
-      const before = await ev(look);
+      const before = await ev(shape);
       await shot(`${kind}-${file}-1before`);
       await ev("game.cars[0].state.speed=8");
       for (let i = 0; i < 60 && !(await ev(`game.destruction.isBroken('${id}')`)); i++) await adv(1 / 60);
@@ -100,7 +100,7 @@ export default async function ({ adv, check, ev, ok, shot, tap }) {
       await adv(61);
       await park();
       await adv(2);
-      await ok(`${time}の${kind}は、しばらくすると元に戻る`, `!game.destruction.isBroken('${id}')&&${look}===${JSON.stringify(before)}`);
+      await ok(`${time}の${kind}は、しばらくすると元に戻る`, `!game.destruction.isBroken('${id}')&&${shape}===${JSON.stringify(before)}`);
       await shot(`${kind}-${file}-3back`);
     }
     if (file === "day") await breakRest();

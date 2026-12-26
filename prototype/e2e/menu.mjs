@@ -13,7 +13,7 @@ const PRESSED = "#who-button,#menu-button,#mission-line,#map,#prompt,#stick,#jum
 /** 開いた状態でも画面からはみ出してはいけない、押さない部品と枠。一覧は依頼の枠に重なってよい。 */
 const FRAMES = "#mission,#side,#speed,#who-list,#menu";
 
-export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, together, wait }) {
+export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, press, reload, shot, together, touch, wait }) {
   if (!phone) {
     await ok("PCで始まる画面では、顔の絵を描かない", "!document.querySelector('#who canvas')");
     await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
@@ -27,14 +27,6 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
   const FACES = 4;
   const faces = () => ev("[...document.querySelectorAll('#who-list canvas')].map(c=>c.toDataURL()).join()");
   const label = () => ev("document.getElementById('who-button').getAttribute('aria-label')");
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(80);
-  };
-  const press = async (selector, index) => {
-    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
-    await touch("touchEnd", []);
-  };
   const shown = (selector) =>
     ev(`[...document.querySelectorAll(${JSON.stringify(selector)})].some(e=>e.getClientRects().length>0)`);
   const text = (selector, index = 0) => ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].textContent`);

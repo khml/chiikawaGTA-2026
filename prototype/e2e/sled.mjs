@@ -4,7 +4,7 @@ import { COUNTER, COURSES } from "../src/areas/mountain/sled.ts";
 import { rampsIn } from "../src/loose.ts";
 import { createPilot } from "./pilot.mjs";
 
-export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, put, reload, shot, up, wait }) {
+export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, press, put, reload, shot, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   await ok("山から始まる", "game.area.id==='mountain'");
   const center = await ev("game.area.center");
@@ -13,26 +13,12 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   const shown = "document.getElementById('prompt').textContent";
   await ev("game.clock.set(0);game.views.forEach(v=>v.traffic.cars.length=0)");
 
-  const press = async (selector, index = 0) => {
-    const [x, y] = await middleOf(selector, index);
-    const touch = (type, touchPoints) => cmd("Input.dispatchTouchEvent", { type, touchPoints });
-    if (phone) {
-      await touch("touchStart", [{ id: 7, x, y }]);
-      await wait(60);
-      await touch("touchEnd", []);
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await wait(60);
-  };
-
   /** こぎながら、次の行き先へ曲がる。スマートフォンはスティック、PCはW、A、D。 */
   const steer = async (side) => {
     if (phone) {
       const [x, y] = [80, phone[1] - 120];
-      const touch = (type, touchPoints) => cmd("Input.dispatchTouchEvent", { type, touchPoints });
-      await touch("touchStart", [{ id: 3, x, y }]);
-      await touch("touchMove", [{ id: 3, x: x - side * 40, y: y - 40 }]);
+      await touch("touchStart", [[3, x, y]]);
+      await touch("touchMove", [[3, x - side * 40, y - 40]]);
       await adv(0.15);
       return touch("touchEnd", []);
     }

@@ -5,7 +5,7 @@ import { fadeOccluders } from "../src/camera.js";
 import { coarseOf } from "../src/coarse.js";
 import { Destruction } from "../src/destruction.ts";
 import { oneOfEachShader } from "../src/drawing.js";
-import { createGathering, Herd, SHADOW_LAYER } from "../src/herd.js";
+import { createGathering, Herd, INKED_METERS, SHADOW_LAYER } from "../src/herd.js";
 import { createLooseLooks } from "../src/props/loose.js";
 import { PlantBreak } from "../src/props/plant-break.js";
 import { plantAll } from "../src/props/plants.js";
@@ -53,6 +53,19 @@ test("画面に入る物だけを塗りと線で描き、画面の外でも影�
   assert.deepEqual(placesOf(fills()), ["-2,-10", "2,-10"]);
   assert.deepEqual(placesOf(lines()), ["-2,-10", "2,-10"]);
   assert.deepEqual(placesOf(shadows()), ["-2,-10", "0,20", "2,-10"]);
+});
+
+test("遠く離れた木は、線を省いて塗りだけで描き、近づくと線が戻る", () => {
+  const { camera, fills, lines, look } = grove([{ ...TREES[0], x: 0 }]);
+  camera.far = INKED_METERS * 2;
+  camera.updateProjectionMatrix();
+  camera.position.z = INKED_METERS;
+  look();
+  assert.equal(fills().length, 1);
+  assert.equal(lines().length, 0);
+  camera.position.z = INKED_METERS - 20;
+  look();
+  assert.equal(lines().length, 1);
 });
 
 test("元の物と、影だけの物は、カメラに映らない", () => {

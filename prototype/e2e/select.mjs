@@ -5,7 +5,8 @@ export const LEVELS = [
   { id: "unit", name: "計算だけ", use: "計算や数値の変更" },
   { id: "quick", name: "さっと", use: "小さな変更、作業の途中" },
   { id: "related", name: "関係分", use: "ふだんのmainへの取り込み" },
-  { id: "all", name: "全件", use: "1.0の完成前などの節目" },
+  { id: "core", name: "毎回分", use: "広い範囲に効く変更" },
+  { id: "all", name: "全件", use: "リリースの前" },
 ];
 
 const QUICK = ["car", "mission", "touch-390x844"];
@@ -14,6 +15,14 @@ const QUICK = ["car", "mission", "touch-390x844"];
 const LONG = ["play", "area", "errand"];
 // 多くの部品がつながる所を変えたときの印。種類の名前を並べると、あとで足した種類が漏れる
 const WIDE = "長い遊びを除くすべて";
+
+// 全件の時間のおよそ半分を占めるので、描く量と全エリアを調べる物と、小さい画面はリリースの前にまとめて確かめる
+// fly-sky は飛ぶ操作の確認と同じファイルなので、種類ではなく名前で分ける
+const BEFORE_RELEASE = /^(budget|break|fly-sky|props)-/;
+const EVERYDAY_SCREENS = ["pc", "390x844"];
+const beforeRelease = (suite) => {
+  return BEFORE_RELEASE.test(suite.name) || !EVERYDAY_SCREENS.includes(tagsOf(suite).screen);
+};
 
 /** 変えたファイルと、確かめる種類。当てはまる行をすべて合わせる。kinds が空なら、ブラウザで確かめる物がない。
  * まだ main にないファイルの行もある。並行する作業が入ったときに、結び付け忘れで計算のテストを落とさないため。 */
@@ -28,7 +37,9 @@ const RULES = [
   // 遊ぶ画面を変えない、速さを測る道具
   [/^prototype\/(measure\/|needs\.mjs$)/, []],
   [/^prototype\/src\/(loading\.[jt]s|index\.html)$/, ["loading", "site"]],
-  [/^prototype\/e2e\/(browser|run|select|spots)\.mjs$/, WIDE],
+  // 結果を比べる道具。遊ぶ画面も、確認の中身も変えない
+  [/^prototype\/e2e\/record\.mjs$/, []],
+  [/^prototype\/e2e\/(actions|browser|run|select|spots)\.mjs$/, WIDE],
   [/^prototype\/e2e\/pilot\.mjs$/, ["play", "errand", "deliver", "area", "hunt", "sea-play"]],
   [/^prototype\/src\/(main|ticks|style|coarse|distant|scattered|herd|onstage|cluster|materials|drawing|water-surface|layout|movement|near-walls|scenery|world|area-sizes|area-view|piecemeal|settling|character|camera|cast)\.[jt]s$/, WIDE],
   [/^prototype\/src\/town\/[^/]+\.[jt]s$/, WIDE],
@@ -157,7 +168,7 @@ export function related(suites, changed) {
     const area = path.match(/^prototype\/src\/areas\/([^/]+)\/(?!.*\.test\.js$)/)?.[1];
     const own = path.match(/^prototype\/e2e\/(.+)\.mjs$/)?.[1];
     const found = suites.filter((suite) =>
-      kinds.includes(tagsOf(suite).kind) || (wide && !LONG.includes(tagsOf(suite).kind)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
+      kinds.includes(tagsOf(suite).kind) || (wide && !LONG.includes(tagsOf(suite).kind) && !beforeRelease(suite)) || (area && areaOf(suite) === area) || (own && fileOf(suite) === own));
     found.forEach((suite) => picked.add(suite));
     if (!found.length && !rules.some(([, list]) => !list.length)) unknown.push(path);
   }
@@ -170,6 +181,7 @@ export function atLevel(suites, level, changed = []) {
   if (level === "none") return { unit: false, suites: [], unknown: [] };
   if (level === "unit") return { unit: true, suites: [], unknown: [] };
   if (level === "quick") return { unit: true, suites: quick, unknown: [] };
+  if (level === "core") return { unit: true, suites: suites.filter((suite) => !beforeRelease(suite)), unknown: [] };
   if (level === "all") return { unit: true, suites, unknown: [] };
   const { suites: near, unknown } = related(suites, changed);
   return { unit: true, suites: suites.filter((s) => quick.includes(s) || near.includes(s)), unknown };
@@ -182,7 +194,7 @@ export function recommend(changed) {
   return code.every((path) => /^prototype\/test\/|\.test\.js$/.test(path)) ? "unit" : "related";
 }
 
-const VALUES = ["level", "kind", "screen", "base"];
+const VALUES = ["level", "kind", "screen", "base", "part"];
 const FLAGS = ["list", "shots"];
 
 /** 打たれた言葉を読む。知らない指定を黙って捨てると、確かめたつもりの漏れになるので、止める。 */
@@ -208,14 +220,20 @@ export function parse(args) {
     if (!level) throw new Error(`知らない段階です: ${options.level}（${LEVELS.map(({ name }) => name).join("、")}）`);
     options.level = level.id;
   }
+  if (options.part) {
+    const [part, parts] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(options.part)?.slice(1).map(Number) ?? [];
+    if (!(part <= parts)) throw new Error(`--part は 1/2 のように書きます: ${options.part}`);
+    options.part = { part, parts };
+  }
   return options;
 }
 
 /**
  * 走らせる物を決める。名前か札だけを指定したら、すべての確認から絞る。
  * 段階も指定したら、その段階の中で絞る。何も指定しなければ関係分。
+ * part は、何台かに分けて流すときの受け持ち。前回の時間で釣り合わせると、機械ごとに分け方が変わり、どちらも流さない確認が出るので、並びの順だけで決める。
  */
-export function choose(suites, { level, words, kind, screen }, changed) {
+export function choose(suites, { level, words, kind, screen, part }, changed) {
   const narrowed = words.length || kind || screen;
   const base = narrowed && !level ? { unit: false, suites, unknown: [] } : atLevel(suites, level ?? "related", changed);
   const picked = base.suites.filter((suite) => {
@@ -224,7 +242,8 @@ export function choose(suites, { level, words, kind, screen }, changed) {
       && (!kind || kind.split(",").includes(tags.kind)) && (!screen || screen.split(",").includes(tags.screen));
   });
   if (narrowed && !picked.length) throw new Error("該当する確認がありません");
-  return { ...base, suites: picked, skipped: suites.filter((suite) => !picked.includes(suite)) };
+  const mine = part ? picked.filter((_, i) => i % part.parts === part.part - 1) : picked;
+  return { ...base, suites: mine, skipped: suites.filter((suite) => !mine.includes(suite)) };
 }
 
 /** 前回の時間から出す目安。同時に走らせる数で割る。1本でも記録がなければ、その本数も添える。 */

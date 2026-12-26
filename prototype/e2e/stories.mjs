@@ -7,24 +7,13 @@ import { COUNTER_SPOT, LOG_SPOT, STEPS, TALK_SPOTS } from "../src/stories.ts";
 const RECORD = "chiikawa-town:stories";
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, middleOf, ok, phone, reload, shot, tap, together, wait } = tools;
+  const { adv, check, ev, ok, phone, pressing, reload, shot, tap } = tools;
   const pilot = createPilot(tools);
   const me = "game.characters[game.active]";
   const stories = "game.features.get('stories').stories";
   const who = (await ev("new URLSearchParams(location.hash.slice(1)).get('story')"));
 
-  const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await wait(80);
-    await adv(0.1);
-  };
+  const press = pressing({ scroll: "nearest", advance: 0.1 });
   const useAction = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");

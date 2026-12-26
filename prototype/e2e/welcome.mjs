@@ -20,20 +20,9 @@ const OVERLAPS = `(()=>{game.camera.updateMatrixWorld();const card=document.getE
   return bad.join('、')})()`;
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, wait } = tools;
+  const { adv, check, cmd, ev, go, ok, phone, pressing, reload, shot, wait } = tools;
   const pilot = createPilot(tools);
-  const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await wait(80);
-    await adv(0.1);
-  };
+  const press = pressing({ scroll: "nearest", advance: 0.1 });
   const card = () => ev("(()=>{const c=document.getElementById('welcome');return c.getClientRects().length?c.querySelector('span').textContent:''})()");
   const says = async (name, words) => {
     const shown = await card();

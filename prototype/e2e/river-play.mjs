@@ -4,9 +4,9 @@ import { startOf } from "../src/river-play.ts";
 import { createPilot } from "./pilot.mjs";
 import { createRower } from "./rower.mjs";
 
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, up }) {
+export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, press, reload, scene, shot, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
-  const { hold, steer } = createRower({ cmd, down, phone, up });
+  const { hold, steer } = createRower({ down, phone, touch, up });
   const me = "game.characters[game.active].position";
   const play = "game.features.get('river-play')";
   const boat = "game.features.get('boat').boat";
@@ -16,11 +16,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
 
   const choose = async (text) => {
     await ev(`(()=>{const b=[...document.querySelectorAll('#rack button')].find(b=>b.textContent.startsWith(${JSON.stringify(text)}));b.id='chosen';b.scrollIntoView({block:'center'})})()`);
-    const [x, y] = await middleOf("#chosen");
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    await press("#chosen");
     await adv(0.3);
   };
   const openRack = async (id) => {
@@ -29,13 +25,6 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     await adv(0.5);
     await pilot.use();
   };
-  const look = async (name) => {
-    await draw();
-    await shot(name);
-    const triangles = await ev("game.drawn.triangles");
-    console.log(`  ${name}: 三角形${triangles}、描画${await ev("game.drawn.calls")}回`);
-    check(`${name}で描く三角形が上限以内`, triangles <= 745774 * 1.2, `${triangles}`);
-  };
   /** 遊びが終わるまで、goalOf の返す所へこぐ。 */
   const row = async (goalOf, seconds, name) => {
     for (let t = 0; t < seconds; t += 0.4) {
@@ -43,7 +32,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
       if (!at) return true;
       await steer(at, goalOf(at));
       await adv(0.4);
-      if (Math.abs(t - 12) < 0.01) await look(at.next ? `race-${name}` : "gather");
+      if (Math.abs(t - 12) < 0.01) await scene(at.next ? `race-${name}` : "gather");
     }
     return false;
   };

@@ -1,14 +1,5 @@
 // 町を走る車の前に立って止め、代わってもらう。キー（PC）かボタン（スマートフォン）だけで操作する。
-export async function borrowCar({ adv, check, cmd, ev, ok, phone, shot = async () => {}, tap }, middleOf) {
-  const press = async () => {
-    if (!phone) await tap("KeyE", "e");
-    else {
-      const [x, y] = await middleOf("#prompt");
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    }
-    await adv(0.05);
-  };
+export async function borrowCar({ adv, check, ev, ok, shot = async () => {}, use }) {
   const stand = (ahead) => ev(`(()=>{const c=window.wanted,p=game.characters[game.active].position;
     p.set(c.x+Math.sin(c.heading)*${ahead},0,c.z+Math.cos(c.heading)*${ahead})})()`);
   const asks = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('代わってもらう')";
@@ -28,7 +19,7 @@ export async function borrowCar({ adv, check, cmd, ev, ok, phone, shot = async (
   await ok("止まった車のそばに立つと、代わってもらうボタンが出る", asks);
   await shot("1ask");
   const count = await ev("game.traffic.cars.length");
-  await press();
+  await use(0.05);
   await ok("代わってもらうと、町を走る車が1台減って、乗れる車が増える",
     `game.traffic.cars.length===${count - 1}&&!!game.lending.loan&&game.cars.includes(game.lending.spare)`);
   // 住人が車の陰にならないよう、道の脇の側から映す

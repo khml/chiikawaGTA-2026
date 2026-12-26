@@ -5,13 +5,7 @@ import { NIGHT_TIME } from "../src/daytime.ts";
 // この確認を足す前の上限（e2e/budget.mjs の目安の1.2倍）
 const MOST_TRIANGLES = 745774 * 1.2;
 
-export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, phone, shot, tap, wait }) {
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
+export default async function ({ adv, check, draw, ev, go, look, ok, phone, press, shot, tap }) {
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -23,10 +17,6 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
     else await tap("Space", " ");
     await adv(0.3);
   };
-  const look = async (yaw, pitch, distance) => {
-    await ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.8);
-  };
   const promptHas = (text) => `document.getElementById('prompt').textContent.includes('${text}')`;
   await ev("document.querySelectorAll('button').forEach(b=>b.textContent==='とばす'&&b.click())");
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
@@ -35,7 +25,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
 
   await go(center.x, center.z - 6);
   await ev("game.clock.set(300)");
-  await look(3.14, 0.22, 6);
+  await look(3.14, 0.22, 6, 0.8);
   await draw();
   const drawn = await ev("({triangles:game.drawn.triangles,calls:game.drawn.calls})");
   console.log(`  頂上の夜: 三角形${drawn.triangles}、描画${drawn.calls}回`);
@@ -56,7 +46,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
       await go(target.x + (shown ? 0 : 2.5), target.z + (shown ? 0 : 2.5));
       if (!shown) {
         shown = true;
-        await look(0.79, 0.5, 7);
+        await look(0.79, 0.5, 7, 0.8);
         await shot(`target-${title}`);
         await go(target.x, target.z);
       }
@@ -67,12 +57,12 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   };
 
   await at(-4.6, -13.6);
-  await look(2.4, 0.35, 6);
+  await look(2.4, 0.35, 6, 0.8);
   await shot("hutkeeper");
   await play("hutkeeper", "頂上への荷物運び", -4.8, -14.2);
   await play("hutkeeper", "迷子の羊さがし", -4.8, -14.2);
   await at(-15.6, 19);
-  await look(-0.8, 0.35, 7);
+  await look(-0.8, 0.35, 7, 0.8);
   await shot("grower");
   await play("grower", "花の種まき", -15.8, 18.4);
   await ev(`game.clock.set(${NIGHT_TIME})`);
@@ -102,7 +92,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
 
   await ev("game.shop.receive('rod');game.shop.receive('net')");
   await at(-30, -26.5);
-  await look(3.14, 0.55, 9);
+  await look(3.14, 0.55, 9, 0.8);
   await ok("山の池の岸で、釣りができる", promptHas("釣りをする"));
   await act();
   for (let i = 0; i < 60 && (await ev("game.features.get('fishing').phase")) !== "bite"; i++) await adv(0.2);
@@ -117,7 +107,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   check("東の林に、虫が出る", bug, JSON.stringify(bug));
   if (bug) {
     await go(bug.x, bug.z + 0.9);
-    await look(0, 1.1, 8);
+    await look(0, 1.1, 8, 0.8);
     await shot("bug");
     await jump();
     await ok("山の虫が図鑑に残る", "['minechou','kokedama','iwatobi','ginkuwa','yotsuyu'].some(id=>game.features.get('field-guide').guide.countOf(id))");

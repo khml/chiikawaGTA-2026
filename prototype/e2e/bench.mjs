@@ -64,7 +64,7 @@ const SIZES = `(() => {
 const fits = ({ screen, scroll, box, page }) => scroll[0] <= box[0] && scroll[1] <= box[1]
   && page[0] >= 0 && page[1] >= 0 && page[2] <= screen[0] && page[3] <= screen[1];
 
-export default async function ({ check, cmd, ev, ok, phone, wait }) {
+export default async function ({ appears, check, cmd, ev, ok, phone, wait }) {
   let asked = [];
   const server = createServer(async (request, response) => {
     const path = request.url.split("?")[0].slice(1) || "index.html";
@@ -77,26 +77,18 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${server.address().port}/`;
-  const until = async (expression, seconds) => {
-    const end = Date.now() + seconds * 1000;
-    while (Date.now() < end) {
-      if (await ev(expression).catch(() => false)) return true;
-      await wait(100);
-    }
-    return false;
-  };
   try {
     await cmd("Page.addScriptToEvaluateOnNewDocument", { source: WATCH });
     await cmd("Page.navigate", { url: `${url}seed` });
-    await until("location.pathname === '/seed'", 10);
+    await appears("location.pathname === '/seed'", 10);
     await ev(SEED);
     const before = await ev(RECORDS);
 
     await cmd("Page.navigate", { url: `${url}#bench=on&benchseconds=${SCENE_SECONDS}` });
-    const started = await until("!!document.getElementById('bench-progress')", 60);
+    const started = await appears("!!document.getElementById('bench-progress')", 60);
     check("開くと、測っている案内が出る", started);
     const askedBefore = asked.length;
-    const finished = await until("!!document.getElementById('bench-result')", LIMIT_SECONDS);
+    const finished = await appears("!!document.getElementById('bench-result')", LIMIT_SECONDS);
     check("操作しなくても、3分以内に結果の画面が出る", finished && await ev(`performance.now() < ${LIMIT_SECONDS * 1000}`));
     if (!finished) return;
 
@@ -129,16 +121,16 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
 
     await ev("document.querySelector('#bench-result button').click()");
     check("「結果を写す」を押すと、写せたかどうかを知らせる",
-      await until("/写しました|画面写真を撮ってください/.test(document.querySelector('#bench-foot span').textContent)", 5));
+      await appears("/写しました|画面写真を撮ってください/.test(document.querySelector('#bench-foot span').textContent)", 5));
 
     check("測る前と後で、保存の中身が変わらない", await ev(RECORDS) === before, await ev(RECORDS));
     check("測っている間に、通信がない", asked.length === askedBefore && (await ev("__sent.length")) === 0,
       `${asked.slice(askedBefore)} ${await ev("__sent")}`);
 
     await cmd("Page.navigate", { url: `${url}seed` });
-    await until("location.pathname === '/seed'", 10);
+    await appears("location.pathname === '/seed'", 10);
     await cmd("Page.navigate", { url: `${url}#bench=why&benchseconds=${SCENE_SECONDS}` });
-    check("原因を切り分ける測定も、操作しなくても結果が出る", await until("!!document.getElementById('bench-result')", LIMIT_SECONDS));
+    check("原因を切り分ける測定も、操作しなくても結果が出る", await appears("!!document.getElementById('bench-result')", LIMIT_SECONDS));
     const rows = await ev("[...document.querySelectorAll('#bench-result tr')].map((row) => [...row.cells].map((cell) => cell.textContent))");
     // 横に持つと表が2つに分かれ、見出しも2回出る
     const measured = rows.filter(([first]) => first !== rows[0][0]);
@@ -149,10 +141,10 @@ export default async function ({ check, cmd, ev, ok, phone, wait }) {
         && timeOf("草原・昼・計算なし", "計算ms") < timeOf("草原・昼", "計算ms") / 4, JSON.stringify(rows));
 
     await cmd("Page.navigate", { url: `${url}seed` });
-    await until("location.pathname === '/seed'", 10);
+    await appears("location.pathname === '/seed'", 10);
     // 草原の外側と展望台の組（wide）は、この組にすべて入っている
     await cmd("Page.navigate", { url: `${url}#bench=goal&benchseconds=${SCENE_SECONDS}` });
-    check("速さの達成を確かめる測定も、操作しなくても結果が出る", await until("!!document.getElementById('bench-result')", LIMIT_SECONDS));
+    check("速さの達成を確かめる測定も、操作しなくても結果が出る", await appears("!!document.getElementById('bench-result')", LIMIT_SECONDS));
     const seen = await ev("window.__scenes");
     check("どの町も、決めたエリアと昼夜で測り、展望台の場面だけ、上に昇っている",
       GOAL_SCENES.every((s) => seen[s.name]?.area === s.area && seen[s.name].aloft === Boolean(s.deck)

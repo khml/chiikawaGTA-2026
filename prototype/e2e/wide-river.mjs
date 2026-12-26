@@ -6,9 +6,9 @@ import { createRower } from "./rower.mjs";
 
 const HOME = { bridge: "meadow" };
 
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, up }) {
+export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
-  const { hold, steer } = createRower({ cmd, down, phone, up });
+  const { hold, steer } = createRower({ down, phone, touch, up });
   const boat = "game.features.get('boat')";
   const me = "game.characters[game.active].position";
   await ev("game.clock.set(100);game.views.forEach(v=>v.traffic.cars.length=0);document.querySelectorAll('button').forEach(b=>b.textContent==='とばす'&&b.click())");

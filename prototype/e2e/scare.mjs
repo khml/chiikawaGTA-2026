@@ -8,7 +8,7 @@ const BASELINE = 745_774;
 const GROWTH = 1.2;
 
 export default async function (tools) {
-  const { adv, check, cmd, draw, ev, middleOf, ok, phone, shot, tap } = tools;
+  const { adv, check, draw, ev, look, ok, phone, press, shot, tap } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   const gate = await ev(`game.areas.flatMap(a=>a.missions).find(m=>m.title==='${TITLE}').start`);
@@ -19,19 +19,12 @@ export default async function (tools) {
   const where = () => ev("(({x,z})=>({x,z}))(game.characters[game.active].position)");
   const guards = () => ev("game.board.play.guards.map(({x,z,heading,state})=>({x:x-game.area.center.x,z:z-game.area.center.z,heading,state}))");
   /** 写真の向き。0なら南から北を、1.57なら東から西を見る。 */
-  const look = (yaw, pitch = 0.45, distance = phone ? 6.4 : 6) =>
-    ev(`Object.assign(game.view,${JSON.stringify({ yaw, pitch, distance })})`);
+  const face = (yaw, pitch = 0.45, distance = phone ? 6.4 : 6) =>
+    look(yaw, pitch, distance);
   async function picture(name, yaw, pitch, distance) {
-    await look(yaw, pitch, distance);
+    await face(yaw, pitch, distance);
     await adv(0.05);
     await shot(name);
-  }
-  /** 画面の部品を指かマウスで押す。 */
-  async function press(selector) {
-    if (!phone) return ev(`document.querySelector('${selector}').click()`);
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
   const nightItem = "#menu button:nth-child(2)";
   async function toggleNight() {

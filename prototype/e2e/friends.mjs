@@ -3,23 +3,13 @@ import { REPLY_PATIENCE } from "../src/gestures.ts";
 import { createPilot } from "./pilot.mjs";
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, middleOf, ok, phone, shot, tap, wait } = tools;
+  const { adv, check, ev, ok, phone, pressing, shot, tap } = tools;
   const pilot = createPilot(tools);
   const me = "game.characters[game.active]";
   const friends = "game.features.get('friends')";
   const small = phone && Math.min(...phone) < 390;
 
-  const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await wait(80);
-  };
+  const press = pressing({ scroll: "nearest" });
 
   // スマートフォンでキーを押すと、キーボードの画面に替わって「☰」が消える
   const useAction = () => (phone ? press("#prompt") : tap("KeyE", "e"));

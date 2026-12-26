@@ -1,9 +1,7 @@
 // 森への橋を歩きと車で渡り、川の見える所を昼と夜に撮り、描く量を測る。
 import { createPilot } from "./pilot.mjs";
 
-const LIMIT = 745774 * 1.2;
-
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, up }) {
+export default async function ({ adv, check, cmd, down, ev, look, middleOf, ok, phone, scene, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   const me = "game.characters[game.active].position";
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
@@ -12,15 +10,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     await ev(`${me}.set(${x},0,${z});game.view.target=null`);
     await adv(1.2);
   };
-  const look = async (name, { x, z, yaw, pitch = 0.25, distance = 7, clock = 100 }) => {
+  const view = async (name, { x, z, yaw, pitch = 0.25, distance = 7, clock = 100 }) => {
     await place(x, z);
-    await ev(`game.clock.set(${clock});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.8);
-    await draw();
-    await shot(name);
-    const triangles = await ev("game.drawn.triangles");
-    console.log(`  ${name}: 三角形${triangles}、描画${await ev("game.drawn.calls")}回`);
-    check(`${name}で描く三角形が上限以内`, triangles <= LIMIT, `${triangles}`);
+    await ev(`game.clock.set(${clock})`);
+    await look(yaw, pitch, distance, 0.8);
+    await scene(name);
   };
 
   await place(-54, 1);
@@ -41,11 +35,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await pilot.use();
   await adv(1);
 
-  await look("bridge-day", { x: -62, z: -3, yaw: 0.9 });
-  await look("bridge-river", { x: -70, z: -3, yaw: 0, pitch: 0.3 });
-  await look("bridge-night", { x: -70, z: 5, yaw: Math.PI, clock: 330, pitch: 0.3 });
-  await look("mountain-foot", { x: -43, z: -190, yaw: 1.6, pitch: 0.5, distance: 9 });
-  await look("beach-mouth", { x: -28, z: 122, yaw: 1.6, pitch: 0.5, distance: 9 });
+  await view("bridge-day", { x: -62, z: -3, yaw: 0.9 });
+  await view("bridge-river", { x: -70, z: -3, yaw: 0, pitch: 0.3 });
+  await view("bridge-night", { x: -70, z: 5, yaw: Math.PI, clock: 330, pitch: 0.3 });
+  await view("mountain-foot", { x: -43, z: -190, yaw: 1.6, pitch: 0.5, distance: 9 });
+  await view("beach-mouth", { x: -28, z: 122, yaw: 1.6, pitch: 0.5, distance: 9 });
 
   await place(-70, 1);
   check("川の区切りは、近い所だけを描く",

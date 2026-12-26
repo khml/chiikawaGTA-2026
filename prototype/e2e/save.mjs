@@ -20,19 +20,16 @@ async function serve() {
   return { url: `http://127.0.0.1:${server.address().port}/`, close: () => (server.closeAllConnections(), server.close()) };
 }
 
-export default async function ({ adv, brief, check, cmd, ev, middleOf, ok, phone, shot, wait }) {
+export default async function ({ adv, appears, brief, check, cmd, ev, ok, phone, pressing, shot, wait }) {
   const work = mkdtempSync(join(tmpdir(), "chiikawa-save-"));
   const [first, second] = [await serve(), await serve()];
 
-  async function until(expression) {
-    for (let i = 0; i < LOAD_TRIES; i++) {
-      if (await ev(expression).catch(() => false)) return true;
-      await wait(250);
-    }
-    return false;
-  }
   async function started(url) {
-    if (!await until(`location.href === '${url}' && !window.__before && !!window.game`)) throw new Error("ゲームが起動しません");
+    if (!await appears(`location.href === '${url}' && !window.__before && !!window.game`)) {
+      // 再現しにくいので、次に起きたときに読み込みと起動のどちらで止まったかを残す
+      const state = await ev("[location.href, document.readyState, !!window.__before, !!window.game].join(' ')").catch(String);
+      throw new Error(`ゲームが起動しません（${url} を待って ${state}）`);
+    }
     await ev("window.__render = false; game.advance(0.1)");
   }
   const visit = async (url) => {
@@ -40,16 +37,10 @@ export default async function ({ adv, brief, check, cmd, ev, middleOf, ok, phone
     await cmd("Page.navigate", { url });
     await started(url);
   };
+  const click = pressing({ scroll: "nearest" });
+  // 「置き換える」はページを開き直すので、直後は game がないことがある
   const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "nearest" })`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    // 「置き換える」はページを開き直すので、直後は game がないことがある
+    await click(selector);
     await ev("window.game?.advance(0.2)");
   };
   /** スマートフォンは「☰」の項目、PCは右下のボタンから開く。 */
@@ -137,12 +128,12 @@ export default async function ({ adv, brief, check, cmd, ev, middleOf, ok, phone
       writeFileSync(bad, text);
       await ev("document.querySelector('#save [role=status]').textContent = ''");
       await choose(bad);
-      const said = await until("document.querySelector('#save [role=status]').textContent.includes('そのまま')");
+      const said = await appears("document.querySelector('#save [role=status]').textContent.includes('そのまま')");
       check(`${label}は断り、記録が変わらない`, said && await records() === before && await ev("document.getElementById('save-confirm').hidden"));
     }
 
     await choose(saved);
-    await until("!document.getElementById('save-confirm').hidden");
+    await appears("!document.getElementById('save-confirm').hidden");
     const asked = await ev("document.getElementById('save-confirm').textContent");
     check("置き換える前に、日時と、お金と図鑑の数を見せる",
       /\d{4}\/\d+\/\d+/.test(asked) && asked.includes("お金 4171円、図鑑 2種類") && asked.includes("お金 7円、図鑑 0種類"), asked);

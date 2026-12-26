@@ -1,7 +1,7 @@
 // 水車の里を、歩きと車で回る。水車小屋に入って出て、昼と夜と4つの季節を撮る。
 import { createPilot } from "../../../e2e/pilot.mjs";
 
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, shot, up }) {
+export default async function ({ adv, check, cmd, down, ev, look, middleOf, ok, phone, scene, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   await ok("水車の里から始まる", "game.area.id==='village'");
   const { x, z } = await ev("game.area.center");
@@ -13,28 +13,24 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     await ev(`${me}.set(${x + px},0,${z + pz});game.view.target=null`);
     await adv(0.3);
   };
-  const look = async (name, clock, { yaw = 0, pitch = 0.36, distance = 13 } = {}) => {
-    await ev(`game.clock.set(${clock});Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(1.5);
-    await draw();
-    await shot(name);
-    const [triangles, calls] = await ev("[game.drawn.triangles,game.drawn.calls]");
-    console.log(`  ${name}: 三角形${triangles}、描画${calls}回`);
-    check(`${name}で描く三角形が上限以内`, triangles <= 894928, `${triangles}`);
+  const view = async (name, clock, { yaw = 0, pitch = 0.36, distance = 13 } = {}) => {
+    await ev(`game.clock.set(${clock})`);
+    await look(yaw, pitch, distance, 1.5);
+    await scene(name);
   };
   await calm();
 
   await place(1, 13);
-  await look("entry-day", 0);
-  await look("entry-night", 300);
+  await view("entry-day", 0);
+  await view("entry-night", 300);
   await place(10, 9);
-  await look("canal-day", 0, { yaw: 0.9, pitch: 0.5, distance: 12 });
-  await look("canal-night", 300, { yaw: 0.9, pitch: 0.5, distance: 12 });
+  await view("canal-day", 0, { yaw: 0.9, pitch: 0.5, distance: 12 });
+  await view("canal-night", 300, { yaw: 0.9, pitch: 0.5, distance: 12 });
   await ev("game.clock.set(0)");
 
   await place(1, 18);
   check("歩いて船着き場への口まで行ける", await pilot.go({ x: x + 29, z: z + 20 }, { reach: 1, seconds: 120 }), await ev(`${me}.x.toFixed(1)`));
-  await look("pier-gate", 0, { yaw: -Math.PI / 2, pitch: 0.4, distance: 9 });
+  await view("pier-gate", 0, { yaw: -Math.PI / 2, pitch: 0.4, distance: 9 });
 
   await place(1, -0.9);
   const door = await ev("(()=>{const m=game.area.local.landmarks.find(l=>l.room==='mill');return {x:game.area.center.x+m.x+Math.sin(m.face)*(m.r+0.6),z:game.area.center.z+m.z+Math.cos(m.face)*(m.r+0.6)}})()");
@@ -66,7 +62,7 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   for (const season of ["spring", "summer", "autumn", "winter"]) {
     await ev(`game.features.get('weather').choose('${season}')`);
     await place(2, 14);
-    await look(`season-${season}`, 0, { yaw: 0.25, pitch: 0.55, distance: 16 });
+    await view(`season-${season}`, 0, { yaw: 0.25, pitch: 0.55, distance: 16 });
   }
   await ev("game.features.get('weather').choose(null)");
 }
