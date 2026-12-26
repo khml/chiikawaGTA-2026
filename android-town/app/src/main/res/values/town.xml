@@ -1,11 +1,14 @@
 <resources>
     <string name="app_name">ちいかわタウン（試作）</string>
     <string name="load_failed">町を開けませんでした。\n%1$s</string>
-    <style name="TownTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <string name="renderer_gone">町の描画が中断されました。</string>
+    <string name="retry">もう一度開く</string>
+    <style name="TownTheme" parent="TownBase" />
+    <style name="TownBase" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F6FAE9</item>
         <item name="android:colorAccent">#206954</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorPrimaryDark">#F6FAE9</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

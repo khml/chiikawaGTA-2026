@@ -2,6 +2,7 @@ package net.chiikawagta.town
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
@@ -10,7 +11,7 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 
 class TownActivity : Activity() {
-    private lateinit var town: WebView
+    private var town: WebView? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,10 +28,11 @@ class TownActivity : Activity() {
                 WindowInsets.CONSUMED
             }
         }
-        town = WebView(this)
-        surface.addView(town)
+        val view = WebView(this)
+        town = view
+        surface.addView(view)
         setContentView(surface)
-        town.settings.apply {
+        view.settings.apply {
             // 同梱したプログラムと、町の端末内セーブにだけ使う。
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -41,23 +43,40 @@ class TownActivity : Activity() {
             cacheMode = WebSettings.LOAD_NO_CACHE
         }
         val preview = Preview(this)
-        town.webViewClient = TownClient(assets, preview::observe)
-        preview.start(town)
+        view.webViewClient = TownClient(assets, preview::observe, ::showError)
+        preview.start(view)
+    }
+
+    private fun showError(reason: String) {
+        if (isFinishing || isDestroyed || town == null) return
+        releaseView()
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.load_failed, reason))
+            .setPositiveButton(R.string.retry) { _, _ -> recreate() }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
     }
 
     override fun onPause() {
-        town.onPause()
+        town?.onPause()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
-        town.onResume()
+        town?.onResume()
+    }
+
+    private fun releaseView() {
+        val view = town ?: return
+        town = null
+        (view.parent as? FrameLayout)?.removeView(view)
+        view.destroy()
     }
 
     override fun onDestroy() {
-        (town.parent as? FrameLayout)?.removeView(town)
-        town.destroy()
+        releaseView()
         super.onDestroy()
     }
 }

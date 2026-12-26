@@ -30,25 +30,28 @@ internal class Preview(private val activity: Activity) {
             .show()
     }
 
-    // ページの読み込みが終わっても、3D描画の初期化と自動選択はまだ終わっていない。
+    // ページの読み込みが終わった時点では、3D描画の方式がまだ確定していないことがある。
     fun observe(view: WebView, url: String) {
         if (!TownUrl.isPage(url)) return
         prefs.edit().remove("renderer").apply()
         val mode = activity.getString(if (url == TownUrl.WEBGL) R.string.mode_fixed else R.string.mode_auto)
-        fun check(left: Int) {
-            if (activity.isDestroyed || activity.isFinishing || view.url != url) return
-            view.evaluateJavascript("window.game && window.game.renderer") { result ->
+        fun check() {
+            if (activity.isDestroyed || activity.isFinishing || !view.isAttachedToWindow || view.url != url) return
+            val status = "window.game?.renderer || (document.getElementById('loading-retry')?.hidden ? 'waiting' : 'failed')"
+            view.evaluateJavascript(status) { result ->
+                if (!view.isAttachedToWindow || view.url != url) return@evaluateJavascript
                 val name = when (result) {
                     "\"webgl\"" -> "WebGL 2"
                     "\"webgpu\"" -> "WebGPU"
-                    else -> {
-                        if (left > 0) view.postDelayed({ check(left - 1) }, 500)
+                    "\"waiting\"" -> {
+                        view.postDelayed({ check() }, 500)
                         return@evaluateJavascript
                     }
+                    else -> return@evaluateJavascript
                 }
                 prefs.edit().putString("renderer", "$mode ・ $name").apply()
             }
         }
-        check(120)
+        check()
     }
 }

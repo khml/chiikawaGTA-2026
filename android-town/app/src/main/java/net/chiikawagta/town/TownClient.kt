@@ -1,6 +1,7 @@
 package net.chiikawagta.town
 
 import android.content.res.AssetManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -12,6 +13,7 @@ import java.io.IOException
 internal class TownClient(
     private val assets: AssetManager,
     private val pageReady: (WebView, String) -> Unit,
+    private val onFailure: (String) -> Unit,
 ) : WebViewClient() {
     override fun onPageFinished(view: WebView, url: String) = pageReady(view, url)
 
@@ -58,8 +60,12 @@ internal class TownClient(
         WebResourceResponse("text/plain", "UTF-8", status, reason, emptyMap(), message.byteInputStream())
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (!request.isForMainFrame) return
-        val message = view.context.getString(R.string.load_failed, error.description)
-        view.loadDataWithBaseURL(null, android.text.TextUtils.htmlEncode(message), "text/html", "UTF-8", null)
+        if (request.isForMainFrame) onFailure(error.description.toString())
+    }
+
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        // 描画プロセスを失ったWebViewは再利用できない。再試行の案内はAndroid側で出す。
+        onFailure(view.context.getString(R.string.renderer_gone))
+        return true
     }
 }

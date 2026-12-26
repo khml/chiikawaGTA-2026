@@ -1,0 +1,6 @@
+<resources>
+    <style name="TownTheme" parent="TownBase">
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#F6FAE9</item>
+    </style>
+</resources>
