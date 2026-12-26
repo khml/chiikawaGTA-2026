@@ -64,6 +64,7 @@ export const scenarios = [
       check("Esc でレースをやめてコース選びへ戻れる", await ev("document.activeElement === document.querySelector('#courses button')"));
       await key(cmd, "Escape");
       await until("race.screen === 'title'", 10);
+      check("レースから表題へ戻るとスタート前の4台に戻る", await ev("race.karts.length === 4 && race.state.time === 0 && race.course.id === 'meadow'"));
       await key(cmd, "Enter");
       check("2回目からは、練習を挟まずにコース選びになる", await ev("race.screen === 'select'"));
     },
@@ -75,6 +76,11 @@ export const scenarios = [
       await key(cmd, "Enter");
       await until("race.lesson === 'steer'");
       await key(cmd, "Escape");
+      await until("race.screen === 'select'");
+      await key(cmd, "Escape");
+      check("練習をとばして表題へ戻ると練習用の1台から4台に戻る", await ev(
+        "race.screen === 'title' && race.lesson === null && race.karts.length === 4 && race.state.time === 0"));
+      await key(cmd, "Enter");
       await until("race.screen === 'select'");
       await cmd("Page.reload");
       await until("globalThis.race?.screen === 'title'");

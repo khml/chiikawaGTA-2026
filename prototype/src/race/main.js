@@ -159,6 +159,8 @@ async function start() {
   }
 
   function show(next) {
+    // 練習の1台やゴール後の順位を表題に持ち込まない
+    if (next === "title") load(COURSES[0].id);
     screen = next;
     element("ui").hidden = next !== "race";
     element("title").hidden = next !== "title";
@@ -386,10 +388,7 @@ async function start() {
 
   const asked = new URLSearchParams(location.hash.slice(1));
   if (asked.has("course") && !asked.has("bench")) begin(asked.get("course"));
-  else {
-    load(COURSES[0].id);
-    show("title");
-  }
+  else show("title");
   requestAnimationFrame(loop);
   if (asked.has("bench")) {
     const seconds = Number(asked.get("bench"));
