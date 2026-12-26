@@ -86,16 +86,24 @@ const messaging = `
       if (button.closest("[inert]") || document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== button) throw Error("表題を操作できない");
       const processMs = sessionStorage.attempted ? undefined : 1720;
       sessionStorage.attempted = "yes";
-      this.onmessage({ data: JSON.stringify({ version: "3.1.2-bench", android: "15", model: "試験", webView: "141", processMs }) });
+      const reply = () => this.onmessage({ data: JSON.stringify({ version: "3.1.2-bench", android: "15", model: "試験", webView: "141", processMs }) });
+      if (window.holdReply) window.releaseStartup = reply;
+      else reply();
     }
   };
 `;
 
-await check("測定開始前にはじめるとページを読み直さず練習を続けられる", "bench.html", async ({ ev, until }) => {
-  await until("window.race?.lesson && window.tapped");
+await check("はじめるに指を置いてから離すまでに起動応答が届いても自動測定が割り込まない", "bench.html", async ({ ev, until, touch }) => {
+  await until("!!window.releaseStartup");
+  const point = await ev("(() => { const r = document.getElementById('begin').getBoundingClientRect(); return {x: r.x + r.width/2, y: r.y + r.height/2}; })()");
+  await touch([{ id: 1, ...point }]);
+  await ev("window.releaseStartup()");
+  assert.equal(await ev("race.screen"), "title");
+  await touch([]);
+  await until("window.race?.lesson && !!window.releaseStartup");
   assert.ok(await ev("!document.getElementById('ui').inert && document.getElementById('bench-progress').hidden"));
   assert.equal(await ev("race.screen"), "race");
-}, messaging.replace('this.onmessage(', 'window.tapped = true; button.click(); this.onmessage('));
+}, "window.holdReply = true;" + messaging);
 
 await check("自動測定を中断すると結果を無効にし、再測定で起動値を使い回さない", "bench.html", async ({ ev, cmd, until }) => {
   await until("window.race?.screen === 'race'");

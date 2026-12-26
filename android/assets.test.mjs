@@ -39,7 +39,7 @@ test("HTMLの参照が一致してもハッシュのないスクリプトとモ�
   }
 });
 
-test("リリース用の最適化ファイルは2個の組だけを許し、町のデータや偽装を拒否する", () => {
+test("リリース用の最適化ファイルは2個の組だけを許し、町のデータや識別子が異なる最適化ファイルを拒否する", () => {
   const packed = new Map([...files].map(([name, bytes]) => ["assets/race/" + name, bytes]));
   const verify = () => inspectPackage(files, [...packed.keys()], (path) => packed.get(path));
   verify();
