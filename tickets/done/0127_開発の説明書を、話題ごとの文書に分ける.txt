@@ -1,7 +1,7 @@
 ---
 id: "0127"
 title: "開発の説明書を、話題ごとの文書に分ける"
-status: "todo"
+status: "done"
 priority: "medium"
 tags: ["2.7", "リファクタリング"]
 depends_on: []
@@ -30,9 +30,9 @@ blocks: []
 - 遊ぶ人から見た町（絵、動き、保存の中身）は変えない
 
 ## 受け入れ基準
-- [ ] READMEが150行以下で、分けたすべての文書へ行ける
-- [ ] 分ける前にあった見出しの行き先が、すべて分かる
-- [ ] 文書の中のリンクと、ファイルへの参照が、切れていない
+- [x] READMEが150行以下で、分けたすべての文書へ行ける
+- [x] 分ける前にあった見出しの行き先が、すべて分かる
+- [x] 文書の中のリンクと、ファイルへの参照が、切れていない
 
 ## 優先度
 中
@@ -43,4 +43,12 @@ blocks: []
 ---
 
 ## チケットステータス
-未着手
+完了（2026-12-26）
+
+## 完了証跡 canonical-v1
+
+目標2.7の文書分割を単独で確認。分割直前（42be242）のREADMEは712行。検証はすべてprototypeで実施。
+
+- [x] 基準1　実装 `prototype/README.md:22`、テスト `prototype/test/docs.test.js:15`、文書 `docs/product/product-2.7.md:39`、commit 66eabc4。`node --test test/docs.test.js` exit 0。55行のREADMEから分割した9文書すべてへ行ける。
+- [x] 基準2　実装 `docs/places.md:112`、テスト `prototype/test/docs.test.js:33`、文書 `prototype/README.md:23`、commit 66eabc4。`node --test test/docs.test.js` exit 0。旧見出し60件を照合。2件はREADME、58件は案内先にあり、旧706行目は「場所ごとの決まり」に移った。
+- [x] 基準3　実装 `docs/play-rules.md:139`、テスト `prototype/test/docs.test.js:26`、文書 `docs/vehicles.md:5`、commit 66eabc4。`node --test test/docs.test.js` exit 0。リンク24件とファイル参照に欠落なし。生成物は出力先と照合した。
