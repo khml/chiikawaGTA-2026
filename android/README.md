@@ -50,4 +50,6 @@ Linux環境で、署名対象の変更を確認してコミットする。専用
 
 ## 回帰試験
 
+WebViewの描画処理が終了したときは、Androidの画面に案内が出る。自動で開き直し続けないこと、「表題を開き直す」を押すと再試行できること、戻る操作でアプリを閉じられることを確認する。測定中に止まった場合は表題の「速さを測る」でやり直す。
+
 ビルド後、prototype ディレクトリで `npm test`、`npm run typecheck`、`node e2e-race/check.mjs`、`npm run test:browser -- car mission touch-390x844 save resume` を実行する。画面試験はプロジェクト指定のChromeを使う。`node e2e-race/android.mjs <APKのパス>` ではAPK内の7ファイルをChromeで読み、端末からの中断と表題の受信処理を模擬する。端末固有のジェスチャー、発音、WebViewの描画速度や上書き導入は実機で別に確認する。

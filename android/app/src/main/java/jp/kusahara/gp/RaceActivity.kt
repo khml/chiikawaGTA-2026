@@ -13,6 +13,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -72,7 +73,14 @@ class RaceActivity : ComponentActivity() {
                 unavailable = true
                 frame.removeView(view)
                 view.destroy()
-                if (!isFinishing) recreate()
+                // 描画環境の問題が続くと、自動で再作成するたびに同じ停止を繰り返す。
+                if (!isFinishing && !isDestroyed) {
+                    layoutInflater.inflate(R.layout.renderer_stopped, frame)
+                    frame.findViewById<Button>(R.id.retry_title).setOnClickListener {
+                        it.isEnabled = false
+                        recreate()
+                    }
+                }
                 return true
             }
 
@@ -96,7 +104,10 @@ class RaceActivity : ComponentActivity() {
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (unavailable) return
+                if (unavailable) {
+                    finish()
+                    return
+                }
                 game.evaluateJavascript("window.raceHost?.back()") { handled ->
                     if (handled != "true" && !isFinishing) finish()
                 }
@@ -113,6 +124,7 @@ class RaceActivity : ComponentActivity() {
     private fun listenForTitle() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         WebViewCompat.addWebMessageListener(game, "RaceStartup", setOf(RaceSite.ORIGIN)) { view, message, _, main, reply ->
+            if (unavailable || isDestroyed || isFinishing) return@addWebMessageListener
             if (!main || message.data != "title" || !RaceSite.page(view.url.orEmpty())) return@addWebMessageListener
             val page = view.url
             // HTMLの読み込み後もモデルの展開と描画が続く。4台を描いたフレームを表示できるまで待つ。
