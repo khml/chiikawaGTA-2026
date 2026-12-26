@@ -4,19 +4,10 @@ import { meadow } from "../src/areas/meadow/area.ts";
 
 const { roadside, shop: SHOP } = meadow;
 
-export default async function ({ adv, cmd, ev, middleOf, ok, phone, shot, wait }) {
+export default async function ({ adv, ev, ok, phone, press, shot, touch, wait }) {
   if (!phone) return ok("PCでは、始めの距離が4.2", "game.view.distance===4.2");
 
   const [W, H] = phone;
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(80);
-  };
-  const press = async (selector, index) => {
-    const [x, y] = await middleOf(selector, index);
-    await touch("touchStart", [[7, x, y]]);
-    await touch("touchEnd", []);
-  };
   /** 実際にカメラが離れている距離が、指定の距離になっているか。 */
   const placed = (distance) => `Math.abs(game.camera.position.distanceTo(game.view.target)-(${distance}))<.01`;
   const walkUpToCar = async () => {

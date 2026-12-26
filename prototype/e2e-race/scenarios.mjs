@@ -1,0 +1,129 @@
+const press = (ev, selector) => ev(`document.querySelector('${selector}').click()`);
+
+export const scenarios = [
+  {
+    name: "表題とコース",
+    hash: "",
+    phone: [844, 390],
+    async run({ ev, check, shot, until, cmd }) {
+      await until("race.screen === 'title'", 30);
+      await shot("m5-title");
+      check("表題に名前が出て、レースは進まない", await ev("document.querySelector('#title h1').textContent === 'くさはらグランプリ' && race.advance !== undefined && race.state.time === 0"));
+      await press(ev, "#begin");
+      check("4コースを選べる", await ev("[...document.querySelectorAll('#courses button')].map((b) => b.textContent).join() === 'くさはら,はまべ,もりのみち,ゆきやま'"));
+      await shot("m4-select");
+      for (const [index, id] of ["meadow", "beach", "forest", "snow"].entries()) {
+        await press(ev, `#courses button:nth-child(${index + 1})`);
+        await ev("race.advance(3.1); race.advance(4, { steer: 0 }, true)");
+        check(`${id}を選ぶとそのコースで走り出す`, await ev(`race.course.id === '${id}' && race.screen === 'race' && race.kart.speed > 5`));
+        await shot(`m4-${id}`);
+        if (id !== "snow") await ev("document.querySelector('#choose').click()");
+      }
+      let jumped = false;
+      for (let i = 0; i < 250 && !jumped; i++) jumped = await ev("race.advance(0.2, { steer: 0 }, true), race.kart.y > 0.5");
+      check("ゆきやまの台で跳ぶ", jumped);
+      await shot("m4-jump");
+      check("跳んだあと着地して走り続ける", await ev("race.advance(2, { steer: 0 }, true), race.kart.y === 0 && race.kart.speed > 5"));
+      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code: "ArrowUp", key: "ArrowUp" });
+      check("合図とダッシュなどの効果音を鳴らし、曲が流れる", await ev("race.advance(0.1), ['count', 'go'].every((c) => race.sound.log.includes(c))"));
+      await until("race.sound.music.played > 0", 20);
+      await press(ev, "#sound");
+      check("音を消せる", await ev("!race.sound.on && document.querySelector('#sound').textContent === '音なし'"));
+      await ev("location.reload()");
+      await until("globalThis.race?.screen === 'title'", 60);
+      check("開き直しても音は消えたまま", await ev("!race.sound.on"));
+    },
+  },
+  {
+    name: "1位",
+    async run({ ev, check, shot }) {
+      await ev("race.advance(3.1)");
+      // 勝ち負けが道具の運で変わらないよう、相手より速い車で走らせる
+      for (let i = 0; i < 200 && !(await ev("race.state.finished")); i++) await ev("race.give('umbrella'); race.advance(1, { steer: 0 }, 1.3)");
+      await ev("race.advance(0.5); for (let i = 0; i < 40; i++) race.advance(1 / 60, { steer: 0 }, true)");
+      await shot("m5-goal");
+      check("1位の順位が出て紙吹雪が舞い、効果音が鳴る", await ev("race.state.won && document.querySelector('#place').textContent === '1位でゴール！' && race.sound.log.includes('goal')"));
+    },
+  },
+  {
+    name: "測定",
+    hash: "#course=meadow&bench=1",
+    async run({ check, until, ev }) {
+      await until("!document.querySelector('#bench').hidden", 120);
+      check("4コースのコマ数と表題までの秒数が出る", await ev("document.querySelector('#report').textContent.split('\\n').length === 5"));
+    },
+  },
+  {
+    name: "演出",
+    phone: [844, 390],
+    async run({ ev, check, shot }) {
+      await ev("race.advance(3.1); race.advance(2, { steer: 0 }, true)");
+      // 画面の繰り返しが間に入るとドリフトが離れるので、進めるのと読むのを1回で行う
+      check("ドリフトをためると青い火花が出る", await ev("race.advance(1, { steer: 1, drift: true }), race.state.spark === '#4fb4ff'"));
+      check("抜けると「ダッシュ！」と速さの線が出る", await ev("race.advance(0.1), !document.querySelector('#lines').hidden && document.querySelector('#notice').textContent === 'ダッシュ！'"));
+      await shot("m2-dash");
+      check("ダッシュが終わると線と文字が消え、ダッシュの音が鳴っている", await ev("race.advance(2, { steer: 0 }, true), document.querySelector('#lines').hidden && document.querySelector('#notice').textContent !== 'ダッシュ！' && race.sound.log.includes('dash')"));
+      check("長く保つと火花が橙になる", await ev("race.advance(0.2, { steer: 1, drift: true }), race.advance(1.6, { steer: -1, drift: true }), race.state.spark === '#ff9b2f'"));
+    },
+  },
+  {
+    name: "道具",
+    phone: [844, 390],
+    async run({ ev, check, shot, touch, cmd, wait, until }) {
+      await ev("race.advance(3.1)");
+      await ev("race.give('umbrella')");
+      await until("document.querySelector('#item').textContent === 'かさ'", 20);
+      const spot = await ev("(() => { const r = document.querySelector('#item').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+      await touch([{ id: 1, ...spot }]);
+      await wait(100);
+      await touch([]);
+      await until("race.state.shield > 0", 20);
+      check("枠のボタンでかさを開ける", await ev("race.state.held === null"));
+      await shot("m3-umbrella");
+      await ev("race.give('acorn')");
+      await cmd("Input.dispatchKeyEvent", { type: "keyDown", code: "KeyE", key: "e" });
+      await cmd("Input.dispatchKeyEvent", { type: "keyUp", code: "KeyE", key: "e" });
+      await until("race.state.held === null", 20);
+      check("キーでどんぐりを使える", await ev("race.state.held === null"));
+      check("アイテムの音が鳴る", await ev("race.sound.log.includes('item')"));
+      await shot("m3-acorn");
+    },
+  },
+  {
+    name: "レース",
+    async run({ ev, check, shot }) {
+      await ev("race.advance(5, { steer: 0 }, true)");
+      await shot("m2-race");
+      check("順位と周回が出る", await ev("/^[1-4]位$/.test(document.querySelector('#rank').textContent) && document.querySelector('#lap').textContent === '1/3しゅう'"));
+      await ev("race.advance(150, { steer: 0 }, true)");
+      await shot("m2-goal");
+      check("3周するとゴールして、順位の一覧が出る", await ev("race.state.finished > 0 && race.state.lap === 3 && !document.querySelector('#result').hidden && document.querySelectorAll('#order li').length === 4"));
+    },
+  },
+  {
+    name: "走り",
+    phone: [844, 390],
+    async run({ ev, check, shot, touch, wait, until }) {
+      check("合図の前は3から数える", await ev("race.state.countdown > 0 && document.querySelector('#notice').textContent !== ''"));
+      await shot("m2-countdown");
+      await ev("race.advance(3.1)");
+      const before = await ev("race.kart");
+      await until("race.kart.speed > 5");
+      check("何も押さなくても前へ進む", await ev("race.kart.speed > 5"));
+      await ev("race.advance(2)");
+      check("走った距離が増える", await ev(`Math.hypot(race.kart.x - ${before.x}, race.kart.z - ${before.z}) > 10`));
+      const spot = (selector, dx = 0) => ev(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.x + r.width / 2 + ${dx}, y: r.y + r.height / 2 }; })()`);
+      const steer = { id: 1, ...(await spot("#steer", 60)) };
+      const drift = { id: 2, ...(await spot("#drift")) };
+      const heading = await ev("race.kart.heading");
+      await touch([steer, drift]);
+      await until("race.kart.drift === -1 && race.kart.level >= 1", 40);
+      await shot("m1-drift");
+      check("指2本で、右へ曲がりながらドリフトできる", await ev(`race.kart.drift === -1 && race.kart.heading < ${heading}`));
+      await touch([]);
+      await wait(100);
+      await until("race.kart.drift === 0", 20);
+      check("指を離すとドリフトが終わる", true);
+    },
+  },
+];

@@ -1,7 +1,7 @@
 // 町から頂上まで歩きと車で行き、頂上からの眺めを昼と夜に撮り、頂上へ届ける依頼を終える。
 import { createPilot } from "../../../e2e/pilot.mjs";
 
-export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, shot, up }) {
+export default async function ({ adv, check, cmd, down, ev, go, look, middleOf, ok, phone, scene, shot, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
   await ok("山から始まる", "game.area.id==='mountain'");
   const { x, z } = await ev("game.area.center");
@@ -13,15 +13,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
     await adv(0.3);
   };
   /** 頂上の広場から、町のある南を向く。 */
-  const look = async (name, clock, yaw = Math.PI) => {
-    const aim = name.startsWith("scope") ? "" : `;Object.assign(game.view,{yaw:${yaw},pitch:0.22,distance:6,target:null})`;
-    await ev(`game.clock.set(${clock})${aim}`);
+  const view = async (name, clock, yaw = Math.PI) => {
+    await ev(`game.clock.set(${clock})`);
+    if (!name.startsWith("scope")) await look(yaw, 0.22, 6);
     await adv(1.5);
-    await draw();
-    await shot(name);
-    const [triangles, calls] = await ev("[game.drawn.triangles,game.drawn.calls]");
-    console.log(`  ${name}: 三角形${triangles}、描画${calls}回、位置${await ev(`[${me}.x.toFixed(1),${me}.z.toFixed(1)].join()`)}、向き${yaw.toFixed(2)}`);
-    check(`${name}で描く三角形が上限以内`, triangles <= 745774 * 1.2, `${triangles}`);
+    await scene(name);
   };
   await calm();
 
@@ -32,15 +28,15 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await ev("document.querySelectorAll('button').forEach(b=>b.textContent==='とばす'&&b.click())");
   await place(x, z - 6);
   await ok("頂上では、遠くまで描く", "game.camera.far>300");
-  await look("top-day", 0);
-  await look("top-night", 300);
+  await view("top-day", 0);
+  await view("top-night", 300);
   await place(x + 2.5, z - 6.8);
   await ev("game.clock.set(0)");
   await ok("望遠鏡のそばで、町をながめるを選べる", "document.getElementById('prompt').textContent.includes('町をながめる')");
   await pilot.use();
   await pilot.release();
-  await look("scope-day", 0);
-  await look("scope-night", 300);
+  await view("scope-day", 0);
+  await view("scope-night", 300);
   await pilot.use();
   await pilot.release();
   await adv(0.3);
@@ -48,8 +44,8 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   await ev("game.clock.set(0)");
 
   await place(x, z + 31);
-  await look("foot-day", 0, 0);
-  await look("foot-night", 300, 0);
+  await view("foot-day", 0, 0);
+  await view("foot-night", 300, 0);
   await ev("game.clock.set(0)");
 
   await ev(`Object.assign(game.cars[0].state,{x:1,z:-40,heading:Math.PI,speed:0,steer:0})`);

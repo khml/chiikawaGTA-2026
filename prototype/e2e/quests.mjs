@@ -10,7 +10,7 @@ const WALK_LIMIT = 25;
 const MORNING = 430;
 
 export default async function (tools) {
-  const { adv, brief, check, cmd, ev, go, middleOf, ok, phone, shot } = tools;
+  const { adv, brief, check, ev, go, ok, phone, pressing, shot } = tools;
   const pilot = createPilot(tools);
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   // 番人と花育ての4つは mountain-life、粉屋と舟大工の4つは village-life で確かめる
@@ -20,16 +20,7 @@ export default async function (tools) {
   const toast = () => ev("document.getElementById('toast').textContent");
   const driving = () => ev("game.driving>=0");
 
-  async function press(selector) {
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 9, x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.2);
-  }
+  const press = pressing({ advance: 0.2 });
 
   /** 料理番だけは、話しかけたあとに出前を選ぶと始まる。 */
   async function take(from) {

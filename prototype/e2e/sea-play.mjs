@@ -7,12 +7,11 @@ import { createPilot } from "./pilot.mjs";
 const SPARE = 0.3;
 
 export default async function (tools) {
-  const { adv, check, draw, ev, ok, phone, shot } = tools;
+  const { adv, check, draw, ev, look, ok, phone, shot } = tools;
   const pilot = createPilot(tools);
   const label = () => ev("document.getElementById('jump').textContent");
   const targets = () => ev("game.board.targets.map(({x,z,kind})=>({x,z,kind}))");
   const me = "game.characters[game.active]";
-  const look = (yaw, pitch, distance) => ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null,sinceDrag:0})`);
   const center = await ev("({x:game.area.center.x,z:game.area.center.z})");
   /** 昼の順番を進める代わりに、その依頼を次に出す。 */
   const offer = (title) => ev(`(()=>{const b=game.board;b.index=b.missions.findIndex(m=>m.title==='${title}');b.wait();return b.mission.start})()`);

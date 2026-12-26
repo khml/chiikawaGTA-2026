@@ -2,21 +2,7 @@
 // あわせて、地図の収まりと印の押し分け、道をそれたときの求め直し、依頼の行き先への案内を確かめる。
 import { spilled } from "./fits.mjs";
 
-export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(30);
-  };
-  const click = async ([x, y]) => {
-    if (phone) {
-      await touch("touchStart", [[7, x, y]]);
-      await touch("touchEnd", []);
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await wait(60);
-  };
-  const press = async (selector, index) => click(await middleOf(selector, index));
+export default async function ({ adv, brief, check, cmd, down, drag, ev, go, ok, phone, press, shot, tap, touch, up, wait }) {
   const route = "game.features.get('route')";
   const me = "game.characters[game.active]";
   const text = (selector) => ev(`document.querySelector('${selector}').textContent`);
@@ -37,7 +23,7 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
 
   /** 地図の印を押し、重なっていたら一覧から選ぶ。 */
   async function choose(label) {
-    await click(await screenOf(await placeOf(label)));
+    await press(await screenOf(await placeOf(label)));
     const choice = await indexOf("#route-map .choices button", label);
     if (choice >= 0) await press("#route-map .choices button", choice);
   }
@@ -65,7 +51,7 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
       const where = await screenOf(await placeOf(label));
       const inside = await ev(`document.elementFromPoint(${where[0]},${where[1]})?.tagName==='CANVAS'`);
       if (!inside) continue;
-      await click(where);
+      await press(where);
       const shown = await ev("document.querySelector('#route-map .info').textContent+[...document.querySelectorAll('#route-map .choices button')].map(b=>b.textContent).join()");
       // 一覧が隠れていると、重なった印を選び直せない
       const reachable = await ev(`(()=>{const b=document.querySelector('#route-map .choices button');if(!b)return true;
@@ -106,15 +92,7 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
 
   const before = await ev(`${route}.screenOf({x:0,z:0})`);
   const box = await ev("(()=>{const r=document.querySelector('#route-map canvas').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()");
-  if (phone) {
-    await touch("touchStart", [[1, ...box]]);
-    await touch("touchMove", [[1, box[0] + 50, box[1]]]);
-    await touch("touchEnd", []);
-  } else {
-    await cmd("Input.dispatchMouseEvent", { type: "mousePressed", x: box[0], y: box[1], button: "left", clickCount: 1 });
-    await cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x: box[0] + 50, y: box[1], button: "left", buttons: 1 });
-    await cmd("Input.dispatchMouseEvent", { type: "mouseReleased", x: box[0] + 50, y: box[1], button: "left", clickCount: 1 });
-  }
+  await drag(box, [box[0] + 50, box[1]]);
   await wait(100);
   const after = await ev(`${route}.screenOf({x:0,z:0})`);
   check("地図を指やマウスで動かせる", after[0] - before[0] > 30, `${before} → ${after}`);
@@ -138,7 +116,7 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
   } else await separable("PC");
   if (brief) {
     // 印を置くとボタンが増えて並びが変わる。着くまでの案内の計算は、画面の大きさを使わない
-    await click(await ev("(()=>{const r=document.querySelector('#route-map canvas').getBoundingClientRect();return [r.left+r.width*.3,r.top+r.height*.3]})()"));
+    await press(await ev("(()=>{const r=document.querySelector('#route-map canvas').getBoundingClientRect();return [r.left+r.width*.3,r.top+r.height*.3]})()"));
     await ok("何もない所を押すと、印が置ける", `Boolean(${route}.pin)`);
     await fits("印を置いたあと");
     await press("#route-map .tools .go");
@@ -219,7 +197,7 @@ export default async function ({ adv, brief, check, cmd, down, ev, go, middleOf,
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   await press("#route-map .tools button", await indexOf("#route-map .tools button", "－"));
   check("印を置く所が地図に映る", await ev(`(()=>{const [x,y]=${route}.screenOf({x:${goal.x},z:${goal.z}});return document.elementFromPoint(x,y)?.tagName==='CANVAS'})()`));
-  await click(await screenOf(goal));
+  await press(await screenOf(goal));
   await ok("何もない所を押すと、印が置ける", `Boolean(${route}.pin)`);
   await shot("5pin");
   if (phone) {

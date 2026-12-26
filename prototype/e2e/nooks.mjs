@@ -3,20 +3,12 @@ import { NIGHT_TIME } from "../src/daytime.ts";
 import { NOOKS, PASSAGES } from "../src/areas/meadow/nooks.ts";
 import { NOOK_TOWNS } from "../src/nook-towns.ts";
 
-export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, phone, reload, shot, tap, up, wait }) {
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(60);
-  };
-  const press = async (selector, index) => {
-    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
-    await touch("touchEnd", []);
-  };
+export default async function ({ adv, check, down, ev, go, ok, phone, press, reload, shot, tap, touch, up }) {
   const found = () => ev("game.features.get('nooks').book.found.size");
   const me = "game.characters[game.active]";
 
   /** 画面の上向きへ歩く。スマートフォンは左下のスティックを倒す。 */
-  const walk = async (seconds) => {
+  const stroll = async (seconds) => {
     if (!phone) {
       await down("KeyW", "w");
       await adv(seconds);
@@ -37,11 +29,11 @@ export default async function ({ adv, check, cmd, down, ev, go, middleOf, ok, ph
   await go(x, lane.maxZ + 1);
   await ev(`game.characters.forEach((c,i)=>i!==game.active&&c.position.set(${x}+i-2,0,${lane.maxZ + 3}));Object.assign(game.view,{yaw:0})`);
   await adv(1);
-  await walk(2.5);
+  await stroll(2.5);
   await adv(0.3);
   await shot("1alley");
   await ok("路地の中で、塀に引っかからず奥へ進める", `${me}.position.z < ${lane.maxZ - 1} && Math.abs(${me}.position.x - ${x}) < 0.4`);
-  await walk(6);
+  await stroll(6);
   await adv(1);
   check("路地を歩いて抜けると、ねこの裏庭が見つかる", (await found()) === 1, await ev("document.getElementById('toast').textContent"));
   await ok("仲間もついて来る", `game.characters.every(c=>c.position.distanceTo(${me}.position) < 4)`);

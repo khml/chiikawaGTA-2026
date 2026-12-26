@@ -12,7 +12,8 @@
     "typecheck": "tsc -p .",
     "pretest:browser": "node needs.mjs",
     "test:browser": "node e2e/run.mjs",
-    "measure": "node measure/run.mjs"
+    "measure": "node measure/run.mjs",
+    "measure:race": "node measure/race.mjs"
   },
   "machine": {
     "node": "24.16.0",

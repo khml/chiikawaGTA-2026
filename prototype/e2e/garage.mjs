@@ -3,19 +3,9 @@ import { GARAGE } from "../src/features/garage.js";
 import { meadow } from "../src/areas/meadow/area.ts";
 import { door } from "./spots.mjs";
 
-export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, put, reload, shot, tap, up }) {
+export default async function ({ adv, check, down, draw, ev, go, middleOf, ok, phone, pressing, put, reload, shot, tap, touch, up }) {
   /** スマートフォンは指で、PCはマウスで押す。 */
-  const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.2);
-  };
+  const press = pressing({ scroll: "center", advance: 0.2 });
   const pick = (label) => press(`#garage button[aria-label^="${label}"]`);
   const openGarage = async () => {
     await go(GARAGE.x - 1.6, GARAGE.z);
@@ -79,11 +69,11 @@ export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, 
   const from = await ev("({...game.cars[0].state})");
   if (phone) {
     const [x, y] = await middleOf("#stick");
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 60 }] });
+    await touch("touchStart", [[1, x, y]]);
+    await touch("touchMove", [[1, x, y - 60]]);
     await adv(1.5);
     await shot("7drive");
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch("touchEnd", []);
   } else {
     await down("KeyW", "w");
     await adv(1.5);

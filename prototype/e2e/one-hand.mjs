@@ -8,8 +8,7 @@ const BEHIND = Math.PI / 3;
 const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, middleOf, ok, phone, together, wait } = tools;
-  const touch = (type, points) => cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+  const { adv, check, ev, ok, phone, press, together, touch } = tools;
   await together();
   const pilot = createPilot(tools);
   await ev(`(()=>{game.characters[game.active].position.set(${shop.x},0,${shop.z});Object.assign(game.view,{yaw:0,sinceDrag:9});
@@ -24,11 +23,6 @@ export default async function (tools) {
   const gaps = await ev("(()=>{const p=game.characters[game.active].position;return game.characters.map(c=>+Math.hypot(c.position.x-p.x,c.position.z-p.z).toFixed(1))})()");
   check("仲間もいっしょに着いている", gaps.every((gap) => gap < 5), gaps);
 
-  const press = async (selector, nth) => {
-    await touch("touchStart", [[1, ...(await middleOf(selector, nth))]]);
-    await touch("touchEnd", []);
-    await wait(80);
-  };
   await press("#menu-button");
   await press("#menu button", 2);
   await press("#guide-all button");

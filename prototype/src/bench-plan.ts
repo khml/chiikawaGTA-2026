@@ -3,7 +3,7 @@
 import { seatsOf, SIZES, type TownId } from "./area-sizes.ts";
 import { SPRING, VALLEY } from "./areas/forest/deep-plan.ts";
 import { GARDEN, TEA } from "./areas/village/farm-plan.ts";
-import type { Level } from "./quality.ts";
+import { type Level, LEVELS } from "./quality.ts";
 
 export interface Scene {
   name: string;
@@ -27,7 +27,16 @@ export interface Scene {
   without?: Without;
   /** 比べるために当てる画質。 */
   draws?: Level;
+  /** 比べるために固定する、画質の段階。省くと、いちばん低い段階。 */
+  level?: number;
+  /** level を固定したときに、町の計算も粗い刻みにする。 */
+  coarse?: boolean;
+  /** 天気の見た目から抜く物。 */
+  bare?: RainPart[];
 }
+
+/** 雨の日にだけ描く物。 */
+export type RainPart = "drops" | "umbrellas";
 
 /** 町の計算と、計算の回数を減らす粗い刻み。 */
 export type Without = "steps" | "coarse";
@@ -150,6 +159,27 @@ export const SHARP_SCENES: Scene[] = [
   ...sharpened("草原・夜", [...SHARP, SHADOWED, GLOWING]),
   ...["森・夜", "雨の日"].flatMap((name) => sharpened(name, SHARP)),
 ];
+
+// 雨の日に目標へ届かなかったときの段階。にじみは昼には働かない
+const RAIN_LEVEL = 1;
+const UNSHADED: Level = { ...LEVELS[RAIN_LEVEL], shadows: false };
+const RAIN_LOOKS: [string, string, Partial<Scene>][] = [
+  ["草原・昼", "晴れ", {}],
+  ["草原・昼", "晴れ・影なし", { draws: UNSHADED }],
+  ["雨の日", "雨", {}],
+  ["雨の日", "雨・粗い刻み", { coarse: true }],
+  ["雨の日", "雨・影なし", { draws: UNSHADED }],
+  ["雨の日", "雨・粒なし", { bare: ["drops"] }],
+  ["雨の日", "雨・傘なし", { bare: ["umbrellas"] }],
+  ["雨の日", "雨・粒も傘もなし", { bare: ["drops", "umbrellas"] }],
+];
+const rainy = RAIN_LOOKS.map(([base, name, look]): Scene => ({ ...SCENES.find((s) => s.name === base), name, level: RAIN_LEVEL, ...look }));
+
+/**
+ * 雨の日が遅い理由を切り分ける組。
+ * 端末が熱くなるほど後ろの場面が遅く出るので、2回目は逆の順に測り、2回の平均で比べられるようにする。
+ */
+export const RAIN_SCENES: Scene[] = [...rainy, ...rainy.map((scene) => ({ ...scene, name: `${scene.name}・2回目` })).reverse()];
 
 export const TARGETS = { fps: 40, heavyFps: 30, startup: 5 };
 
@@ -338,6 +368,7 @@ export const PLANS = {
   village: { scenes: VILLAGE_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   goal: { scenes: GOAL_SCENES, columns: COLUMNS, rowsOf, adapts: true },
   why: { scenes: WHY_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
+  rain: { scenes: RAIN_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
   sharp: { scenes: SHARP_SCENES, columns: WHY_COLUMNS, rowsOf: whyRowsOf, adapts: false },
 };
 export type Plan = (typeof PLANS)[keyof typeof PLANS];

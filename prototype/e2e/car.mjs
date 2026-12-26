@@ -4,7 +4,7 @@ import { meadow } from "../src/areas/meadow/area.ts";
 
 const { nodes: NODES, roadside } = meadow;
 
-export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, shot, tap, together, up }) {
+export default async function ({ adv, check, down, ev, middleOf, mouse, ok, put, shot, tap, together, up }) {
   // ここで確かめるのは運転と当たり判定なので、区切りごとに傷みを直し、壊れて降りないようにする
   const repair = () => ev("game.cars[0].damage.repair()");
   const startAt = async (x, z, heading) => {
@@ -31,11 +31,10 @@ export default async function ({ adv, check, cmd, down, ev, middleOf, ok, put, s
   }
   {
     const [x, y] = await middleOf("#turn-left");
-    const M = (t) => cmd("Input.dispatchMouseEvent", { type: t, x, y, button: "left", clickCount: 1 });
     await ev("window.y0=game.view.yaw");
-    await M("mousePressed");
+    await mouse("mousePressed", x, y);
     await adv(1);
-    await M("mouseReleased");
+    await mouse("mouseReleased", x, y);
     await adv(0.5);
     await ok("マウスで視点ボタンを押している間だけ回る", "Math.abs(game.view.yaw-y0-2.4)<.1");
   }

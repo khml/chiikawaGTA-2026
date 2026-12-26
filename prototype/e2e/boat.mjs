@@ -5,9 +5,9 @@ import { createRower } from "./rower.mjs";
 
 const landing = (id) => LANDINGS.find((o) => o.id === id);
 
-export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, phone, reload, shot, up }) {
+export default async function ({ adv, check, cmd, down, ev, middleOf, ok, phone, reload, scene, touch, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
-  const { hold, steer } = createRower({ cmd, down, phone, up });
+  const { hold, steer } = createRower({ down, phone, touch, up });
   const boat = "game.features.get('boat')";
   const me = "game.characters[game.active].position";
   const shown = "document.getElementById('prompt').textContent";
@@ -36,18 +36,10 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
     await pilot.use();
     await ev("[...document.querySelectorAll('#rack button')].find(b=>b.textContent==='自由にこぐ').click()");
   };
-  const look = async (name, toRiver = true) => {
-    await draw();
-    await shot(name);
-    const triangles = await ev("game.drawn.triangles");
-    console.log(`  ${name}: 三角形${triangles}、描画${await ev("game.drawn.calls")}回`);
-    // 草原の西の端から町を見渡す眺めは、川ができる前から上限より多いので、川を向いた眺めだけを見る
-    if (toRiver) check(`${name}で描く三角形が上限以内`, triangles <= 745774 * 1.2, `${triangles}`);
-  };
 
   await stand("bridge");
   await ok("船着き場で、舟に乗る案内が出る", `${shown}.includes('舟に乗る')`);
-  await look("landing", false);
+  await scene("landing", null);
   await board();
   await adv(1);
   await ok("乗ると、操作中の子が水の上にいる", `${boat}.riding&&Math.hypot(${me}.x-${boat}.boat.x,${me}.z-${boat}.boat.z)<1.5`);
@@ -56,9 +48,9 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await adv(1);
 
   check("橋の下を上流へくぐれる", await row(onRiver(nearestOnRiver({ x: -70, z: 1 }).along - 14), `${boat}.boat.z<1`, 30), await ev(`${boat}.boat?.z.toFixed(1)`));
-  await look("under-bridge");
+  await scene("under-bridge");
   await row(onRiver(nearestOnRiver({ x: -70, z: 1 }).along - 22), `${boat}.boat.z<-17`, 20);
-  await look("rowing");
+  await scene("rowing");
   await ok("船着き場から離れると、案内は「おりる」になる", `${shown}.includes('舟をおりる')`);
 
   await ok("描き直しても、乗っている子は舟の上にいる", `Math.hypot(${me}.x-${boat}.boat.x,${me}.z-${boat}.boat.z)<1.2`);
@@ -86,12 +78,12 @@ export default async function ({ adv, check, cmd, down, draw, ev, middleOf, ok, 
   await board();
   await adv(1.5);
   await ok("呼んでいる仲間も、同じ舟に乗る", `game.characters.every(c=>Math.hypot(c.position.x-${boat}.boat.x,c.position.z-${boat}.boat.z)<1.6)`);
-  await look("together");
+  await scene("together");
   const bridge = landing("bridge");
   await ev("game.clock.set(330)");
   check("海辺から森の橋まで、こいで行ける", await row(bridge.to, `${shown}.includes('舟を返す')&&${boat}.boat.z<40`, 60), await ev(`${boat}.boat?.z.toFixed(1)`));
   await hold("");
-  await look("night", false);
+  await scene("night", null);
   await pilot.use();
   await adv(1);
   await ok("別の船着き場で返せて、4人とも陸に立つ",

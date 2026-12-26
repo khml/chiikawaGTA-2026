@@ -23,22 +23,11 @@ const crowding = (target) => `(()=>{const d=document.getElementById('${target}')
     if(r.left<d.right-.5&&d.left<r.right-.5&&r.top<d.bottom-.5&&d.top<r.bottom-.5)bad.push(id+' と重なる')}
   return bad.join('、')})()`;
 
-export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait }) {
-  const touch = async (x, y) => {
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
-  const asPhone = async () => {
-    if (!phone) return;
-    // 前の操作でキーを送ると画面がキーボード向けの配置になるので、先に触れてスマホの配置へ戻す
-    await ev("dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))");
-    await adv(0.1);
-  };
+export default async function ({ adv, asPhone, check, cmd, draw, ev, ok, phone, press, reload, shot, tap }) {
   const use = async () => {
     if (!phone) return tap("KeyE", "e");
     await asPhone();
-    return touch(...await middleOf("#prompt"));
+    return press("#prompt");
   };
 // もようがえの項目は太字が名前。「左」と「左の奥」を取り違えないよう、全体で比べる
   const buttonOf = (panel, name) => `[...document.querySelectorAll('${panel} button')].find(b=>{const t=b.querySelector('b');
@@ -49,13 +38,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
       const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
       return b.contains(document.elementFromPoint(x,y))&&r.height>=40-(${!phone}?16:0)?[x,y]:null})()`);
     if (!at) return false;
-    if (phone) await touch(...at);
-    else {
-      for (const type of ["mousePressed", "mouseReleased"]) {
-        await cmd("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: 1 });
-      }
-      await wait(50);
-    }
+    await press(at);
     return true;
   };
   const stand = async ({ x, z }) => {
@@ -66,7 +49,7 @@ export default async function ({ adv, check, cmd, draw, ev, middleOf, ok, phone,
     if (!phone) await tap("KeyG", "g");
     else {
       await asPhone();
-      await touch(...await middleOf("#decorate"));
+      await press("#decorate");
     }
     await adv(0.1);
   };

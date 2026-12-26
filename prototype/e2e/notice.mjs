@@ -8,16 +8,9 @@ const { notice: BOARD } = meadow;
 const WEEDING = "草むしり";
 
 export default async function (tools) {
-  const { adv, brief, check, ev, go, ok, phone, reload, shot, wait, middleOf, cmd } = tools;
+  const { adv, brief, check, ev, go, ok, phone, pressing, reload, shot } = tools;
   const pilot = createPilot(tools);
-  const press = async (selector, index = 0) => {
-    await ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].scrollIntoView({block:'nearest'})`);
-    if (!phone) return ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].click()`);
-    const [x, y] = await middleOf(selector, index);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
+  const press = pressing({ scroll: "nearest" });
   const choose = async (label) => {
     const button = `#notice-items button[aria-label="${label}"]`;
     await press(button);

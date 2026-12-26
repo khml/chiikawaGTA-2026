@@ -2,6 +2,7 @@
 # 決まった名前のアプリを差し替えて出し、アドレスと進み具合の記録を保つ。手順の説明は README.md。
 #   deploy.sh [--bench] [--first | --dry-run] [profile名]     profile名は APCLI_PROFILE でも渡せる
 #   --bench は、開くだけで速さの測定が始まる版を、別のアプリとして出す。BENCH=sharp のように、測る組を選べる
+#   --race は、町とは別のアプリのレースを出す。/bench.html を開くと速さの測定が始まる
 #   TTL=3d deploy.sh agent-a                        期限を指定する
 set -euo pipefail
 
@@ -13,7 +14,12 @@ bench=
 if [ "${1:-}" = --bench ]; then
   # 遊ぶ版と同じアドレスで出すと、遊びに来た人にも測定が始まる
   bench=${BENCH:-why}; APP=$APP-bench; shift
-  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp のどれかにしてください" >&2; exit 2 ;; esac
+  case "$bench" in on|goal|wide|beach|festival|field|forest|village|why|sharp|rain) ;; *) echo "BENCH は on、goal、wide、beach、festival、field、forest、village、why、sharp、rain のどれかにしてください" >&2; exit 2 ;; esac
+fi
+
+built=dist/site
+if [ "${1:-}" = --race ]; then
+  APP=kusahara-gp; built=dist/race-site; shift
 fi
 
 mode=replace
@@ -38,7 +44,7 @@ npm run -s build
 # フォルダーごと消すコマンドは設定で禁止しているので、使い終わっても消さず、一時フォルダーの掃除に任せる
 work=$(mktemp -d)
 cp deploy/Dockerfile deploy/nginx.conf "$work/"
-cp -r dist/site "$work/site"
+cp -r "$built" "$work/site"
 if [ -n "$bench" ]; then
   sed -i '0,/<head>/s//<head><script>if (!location.hash) history.replaceState(null, "", "#bench='"$bench"'")<\/script>/; s/<title>[^<]*/<title>ちいかわタウン 速さの測定/' "$work/site/index.html"
   grep -q '#bench='"$bench"'")</script>' "$work/site/index.html" || { echo "測定を始める印を入れられませんでした" >&2; exit 1; }

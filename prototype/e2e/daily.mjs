@@ -17,23 +17,13 @@ function schedule() {
 }
 
 export default async function (tools) {
-  const { adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, tap } = tools;
+  const { adv, check, ev, go, ok, phone, pressing, reload, shot, tap } = tools;
   const pilot = createPilot(tools);
   const me = "game.characters[game.active].position";
   const money = () => ev("game.shop.wallet.money");
   const active = () => ev("game.board.active");
 
-  async function press(selector, index = 0) {
-    await ev(`document.querySelectorAll(${JSON.stringify(selector)})[${index}].scrollIntoView({ block: 'nearest' })`);
-    const [x, y] = await middleOf(selector, index);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.2);
-  }
+  const press = pressing({ scroll: "nearest", advance: 0.2 });
   const menu = async (label) => {
     await press("#menu-button");
     await press("#menu button", await ev(`[...document.querySelectorAll('#menu button')].findIndex(b => b.textContent === '${label}')`));

@@ -138,10 +138,11 @@ export function createPilot({ adv, cmd, down, ev, middleOf, phone, up }) {
       await send("touchStart", [...fingers.keys()]);
     } else if (Math.hypot(at[0] - now[0], at[1] - now[1]) > 1) {
       fingers.set(id, at);
-      await send("touchMove", [...fingers.keys()]);
-      // 描画を止めている間の touchMove は、次の入力が来るまで画面に届かない。少しずらしてもう一度送り、押し出す
+      // 描画を止めている間の touchMove は、次の入力が来るまで画面に届かない。少しずらしてもう一度送り、押し出す。
+      // 返事は画面の更新を2回待つので、1つ目を待たずに2つ目を送る
+      const first = send("touchMove", [...fingers.keys()]);
       fingers.set(id, [at[0] + 0.5, at[1]]);
-      await send("touchMove", [...fingers.keys()]);
+      await Promise.all([first, send("touchMove", [...fingers.keys()])]);
     }
   }
   /** 中心からの傾き（長さ1以下、下が正）でスティックを倒す。null で離す。 */

@@ -6,14 +6,8 @@ import { createPilot } from "./pilot.mjs";
 
 const routine = "game.features.get('routine')";
 
-export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, shot, tap, up, wait }) {
+export default async function ({ adv, check, cmd, down, draw, ev, go, middleOf, ok, phone, press, shot, tap, up }) {
   const pilot = createPilot({ adv, cmd, down, ev, middleOf, phone, up });
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");

@@ -4,16 +4,10 @@ import { BAKE_SPOT, FARM_HALF, GARDEN, GRIND_SPOT, OVEN, PATCHES, TEA } from "..
 import { BAKE_SECONDS } from "../src/harvest.ts";
 import { EATING_SECONDS } from "../src/meal.ts";
 
-export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, tap, wait }) {
+export default async function ({ adv, check, ev, go, look, ok, phone, press, reload, shot, tap }) {
   const middle = seatsOf(SIZES).village;
   const at = ({ x, z }) => ({ x: middle.x + x, z: middle.z + z });
   const harvest = "game.features.get('bakery').harvest";
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(60);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -23,9 +17,8 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
     await ev(`document.querySelector(${JSON.stringify(selector)}).click()`);
     await adv(0.2);
   };
-  const look = async (from, to, pitch = 0.35, distance = 8) => {
-    await ev(`Object.assign(game.view,{yaw:${Math.atan2(from.x - to.x, from.z - to.z)},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.3);
+  const lookAt = async (from, to, pitch = 0.35, distance = 8) => {
+    await look(Math.atan2(from.x - to.x, from.z - to.z), pitch, distance, 0.3);
   };
   const promptIs = async (name, label) => {
     const text = await ev("document.getElementById('prompt').textContent");
@@ -51,7 +44,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
   await promptIs("茶畑で、つむボタンが出る", "茶葉をつむ");
   await act();
   await ok("茶葉を2つ持っている", `${harvest}.materials.tea===2`);
-  await look(at({ x: TEA.maxX + 3, z: 0 }), at(tea), 0.4, 11);
+  await lookAt(at({ x: TEA.maxX + 3, z: 0 }), at(tea), 0.4, 11);
   await shot("tea-field-day");
   await ev("game.clock.set(300)");
   await adv(0.3);
@@ -64,7 +57,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
   await ok("粉を2つ持っている", `${harvest}.materials.flour===2`);
 
   await stand(BAKE_SPOT);
-  await look(at(BAKE_SPOT), at(OVEN), 0.3, 7);
+  await lookAt(at(BAKE_SPOT), at(OVEN), 0.3, 7);
   await promptIs("石がまの前で、使うボタンが出る", "石がまを使う");
   await act();
   await ok("焼く物を選ぶ画面に、3種類が並ぶ", "!document.getElementById('bakery').hidden&&document.querySelectorAll('#bakery [data-bake]').length===3");
@@ -82,7 +75,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
   await calm();
   await ok("開き直しても、摘んだ物と焼いた物が残っている", `${harvest}.foods.petalbread===1&&${harvest}.materials.tea===2&&${harvest}.materials.flour===1`);
   await stand(BAKE_SPOT);
-  await look(at(BAKE_SPOT), at(OVEN), 0.3, 7);
+  await lookAt(at(BAKE_SPOT), at(OVEN), 0.3, 7);
   const money = await ev("game.board.money");
   await act();
   await click("[data-bake=petalbread] button:last-of-type");
@@ -98,7 +91,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
   await ev("game.clock.set(0)");
 
   await stand({ x: -1.5, z: GARDEN.maxZ + 1 });
-  await look(at({ x: 4, z: GARDEN.maxZ + 3 }), at({ x: -4, z: (GARDEN.minZ + GARDEN.maxZ) / 2 }), 0.42, 10);
+  await lookAt(at({ x: 4, z: GARDEN.maxZ + 3 }), at({ x: -4, z: (GARDEN.minZ + GARDEN.maxZ) / 2 }), 0.42, 10);
   for (const season of ["spring", "summer", "autumn", "winter"]) {
     await ev(`game.features.get('weather').choose('${season}')`);
     await adv(0.5);

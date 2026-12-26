@@ -35,7 +35,7 @@ export const approach = (filter) => `(()=>{
         }
         return best})()`;
 
-export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
+export default async function ({ adv, check, draw, ev, ok, rough, shot, tap }) {
   const { name, id: area, side, center, spots } = await ev(`(()=>{
     const {id,name,side,center,roads}=game.areas.find(({id})=>location.hash.endsWith('='+id));
     return{id,name,side,center,spots:[0,1,2,3,4,5].map(i=>roads[Math.floor(i*roads.length/6)].points[20])}})()`);
@@ -43,7 +43,7 @@ export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
     ? spots.map(({ x, z }, i) => [x, z, Math.atan2(x - center.x, z - center.z) + (i % 3 - 1) * 0.7, 0.3])
     : MEADOW_VIEWS;
   // 混んだ機械では影が切られ、影の分だけ少なく数えて通ってしまうので、影を付けたまま固定する
-  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(LEVELS[0])})`);
+  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(rough(LEVELS[0]))})`);
   // 町の車が割り込むと、ねらった植物に当たらない
   await ev("game.views.forEach(v=>v.traffic.cars.length=0)");
   await ev(`window.breakable=${JSON.stringify(Object.keys(BREAK_STYLES))};
@@ -101,10 +101,10 @@ export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
       const { id, x, z, h, yaw, at } = found;
       const park = () => ev(`game.clock.set(${clock});Object.assign(game.cars[0].state,{x:${x},z:${z},heading:${h},speed:0,steer:0});
         Object.assign(game.view,{yaw:${yaw},pitch:0.55,distance:5.5,sinceDrag:0,target:null})`);
-      const look = `(({mesh})=>JSON.stringify([mesh.visible,mesh.quaternion.toArray(),mesh.scale.toArray()]))(plantOf('${id}'))`;
+      const shape = `(({mesh})=>JSON.stringify([mesh.visible,mesh.quaternion.toArray(),mesh.scale.toArray()]))(plantOf('${id}'))`;
       await park();
       await adv(0.3);
-      const before = await ev(look);
+      const before = await ev(shape);
       await shot(`${area}-${kind}-${file}-1before`);
       await ev("game.cars[0].state.speed=8");
       for (let i = 0; i < 60 && !(await ev(`game.destruction.isBroken('${id}')`)); i++) await adv(1 / 60);
@@ -130,7 +130,7 @@ export default async function ({ adv, check, draw, ev, ok, shot, tap }) {
       await adv(61);
       await park();
       await adv(2);
-      await ok(`${time}の${kind}は、生え直すと壊れる前と同じ姿になる`, `!game.destruction.isBroken('${id}')&&${look}===${JSON.stringify(before)}`);
+      await ok(`${time}の${kind}は、生え直すと壊れる前と同じ姿になる`, `!game.destruction.isBroken('${id}')&&${shape}===${JSON.stringify(before)}`);
       await shot(`${area}-${kind}-${file}-4regrown`);
     }
   }

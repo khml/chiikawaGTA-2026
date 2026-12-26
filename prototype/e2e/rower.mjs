@@ -1,17 +1,16 @@
 // 舟をこぐ操作。PCはW・A・S・Dのキー、スマートフォンはスティックで、押したままの操作を替える。
 const KEYS = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD" };
 
-export function createRower({ cmd, down, phone, up }) {
+export function createRower({ down, phone, touch, up }) {
   let held = "";
   const hold = async (wanted) => {
     if (wanted === held) return;
     if (phone) {
-      const touch = (type, touchPoints) => cmd("Input.dispatchTouchEvent", { type, touchPoints });
       const [x, y] = [80, phone[1] - 120];
-      const to = { id: 3, x: x + (wanted.includes("d") ? 34 : wanted.includes("a") ? -34 : 0), y: y + (wanted.includes("w") ? -44 : wanted.includes("s") ? 44 : 0) };
-      if (!held) await touch("touchStart", [{ id: 3, x, y }]);
-      if (wanted) await touch("touchMove", [to]);
-      else await touch("touchEnd", []);
+      const to = [3, x + (wanted.includes("d") ? 34 : wanted.includes("a") ? -34 : 0), y + (wanted.includes("w") ? -44 : wanted.includes("s") ? 44 : 0)];
+      if (!held) await touch("touchStart", [[3, x, y]], 0);
+      if (wanted) await touch("touchMove", [to], 0);
+      else await touch("touchEnd", [], 0);
     } else {
       for (const key of held) if (!wanted.includes(key)) await up(KEYS[key], key);
       for (const key of wanted) if (!held.includes(key)) await down(KEYS[key], key);

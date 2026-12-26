@@ -8,6 +8,11 @@ import { toon } from "./style.js";
 export const ORIGINAL_LAYER = 1;
 /** 影だけを落とす物の層。影のカメラ（camera.js）だけに映る。 */
 export const SHADOW_LAYER = 2;
+/**
+ * これより遠い物は、輪郭線を描かない。線は塗りと同じ数の三角形を使うが、ここまで離れると細い点の並びにしかならない。
+ * 近づけると、川から見渡す町の木の線が目に見えて消える。
+ */
+export const INKED_METERS = 90;
 
 /** 1つの形の写しの集まり。 */
 class Batch {
@@ -117,8 +122,10 @@ export class Herd {
    * いま映る物を集め直す。
    * @param {THREE.Frustum} view カメラに映る範囲
    * @param {THREE.Frustum | null} shade 影の範囲。影を描かないなら null
+   * @param {THREE.Vector3} eye カメラの場所
    */
-  gather(view, shade) {
+  gather(view, shade, eye) {
+    const at = new THREE.Vector3();
     for (const batch of this.batches) batch.clear();
     for (const { mesh, line, kind, hung } of this.members) {
       // 1つずつ違う濃さで透けるので、その間だけは元の物を描く
@@ -132,7 +139,7 @@ export class Herd {
       const look = mesh.geometry === kind.geometry ? kind.fine : kind.coarse;
       if (view.intersectsObject(mesh)) {
         look.fill.put(mesh.matrixWorld);
-        if (line?.visible) look.ink.put(mesh.matrixWorld);
+        if (line?.visible && at.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eye) < INKED_METERS) look.ink.put(mesh.matrixWorld);
         if (hung?.ornament.visible) hung.batch.put(mesh.matrixWorld);
       }
       if (shade?.intersectsObject(mesh)) look.shadow.put(mesh.matrixWorld);
@@ -150,9 +157,11 @@ export class Herd {
 export function createGathering(camera, sun) {
   const frustum = new THREE.Frustum();
   const matrix = new THREE.Matrix4();
+  const eye = new THREE.Vector3();
   /** @param {{ herd: Herd }[]} views */
   return (views) => {
     camera.updateMatrixWorld();
+    eye.setFromMatrixPosition(camera.matrixWorld);
     frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const shaded = sun.castShadow && sun.shadow.autoUpdate;
     if (shaded) {
@@ -161,7 +170,7 @@ export function createGathering(camera, sun) {
       sun.shadow.updateMatrices(sun);
     }
     const shade = shaded ? sun.shadow.getFrustum() : null;
-    for (const { herd } of views) herd.gather(frustum, shade);
+    for (const { herd } of views) herd.gather(frustum, shade, eye);
     return { view: frustum, shade };
   };
 }

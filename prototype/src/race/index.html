@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>くさはらグランプリ</title>
+<link rel="icon" href="data:,">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #cfeaf7; color: #5b4636; font: 700 16px system-ui, "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; }
+  .panel { position: fixed; background: #fffaf0e6; border: 3px solid #5b4636; border-radius: 14px; padding: 6px 14px; }
+  #time { right: 12px; top: calc(12px + env(safe-area-inset-top)); }
+  #place-lap { right: 12px; top: calc(62px + env(safe-area-inset-top)); display: flex; gap: 10px; }
+  #result { left: 50%; top: 8px; transform: translateX(-50%); text-align: center; min-width: 260px; padding: 14px 22px; }
+  #result ol { margin: 8px 0 10px 24px; text-align: left; }
+  #result button { border-radius: 12px; padding: 6px 14px; background: #f9d977; }
+  #steer { position: fixed; left: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 180px; height: 84px; border-radius: 42px; background: #fffaf0aa; border: 3px solid #5b4636; touch-action: none; }
+  #knob { position: absolute; left: 57px; top: 6px; width: 66px; height: 66px; border-radius: 50%; background: #f29b7a; pointer-events: none; }
+  button { font: inherit; color: inherit; background: #fffaf0e6; border: 3px solid #5b4636; touch-action: none; }
+  #drift { position: fixed; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; }
+  #item { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top)); min-width: 84px; height: 56px; border-radius: 14px; }
+  #lines { position: fixed; inset: 0; pointer-events: none; background: repeating-conic-gradient(#ffffffcc 0 0.7deg, transparent 0.7deg 9deg); -webkit-mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); mask-image: radial-gradient(closest-side, transparent 55%, #000 115%); }
+  #lines[hidden] { display: none; }
+  #title, #select, #bench { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
+  #title h1 { position: absolute; top: 8%; font-size: clamp(30px, 8vw, 58px); color: #fffaf0; -webkit-text-stroke: 9px #5b4636; paint-order: stroke fill; white-space: nowrap; }
+  .big { font-size: 22px; border-radius: 999px; padding: 12px 40px; background: #f9d977; }
+  .courses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .courses button { border-radius: 14px; padding: 14px 24px; }
+  #bench { justify-content: center; white-space: pre; }
+  #sound { position: fixed; left: 12px; top: calc(78px + env(safe-area-inset-top)); height: 40px; border-radius: 12px; padding: 0 12px; z-index: 1; }
+  [hidden] { display: none !important; }
+  #notice { position: fixed; inset: 0 0 34% 0; display: grid; place-content: center; font-size: 56px; color: #fffaf0; -webkit-text-stroke: 8px #5b4636; paint-order: stroke fill; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="ui" hidden>
+  <div id="lines" hidden></div>
+  <div id="time" class="panel">0.00</div>
+  <div id="place-lap" class="panel"><span id="rank"></span><span id="lap"></span></div>
+  <div id="result" class="panel" hidden><h2 id="place"></h2><ol id="order"></ol><button id="again" type="button">もう一度</button> <button id="choose" type="button">コースを選ぶ</button></div>
+  <button id="item" type="button">―</button>
+  <div id="steer" aria-label="ハンドル"><div id="knob"></div></div>
+  <button id="drift" type="button">ドリフト</button>
+</div>
+<div id="title" hidden><h1>くさはらグランプリ</h1><button id="begin" class="big" type="button">はじめる</button></div>
+<div id="select" hidden><div class="panel" style="position: static">コースを選ぶ</div><div class="courses" id="courses"></div></div>
+<button id="sound" type="button">音あり</button>
+<div id="bench" hidden><div class="panel" style="position: static" id="report"></div></div>
+<div id="notice">読み込み中…</div>
+<!-- BUNDLE -->
+</body>
+</html>

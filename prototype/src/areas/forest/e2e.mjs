@@ -1,5 +1,5 @@
 // 大きな森の遊び。かくれんぼを開始から報酬まで行い、ラーメンの出前も最後まで回る。
-export default async function ({ adv, ev, go, ok, put, shot, tap }) {
+export default async function ({ adv, ev, go, look, ok, put, shot, tap }) {
   await ok("大きな森から始まる", "game.area.id==='forest'");
   await ev("game.traffic.cars.length=0");
   const { missions, center } = await ev(`({center:game.area.center,
@@ -10,13 +10,12 @@ export default async function ({ adv, ev, go, ok, put, shot, tap }) {
     await go(x, z);
     await adv(0.1);
   };
-  const look = async (x, z, view) => {
+  const viewFrom = async (x, z, { yaw, pitch, distance }) => {
     await go(center.x + x, center.z + z);
-    await ev(`Object.assign(game.view,${JSON.stringify({ ...view, target: null })})`);
-    await adv(0.3);
+    await look(yaw, pitch, distance, 0.3);
   };
 
-  await look(16, 1, { yaw: 1.57, pitch: 0.22, distance: 8 });
+  await viewFrom(16, 1, { yaw: 1.57, pitch: 0.22, distance: 8 });
   await shot("1forest");
 
   await spot(seek.start);
@@ -61,12 +60,12 @@ export default async function ({ adv, ev, go, ok, put, shot, tap }) {
   await adv(0.3);
   await ok("料理番の前のカウンターで、ラーメンの出前を受け取れる",
     "game.board.active&&document.getElementById('mission-title').textContent.includes('ラーメン出前')");
-  await look(9, 2.2, { yaw: 0.65, pitch: 0.25, distance: 4 });
+  await viewFrom(9, 2.2, { yaw: 0.65, pitch: 0.25, distance: 4 });
   await shot("3ramen");
   const before = await ev("game.board.money");
   for (const house of delivery.stages[0]) await spot(house);
   await ok("3軒に届けると報酬がもらえる", `game.board.money>=${before}+200`);
 
-  await look(-11, 1, { yaw: 1.57, pitch: 0.1, distance: 5 });
+  await viewFrom(-11, 1, { yaw: 1.57, pitch: 0.1, distance: 5 });
   await shot("4sphinx");
 }
