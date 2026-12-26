@@ -4,14 +4,8 @@ import { ORDER, POOLS, TIP, TRAIL } from "../src/areas/beach/cape.ts";
 import { createPilot } from "./pilot.mjs";
 
 export default async function (tools) {
-  const { adv, check, cmd, draw, ev, middleOf, ok, phone, reload, shot, tap, wait } = tools;
+  const { adv, check, draw, ev, look, ok, phone, press, reload, shot, tap } = tools;
   const pilot = createPilot(tools);
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(60);
-  };
   const act = async () => {
     // キーで歩いたあとも、指の画面の配置で押せるよう、先に画面に触れる
     if (phone) await press("#prompt");
@@ -25,10 +19,6 @@ export default async function (tools) {
     const { x, z } = world(spot);
     await ev(`game.characters[game.active].position.set(${x},0,${z});game.view.target=null`);
     await adv(0.2);
-  };
-  const look = async (yaw, pitch, distance) => {
-    await ev(`Object.assign(game.view,{yaw:${yaw},pitch:${pitch},distance:${distance},target:null,sinceDrag:0})`);
-    await adv(0.3);
   };
   const both = async (name) => {
     for (const [time, clock] of [["day", 0], ["night", 300]]) {
@@ -50,7 +40,7 @@ export default async function (tools) {
   await pilot.release();
   check("岬の先まで歩いて行ける", arrived, await ev("JSON.stringify(game.characters[game.active].position)"));
   await ok("岬の上では泳がない", "game.characters[game.active].depth===0");
-  await look(0.6, 0.35, 9);
+  await look(0.6, 0.35, 9, 0.3);
   await both("cape-tip");
 
   // 潮だまりで、じっとする
@@ -59,7 +49,7 @@ export default async function (tools) {
   await adv(3);
   const found = "Object.keys(JSON.parse(localStorage.getItem('chiikawa-town:field-guide')??'{}').found??{})";
   await ok("じっとすると生き物が見つかり、図鑑に残る", `${found}.length>=1`);
-  await look(-1.2, 0.5, 5);
+  await look(-1.2, 0.5, 5, 0.3);
   await both("cape-pool");
   const kept = await ev(`${found}.join()`);
 
@@ -71,12 +61,7 @@ export default async function (tools) {
   await ok("品書きが開き、画面に収まる", `(()=>{const r=document.getElementById('snack-bar').getBoundingClientRect();
     return !document.getElementById('snack-bar').hidden&&r.left>=-.5&&r.top>=-.5&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5})()`);
   await shot("cape-menu");
-  if (phone) await press("#snack-bar p button");
-  else {
-    const [x, y] = await middleOf("#snack-bar p button");
-    for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    await wait(60);
-  }
+  await press("#snack-bar p button");
   await adv(0.3);
   await ok("いすに座る", "game.features.get('snack-bar').rest.seated");
   await adv(8);

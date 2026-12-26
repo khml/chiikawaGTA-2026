@@ -7,18 +7,12 @@ import { PADS } from "../src/areas/forest/valley.ts";
 import { seatsOf, SIZES } from "../src/area-sizes.ts";
 import { scopeOf } from "../src/lookout-deck.ts";
 
-export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, shot, tap, wait }) {
+export default async function ({ adv, check, ev, go, look, ok, phone, press, shot, tap }) {
   const middle = seatsOf(SIZES).forest;
   const inWoods = ({ x, z }) => ({ x: middle.x + x, z: middle.z + z });
   const house = inWoods(TREEHOUSE);
   const { face } = TREEHOUSE;
   const feature = "game.features.get('treehouse')";
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(60);
-  };
   const act = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -33,9 +27,8 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, s
     const text = await ev("document.getElementById('prompt').textContent");
     check(name, text.includes(label), text);
   };
-  const look = async (from, to, pitch = 0.25, distance = 8) => {
-    await ev(`Object.assign(game.view,{yaw:${Math.atan2(from.x - to.x, from.z - to.z)},pitch:${pitch},distance:${distance},target:null})`);
-    await adv(0.3);
+  const lookAt = async (from, to, pitch = 0.25, distance = 8) => {
+    await look(Math.atan2(from.x - to.x, from.z - to.z), pitch, distance, 0.3);
   };
   const dayAndNight = async (name) => {
     for (const [time, clock] of [["day", 0], ["night", 300]]) {
@@ -52,7 +45,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, s
 
   const foot = ladderFoot(house, face);
   await go(foot.x, foot.z);
-  await look(foot, house, 0.1, 10);
+  await lookAt(foot, house, 0.1, 10);
   await ok("森は120m四方", `game.area.id==="forest"&&game.area.half===${DEEP_HALF}`);
   await promptIs("はしごの下で、のぼるボタンが出る", "はしごで木の家にのぼる");
   await dayAndNight("treehouse-foot");
@@ -85,7 +78,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, s
   const valley = inWoods(VALLEY);
   const pad = { x: valley.x + PADS[0].x, z: valley.z + PADS[0].z };
   await go(valley.x + 6, valley.z - 6);
-  await look({ x: valley.x + 6, z: valley.z - 6 }, valley);
+  await lookAt({ x: valley.x + 6, z: valley.z - 6 }, valley);
   await dayAndNight("mushroom-valley");
   await ev(`(()=>{const p=game.characters[game.active].position;p.x=${pad.x};p.z=${pad.z}})()`);
   await ok("谷に、踏むと弾むきのこがある", `game.features.get('forest-touch').pads.pads.length===${PADS.length}`);
@@ -94,7 +87,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, s
   const seat = { x: spring.x + SEATS[2].x, z: spring.z + SEATS[2].z };
   await go(seat.x, seat.z);
   await adv(0.3);
-  await look(seat, spring, 0.3, 9);
+  await lookAt(seat, spring, 0.3, 9);
   await dayAndNight("spring");
   await promptIs("泉の切り株の前で、座るボタンが出る", "水辺にすわる");
   await act();
@@ -107,7 +100,7 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, s
     const node = inWoods(forest.nodes[id]);
     const sign = inWoods(forest.signs.find(({ junction }) => junction === id));
     await go(node.x, node.z);
-    await look(node, sign, 0.2, 5);
+    await lookAt(node, sign, 0.2, 5);
     await shot(`sign-${id}`);
   }
 }

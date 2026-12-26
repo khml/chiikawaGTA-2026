@@ -4,14 +4,8 @@ import { ITEMS } from "../src/shop.ts";
 
 const WEAR = ITEMS.filter(({ kind }) => kind === "clothes");
 
-export default async function ({ adv, check, draw, ev, go, ok, phone, reload, shot, tap, cmd, wait, middleOf }) {
+export default async function ({ adv, check, draw, ev, go, ok, phone, press, reload, shot, tap }) {
   const { shop: SHOP } = meadow;
-  const press = async (selector, index) => {
-    const [x, y] = await middleOf(selector, index);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const click = async (selector, index) => {
     if (phone) return press(selector, index);
     await ev(`document.querySelectorAll('${selector}')[${index}].click()`);

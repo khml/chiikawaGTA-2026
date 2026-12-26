@@ -4,24 +4,18 @@ import { FESTIVALS, LANTERNS, STALL, STAND, SQUIRT, VENUE } from "../src/areas/f
 const feature = "game.features.get('season-festival')";
 const SEASONS = ["spring", "summer", "autumn", "winter"];
 
-export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, phone, reload, shot, tap, wait }) {
+export default async function ({ adv, check, draw, ev, go, look, ok, phone, press, reload, shot, tap }) {
   const center = await ev("game.area.center");
   const world = ({ x, z }) => ({ x: x + center.x, z: z + center.z });
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const act = () => (phone ? press("#prompt") : tap("KeyE", "e"));
   const jump = () => (phone ? press("#jump") : tap("Space", " "));
-  const walk = async (point) => {
+  const standAt = async (point) => {
     const { x, z } = world(point);
     await go(x, z);
     await adv(0.1);
   };
   const owned = (season) => `game.shop.owned.has('${FESTIVALS[season].reward.id}')`;
-  const look = () => ev(`Object.assign(game.view, { yaw: ${Math.atan2(VENUE.x - STALL.x, STALL.z - VENUE.z)}, pitch: 0.5, distance: 8, target: null })`);
+  const faceStall = () => look(Math.atan2(VENUE.x - STALL.x, STALL.z - VENUE.z), 0.5, 8);
 
   async function spring() {
     let hidden = false;
@@ -33,7 +27,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
         return !status.hidden && !card.hidden;
       })()`);
       const petal = await ev(`(() => { const p = ${feature}.playing.game.petals[0]; return p && { x: p.x, z: p.z }; })()`);
-      if (petal) await walk(petal);
+      if (petal) await standAt(petal);
       else await adv(0.2);
     }
     check("始めの案内が、遊びの残り数を隠さない", !hidden);
@@ -67,7 +61,7 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
     check("灯りの解き方がある", mask !== undefined);
     for (let i = 0; i < 5; i++) {
       if (!(mask & (1 << i))) continue;
-      await walk(LANTERNS[i]);
+      await standAt(LANTERNS[i]);
       await act();
       await adv(0.1);
     }
@@ -79,8 +73,8 @@ export default async function ({ adv, check, cmd, draw, ev, go, middleOf, ok, ph
   const calls = {};
   for (const [n, season] of SEASONS.entries()) {
     await ev(`game.features.get('weather').choose('${season}')`);
-    await walk(STAND);
-    await look();
+    await standAt(STAND);
+    await faceStall();
     await adv(6);
     await ok(`${season}の飾りと屋台だけがある`, `${feature}.dressed === '${season}' && (() => {
       const names = [];

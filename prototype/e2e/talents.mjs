@@ -6,14 +6,8 @@ const NAMES = ["ちいかわ", "ハチワレ", "うさぎ", "モモンガ"];
 const LABELS = ["草を2本ぬき", "お礼が1割増し", "高く跳び速い", "長押しで滑空"];
 
 export default async function (tools) {
-  const { adv, check, cmd, down, ev, middleOf, ok, phone, shot, tap, up, wait } = tools;
+  const { adv, check, down, ev, ok, phone, press, shot, tap, up } = tools;
   const pilot = createPilot(tools);
-  const press = async (selector, index = 0) => {
-    const [x, y] = await middleOf(selector, index);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
   const switchTo = async (i) => {
     if (phone) {
       await press("#who-button");

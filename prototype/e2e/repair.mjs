@@ -14,13 +14,7 @@ const PC_OVERLAPS = `(()=>{const boxes=['mission','help','side','characters','tu
 
 const BAR = "document.querySelector('#condition i').getBoundingClientRect().width";
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, phone, shot, tap, wait }) {
-  const press = async (selector, index) => {
-    const [x, y] = await middleOf(selector, index);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 7, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
-  };
+export default async function ({ adv, check, ev, ok, phone, press, shot, tap }) {
   const use = () => (phone ? press("#prompt") : tap("KeyE", "e"));
   const repair = () => (phone ? press("#repair") : tap("KeyC", "c"));
   const shown = () => ev("document.getElementById('repair').getClientRects().length>0");

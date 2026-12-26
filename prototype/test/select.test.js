@@ -27,6 +27,25 @@ test("「関係分」は、「さっと」と、変えたファイルに関わ�
   assert.deepEqual(names(suites).filter((name) => name.startsWith("touch")), ["touch-390x844"]);
 });
 
+test("「毎回分」は、描く量と全エリアを調べる確認と、小さい画面を、リリースの前に残す", () => {
+  const { unit, suites } = atLevel(SUITES, "core");
+  assert.ok(unit);
+  assert.deepEqual([...new Set(suites.map((suite) => tagsOf(suite).screen))].sort(), ["390x844", "pc"]);
+  assert.deepEqual(names(suites).filter((name) => /^(budget|break|fly-sky|props)-/.test(name)), []);
+  assert.ok(["car", "fly", "fly-limits", "broken-play-meadow", "area-beach-390x844"].every((name) => names(suites).includes(name)));
+});
+
+test("広い範囲に効く変更の「関係分」は、リリースの前に残す確認を選ばない", () => {
+  const wide = names(near("prototype/src/world.js").suites);
+  assert.ok(wide.includes("touch-390x844"));
+  assert.deepEqual(wide.filter((name) => /^(budget|fly-sky)-|568x320|320x568/.test(name)), []);
+});
+
+test("ファイルを名指しで結び付けた確認は、小さい画面も選ぶ", () => {
+  assert.ok(names(near("prototype/src/hud.js").suites).includes("touch-320x568"));
+  assert.ok(names(near("prototype/e2e/budget.mjs").suites).includes("budget-beach"));
+});
+
 test("「全件」は、一覧にあるすべての確認を走らせる", () => {
   assert.deepEqual(run("--level 全件").suites, SUITES);
   assert.deepEqual(run("--level all").skipped, []);
@@ -126,4 +145,19 @@ test("表示と操作だけを見る確認には、同じ流れの全部を行�
   for (const { name, file } of briefs) {
     assert.ok(SUITES.some((suite) => suite.file === file && suite.phone && !suite.brief), name);
   }
+});
+
+test("受け持ちに分けると、どの確認も、ちょうど1つの受け持ちに入る", () => {
+  const parts = ["1/3", "2/3", "3/3"].map((part) => names(run(`--level 全件 --part ${part}`).suites));
+  assert.deepEqual(parts.flat().sort(), names(SUITES).sort());
+  assert.ok(Math.max(...parts.map(({ length }) => length)) - Math.min(...parts.map(({ length }) => length)) <= 1);
+});
+
+test("ほかの受け持ちの確認は、走らせなかった確認として残す", () => {
+  const { suites, skipped } = run("--level 全件 --part 2/2");
+  assert.equal(suites.length + skipped.length, SUITES.length);
+});
+
+test("受け持ちの書き方が違えば止める", () => {
+  for (const part of ["0/2", "3/2", "1", "a/b"]) assert.throws(() => run(`--level 全件 --part ${part}`), /1\/2 のように/);
 });

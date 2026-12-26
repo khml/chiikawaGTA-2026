@@ -1,14 +1,13 @@
 // 食卓、屋台、ラーメン屋で、1体と仲間を呼んだときの両方で、食べ終えるまでを、キー（PC）かタッチの操作で行う。
-import { press } from "./ramen.mjs";
 
 export default async function (tools) {
-  const { adv, check, draw, ev, ok, phone, shot, tap, together } = tools;
+  const { adv, check, draw, ev, ok, phone, press, shot, tap, together } = tools;
   await ev("game.views.forEach(v=>v.traffic.cars.length=0);game.board.money=1000");
   const money = () => ev("game.board.money");
   const prompt = () => ev("document.getElementById('prompt').hidden?'':document.getElementById('prompt').textContent");
   const snack = () => ev("document.getElementById('snack').textContent");
   const push = async () => {
-    if (phone) return press(tools, "#prompt");
+    if (phone) return press("#prompt");
     await tap("KeyE", "e");
     await adv(0.1);
   };
@@ -38,7 +37,7 @@ export default async function (tools) {
         await push();
         const index = await ev("[...document.querySelectorAll('#ramen-items button')].findIndex(b=>b.textContent.startsWith('ラーメンを食べる'))");
         check("料理番との画面で、食べる、出前、お手伝いを選べる", index >= 0 && await ev("document.querySelectorAll('#ramen-items button').length") === 3);
-        await press(tools, "#ramen-items button", index);
+        await press("#ramen-items button", index);
       },
     },
   ];
@@ -82,7 +81,7 @@ export default async function (tools) {
   await push();
   await adv(3.5);
   await ev("window.__top=0");
-  if (phone) await press(tools, "#jump");
+  if (phone) await press("#jump");
   else await tap("Space", " ");
   for (let i = 0; i < 8; i++) {
     await adv(0.1);

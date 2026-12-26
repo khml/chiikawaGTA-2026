@@ -7,7 +7,7 @@ const home = meadow.landmarks.find(({ kind }) => kind === "home");
 const AREAS = ["meadow", "beach", "festival", "forest", "field"];
 const quietestSound = Math.min(...Object.values(SOUNDS).map(({ volume }) => volume));
 
-export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, reload, shot, tap, wait }) {
+export default async function ({ adv, check, cmd, ev, go, ok, phone, press, reload, shot, tap, wait }) {
   const bgm = "game.features.get('bgm')";
   const now = () => ev(`${bgm}.player.current`);
   const played = () => ev(`${bgm}.player.played`);
@@ -17,12 +17,6 @@ export default async function ({ adv, check, cmd, ev, go, middleOf, ok, phone, r
       await wait(100);
     }
     return false;
-  };
-  const press = async (selector) => {
-    const [x, y] = await middleOf(selector);
-    await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, x, y }] });
-    await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await wait(80);
   };
   const itemOf = (words) => `[...document.querySelectorAll('#menu button')].find((b) => b.textContent === '${words}')`;
   /** 「☰」の項目を、指で選ぶ。 */

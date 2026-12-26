@@ -13,11 +13,11 @@ const PC_DISTANCES = [7];
 const PHONE_DISTANCES = [5.8, 8.7];
 const MEADOW_VIEWS = [[0, 0, 0.5, 0.32], [-9, -3, 3.4, 0.3], [12, 0, 0, 0.3], [1, -10, 3.1, 0.25], [-10, 16, 0, 0.4], [15, 14, 0.8, 0.9]];
 
-export default async function ({ adv, check, draw, ev, phone, shot, together }) {
+export default async function ({ adv, check, draw, ev, phone, rough, shot, together }) {
   const areas = await ev(`game.areas.filter(({id})=>location.hash.endsWith('='+id)).map(({id,name,side,center,roads})=>({id,name,side,center,spots:[0,1,2,3,4,5].map(i=>{
     const {points}=roads[Math.floor(i*roads.length/6)];return points[20]})}))`);
   // 混んだ機械では描画が遅いと影が切られ、影の分だけ少なく数えて通ってしまうので、影を付けたまま固定する
-  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(LEVELS[0])})`);
+  await ev(`game.quality.level=${LEVELS.length - 1};game.quality.apply(${JSON.stringify(rough(LEVELS[0]))})`);
   await together();
   await ev(`game.shop.clothes.fill("${HEAVIEST}");game.characters.forEach((c,i)=>c.wear(game.shop.outfit(i)))`);
   check("4体が着ぐるみで集まっている", await ev(`game.together&&game.characters.every(c=>c.clothesId==="${HEAVIEST}")`));

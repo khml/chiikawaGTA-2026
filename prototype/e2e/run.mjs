@@ -172,6 +172,7 @@ export const SUITES = [
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const TIMES = at("../test-results/times.json");
+const RESULTS = at("../test-results/results.json");
 const names = (suites) => suites.map(({ name }) => name).join(" ") || "なし";
 
 /** 比べる相手から変わったファイル。まだコミットしていないものも含める。 */
@@ -186,6 +187,15 @@ function changedSince(base) {
     ])];
   } catch (error) {
     throw new Error(`${base} と比べられません。--base で比べる相手を指定するか、--level で段階を選んでください\n${error.stderr}`);
+  }
+}
+
+/** 結果がどの版のものかを示す。Gitのない写しでも流せるよう、分からないときは空にする。 */
+function version() {
+  try {
+    return execFileSync("git", ["describe", "--always", "--dirty"], { cwd: at(".."), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  } catch {
+    return "";
   }
 }
 
@@ -230,7 +240,7 @@ async function main() {
   if (unit || suites.length) stopIfMissing({ browser: suites.length > 0 });
   let failed = 0;
   if (unit) {
-    const { status } = spawnSync(process.execPath, ["--test", "--test-reporter=dot"], { cwd: at(".."), stdio: "inherit" });
+    const { status } = spawnSync(process.execPath, ["--test", "--test-reporter=dot", ...(options.part ? [`--test-shard=${options.part.part}/${options.part.parts}`] : [])], { cwd: at(".."), stdio: "inherit" });
     console.log(status ? "✖ 計算のテスト" : "✔ 計算のテスト");
     if (status) failed++;
   }
@@ -238,6 +248,8 @@ async function main() {
   if (suites.length && !existsSync(game)) throw new Error("先に npm run build を実行してください");
 
   let passed = 0;
+  const started = new Date().toISOString();
+  const done = {};
   const queue = [...suites];
   async function work() {
     for (let next; (next = queue.shift());) {
@@ -250,6 +262,7 @@ async function main() {
       failed += bad.length;
       // 写真を撮ると遅くなるので、目安には撮らないときの時間だけを使う
       if (!shots) times[name] = seconds;
+      done[name] = { seconds, items: results.map((result) => ({ name: result.name, passed: result.passed })) };
       console.log(`${bad.length ? "✖" : "✔"} ${name}（${results.length - bad.length}/${results.length}、${seconds}秒${short ? "、表示と操作だけ" : ""}）`);
     // 絞った画面に何が残っているかを、記録だけで確かめられるようにする
     if (short) console.log(`  見た項目: ${results.filter(({ passed }) => passed).map(({ name }) => name).join("／")}`);
@@ -259,6 +272,7 @@ async function main() {
   await Promise.all(Array.from({ length: SLOTS }, work));
   mkdirSync(at("../test-results/"), { recursive: true });
   writeFileSync(TIMES, JSON.stringify(times, null, 1));
+  if (suites.length) writeFileSync(RESULTS, JSON.stringify({ commit: version(), started, ended: new Date().toISOString(), suites: done }, null, 1));
   console.log(`成功 ${passed} / 失敗 ${failed}　${options.shots ? "画面: prototype/test-results/" : "写真なし（撮るときは --shots）"}`);
   console.log(`走らせなかった確認（未確認、${skipped.length}本）: ${names(skipped)}`);
   process.exitCode = failed ? 1 : 0;

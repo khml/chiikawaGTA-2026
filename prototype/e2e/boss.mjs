@@ -10,7 +10,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** again を付けると、見失う、時間切れ、車が壊れる、のあとでも終えられるかを確かめる。 */
 export async function play(tools, { again = false } = {}) {
-  const { adv, check, draw, ev, ok, phone, shot } = tools;
+  const { adv, check, draw, ev, ok, shot } = tools;
   const pilot = createPilot(tools);
   const start = await ev(`game.areas.flatMap(a=>a.missions).find(m=>m.title==='${TITLE}').start`);
   const ask = "!document.getElementById('prompt').hidden&&document.getElementById('prompt').textContent.includes('依頼をきく')";

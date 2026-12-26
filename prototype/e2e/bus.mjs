@@ -1,20 +1,10 @@
 // 停留所で待って乗り、景色を見ながら進み、別の停留所で降りる。早送りと、依頼の間の扱いも見る。
 import { meadow } from "../src/areas/meadow/area.ts";
 
-export default async function ({ adv, cmd, draw, ev, go, middleOf, ok, phone, reload, shot, tap, together }) {
+export default async function ({ adv, draw, ev, go, ok, phone, pressing, reload, shot, tap, together, until }) {
   const stops = meadow.outskirts.reserved.busStops;
   /** スマートフォンは指で、PCはマウスで押す。 */
-  const press = async (selector) => {
-    await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "center" })`);
-    const [x, y] = await middleOf(selector);
-    if (phone) {
-      await cmd("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cmd("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } else {
-      for (const type of ["mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
-    }
-    await adv(0.2);
-  };
+  const press = pressing({ scroll: "center", advance: 0.2 });
   const action = async () => {
     if (phone) await press("#prompt");
     else await tap("KeyE", "e");
@@ -23,10 +13,6 @@ export default async function ({ adv, cmd, draw, ev, go, middleOf, ok, phone, re
   const choose = (text) => ev(`[...document.querySelectorAll('#bus button')].find((b) => b.textContent === ${JSON.stringify(text)}).click()`);
   const label = "document.getElementById('prompt').textContent";
   const bus = "game.features.get('bus').bus";
-  /** 条件を満たすまで、ゲームの時間を進める。 */
-  const until = async (condition) => {
-    for (let i = 0; i < 150 && !(await ev(condition)); i++) await adv(1);
-  };
   const free = `game.characters.every((c) => game.obstacles.every((o) => o.r === undefined
     || Math.hypot(c.position.x - o.x, c.position.z - o.z) > o.r + 0.3))`;
 

@@ -17,17 +17,9 @@ const overlaps = (id) => `(()=>{game.camera.updateMatrixWorld();const card=docum
   if(card.left<0||card.top<0||card.right>innerWidth+.5||card.bottom>innerHeight+.5)bad.push('はみ出し');
   return bad.join('、')})()`;
 
-export default async function ({ adv, check, cmd, ev, middleOf, ok, reload, shot, wait }) {
+export default async function ({ adv, check, ev, middleOf, ok, press, reload, shot, touch }) {
   const FOOT = "左のスティックで歩く/画面をなぞると視点が回る/2本指で近づける";
   const CAR = "スティックを倒した方へ進む/下でブレーキとバック";
-  const touch = async (type, points) => {
-    await cmd("Input.dispatchTouchEvent", { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
-    await wait(80);
-  };
-  const press = async (selector, index) => {
-    await touch("touchStart", [[7, ...(await middleOf(selector, index))]]);
-    await touch("touchEnd", []);
-  };
   const lines = () => ev("[...document.querySelectorAll('#guide span')].filter(()=>document.getElementById('guide').getClientRects().length).map(e=>e.textContent).join('/')");
   const clear = async (id, name) => {
     check(`${name}：表示されている`, await ev(`document.getElementById('${id}').getClientRects().length>0`));
